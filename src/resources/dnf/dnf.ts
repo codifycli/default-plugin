@@ -1,4 +1,4 @@
-import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z } from '@codifycli/plugin-core';
+import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z, Utils } from '@codifycli/plugin-core';
 import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { DnfInstallParameter, DnfPackage } from './install-parameter.js';
@@ -81,7 +81,7 @@ export class DnfResource extends Resource<DnfConfig> {
     // Update package lists
     await $.spawnSafe('dnf check-update', { requiresRoot: true, interactive: true });
 
-    console.log('dnf is already installed on this Red Hat-based system');
+    Utils.log('dnf is already installed on this Red Hat-based system');
   }
 
   override async destroy(): Promise<void> {

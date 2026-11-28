@@ -91,7 +91,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
 
     if (conflicts.length > 0) {
       if (skipAlreadyInstalledCasks) {
-        console.log(`Skipping installing ${conflicts.join(', ')} because they were already installed externally.`)
+        Utils.log(`Skipping installing ${conflicts.join(', ')} because they were already installed externally.`)
       } else {
         throw new Error(`Could not install casks: ${conflicts.join(', ')} because they were already installed externally. Please delete and try again.`);
       }
@@ -108,7 +108,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
       })
 
       if (result.status === SpawnStatus.SUCCESS) {
-        console.log(`Installed cask: ${cask}`);
+        Utils.log(`Installed cask: ${cask}`);
         continue;
       }
 
@@ -119,7 +119,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
         })
 
         if (adoptResult.status === SpawnStatus.SUCCESS) {
-          console.log(`Installed cask (adopted): ${cask}`);
+          Utils.log(`Installed cask (adopted): ${cask}`);
         } else {
           throw new Error(`Failed to install cask ${cask} with --adopt: ${JSON.stringify(adoptResult.data, null, 2)}`)
         }
@@ -141,7 +141,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
     })
 
     if (result.status === SpawnStatus.SUCCESS) {
-      console.log(`Uninstalled casks: ${casks.join(' ')}`);
+      Utils.log(`Uninstalled casks: ${casks.join(' ')}`);
     } else {
       throw new Error(`Failed to uninstall casks: ${casks}. ${JSON.stringify(result.data, null, 2)}`)
     }

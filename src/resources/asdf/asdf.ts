@@ -111,7 +111,6 @@ export class AsdfResource extends Resource<AsdfConfig> {
 
       // Download and extract asdf
       await $.spawn(`curl -Lo ${tmpDir}/asdf.tar.gz "https://github.com/asdf-vm/asdf/releases/download/${latestVersion}/asdf-${latestVersion}-linux-${arch}.tar.gz"`, { cwd: tmpDir });
-      console.log(await $.spawn('ls -la', { cwd: tmpDir }));
       await $.spawn(`tar -xzf ${tmpDir}/asdf.tar.gz -C ${asdfDir}`, { cwd: tmpDir });
       await fs.chmod(path.join(asdfDir, 'asdf'), 0o755);
 

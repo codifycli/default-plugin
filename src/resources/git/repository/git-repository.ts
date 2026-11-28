@@ -5,8 +5,7 @@ import {
   Resource,
   ResourceSettings,
   getPty,
-  z
-} from '@codifycli/plugin-core';
+  z, Utils } from '@codifycli/plugin-core';
 import { OS, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
@@ -175,7 +174,7 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
     const baseUrlRegex = /(git)?@(?<url>[\w.]+)(:?(\/\/)?)([\w./:@~-]+)(\.git)(\/)?/gm
     const groups = baseUrlRegex.exec(url)?.groups
     if (!groups?.url) {
-      console.log(`Un-able to extract base url from ssh ${url}. Skipping auto verification...`)
+      Utils.log(`Un-able to extract base url from ssh ${url}. Skipping auto verification...`)
       return;
     }
 

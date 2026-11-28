@@ -274,6 +274,13 @@ await $.spawn('sudo rm -f /usr/local/bin/ollama');
 await $.spawn('rm -f /usr/local/bin/ollama', { requiresRoot: true });
 ```
 
+**Output:** plugin stdout is command output. The CLI hides it unless the apply is verbose or a resource is taking a
+while (then it shows the last lines, and the user can type into or stop the command). Messages for the user (ex:
+"Installed formula: git") go through `Utils.log()` from plugin-core (stderr, always shown). Never use `console.log`:
+nobody sees it (`src/utils/console-log.test.ts` fails). `codifySpawn` registers its commands with `RunningCommands`
+(the CLI prints `Running command: ...` and can stop them) and sends their stdout and stderr to stdout.
+`MIN_SUPPORTED_CLI_VERSION` (`src/index.ts`) keeps older CLIs, which show all plugin stdout, from getting this plugin.
+
 **File Operations:**
 ```typescript
 await FileUtils.addToStartupFile(lineToAdd)

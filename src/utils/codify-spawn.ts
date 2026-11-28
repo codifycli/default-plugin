@@ -1,5 +1,5 @@
 import { Ajv } from 'ajv';
-import { CommandOutput, SudoError, Utils } from '@codifycli/plugin-core';
+import { RunningCommands, SudoError, Utils } from '@codifycli/plugin-core';
 import {
   CommandRequestResponseData, CommandRequestResponseDataSchema,
   IpcMessageV2,
@@ -7,6 +7,7 @@ import {
 } from '@codifycli/schemas';
 import { nanoid } from 'nanoid';
 import { SpawnOptions, spawn } from 'node:child_process';
+import { constants as osConstants } from 'node:os';
 import stripAnsi from 'strip-ansi';
 
 const ajv = new Ajv({
@@ -47,8 +48,6 @@ export async function codifySpawn(
   opts?: CodifySpawnOptions,
 ): Promise<SpawnResult> {
   const throws = opts?.throws ?? true;
-
-  console.log(`Running command: ${cmd}` + (opts?.cwd ? `(${opts?.cwd})` : ''))
 
   try {
     // TODO: Need to benchmark the effects of using sh vs zsh for shell.
@@ -120,28 +119,42 @@ async function internalSpawn(
     // displayed then it'll disappear. By adding sleep 1 it'll allow ink.js to finish all the updates before the tty message is shown
     const _process = spawn(`source ${shellRc}; ${ opts.requestsTTY ? 'sleep 1;' : '' }${cmd}`, [], {
       ...opts,
+      // Own process group, so stopping the command also stops what the shell started
+      detached: true,
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: shellName,
       env
+    });
+
+    // The CLI prints `Running command: ...` and can stop the command (it has no stdin, so it can't be typed into)
+    let exited = false;
+    const commandId = RunningCommands.started(cmd, { cwd: opts.cwd }, {
+      stop() {
+        stopProcessGroup(_process.pid, () => exited);
+      },
     });
     
     const { stdout, stderr, stdin } = _process
     stdout.setEncoding('utf8');
     stderr.setEncoding('utf8');
 
+    // All command output goes to stdout (stderr included): the CLI decides what to show. The plugin's stderr is for
+    // messages that are always shown (Utils.log)
     stdout.on('data', (data) => {
       output.push(data.toString());
-      CommandOutput.write(data);
+      process.stdout.write(data);
     })
 
     stderr.on('data', (data) => {
       output.push(data.toString());
-      CommandOutput.write(data);
+      process.stdout.write(data);
     })
 
     _process.on('error', (data) => {})
 
-    _process.on('close', (code) => {
+    _process.on('close', (code, signal) => {
+      exited = true;
+      RunningCommands.finished(commandId, code ?? (signal ? 128 + (osConstants.signals[signal] ?? 0) : 1));
       resolve({
         status: code === 0 ? SpawnStatus.SUCCESS : SpawnStatus.ERROR,
         data: stripAnsi(output.join('\n')),
@@ -184,4 +197,24 @@ async function externalSpawnWithSudo(
 
 export function isDebug(): boolean {
   return process.env.DEBUG != null && process.env.DEBUG.includes('codify'); // TODO: replace with debug library
+}
+
+/** Stops a command and everything its shell started: SIGTERM to the process group, then SIGKILL */
+function stopProcessGroup(pid: number | undefined, hasExited: () => boolean): void {
+  if (!pid) {
+    return;
+  }
+
+  const kill = (signal: NodeJS.Signals) => {
+    try {
+      process.kill(-pid, signal);
+    } catch {
+      // Already exited
+    }
+  };
+
+  kill('SIGTERM');
+  setTimeout(() => {
+    if (!hasExited()) kill('SIGKILL');
+  }, 5000).unref();
 }

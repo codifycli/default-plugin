@@ -86,7 +86,7 @@ import { ProjectInstallResource } from './resources/project-install/project-inst
 import { ProjectInstallsResource } from './resources/project-install/project-installs.js';
 import {AndroidStudioResource} from "./resources/android/android-studios/android-studio.js";
 
-export const MIN_SUPPORTED_CLI_VERSION: string | undefined = '1.1.0';
+export const MIN_SUPPORTED_CLI_VERSION: string | undefined = '2.1.0';
 
 runPlugin(Plugin.create(
   'default',

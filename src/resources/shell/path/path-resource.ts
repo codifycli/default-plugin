@@ -240,7 +240,7 @@ export class PathResource extends Resource<PathConfig> {
     }
 
     for (const foundPath of foundPaths) {
-      console.log(`Removing path: ${pathValue} from ${foundPath.file}`)
+      Utils.log(`Removing path: ${pathValue} from ${foundPath.file}`)
       await FileUtils.removeFromFile(foundPath.file, foundPath.pathDeclaration.declaration);
     }
   }

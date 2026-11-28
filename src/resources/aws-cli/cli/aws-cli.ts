@@ -28,7 +28,6 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
     const $ = getPty();
 
     const awsCliInfo = await $.spawnSafe('which aws');
-    console.log('Spawn result', awsCliInfo);
 
     if (awsCliInfo.status === SpawnStatus.ERROR) {
       return null;
@@ -49,11 +48,11 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
       const isHomebrewInstalled = await Utils.isHomebrewInstalled();
 
       if (isArmArch && isHomebrewInstalled) {
-        console.log('Resource: \'aws-cli\'. Detected that mac is aarch64. Installing AWS-CLI via homebrew')
+        Utils.log('Resource: \'aws-cli\'. Detected that mac is aarch64. Installing AWS-CLI via homebrew')
         await Utils.installViaPkgMgr('awscli', undefined, PackageManager.BREW)
 
       } else if (!isArmArch || isRosettaInstalled) {
-        console.log('Resource: \'aws-cli\'. Detected that mac is not ARM or Rosetta is installed. Installing AWS-CLI standalone version')
+        Utils.log('Resource: \'aws-cli\'. Detected that mac is not ARM or Rosetta is installed. Installing AWS-CLI standalone version')
         await $.spawn('curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "AWSCLIV2.pkg"');
         await $.spawn('installer -pkg ./AWSCLIV2.pkg -target /', { requiresRoot: true })
         await fs.rm('./AWSCLIV2.pkg', { recursive: true, force: true });
@@ -81,7 +80,7 @@ softwareupdate --install-rosetta
         ? 'https://awscli.amazonaws.com/awscli-exe-linux-aarch64.zip'
         : 'https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip';
 
-      console.log(`Installing AWS CLI for Linux (${isArmArch ? 'ARM64' : 'x86_64'})...`);
+      Utils.log(`Installing AWS CLI for Linux (${isArmArch ? 'ARM64' : 'x86_64'})...`);
       const unzipCheck = await $.spawnSafe('which unzip');
       if (unzipCheck.status === SpawnStatus.ERROR) {
         await Utils.installViaPkgMgr('unzip');

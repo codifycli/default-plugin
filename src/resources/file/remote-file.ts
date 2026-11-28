@@ -8,8 +8,7 @@ import {
   RefreshContext,
   Resource,
   ResourceSettings,
-  z
-} from '@codifycli/plugin-core';
+  z, Utils } from '@codifycli/plugin-core';
 import { OS, ResourceConfig } from '@codifycli/schemas';
 import { createHash } from 'node:crypto';
 import * as fsSync from 'node:fs';
@@ -142,14 +141,14 @@ export class RemoteFileResource extends Resource<FileConfig> {
         throw new Error(`Unable to fetch file ${remote}, ${await response.text()}`);
       }
 
-      console.log(`Updating file ${filePath} with contents from ${remote}`);
+      Utils.log(`Updating file ${filePath} with contents from ${remote}`);
       await finished(Readable.fromWeb(response.body as any).pipe(fileStream));
     } else {
-      console.log(`Updating file ${filePath} with contents`);
+      Utils.log(`Updating file ${filePath} with contents`);
       await fs.writeFile(filePath, remote ?? '');
     }
 
-    console.log(`Finished updating file ${filePath}`);
+    Utils.log(`Finished updating file ${filePath}`);
   }
 
   private isRemoteCodifyFile(contents: string) {
