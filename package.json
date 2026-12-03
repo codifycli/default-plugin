@@ -1,6 +1,6 @@
 {
   "name": "default",
-  "version": "1.18.4",
+  "version": "1.18.5",
   "description": "Default plugin for Codify - provides 50+ declarative resources for managing development tools and system configuration across macOS and Linux",
   "main": "dist/index.js",
   "scripts": {
@@ -43,7 +43,7 @@
   "type": "module",
   "dependencies": {
     "@codifycli/plugin-core": "2.2.0",
-    "@codifycli/schemas": "1.7.0",
+    "@codifycli/schemas": "1.8.1",
     "ajv": "^8.18.0",
     "ajv-formats": "^2.1.1",
     "chalk": "^5.3.0",
