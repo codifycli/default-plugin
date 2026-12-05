@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -49,6 +49,8 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
   getSettings(): ResourceSettings<SymlinkConfig> {
     return {
       id: 'symlink',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['link', 'dotfiles'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleDotfile,

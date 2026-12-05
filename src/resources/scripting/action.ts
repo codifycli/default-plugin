@@ -1,6 +1,6 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z } from '@codifycli/plugin-core';
 import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 
 export const schema = z.object({
   condition: z.string().optional().describe('Command that checks whether the action is needed, run during the plan. Exit code 0 means the work is already done and the action is skipped; any other exit code runs it. Write it as a check of the end state: command -v mytool exits 0 once mytool is installed.'),
@@ -43,6 +43,8 @@ export class ActionResource extends Resource<ActionConfig> {
   getSettings(): ResourceSettings<ActionConfig> {
     return {
       id: 'action',
+      category: ResourceCategory.PROJECTS_SCRIPTS,
+      keywords: ['script', 'command', 'custom'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleConditional,

@@ -9,7 +9,7 @@ import {
   PackageManager,
   z
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -71,6 +71,9 @@ export class UvResource extends Resource<UvConfig> {
   getSettings(): ResourceSettings<UvConfig> {
     return {
       id: 'uv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'package-manager', 'astral'],
+      homepage: 'https://docs.astral.sh/uv/',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

@@ -1,0 +1,12 @@
+{
+  "id": "codex",
+  "name": "Codex",
+  "homepage": "https://developers.openai.com/codex",
+  "description": "Codex is OpenAI's coding agent. It comes as a command line tool and a desktop app, and it can read your code, make changes and run commands for you. Its settings and instructions can be set for your user or for a single project.",
+  "howItFits": "codex installs the command line tool and sets your user configuration. codex-app installs the desktop app on macOS and works on its own. codex-project writes configuration and instructions into one project and needs codex.",
+  "resources": [
+    "codex",
+    "codex-app",
+    "codex-project"
+  ]
+}

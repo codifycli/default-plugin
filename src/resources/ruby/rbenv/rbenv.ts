@@ -1,5 +1,5 @@
 import { ExampleConfig, FileUtils, getPty, Resource, ResourceSettings, SpawnStatus, Utils, PackageManager, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -62,6 +62,10 @@ export class RbenvResource extends Resource<RbenvConfig> {
   getSettings(): ResourceSettings<RbenvConfig> {
     return {
       id: 'rbenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['ruby', 'version-manager'],
+      homepage: 'https://github.com/rbenv/rbenv',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       defaultConfig,
       exampleConfigs: {

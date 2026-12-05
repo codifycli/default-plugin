@@ -1,5 +1,5 @@
 import { ExampleConfig, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 
 import { GitEmailParameter } from './git-email-paramater.js';
 import { GitNameParameter } from './git-name-parameter.js';
@@ -27,6 +27,9 @@ export class GitResource extends Resource<GitConfig> {
   getSettings(): ResourceSettings<GitConfig> {
     return {
       id: 'git',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['version-control', 'gitconfig'],
+      homepage: 'https://git-scm.com',
       requires: requiresOnMacOS('xcode-tools'),
       exampleConfigs: {
         example1: exampleConfig,

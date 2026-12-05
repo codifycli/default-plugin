@@ -1,5 +1,5 @@
 import { CreatePlan, Resource, ResourceSettings, SpawnStatus, getPty, Utils, FileUtils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -36,6 +36,9 @@ export class MacportsResource extends Resource<MacportsConfig> {
   override getSettings(): ResourceSettings<MacportsConfig> {
     return {
       id: 'macports',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['port', 'macos'],
+      homepage: 'https://www.macports.org',
       requires: requiresOnMacOS('xcode-tools'),
       operatingSystems: [OS.Darwin],
       schema,

@@ -1,3 +1,4 @@
+import { ResourceCategory } from '@codifycli/schemas';
 import { ExampleConfig, Resource, ResourceSettings, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceConfig } from '@codifycli/schemas'
 
@@ -44,6 +45,9 @@ export class Npm extends Resource<NpmConfig> {
   getSettings(): ResourceSettings<NpmConfig> {
     return {
       id: 'npm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'javascript', 'global-packages'],
+      homepage: 'https://www.npmjs.com',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

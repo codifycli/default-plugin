@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   getPty,
   z, Utils } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -47,6 +47,8 @@ export class GitRepositoriesResource extends Resource<GitRepositoriesConfig> {
   getSettings(): ResourceSettings<GitRepositoriesConfig> {
     return {
       id: 'git-repositories',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['clone', 'repos'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

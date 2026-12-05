@@ -9,7 +9,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -103,6 +103,9 @@ export class CodexProjectResource extends Resource<CodexProjectConfig> {
   getSettings(): ResourceSettings<CodexProjectConfig> {
     return {
       id: 'codex-project',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['openai', 'agent', 'agents-md'],
+      homepage: 'https://developers.openai.com/codex',
       schema,
       defaultConfig,
       exampleConfigs: {

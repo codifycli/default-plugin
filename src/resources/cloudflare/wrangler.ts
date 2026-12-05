@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleDeployNewSite, exampleWranglerBasic } from './examples.js';
 import { MIN_NODE_VERSION, compareVersions } from './wrangler-utils.js';
@@ -15,6 +15,9 @@ export class WranglerResource extends Resource<WranglerConfig> {
   getSettings(): ResourceSettings<WranglerConfig> {
     return {
       id: 'wrangler',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['cloudflare', 'workers'],
+      homepage: 'https://developers.cloudflare.com/workers/wrangler/',
       defaultConfig: {},
       exampleConfigs: {
         example1: exampleWranglerBasic,

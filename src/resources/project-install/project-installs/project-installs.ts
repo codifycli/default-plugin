@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { installDirectory, isDirectoryInSync } from '../package-managers.js';
 import { sameManagers, samePath } from '../project-install.js';
@@ -56,6 +56,8 @@ export class ProjectInstallsResource extends Resource<ProjectInstallsConfig> {
   getSettings(): ResourceSettings<ProjectInstallsConfig> {
     return {
       id: 'project-installs',
+      category: ResourceCategory.PROJECTS_SCRIPTS,
+      keywords: ['dependencies', 'npm-install', 'bundle-install'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

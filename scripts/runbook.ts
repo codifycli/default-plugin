@@ -86,7 +86,7 @@ Steps:
 - Write tests for the code to test ${toolName}
 - Ensure typescript is correct using tsx
 - Document the resource in a README.md next to its source, titled "# <resource type>". Follow "Writing the docs" in CLAUDE.md
-- Add the resource to src/resources/catalog.ts with a category and keywords
+- Set category and keywords (and homepage, alternatives when they apply) in getSettings(). If the resource belongs to a group, add it to the group.json of its folder
 // - Run the test using 'npm run test:integration:dev -- $PathToTheTestFile'. Make sure the $PathToTheTestFile is replaced with the relative path to the test file.
 // - Do not try to test the code in any other ways. It may brick the current computer if you do.
 

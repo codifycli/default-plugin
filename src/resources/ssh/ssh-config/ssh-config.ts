@@ -4,7 +4,7 @@ import {
   Resource,
   ResourceSettings,
   z, Utils } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -78,6 +78,9 @@ export class SshConfigFileResource extends Resource<SshConfig> {
   getSettings(): ResourceSettings<SshConfig> {
     return {
       id: 'ssh-config',
+      category: ResourceCategory.SSH,
+      keywords: ['hosts', 'ssh-config-file'],
+      homepage: 'https://man.openbsd.org/ssh_config.5',
       defaultConfig,
       exampleConfigs: {
         example1: exampleConfig,

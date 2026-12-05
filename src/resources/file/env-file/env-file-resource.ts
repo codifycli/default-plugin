@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -88,6 +88,8 @@ export class EnvFileResource extends Resource<EnvFileConfig> {
   getSettings(): ResourceSettings<EnvFileConfig> {
     return {
       id: 'env-file',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['dotenv', 'secrets'],
       description: 'Creates a .env file (KEY=value lines) in a project directory and keeps its variables in sync.',
       defaultConfig,
       exampleConfigs: {

@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import {
@@ -94,6 +94,9 @@ export class GoLandResource extends Resource<GoLandConfig> {
   getSettings(): ResourceSettings<GoLandConfig> {
     return {
       id: 'goland',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['jetbrains', 'ide', 'go', 'golang'],
+      homepage: 'https://www.jetbrains.com/go/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

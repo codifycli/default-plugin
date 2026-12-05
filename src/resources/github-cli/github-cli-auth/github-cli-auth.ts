@@ -9,7 +9,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,6 +46,9 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
   getSettings(): ResourceSettings<GithubCliAuthConfig> {
     return {
       id: 'github-cli-auth',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['gh', 'github', 'login'],
+      homepage: 'https://cli.github.com',
       defaultConfig,
       exampleConfigs: {
         example1: exampleGithubCliAuthBasic,

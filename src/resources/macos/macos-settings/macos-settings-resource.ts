@@ -12,7 +12,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 const mouseSchema = z.object({
   naturalScrolling: z.boolean().optional()
@@ -432,6 +432,8 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
   getSettings(): ResourceSettings<MacosSettingsConfig> {
     return {
       id: 'macos-settings',
+      category: ResourceCategory.MACOS_SYSTEM,
+      keywords: ['defaults', 'dock', 'finder', 'preferences'],
       operatingSystems: [OS.Darwin],
       schema,
       defaultConfig,

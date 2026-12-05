@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z, Utils } from '@codifycli/plugin-core';
-import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { DnfInstallParameter, DnfPackage } from './install-parameter.js';
 
@@ -50,6 +50,8 @@ export class DnfResource extends Resource<DnfConfig> {
   override getSettings(): ResourceSettings<DnfConfig> {
     return {
       id: 'dnf',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['fedora', 'rhel', 'linux'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

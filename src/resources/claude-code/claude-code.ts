@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -127,6 +127,10 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
   getSettings(): ResourceSettings<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['anthropic', 'claude', 'agent', 'mcp'],
+      homepage: 'https://code.claude.com',
+      alternatives: ['codex'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleSettings,

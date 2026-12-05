@@ -7,7 +7,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -74,6 +74,10 @@ export class VenvProject extends Resource<VenvProjectConfig> {
   getSettings(): ResourceSettings<VenvProjectConfig> {
     return {
       id: 'venv-project',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'virtual-environment', 'venv'],
+      homepage: 'https://docs.python.org/3/library/venv.html',
+      alternatives: ['virtualenv-project'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

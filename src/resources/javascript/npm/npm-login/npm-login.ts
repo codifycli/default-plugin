@@ -9,7 +9,7 @@ import {
   ResourceSettings,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fsSync from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -54,6 +54,9 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
   getSettings(): ResourceSettings<NpmLoginConfig> {
     return {
       id: 'npm-login',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'javascript', 'registry', 'npmrc', 'auth'],
+      homepage: 'https://www.npmjs.com',
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasicLogin,

@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -33,6 +33,9 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const defaultDir = Utils.isMacOS() ? MACOS_INSTALL_DIR : LINUX_INSTALL_DIR;
     return {
       id: 'android-studio',
+      category: ResourceCategory.MOBILE_DEVELOPMENT,
+      keywords: ['android', 'ide', 'jetbrains'],
+      homepage: 'https://developer.android.com/studio',
       description: 'Installs Android Studio, Google\'s IDE for Android apps, optionally a specific version.',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import {
@@ -94,6 +94,9 @@ export class RubyMineResource extends Resource<RubyMineConfig> {
   getSettings(): ResourceSettings<RubyMineConfig> {
     return {
       id: 'rubymine',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['jetbrains', 'ide', 'ruby', 'rails'],
+      homepage: 'https://www.jetbrains.com/ruby/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import {
@@ -94,6 +94,9 @@ export class RiderResource extends Resource<RiderConfig> {
   getSettings(): ResourceSettings<RiderConfig> {
     return {
       id: 'rider',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['jetbrains', 'ide', 'c#', 'dotnet'],
+      homepage: 'https://www.jetbrains.com/rider/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

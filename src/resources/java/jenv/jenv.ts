@@ -1,5 +1,5 @@
 import { Resource, ResourceSettings, SpawnStatus, getPty, Utils, PackageManager, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -23,6 +23,10 @@ export class JenvResource extends Resource<JenvConfig> {
   getSettings(): ResourceSettings<JenvConfig> {
     return {
       id: 'jenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['java', 'jdk', 'version-manager'],
+      homepage: 'https://www.jenv.be',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

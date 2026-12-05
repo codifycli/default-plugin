@@ -1,5 +1,5 @@
 import { Resource, ResourceSettings, SpawnStatus, Utils, PackageManager, getPty, FileUtils, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -21,6 +21,9 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'aws-cli',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['aws', 'amazon'],
+      homepage: 'https://aws.amazon.com/cli/',
     };
   }
 

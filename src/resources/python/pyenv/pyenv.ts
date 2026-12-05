@@ -1,5 +1,5 @@
 import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -46,6 +46,10 @@ export class PyenvResource extends Resource<PyenvConfig> {
   getSettings(): ResourceSettings<PyenvConfig> {
     return {
       id: 'pyenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'version-manager'],
+      homepage: 'https://github.com/pyenv/pyenv',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       defaultConfig,
       exampleConfigs: {

@@ -9,7 +9,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -104,6 +104,10 @@ export class ClaudeCodeProjectResource extends Resource<ClaudeCodeProjectConfig>
   getSettings(): ResourceSettings<ClaudeCodeProjectConfig> {
     return {
       id: 'claude-code-project',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['anthropic', 'claude', 'agent', 'mcp'],
+      homepage: 'https://code.claude.com',
+      alternatives: ['codex-project'],
       schema,
       defaultConfig,
       exampleConfigs: {

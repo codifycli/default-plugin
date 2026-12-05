@@ -1,5 +1,5 @@
 import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as os from 'node:os';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
@@ -29,6 +29,9 @@ export class GitLfsResource extends Resource<GitLfsConfig> {
   getSettings(): ResourceSettings<GitLfsConfig> {
     return {
       id: 'git-lfs',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['large-files', 'version-control'],
+      homepage: 'https://git-lfs.com',
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       exampleConfigs: {
         example1: exampleWithRepo,

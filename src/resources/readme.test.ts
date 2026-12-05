@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-import { GROUPS } from './catalog.js';
+import { loadGroups } from './groups.js';
 import { RESOURCES_DIR, resourceDeclarations } from './resource-declarations.js';
 
 describe('Resource READMEs', () => {
@@ -36,6 +36,7 @@ describe('Resource READMEs', () => {
 describe('README links', () => {
   const declarations = resourceDeclarations();
   const types = new Set(declarations.map(({ id }) => id));
+  const groupIds = loadGroups().map(({ id }) => id);
 
   it.each(declarations)('$id links to other resources with absolute URLs', ({ file, id }) => {
     const readme = fs.readFileSync(path.join(RESOURCES_DIR, path.dirname(file), 'README.md'), 'utf8');
@@ -51,7 +52,7 @@ describe('README links', () => {
 
       const group = link.match(/^https:\/\/codifycli\.com\/resources\/groups\/([\w-]+)$/)?.[1];
       if (group) {
-        expect(Object.keys(GROUPS), `${id} links to an unknown group: ${link}`).toContain(group);
+        expect(groupIds, `${id} links to an unknown group: ${link}`).toContain(group);
       }
     }
   });

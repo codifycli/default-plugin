@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -18,6 +18,9 @@ export class SshAddResource extends Resource<SshAddConfig> {
   getSettings(): ResourceSettings<SshAddConfig> {
     return {
       id: 'ssh-add',
+      category: ResourceCategory.SSH,
+      keywords: ['ssh-agent', 'keychain'],
+      homepage: 'https://www.openssh.com',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

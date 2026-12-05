@@ -8,7 +8,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { AsdfPluginVersionsParameter } from './version-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
@@ -68,6 +68,9 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
   getSettings(): ResourceSettings<AsdfPluginConfig> {
     return {
       id: 'asdf-plugin',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
+      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

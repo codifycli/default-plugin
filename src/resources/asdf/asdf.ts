@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, FileUtils, Resource, ResourceSettings, SpawnStatus, Utils as CoreUtils, getPty, z, Utils, PackageManager } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -54,6 +54,9 @@ export class AsdfResource extends Resource<AsdfConfig> {
   getSettings(): ResourceSettings<AsdfConfig> {
     return {
       id: 'asdf',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
+      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

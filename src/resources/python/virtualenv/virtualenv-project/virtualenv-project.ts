@@ -4,7 +4,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -63,6 +63,9 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
   getSettings(): ResourceSettings<VirtualenvProjectConfig> {
     return {
       id: 'virtualenv-project',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'virtual-environment'],
+      homepage: 'https://virtualenv.pypa.io',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

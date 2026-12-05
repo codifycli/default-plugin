@@ -9,7 +9,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 
 import { PipInstallFilesParameter } from './install-files.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
@@ -75,6 +75,10 @@ export class Pip extends Resource<PipResourceConfig> {
   getSettings(): ResourceSettings<PipResourceConfig> {
     return {
       id: 'pip',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'packages', 'requirements'],
+      homepage: 'https://pip.pypa.io',
+      alternatives: ['uv'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

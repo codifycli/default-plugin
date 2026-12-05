@@ -9,7 +9,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleGithubCliAliasBasic, exampleGithubCliAliasShell } from '../examples.js';
 
@@ -39,6 +39,9 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
   getSettings(): ResourceSettings<GithubCliAliasConfig> {
     return {
       id: 'github-cli-alias',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['gh', 'github', 'shortcuts'],
+      homepage: 'https://cli.github.com',
       defaultConfig,
       exampleConfigs: {
         example1: exampleGithubCliAliasBasic,

@@ -10,7 +10,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -58,6 +58,9 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
   getSettings(): ResourceSettings<AwsProfileConfig> {
     return {
       id: 'aws-profile',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['aws', 'amazon', 'credentials'],
+      homepage: 'https://aws.amazon.com/cli/',
       defaultConfig,
       exampleConfigs: {
         example1: exampleProfile,

@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -446,6 +446,9 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   getSettings(): ResourceSettings<OpenClawConfig> {
     return {
       id: 'openclaw',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['agent', 'assistant', 'chat'],
+      homepage: 'https://docs.openclaw.ai',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

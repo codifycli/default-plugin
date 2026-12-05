@@ -7,7 +7,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { ExtensionsParameter, getCodeBinary } from '../extensions-parameter.js';
@@ -68,6 +68,9 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   getSettings(): ResourceSettings<VscodeExtensionsConfig> {
     return {
       id: 'vscode-extensions',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['visual-studio-code', 'editor', 'plugins'],
+      homepage: 'https://code.visualstudio.com',
       defaultConfig,
       exampleConfigs: {
         example1: examplePython,

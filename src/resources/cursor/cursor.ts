@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -97,6 +97,9 @@ export class CursorResource extends Resource<CursorConfig> {
   getSettings(): ResourceSettings<CursorConfig> {
     return {
       id: 'cursor',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['editor', 'ai'],
+      homepage: 'https://cursor.com',
       description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],

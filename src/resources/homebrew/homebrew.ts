@@ -9,7 +9,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -65,6 +65,10 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'homebrew',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['brew', 'formulae', 'casks', 'macos'],
+      homepage: 'https://brew.sh',
+      alternatives: ['macports'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

@@ -12,7 +12,7 @@ import {
   z,
   Utils
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -83,6 +83,8 @@ export class AliasesResource extends Resource<AliasesConfig> {
   getSettings(): ResourceSettings<AliasesConfig> {
     return {
       id: 'aliases',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['zsh', 'bash', 'shortcuts'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleGitAliases,

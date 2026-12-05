@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, getPty, RefreshContext, Resource, ResourceSettings, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 
 import { RequirementFilesParameter } from './requirement-files-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
@@ -33,6 +33,9 @@ export class PipSync extends Resource<PipSyncConfig> {
   getSettings(): ResourceSettings<PipSyncConfig> {
     return {
       id: 'pip-sync',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'pip-tools', 'requirements'],
+      homepage: 'https://github.com/jazzband/pip-tools',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

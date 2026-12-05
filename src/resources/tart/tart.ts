@@ -9,7 +9,7 @@ import {
   SpawnStatus,
   getPty, z, Utils
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -90,6 +90,9 @@ export class TartResource extends Resource<TartConfig> {
   getSettings(): ResourceSettings<TartConfig> {
     return {
       id: 'tart',
+      category: ResourceCategory.CONTAINERS_VMS,
+      keywords: ['virtual-machines', 'macos', 'cirrus'],
+      homepage: 'https://tart.run',
       description: 'Installs Tart, Cirrus Labs\' tool for running macOS and Linux virtual machines on Apple silicon, and clones the VM images you list. macOS only.',
       defaultConfig,
       exampleConfigs: {

@@ -9,7 +9,7 @@ import {
   Utils,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { CargoPackagesParameter } from './cargo-packages-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
@@ -55,6 +55,9 @@ export class RustResource extends Resource<RustConfig> {
   getSettings(): ResourceSettings<RustConfig> {
     return {
       id: 'rust',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['rustup', 'cargo', 'toolchain'],
+      homepage: 'https://www.rust-lang.org',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

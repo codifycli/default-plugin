@@ -12,7 +12,7 @@ import {
   Utils,
   PackageManager,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleSyncthingConfigs } from './examples.js';
 import {
@@ -121,6 +121,9 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   getSettings(): ResourceSettings<SyncthingConfig> {
     return {
       id: 'syncthing',
+      category: ResourceCategory.UTILITIES,
+      keywords: ['sync', 'files', 'backup'],
+      homepage: 'https://syncthing.net',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

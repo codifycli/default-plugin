@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, ModifyPlan, ParameterChange, Resource, ResourceSettings, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -46,6 +46,8 @@ export class FileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'file',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['dotfiles', 'config'],
       description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',
       defaultConfig,
       exampleConfigs: {

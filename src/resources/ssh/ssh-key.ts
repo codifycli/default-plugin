@@ -9,7 +9,7 @@ import {
   SpawnStatus,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -60,6 +60,9 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
       id: 'ssh-key',
+      category: ResourceCategory.SSH,
+      keywords: ['ssh-keygen', 'ed25519', 'keys'],
+      homepage: 'https://www.openssh.com',
       defaultConfig: defaultConfig,
       exampleConfigs: exampleSshConfigs,
       operatingSystems: [OS.Darwin, OS.Linux],

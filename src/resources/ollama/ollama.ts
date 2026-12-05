@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { ModelsParameter } from './models-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
@@ -53,6 +53,9 @@ export class OllamaResource extends Resource<OllamaConfig> {
   getSettings(): ResourceSettings<OllamaConfig> {
     return {
       id: 'ollama',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['llm', 'local-models', 'llama'],
+      homepage: 'https://ollama.com',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

@@ -13,7 +13,7 @@ import {
   FileUtils,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -52,6 +52,8 @@ export class PathResource extends Resource<PathConfig> {
   getSettings(): ResourceSettings<PathConfig> {
     return {
       id: 'path',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['zsh', 'bash', 'environment'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleConfig,

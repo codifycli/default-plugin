@@ -8,7 +8,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -72,6 +72,9 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
   getSettings(): ResourceSettings<AsdfInstallConfig> {
     return {
       id: 'asdf-install',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['version-manager', 'tool-versions'],
+      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

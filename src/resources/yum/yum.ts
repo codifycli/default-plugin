@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z, Utils } from '@codifycli/plugin-core';
-import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { YumInstallParameter, YumPackage } from './install-parameter.js';
 
@@ -50,6 +50,8 @@ export class YumResource extends Resource<YumConfig> {
   override getSettings(): ResourceSettings<YumConfig> {
     return {
       id: 'yum',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['centos', 'rhel', 'linux'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

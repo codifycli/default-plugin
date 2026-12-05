@@ -8,7 +8,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { versionsArraySchema } from '../../utils/version-aliases.js';
 import { XcodesSelectedParameter } from './selected-parameter.js';
@@ -70,6 +70,9 @@ export class XcodesResource extends Resource<XcodesConfig> {
   getSettings(): ResourceSettings<XcodesConfig> {
     return {
       id: 'xcodes',
+      category: ResourceCategory.MOBILE_DEVELOPMENT,
+      keywords: ['xcode', 'ios', 'apple'],
+      homepage: 'https://github.com/XcodesOrg/xcodes',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

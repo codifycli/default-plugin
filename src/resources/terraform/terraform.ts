@@ -8,7 +8,7 @@ import {
   Utils, FileUtils, PackageManager,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -56,6 +56,9 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['hashicorp', 'iac', 'tfenv'],
+      homepage: 'https://developer.hashicorp.com/terraform',
       defaultConfig,
       exampleConfigs: {
         example1: exampleLatest,

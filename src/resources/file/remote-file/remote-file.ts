@@ -9,7 +9,7 @@ import {
   Resource,
   ResourceSettings,
   z, Utils } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { createHash } from 'node:crypto';
 import * as fsSync from 'node:fs';
 import fs from 'node:fs/promises';
@@ -60,6 +60,8 @@ export class RemoteFileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'remote-file',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['download', 'dotfiles'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleSync,

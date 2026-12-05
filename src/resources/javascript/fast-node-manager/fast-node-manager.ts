@@ -1,5 +1,5 @@
 import { ExampleConfig, FileUtils, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -49,6 +49,10 @@ export class FnmResource extends Resource<FnmConfig> {
   getSettings(): ResourceSettings<FnmConfig> {
     return {
       id: 'fnm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
+      homepage: 'https://github.com/Schniz/fnm',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

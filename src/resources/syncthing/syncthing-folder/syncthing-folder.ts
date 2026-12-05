@@ -10,7 +10,7 @@ import {
   z,
   SpawnStatus,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { isDaemonRunning } from '../syncthing-utils.js';
 import { exampleSyncthingConfigs } from '../examples.js';
@@ -105,6 +105,9 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
   getSettings(): ResourceSettings<SyncthingFolderConfig> {
     return {
       id: 'syncthing-folder',
+      category: ResourceCategory.UTILITIES,
+      keywords: ['sync', 'files'],
+      homepage: 'https://syncthing.net',
       defaultConfig,
       exampleConfigs: {
         example1: exampleConfig,

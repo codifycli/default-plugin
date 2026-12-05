@@ -9,7 +9,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -79,6 +79,10 @@ export class VscodeResource extends Resource<VscodeConfig> {
   getSettings(): ResourceSettings<VscodeConfig> {
     return {
       id: 'vscode',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['visual-studio-code', 'editor', 'microsoft'],
+      homepage: 'https://code.visualstudio.com',
+      alternatives: ['cursor'],
       description: 'Installs Visual Studio Code, Microsoft\'s free code editor, and manages its extensions and settings.json.',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

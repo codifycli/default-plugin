@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
@@ -30,6 +30,9 @@ export class Virtualenv extends Resource<VirtualenvConfig> {
   getSettings(): ResourceSettings<VirtualenvConfig> {
     return {
       id: 'virtualenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'virtual-environment'],
+      homepage: 'https://virtualenv.pypa.io',
       requires: requiresOnMacOS('homebrew'),
       exampleConfigs: {
         example1: exampleWithProject,

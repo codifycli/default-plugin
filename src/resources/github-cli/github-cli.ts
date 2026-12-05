@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
@@ -64,6 +64,9 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   getSettings(): ResourceSettings<GithubCliConfig> {
     return {
       id: 'github-cli',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['gh', 'github'],
+      homepage: 'https://cli.github.com',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

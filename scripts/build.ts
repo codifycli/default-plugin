@@ -3,14 +3,14 @@ import { createRequire } from 'node:module';
 import { Ajv } from 'ajv';
 import { findUndescribedFields, VerbosityLevel } from '@codifycli/plugin-core';
 import { SequentialPty } from '@codifycli/plugin-core';
-import { IpcMessage, IpcMessageSchema, MessageStatus, ResourceSchema } from '@codifycli/schemas';
+import { IpcMessage, IpcMessageSchema, MessageStatus, ResourceDefinition, ResourceSchema } from '@codifycli/schemas';
 import mergeJsonSchemas from 'merge-json-schemas';
 import { ChildProcess, fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as url from 'node:url';
 
-import { CATEGORIES, GROUPS, RESOURCE_CATALOG, groupOf } from '../src/resources/catalog.js';
+import { CATEGORY_NAMES, loadGroups, symmetricAlternatives } from '../src/resources/groups.js';
 
 const ajv = new Ajv({
   strict: true
@@ -75,20 +75,34 @@ for (const type of resourceTypes) {
   schemasMap.set(type, resourceInfo.schema);
 
   const { schema: _schema, ...metadataWithoutSchema } = resourceInfo;
-  const catalog = RESOURCE_CATALOG[type];
-  if (!catalog) {
-    console.error(`${type} is missing from src/resources/catalog.ts. Give it a category and keywords.`);
+  if (!resourceInfo.category) {
+    console.error(`${type} has no category. Set category and keywords in its getSettings().`);
     plugin.kill(9);
     process.exit(1);
   }
 
-  metadataList.push({
-    ...metadataWithoutSchema,
-    category: catalog.category,
-    group: groupOf(type) ?? null,
-    keywords: catalog.keywords,
-  });
+  metadataList.push(metadataWithoutSchema);
 }
+
+// Groups (folders with a group.json) and alternatives, which are declared on one side and shown on both
+const groups = loadGroups();
+const alternatives = symmetricAlternatives(Object.fromEntries(metadataList.map((m) => [m.type as string, m.alternatives as string[] | undefined])));
+for (const metadata of metadataList) {
+  const type = metadata.type as string;
+  metadata.group = groups.find((group) => group.resources.includes(type))?.id ?? null;
+  metadata.alternatives = alternatives[type] ?? [];
+}
+
+// "How they fit together": the members each member needs (dependencies and requires inside the group)
+const definitionsByType = new Map<string, ResourceDefinition>(resourceDefinitions.map((definition: ResourceDefinition) => [definition.type, definition]));
+const groupsOutput = groups.map(({ folder: _folder, ...group }) => ({
+  ...group,
+  needs: Object.fromEntries(group.resources.map((type) => {
+    const definition = definitionsByType.get(type);
+    const needed = [...(definition?.dependencies ?? []), ...(definition?.requires ?? [])];
+    return [type, group.resources.filter((member) => member !== type && needed.includes(member))];
+  })),
+}));
 
 // Every field (including nested fields) must be documented. Descriptions are shown in the editor and the docs.
 const undescribed = [...schemasMap.entries()]
@@ -150,7 +164,7 @@ console.log('Successfully wrote metadata to ./dist/metadata.json')
 
 // Categories and groups for the registry (codifycli.com/resources/groups/<id>)
 const catalogOutputPath = path.resolve(distFolder, 'catalog.json');
-fs.writeFileSync(catalogOutputPath, JSON.stringify({ categories: CATEGORIES, groups: GROUPS }, null, 2));
+fs.writeFileSync(catalogOutputPath, JSON.stringify({ categories: CATEGORY_NAMES, groups: groupsOutput }, null, 2));
 console.log('Successfully wrote categories and groups to ./dist/catalog.json')
 
 const pluginManifestPath = path.resolve(distFolder, 'plugin-manifest.json');

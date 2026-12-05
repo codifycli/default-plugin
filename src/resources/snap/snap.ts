@@ -8,7 +8,7 @@ import {
   Utils,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { SnapInstallParameter, SnapPackage } from './install-parameter.js';
 
@@ -56,6 +56,9 @@ export class SnapResource extends Resource<SnapConfig> {
   override getSettings(): ResourceSettings<SnapConfig> {
     return {
       id: 'snap',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['snapcraft', 'ubuntu', 'linux'],
+      homepage: 'https://snapcraft.io',
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleDeployNewSite, exampleWranglerAuthDevice } from '../examples.js';
 import { parseWhoami } from '../wrangler-utils.js';
@@ -24,6 +24,9 @@ export class WranglerAuthResource extends Resource<WranglerAuthConfig> {
   getSettings(): ResourceSettings<WranglerAuthConfig> {
     return {
       id: 'wrangler-auth',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['cloudflare', 'login'],
+      homepage: 'https://developers.cloudflare.com/workers/wrangler/',
       defaultConfig: {},
       exampleConfigs: {
         example1: exampleDeployNewSite,

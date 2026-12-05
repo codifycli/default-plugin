@@ -9,7 +9,7 @@ import {
   z,
   ParameterChange, ModifyPlan
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 const schema = z.object({
   sourceName: z
@@ -79,6 +79,9 @@ export class TartVmResource extends Resource<TartVmConfig> {
   getSettings(): ResourceSettings<TartVmConfig> {
     return {
       id: 'tart-vm',
+      category: ResourceCategory.CONTAINERS_VMS,
+      keywords: ['virtual-machines', 'macos', 'cirrus'],
+      homepage: 'https://tart.run',
       description: 'Creates a Tart virtual machine from an OCI image and sets its CPU count, memory, display size and disk size. macOS only.',
       defaultConfig,
       exampleConfigs: {

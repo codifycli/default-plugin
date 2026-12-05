@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, RefreshContext, Resource, ResourceSettings, getPty, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -29,6 +29,9 @@ export class Pnpm extends Resource<PnpmConfig> {
   getSettings(): ResourceSettings<PnpmConfig> {
     return {
       id: 'pnpm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'javascript', 'package-manager'],
+      homepage: 'https://pnpm.io',
       exampleConfigs: {
         example1: exampleWithNode,
       },

@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, Resource, ResourceSettings, SpawnStatus, getPty, z, Utils } from '@codifycli/plugin-core';
-import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { AptInstallParameter } from './install-parameter.js';
 
@@ -48,6 +48,8 @@ export class AptResource extends Resource<AptConfig> {
   override getSettings(): ResourceSettings<AptConfig> {
     return {
       id: 'apt',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['apt-get', 'debian', 'ubuntu', 'linux'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

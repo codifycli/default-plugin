@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -110,6 +110,8 @@ export class EnvFilesResource extends Resource<EnvFilesConfig> {
   getSettings(): ResourceSettings<EnvFilesConfig> {
     return {
       id: 'env-files',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['dotenv', 'secrets'],
       description: 'Creates several env files (.env, .env.local, .dev.vars and so on) in one project directory.',
       defaultConfig,
       exampleConfigs: {

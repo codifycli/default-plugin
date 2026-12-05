@@ -9,7 +9,7 @@ import {
   PackageManager,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -76,6 +76,10 @@ export class GoenvResource extends Resource<GoenvConfig> {
   getSettings(): ResourceSettings<GoenvConfig> {
     return {
       id: 'goenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['go', 'golang', 'version-manager'],
+      homepage: 'https://github.com/go-nv/goenv',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

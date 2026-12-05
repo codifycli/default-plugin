@@ -1,5 +1,5 @@
 import { ApplyNotes, CodifyCliSender, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as os from 'node:os';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -44,6 +44,10 @@ export class NvmResource extends Resource<NvmConfig> {
   getSettings(): ResourceSettings<NvmConfig> {
     return {
       id: 'nvm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
+      homepage: 'https://github.com/nvm-sh/nvm',
+      alternatives: ['fnm', 'asdf'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleLts,

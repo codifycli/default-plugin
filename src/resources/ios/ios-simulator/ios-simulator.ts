@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 const simulatorSchema = z.object({
   name: z.string().describe('Name of the simulator (e.g. "iPhone 16 Dev").'),
@@ -133,6 +133,8 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
   getSettings(): ResourceSettings<IosSimulatorConfig> {
     return {
       id: 'ios-simulators',
+      category: ResourceCategory.MOBILE_DEVELOPMENT,
+      keywords: ['xcode', 'ios', 'simctl'],
       description: 'Creates iOS simulators (a device type paired with an iOS version) with xcrun simctl and downloads the runtimes they need. Needs the full Xcode app, for example from the xcodes resource. macOS only.',
       // Needs the full Xcode app (the Command Line Tools don't include simctl). Applied after xcodes when it's declared.
       dependencies: ['xcodes'],

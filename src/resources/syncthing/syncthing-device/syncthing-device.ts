@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { isDaemonRunning } from '../syncthing-utils.js';
 import { exampleSyncthingConfigs } from '../examples.js';
@@ -95,6 +95,9 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
   getSettings(): ResourceSettings<SyncthingDeviceConfig> {
     return {
       id: 'syncthing-device',
+      category: ResourceCategory.UTILITIES,
+      keywords: ['sync', 'files'],
+      homepage: 'https://syncthing.net',
       defaultConfig,
       exampleConfigs: {
         example1: exampleConfig,

@@ -7,7 +7,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -88,6 +88,9 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
   getSettings(): ResourceSettings<GithubCliSshKeyConfig> {
     return {
       id: 'github-cli-ssh-key',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['gh', 'github', 'ssh'],
+      homepage: 'https://cli.github.com',
       defaultConfig,
       exampleConfigs: {
         example1: exampleGithubCliSshKeyBasic,

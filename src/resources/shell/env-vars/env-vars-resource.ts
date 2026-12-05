@@ -10,7 +10,7 @@ import {
   Utils,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -82,6 +82,8 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   getSettings(): ResourceSettings<EnvVarsConfig> {
     return {
       id: 'env-vars',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['environment-variables', 'export', 'zsh', 'bash'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleNodeTools,
