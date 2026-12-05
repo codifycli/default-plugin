@@ -1,4 +1,4 @@
-import { CreatePlan, ExampleConfig, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, ExampleConfig, Resource, ResourceSettings, SpawnStatus, getPty, z, Utils } from '@codifycli/plugin-core';
 import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { AptInstallParameter } from './install-parameter.js';
@@ -80,7 +80,7 @@ export class AptResource extends Resource<AptConfig> {
     // Update package lists
     await $.spawn('apt-get update', { requiresRoot: true, interactive: true });
 
-    console.log('apt is already installed on this Debian-based system');
+    Utils.log('apt is already installed on this Debian-based system');
   }
 
   override async destroy(): Promise<void> {

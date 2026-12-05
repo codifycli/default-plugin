@@ -313,8 +313,6 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
 
     const regex = new RegExp(`^\\s*${this.escapeRegExp(key)}\\s*=(.*)$`, 'm');
     if (regex.test(content)) {
-      console.log(content.match(regex)?.[1])
-
       return content.match(regex)?.[1] ?? null
     }
 

@@ -15,7 +15,7 @@ export class FileUtils {
 
     const shellRc = Utils.getPrimaryShellRc()
 
-    console.log(`Adding to ${path.basename(shellRc)}: ${lineToInsert}`)
+    Utils.log(`Adding to ${path.basename(shellRc)}: ${lineToInsert}`)
 
     await fs.appendFile(shellRc, lineToInsert)
 
@@ -36,7 +36,7 @@ export class FileUtils {
     const formattedLines = '\n' + lines.filter(Boolean).join('\n') + '\n';
     const shellRc = Utils.getPrimaryShellRc();
 
-    console.log(`Adding to ${path.basename(shellRc)}:
+    Utils.log(`Adding to ${path.basename(shellRc)}:
 ${lines.join('\n')}`)
 
     await fs.appendFile(shellRc, formattedLines)
@@ -44,7 +44,7 @@ ${lines.join('\n')}`)
 
   static async addPathToPrimaryShellRc(value: string, prepend: boolean): Promise<void> {
     const shellRc = Utils.getPrimaryShellRc();
-    console.log(`Saving path: ${value} to ${shellRc}`);
+    Utils.log(`Saving path: ${value} to ${shellRc}`);
 
     if (prepend) {
       await fs.appendFile(shellRc, `\nexport PATH=$PATH:${value};`, { encoding: 'utf8' });
@@ -132,7 +132,7 @@ ${lines.join('\n')}`)
     lines.splice(start, relativeEnd + 2);
 
     await fs.writeFile(filePath, lines.join('\n'), 'utf8');
-    console.log(`Removed block ${startMarker} to ${endMarker} from ${filePath}`);
+    Utils.log(`Removed block ${startMarker} to ${endMarker} from ${filePath}`);
   }
 
   /**
@@ -183,7 +183,7 @@ ${lines.join('\n')}`)
     }
 
     await fs.writeFile(filePath, lines.join('\n'), 'utf8');
-    console.log(`Removed case statement referencing ${variable} from ${filePath}`);
+    Utils.log(`Removed case statement referencing ${variable} from ${filePath}`);
   }
 
 
@@ -227,7 +227,7 @@ ${lines.join('\n')}`)
     }
 
     await fs.writeFile(filePath, lines.join('\n'));
-    console.log(`Removed line: ${search} from ${filePath}`)
+    Utils.log(`Removed line: ${search} from ${filePath}`)
   }
 
   static async removeLineFromStartupFile(search: RegExp | string): Promise<void> {

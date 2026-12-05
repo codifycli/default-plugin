@@ -97,9 +97,7 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
       .split(/\n/)
       .filter(Boolean)
       .map((l) => {
-        console.log('line', l);
         const matches = l.match(PLUGIN_LIST_REGEX)
-        console.log('matches', matches);
 
         if (!matches) {
           return null;

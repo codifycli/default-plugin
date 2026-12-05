@@ -1,4 +1,4 @@
-import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z } from '@codifycli/plugin-core';
+import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z, Utils } from '@codifycli/plugin-core';
 import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { YumInstallParameter, YumPackage } from './install-parameter.js';
@@ -81,7 +81,7 @@ export class YumResource extends Resource<YumConfig> {
     // Update package lists
     await $.spawn('yum check-update', { requiresRoot: true, interactive: true });
 
-    console.log('yum is already installed on this Red Hat-based system');
+    Utils.log('yum is already installed on this Red Hat-based system');
   }
 
   override async destroy(): Promise<void> {

@@ -141,7 +141,7 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
 
         // That version is not currently installed with homebrew. Let's install it
         if (status === SpawnStatus.ERROR) {
-          console.log(`Homebrew detected. Attempting to install java version ${openjdkName} automatically using homebrew`)
+          Utils.log(`Homebrew detected. Attempting to install java version ${openjdkName} automatically using homebrew`)
           await Utils.installViaPkgMgr(openjdkName, undefined, PackageManager.BREW)
         }
 
@@ -170,7 +170,7 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
         const { status } = await $.spawnSafe(`dpkg -s ${packageName}`, { interactive: true, requiresRoot: true });
 
         if (status === SpawnStatus.ERROR) {
-          console.log(`apt detected. Attempting to install java version ${packageName} automatically`)
+          Utils.log(`apt detected. Attempting to install java version ${packageName} automatically`)
           await $.spawn('apt-get update', { interactive: true, requiresRoot: true })
           await $.spawn(`apt-get install -y ${packageName}`, { interactive: true, requiresRoot: true })
         }

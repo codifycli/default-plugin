@@ -1,4 +1,4 @@
-import { ParameterSetting, Plan, StatefulParameter } from '@codifycli/plugin-core';
+import { ParameterSetting, Plan, StatefulParameter, Utils } from '@codifycli/plugin-core';
 import isEqual from 'lodash.isequal';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -114,7 +114,7 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
       this.addHostBlock(hostBlocks, value);
     }
 
-    console.log(`Modifying .ssh/config file. Removing: ${valuesToRemove.map((v) => v.Host).join(', ')}. Adding ${valuesToAdd.map((v) => v.Host).join(', ')}.`);
+    Utils.log(`Modifying .ssh/config file. Removing: ${valuesToRemove.map((v) => v.Host).join(', ')}. Adding ${valuesToAdd.map((v) => v.Host).join(', ')}.`);
     await fs.writeFile(filePath, hostBlocks.join(''), 'utf8');
   }
 

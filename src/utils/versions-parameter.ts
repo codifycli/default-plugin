@@ -1,4 +1,4 @@
-import { ArrayStatefulParameter, ParameterSetting, Plan } from '@codifycli/plugin-core';
+import { ArrayStatefulParameter, ParameterSetting, Plan, Utils } from '@codifycli/plugin-core';
 import { StringIndexedObject } from '@codifycli/schemas';
 
 import {
@@ -99,7 +99,7 @@ export abstract class VersionsParameter<C extends StringIndexedObject> extends A
     }
 
     if (isClaimedBy(version, remaining, matches)) {
-      console.log(`Version ${version} is still required by another entry. Skipping uninstall of "${item}".`);
+      Utils.log(`Version ${version} is still required by another entry. Skipping uninstall of "${item}".`);
       return;
     }
 

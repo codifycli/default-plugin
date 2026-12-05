@@ -1,4 +1,4 @@
-import { ParameterSetting, SpawnStatus, StatefulParameter, getPty } from '@codifycli/plugin-core';
+import { ParameterSetting, SpawnStatus, StatefulParameter, getPty, Utils } from '@codifycli/plugin-core';
 
 import { HomebrewConfig } from './homebrew.js';
 
@@ -70,7 +70,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
     })
 
     if (result.status === SpawnStatus.SUCCESS) {
-      console.log(`Installed formula: ${formulae.join(' ')}`);
+      Utils.log(`Installed formula: ${formulae.join(' ')}`);
     } else {
       throw new Error(`Failed to install formula: ${formulae.join(' ')}. ${JSON.stringify(result.data, null, 2)}`)
     }
@@ -88,7 +88,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
     })
 
     if (result.status === SpawnStatus.SUCCESS) {
-      console.log(`Uninstalled formulae: ${formulae.join(' ')}`);
+      Utils.log(`Uninstalled formulae: ${formulae.join(' ')}`);
     } else {
       throw new Error(`Failed to uninstall formulae: ${formulae}. ${JSON.stringify(result.data, null, 2)}`)
     }

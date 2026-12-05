@@ -224,7 +224,6 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
 
       return { location, plist: plistData };
     } catch (error) {
-      console.log(error)
       return null;
     }
   }

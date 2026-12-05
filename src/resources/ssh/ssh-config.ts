@@ -3,8 +3,7 @@ import {
   getPty,
   Resource,
   ResourceSettings,
-  z
-} from '@codifycli/plugin-core';
+  z, Utils } from '@codifycli/plugin-core';
 import { OS, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -128,7 +127,7 @@ export class SshConfigFileResource extends Resource<SshConfig> {
     const filePath = path.resolve(os.homedir(), '.ssh', 'config');
     const deletedFilePath = path.resolve(os.homedir(), '.ssh', 'config_deleted_by_codify');
 
-    console.log('Destroyed ssh config: $HOME/.ssh/config was by renaming it to config_deleted_by_codify')
+    Utils.log('Destroyed ssh config: $HOME/.ssh/config was by renaming it to config_deleted_by_codify')
     await fs.rename(filePath, deletedFilePath);
   }
 }
