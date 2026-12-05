@@ -51,6 +51,7 @@ export class NvmResource extends Resource<NvmConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
+      importAndDestroy: { destroyItemParameters: ['nodeVersions'] },
       parameterSettings: {
         global: { stateful: new NvmGlobalParameter(), order: 2 },
         nodeVersions: { stateful: new NvmNodeVersionsParameter(), order: 1 },

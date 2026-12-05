@@ -67,6 +67,7 @@ export class RustResource extends Resource<RustConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       removeStatefulParametersBeforeDestroy: true,
+      importAndDestroy: { destroyItemParameters: ['cargoPackages'] },
       parameterSettings: {
         cargoPackages: { stateful: new CargoPackagesParameter(), order: 1 },
       },

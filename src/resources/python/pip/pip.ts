@@ -100,7 +100,10 @@ export class Pip extends Resource<PipResourceConfig> {
       },
       importAndDestroy: {
         refreshKeys: ['install'],
-        requiredParameters: []
+        requiredParameters: [],
+        // pip comes with Python: destroying it removes the packages instead
+        preventDestroy: true,
+        destroyItemParameters: ['install'],
       },
       dependencies: ['pyenv', 'git-repository']
     }
