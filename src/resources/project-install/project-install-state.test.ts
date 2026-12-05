@@ -5,15 +5,15 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A fake shell: records commands and always succeeds, so no real package manager ever runs.
 const commands: string[] = [];
+// Runs when a command is "executed" (ex: to create the lockfile like a real install would)
+let onCommand: (cmd: string) => Promise<void> = async () => {};
 vi.mock('@codifycli/plugin-core', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@codifycli/plugin-core')>();
   const result = { status: 'success', exitCode: 0, data: '' };
+  const run = async (cmd: string) => { commands.push(cmd); await onCommand(cmd); return result; };
   return {
     ...actual,
-    getPty: () => ({
-      spawn: async (cmd: string) => { commands.push(cmd); return result; },
-      spawnSafe: async (cmd: string) => { commands.push(cmd); return result; },
-    }),
+    getPty: () => ({ spawn: run, spawnSafe: run }),
   };
 });
 
@@ -24,6 +24,7 @@ describe('project-install state tracking', () => {
 
   beforeEach(async () => {
     commands.length = 0;
+    onCommand = async () => {};
     dir = await fs.mkdtemp(path.join(os.tmpdir(), 'project-install-'));
     await fs.writeFile(path.join(dir, 'package.json'), '{"name":"x"}');
     await fs.writeFile(path.join(dir, 'package-lock.json'), '{"v":1}');
@@ -39,6 +40,20 @@ describe('project-install state tracking', () => {
     await installDirectory(dir, {});
     expect(commands.some((c) => c.endsWith('npm install'))).toBe(true);
     expect(await isDirectoryInSync(dir, {})).toBe(true);
+  });
+
+  it('is up to date after an install that creates the lockfile', async () => {
+    // A project without a lockfile: npm install creates package-lock.json
+    await fs.rm(path.join(dir, 'package-lock.json'));
+    onCommand = async (cmd) => {
+      if (cmd.endsWith('npm install')) {
+        await fs.writeFile(path.join(dir, 'package-lock.json'), '{"v":1}');
+      }
+    };
+
+    await installDirectory(dir, {});
+    expect(await isDirectoryInSync(dir, {})).toBe(true);
+    expect(await isDirectoryInSync(dir, { packageManagers: ['npm'] })).toBe(true);
   });
 
   it('becomes out of date when the lockfile changes or node_modules is deleted', async () => {

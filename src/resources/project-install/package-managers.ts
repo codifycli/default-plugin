@@ -559,9 +559,12 @@ export async function installDirectory(directory: string, options: InstallOption
     await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });
 
     if (definition.hashedFiles) {
-      const markerDir = await resolveMarkerDir(manager, ctx, true);
+      // The install can create files that are hashed (ex: npm install writes package-lock.json when there is none).
+      // Hash what is there now, like the next refresh will, or the directory would look out of date right away.
+      const installed: ManagerContext = { ...ctx, files: (await readProjectFiles(directory)) ?? ctx.files };
+      const markerDir = await resolveMarkerDir(manager, installed, true);
       if (markerDir) {
-        await writeMarker(markerDir, manager, await computeMarkerHash(manager, ctx));
+        await writeMarker(markerDir, manager, await computeMarkerHash(manager, installed));
       }
     }
   }
