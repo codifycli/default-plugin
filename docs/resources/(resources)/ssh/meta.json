@@ -1,8 +1,0 @@
-{
-  "title": "SSH",
-  "pages": [
-    "ssh-add",
-    "ssh-config",
-    "ssh-key"
-  ]
-}

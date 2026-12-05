@@ -15,17 +15,17 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  envDir: z.string().describe('A directory to create the environment in.'),
+  envDir: z.string().describe('The directory to create the environment in. Relative paths are resolved from cwd.'),
   systemSitePackages: z.boolean().optional().describe('Give the virtual environment access to the system site-packages dir.'),
   symlinks: z.boolean().optional().describe('Try to use symlinks rather than copies, when symlinks are not the default for the platform.'),
-  copies: z.boolean().optional().describe('Delete the contents of the environment directory if it already exists, before environment creation.'),
-  clear: z.boolean().optional().describe('Try to use symlinks rather than copies (default: true).'),
+  copies: z.boolean().optional().describe('Copy the Python binaries into the environment instead of symlinking them.'),
+  clear: z.boolean().optional().describe('Delete the contents of the environment directory, if it already exists, before creating the environment.'),
   upgrade: z.boolean().optional().describe('Upgrade the environment directory to use this version of Python, assuming Python has been upgraded in-place.'),
   withoutPip: z.boolean().optional().describe('Skips installing or upgrading pip in the virtual environment (pip is bootstrapped by default).'),
   prompt: z.string().optional().describe('Provides an alternative prompt prefix for this environment.'),
-  upgradeDeps: z.boolean().optional().describe('Upgrade core dependencies: pip setuptools to the latest version in PyPI.'),
-  cwd: z.string().optional().describe('The cwd to create virtualenv from. This allows a relative path to be used for dest.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('If an requirements.txt is available in the cwd, automatically install it when a virtual env is first created.'),
+  upgradeDeps: z.boolean().optional().describe('Upgrade pip and setuptools in the new environment to their latest versions on PyPI.'),
+  cwd: z.string().optional().describe('The directory to run venv from, usually the project folder. envDir and requirements.txt are resolved from here.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it is first created.'),
 })
   .describe('Creates a Python virtual environment for a project with the built-in venv module (python -m venv) and can install its requirements.txt.');
 
@@ -122,14 +122,14 @@ export class VenvProject extends Resource<VenvProjectConfig> {
     const desired = plan.desiredConfig;
 
     const command = 'python -m venv ' +
-      (desired.systemSitePackages ? `--system-site-packages=${desired.systemSitePackages} ` : '') +
+      (desired.systemSitePackages ? '--system-site-packages ' : '') +
       (desired.symlinks ? '--symlinks ' : '') +
       (desired.copies ? '--copies ' : '') +
       (desired.clear ? '--clear ' : '') +
       (desired.upgrade ? '--upgrade ' : '') +
-      (desired.withoutPip ? '--withoutPip ' : '') +
+      (desired.withoutPip ? '--without-pip ' : '') +
       (desired.prompt ? `--prompt ${desired.prompt} ` : '') +
-      (desired.upgradeDeps ? '--upgradeDeps ' : '') +
+      (desired.upgradeDeps ? '--upgrade-deps ' : '') +
       desired.envDir;
 
     await $.spawn(command, { cwd: desired.cwd ?? undefined, interactive: true });

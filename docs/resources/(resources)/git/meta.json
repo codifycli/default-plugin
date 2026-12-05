@@ -1,9 +1,0 @@
-{
-  "title": "Git",
-  "pages": [
-    "git",
-    "git-lfs",
-    "git-repository",
-    "wait-github-ssh-key"
-  ]
-}
