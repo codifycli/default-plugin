@@ -501,6 +501,19 @@ parameterSettings: {
 }
 ```
 
+### destroyItemParameters for Package and Version Managers
+
+Resources whose destroy removes more than the config declares (homebrew uninstalls every formula, nvm every Node
+version, rustup every cargo package) list the array parameters holding those items:
+
+```typescript
+importAndDestroy: { destroyItemParameters: ['formulae', 'casks'] },
+```
+
+`codify destroy` then asks which items to remove, or the resource itself, and removes the chosen items with the stateful
+parameter's `removeItem()`. Don't add it to resources whose destroy only removes the declared items (apt, dnf, yum) or
+that can't be destroyed (npm, pip).
+
 ### "latest" / "lts" Keywords for Version-List Parameters
 
 When a resource manages a list of installed versions (nvm, fnm, pyenv, rbenv, goenv, asdf-plugin, xcodes), extend

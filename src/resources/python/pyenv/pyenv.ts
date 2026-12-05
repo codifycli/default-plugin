@@ -54,6 +54,7 @@ export class PyenvResource extends Resource<PyenvConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
+      importAndDestroy: { destroyItemParameters: ['pythonVersions'] },
       parameterSettings: {
         global: { stateful: new PyenvGlobalParameter(), order: 2 },
         pythonVersions: { stateful: new PythonVersionsParameter(), order: 1, },

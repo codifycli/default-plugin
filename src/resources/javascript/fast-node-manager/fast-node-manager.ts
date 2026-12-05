@@ -57,6 +57,7 @@ export class FnmResource extends Resource<FnmConfig> {
         example1: exampleLts,
         example2: exampleMultiVersion,
       },
+      importAndDestroy: { destroyItemParameters: ['nodeVersions'] },
       parameterSettings: {
         nodeVersions: { stateful: new FnmNodeVersionsParameter(), order: 1 },
         defaultVersion: { stateful: new FnmDefaultVersionParameter(), order: 2 },

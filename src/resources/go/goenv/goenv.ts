@@ -84,6 +84,7 @@ export class GoenvResource extends Resource<GoenvConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
+      importAndDestroy: { destroyItemParameters: ['goVersions', 'packages'] },
       parameterSettings: {
         goVersions: { stateful: new GoVersionsParameter(), order: 1 },
         global: { stateful: new GoenvGlobalParameter(), order: 2 },
