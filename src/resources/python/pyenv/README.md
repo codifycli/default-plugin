@@ -1,6 +1,8 @@
 # pyenv
 
-Installs [pyenv](https://github.com/pyenv/pyenv), installs the Python versions you list and sets the global one.
+[pyenv](https://github.com/pyenv/pyenv) is a version manager for Python. It installs several Python versions side by side and switches between them per project or for your user, without touching the Python that comes with your system.
+
+This resource installs pyenv, installs the Python versions you list and sets the global one.
 
 ## How it works
 
@@ -18,7 +20,7 @@ Each entry in `pythonVersions` is installed with `pyenv install`, and `global` i
 ]
 ```
 
-Python has no LTS releases, so `lts` isn't supported. Removing a version from `pythonVersions` uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
+Python has no LTS releases, so `lts` isn't supported. Removing a version from `pythonVersions` uninstalls it on the next apply. A version you installed with `pyenv install` by hand stays.
 
 ## Destroying
 

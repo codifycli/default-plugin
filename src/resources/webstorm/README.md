@@ -1,6 +1,8 @@
 # webstorm
 
-Installs [JetBrains WebStorm](https://www.jetbrains.com/webstorm/), the JetBrains IDE for JavaScript and TypeScript, with the plugins and memory settings you choose.
+[WebStorm](https://www.jetbrains.com/webstorm/) is JetBrains' IDE for JavaScript and TypeScript. It comes with code navigation, refactoring, a debugger and test runners built in, and supports frameworks like React, Vue and Angular.
+
+This resource installs WebStorm with the plugins and memory settings you choose.
 
 ## How it works
 
@@ -27,4 +29,4 @@ Destroying the resource uninstalls the IDE and removes the memory settings Codif
 
 - WebStorm only lets one instance run at a time, and plugins can't be installed while it's open. Close it before applying.
 - Sign in and activate a license in the IDE after the first launch. Codify doesn't manage JetBrains accounts or licenses.
-- The other JetBrains IDEs ([intellij-idea](../jetbrains/intellij-idea/README.md), [pycharm](../jetbrains/pycharm/README.md) and the rest) work the same way.
+- The other JetBrains IDEs ([intellij-idea](https://codifycli.com/resources/intellij-idea), [pycharm](https://codifycli.com/resources/pycharm) and the rest) work the same way.

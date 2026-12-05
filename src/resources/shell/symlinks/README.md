@@ -1,6 +1,8 @@
 # symlinks
 
-Manages several symbolic links in one block, for example to link everything in a dotfiles repository into your home directory.
+A symbolic link (symlink) is a file that points to another file or folder, like a shortcut. Symlinks are a common way to keep dotfiles in one git repository and link them into your home directory.
+
+This resource manages several links in one block. For a single link, use [symlink](https://codifycli.com/resources/symlink).
 
 ## How it works
 
@@ -24,4 +26,4 @@ Changing an entry's target repoints that link. Removing an entry deletes its lin
 ## Notes
 
 - If a regular file or directory already exists at a `path`, Codify won't overwrite it. Move it out of the way and apply again.
-- Use [symlink](../symlink/README.md) to declare each link as its own resource.
+- Use [symlink](https://codifycli.com/resources/symlink) to declare each link as its own resource.

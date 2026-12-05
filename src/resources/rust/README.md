@@ -1,6 +1,8 @@
 # rust
 
-Installs [Rust](https://www.rust-lang.org) with [rustup](https://rustup.rs), the official toolchain installer, and installs command-line tools with `cargo install`.
+[Rust](https://www.rust-lang.org) is a programming language focused on speed and memory safety. It's installed with [rustup](https://rustup.rs), the official installer, which manages the compiler and its updates, and comes with `cargo`, Rust's build tool and package manager.
+
+This resource installs Rust with rustup and installs command line tools with `cargo install`.
 
 ## How it works
 
@@ -17,7 +19,7 @@ Each entry in `cargoPackages` is built and installed with `cargo install`. Pin a
 ]
 ```
 
-Removing a package from the list uninstalls it on the next apply. Packages you installed yourself and never listed are left alone.
+Removing a package from the list uninstalls it on the next apply. Crates you installed with `cargo install` by hand stay.
 
 ## Destroying
 

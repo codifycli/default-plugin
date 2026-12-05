@@ -1,6 +1,8 @@
 # xcodes
 
-Installs [xcodes](https://github.com/XcodesOrg/xcodes) and uses it to install the full Xcode versions you list and select the active one. Use it so everyone on an iOS or macOS team builds with the same Xcode. macOS only.
+[Xcode](https://developer.apple.com/xcode/) is Apple's IDE for building iPhone, iPad and Mac apps. [xcodes](https://github.com/XcodesOrg/xcodes) installs several Xcode versions side by side and switches between them, which the App Store can't do.
+
+This resource installs xcodes, installs the Xcode versions you list and selects the active one, so everyone on a team builds with the same Xcode. macOS only.
 
 ## How it works
 
@@ -33,7 +35,7 @@ Downloading Xcode requires an Apple Developer account. Without `appleId`, xcodes
 ]
 ```
 
-Removing a version from the list uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
+Removing a version from the list uninstalls it on the next apply. Xcode versions you installed some other way stay.
 
 ## Destroying
 
@@ -42,4 +44,4 @@ Removing a version from the list uninstalls it on the next apply. Versions you i
 ## Notes
 
 - Each Xcode version is 10 GB or more, and installing one takes a long time. Run `codify apply --verbose` to follow the progress.
-- Simulators and their runtimes are managed by [ios-simulators](../ios/ios-simulator/README.md).
+- Simulators and their runtimes are managed by [ios-simulators](https://codifycli.com/resources/ios-simulators).

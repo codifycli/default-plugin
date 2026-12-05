@@ -1,6 +1,6 @@
 # action
 
-Runs a shell command as part of an apply. Use it for setup steps no other resource covers: running a project's bootstrap script, creating a directory, or calling a CLI to configure something.
+This resource runs a shell command as part of an apply. Use it for setup steps no other resource covers: running a project's bootstrap script, creating a directory, or calling a CLI to configure something. A `condition` command decides whether it needs to run, so it doesn't run again on every apply.
 
 ## How it works
 

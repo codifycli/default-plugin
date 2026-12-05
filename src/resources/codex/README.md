@@ -1,6 +1,8 @@
 # codex
 
-Installs the [Codex CLI](https://developers.openai.com/codex), OpenAI's coding agent for the terminal, and manages its global config and MCP servers.
+The [Codex CLI](https://developers.openai.com/codex) is OpenAI's coding agent for the terminal. You describe a change in plain language, and it reads your code, edits files and runs commands to make it. MCP servers connect it to other tools such as GitHub and databases.
+
+This resource installs the Codex CLI and manages its global config (`~/.codex/config.toml`) and MCP servers. Part of the [Codex group](https://codifycli.com/resources/groups/codex).
 
 ## How it works
 
@@ -33,4 +35,4 @@ Destroying removes the `codex` binary and the declared config keys and servers. 
 ## Notes
 
 - Sign in by running `codex` once after the apply.
-- For settings that belong to one repository, use [codex-project](codex-project/README.md). The [codex-app](codex-app/README.md) desktop app shares this configuration.
+- For settings that belong to one repository, use [codex-project](https://codifycli.com/resources/codex-project). The [codex-app](https://codifycli.com/resources/codex-app) desktop app shares this configuration.

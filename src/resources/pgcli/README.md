@@ -1,6 +1,8 @@
 # pgcli
 
-Installs [pgcli](https://www.pgcli.com), a PostgreSQL client for the terminal with auto-completion and syntax highlighting.
+[pgcli](https://www.pgcli.com) is a command line client for PostgreSQL databases. It does what `psql` does and adds auto-completion and syntax highlighting as you type.
+
+This resource installs pgcli.
 
 ## How it works
 

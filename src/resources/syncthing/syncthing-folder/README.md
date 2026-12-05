@@ -1,10 +1,12 @@
 # syncthing-folder
 
-Shares a local folder through [Syncthing](../README.md) with the devices you list. Declare one per folder.
+[Syncthing](https://syncthing.net) syncs the folders you share with your other devices.
+
+This resource shares one local folder through [Syncthing](https://codifycli.com/resources/syncthing) with the devices you list. Declare one per folder. Part of the [Syncthing group](https://codifycli.com/resources/groups/syncthing).
 
 ## How it works
 
-`id` identifies the folder across devices: use the same ID on every device that syncs it. `path` is the local directory, as an absolute path. `devices` lists the device IDs to share with; each one also needs a [syncthing-device](../syncthing-device/README.md).
+`id` identifies the folder across devices: use the same ID on every device that syncs it. `path` is the local directory, as an absolute path. `devices` lists the device IDs to share with; each one also needs a [syncthing-device](https://codifycli.com/resources/syncthing-device).
 
 ```json
 [

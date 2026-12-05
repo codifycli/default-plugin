@@ -1,6 +1,8 @@
 # uv
 
-Installs [uv](https://docs.astral.sh/uv/), Astral's Python package and project manager, and manages the Python versions and command-line tools you install with it. uv can stand in for pip, pip-tools, pyenv, virtualenv and pipx.
+[uv](https://docs.astral.sh/uv/) is a fast Python package and project manager from Astral. One tool installs Python versions, creates virtual environments, installs packages and runs command line tools, so it can stand in for pip, pip-tools, pyenv, virtualenv and pipx.
+
+This resource installs uv and manages the Python versions and tools you install with it.
 
 ## How it works
 
@@ -21,7 +23,7 @@ On macOS, uv is installed with Homebrew. On Linux, Codify runs Astral's install 
 ]
 ```
 
-Removing a Python version or a tool from its list uninstalls it on the next apply. Versions and tools you installed yourself and never listed are left alone.
+Removing a Python version or a tool from its list uninstalls it on the next apply. Python versions and tools you added with uv by hand stay.
 
 ## Destroying
 
@@ -29,4 +31,4 @@ Removing a Python version or a tool from its list uninstalls it on the next appl
 
 ## Notes
 
-- Projects that use uv (`uv sync`, `uv run`) don't need anything else from Codify. [project-install](../../project-install/README.md) can run `uv sync` in a cloned repository for you.
+- Projects that use uv (`uv sync`, `uv run`) don't need anything else from Codify. [project-install](https://codifycli.com/resources/project-install) can run `uv sync` in a cloned repository for you.

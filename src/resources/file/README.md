@@ -1,6 +1,6 @@
 # file
 
-Creates a file with the contents you give it and keeps it that way. Useful for small config files and project templates.
+This resource creates a file with the contents you give it and keeps it that way: if the file changes on disk, the next apply writes it again. Use it for small config files, dotfiles and project templates that you want every machine to have.
 
 ## How it works
 
@@ -33,5 +33,5 @@ Destroying the resource deletes the file.
 
 ## Notes
 
-- `contents` is a JSON string, so new lines are written as `\n`. For long files, keep the file in a dotfiles repository and link it with [symlink](../shell/symlink/README.md) instead.
-- For `.env` files, [env-file](env-file/README.md) is easier to read and marks the values as sensitive. For files that shouldn't live in your config at all, use [remote-file](remote-file/README.md).
+- `contents` is a JSON string, so new lines are written as `\n`. For long files, keep the file in a dotfiles repository and link it with [symlink](https://codifycli.com/resources/symlink) instead.
+- For `.env` files, [env-file](https://codifycli.com/resources/env-file) is easier to read and marks the values as sensitive. For files that shouldn't live in your config at all, use [remote-file](https://codifycli.com/resources/remote-file).

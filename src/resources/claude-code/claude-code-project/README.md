@@ -1,6 +1,8 @@
 # claude-code-project
 
-Configures [Claude Code](../README.md) for one project: its `CLAUDE.md`, settings and MCP servers. Global configuration isn't touched.
+[Claude Code](https://code.claude.com) is Anthropic's AI coding assistant for the terminal. Besides its global settings, each project can have its own: a `CLAUDE.md` file with instructions about the codebase, project settings and MCP servers that the whole team shares through git.
+
+This resource writes that configuration for one project. Your global configuration isn't changed. It needs [claude-code](https://codifycli.com/resources/claude-code). Part of the [Claude Code group](https://codifycli.com/resources/groups/claude-code).
 
 ## How it works
 

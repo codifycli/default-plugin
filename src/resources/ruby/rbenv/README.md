@@ -1,6 +1,8 @@
 # rbenv
 
-Installs [rbenv](https://github.com/rbenv/rbenv) with the [ruby-build](https://github.com/rbenv/ruby-build) plugin, installs the Ruby versions you list, sets the global one and installs gems into it.
+[rbenv](https://github.com/rbenv/rbenv) is a version manager for Ruby. It installs several Ruby versions side by side, with its [ruby-build](https://github.com/rbenv/ruby-build) plugin, and switches between them per project or for your user.
+
+This resource installs rbenv and ruby-build, installs the Ruby versions you list, sets the global one and installs gems into it.
 
 ## How it works
 
@@ -21,7 +23,7 @@ On macOS, rbenv and ruby-build are installed with Homebrew. On Linux, Codify clo
 ]
 ```
 
-Removing a version or a gem from its list uninstalls it on the next apply. Versions and gems you installed yourself and never listed are left alone.
+Removing a version or a gem from its list uninstalls it on the next apply. Ruby versions and gems that were never in your config stay.
 
 ## Destroying
 

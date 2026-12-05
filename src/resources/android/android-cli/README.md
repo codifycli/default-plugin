@@ -1,6 +1,8 @@
 # android-cli
 
-Installs the [Android CLI](https://developer.android.com/tools/agents/android-cli) (`android`), Google's command-line tool for the Android SDK, and uses it to install SDK packages and create emulators. Use it to set up Android builds without opening Android Studio.
+The [Android CLI](https://developer.android.com/tools/agents/android-cli) (`android`) is Google's command line tool for the Android SDK. It downloads SDK packages such as platforms, build tools and system images, and creates emulators, so you can build and run Android apps without opening Android Studio.
+
+This resource installs the CLI and uses it to install the SDK packages and emulators you list. It's a good fit for CI machines and for developers who build Android apps from the terminal.
 
 ## How it works
 

@@ -1,6 +1,6 @@
 # git-repository
 
-Clones a git repository from GitHub, GitLab, Bitbucket or any other remote that `git clone` accepts.
+Cloning downloads a copy of a git repository, with its full history, so you can work on it. This resource clones a repository from GitHub, GitLab, Bitbucket or any other remote `git clone` accepts, so a new machine has your projects in place. Part of the [Git group](https://codifycli.com/resources/groups/git).
 
 ## How it works
 
@@ -34,5 +34,5 @@ Codify never deletes a cloned repository, because it may hold work that isn't pu
 
 ## Notes
 
-- Cloning over SSH needs a key that the host knows. The usual GitHub setup is [ssh-key](../../ssh/README.md), [ssh-add](../../ssh/ssh-add/README.md), [ssh-config](../../ssh/ssh-config/README.md) and [wait-github-ssh-key](../wait-github-ssh-key/README.md), which Codify applies before the clone, or [github-cli-auth](../../github-cli/github-cli-auth/README.md) with the GitHub CLI.
-- To clone several repositories into the same folder, use [git-repositories](../repositories/README.md).
+- Cloning over SSH needs a key that the host knows. The usual GitHub setup is [ssh-key](https://codifycli.com/resources/ssh-key), [ssh-add](https://codifycli.com/resources/ssh-add), [ssh-config](https://codifycli.com/resources/ssh-config) and [wait-github-ssh-key](https://codifycli.com/resources/wait-github-ssh-key), which Codify applies before the clone, or [github-cli-auth](https://codifycli.com/resources/github-cli-auth) with the GitHub CLI.
+- To clone several repositories into the same folder, use [git-repositories](https://codifycli.com/resources/git-repositories).

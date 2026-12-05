@@ -1,6 +1,8 @@
 # env-files
 
-Creates several env files in one project directory, for projects that use more than one (`.env`, `.env.local`, `.dev.vars` and so on).
+Many projects read settings like API keys and database URLs from env files at startup, and some use more than one: `.env`, `.env.local`, `.dev.vars` and so on.
+
+This resource creates several env files in one project directory. For a single file, use [env-file](https://codifycli.com/resources/env-file). Part of the [Env files group](https://codifycli.com/resources/groups/env-file).
 
 ## How it works
 
@@ -33,4 +35,4 @@ Changing an entry rewrites that file. Removing an entry deletes its file on the 
 ## Notes
 
 - Values are sensitive: they're hidden in the plan, and env files are never imported automatically.
-- [env-file](../README.md) manages a single file and has the same options.
+- [env-file](https://codifycli.com/resources/env-file) manages a single file and has the same options.

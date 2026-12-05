@@ -49,7 +49,7 @@ const defaultConfig: Partial<AliasesConfig> = {
 
 const exampleGitAliases: ExampleConfig = {
   title: 'Git aliases',
-  description: 'Common shortcuts for everyday Git workflows - checking status, staging, committing, pushing, and viewing history.',
+  description: 'Shortcuts for everyday Git work: checking status, staging, committing, pushing and viewing history.',
   configs: [{
     type: 'aliases',
     aliases: [
@@ -64,7 +64,7 @@ const exampleGitAliases: ExampleConfig = {
 
 const exampleSystemAliases: ExampleConfig = {
   title: 'System and safety shortcuts',
-  description: 'Handy aliases for common system tasks and safer defaults - clearing the screen, confirming deletions, and checking disk and process usage.',
+  description: 'Aliases for common system tasks and safer defaults: clearing the screen, confirming deletions, and checking disk and process usage.',
   configs: [{
     type: 'aliases',
     aliases: [

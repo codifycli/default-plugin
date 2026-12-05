@@ -1,6 +1,8 @@
 # ollama
 
-Installs [Ollama](https://ollama.com), which runs large language models locally, and pulls the models you list.
+[Ollama](https://ollama.com) runs large language models like Llama, Mistral and Gemma on your own machine. It downloads models with one command and serves them through a local API, so you can use AI models offline and without sending data to a cloud service.
+
+This resource installs Ollama and pulls the models you list.
 
 ## How it works
 
@@ -17,7 +19,7 @@ Each entry in `models` is downloaded with `ollama pull`. Use names from the [Oll
 ]
 ```
 
-If the Ollama server isn't running when models are pulled, Codify starts it. Removing a model from the list deletes it with `ollama rm` on the next apply. Models you pulled yourself and never listed are left alone.
+If the Ollama server isn't running when models are pulled, Codify starts it. Removing a model from the list deletes it with `ollama rm` on the next apply. Models you pulled by hand with `ollama pull` stay.
 
 ## Destroying
 

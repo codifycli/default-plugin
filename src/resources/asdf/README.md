@@ -1,6 +1,8 @@
 # asdf
 
-Installs [asdf](https://asdf-vm.com), the version manager that handles Node.js, Python, Ruby, Go, Java and many other tools through plugins, and adds the plugins you list.
+[asdf](https://asdf-vm.com) is a version manager for programming languages and developer tools. One command line installs and switches between versions of Node.js, Python, Ruby, Go, Terraform and hundreds of other tools, each through a plugin. Instead of running nvm, pyenv and rbenv side by side, you use one tool, and each project pins its versions in a `.tool-versions` file.
+
+This resource installs asdf and adds the plugins you list. Part of the [asdf group](https://codifycli.com/resources/groups/asdf).
 
 ## How it works
 
@@ -11,8 +13,8 @@ On macOS, asdf is installed with Homebrew. On Linux, Codify downloads the latest
 Getting a tool through asdf takes three steps: install asdf, add the plugin for the tool, then install a version of it. Codify splits these across three resources:
 
 - `asdf` installs asdf and, optionally, plugins.
-- [asdf-plugin](asdf-plugin/README.md) adds one plugin and installs versions of its tool.
-- [asdf-install](asdf-install/README.md) installs the versions in a project's `.tool-versions` file, or a list of versions of one tool.
+- [asdf-plugin](https://codifycli.com/resources/asdf-plugin) adds one plugin and installs versions of its tool.
+- [asdf-install](https://codifycli.com/resources/asdf-install) installs the versions in a project's `.tool-versions` file, or a list of versions of one tool.
 
 A typical setup uses `asdf` with `asdf-plugin`:
 
@@ -31,4 +33,4 @@ A typical setup uses `asdf` with `asdf-plugin`:
 ## Notes
 
 - On macOS, asdf is installed with Homebrew. Codify adds a `homebrew` resource to the plan if your config doesn't have one.
-- Installing a version doesn't select it. Run `asdf set <tool> <version>` in a project, or `asdf set -u <tool> <version>` for your user, or commit a `.tool-versions` file and use [asdf-install](asdf-install/README.md).
+- Installing a version doesn't select it. Run `asdf set <tool> <version>` in a project, or `asdf set -u <tool> <version>` for your user, or commit a `.tool-versions` file and use [asdf-install](https://codifycli.com/resources/asdf-install).

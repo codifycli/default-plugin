@@ -25,7 +25,7 @@ const defaultConfig: Partial<AsdfConfig> = {
 
 const exampleNodePython: ExampleConfig = {
   title: 'Node.js and Python via asdf',
-  description: 'Install asdf with plugins for Node.js and Python - a common setup for web and scripting work.',
+  description: 'Install asdf with plugins for Node.js and Python, a common setup for web and scripting work.',
   configs: [{
     type: 'asdf',
     plugins: ['nodejs', 'python'],
@@ -34,7 +34,7 @@ const exampleNodePython: ExampleConfig = {
 
 const exampleFullInstall: ExampleConfig = {
   title: 'Full asdf setup: install, plugin and version',
-  description: 'Install asdf, add the Node.js plugin, and activate a specific version - a complete setup from scratch.',
+  description: 'Install asdf, add the Node.js plugin and install a specific Node.js version, starting from nothing.',
   configs: [
     {
       type: 'asdf',

@@ -1,6 +1,8 @@
 # wait-github-ssh-key
 
-Pauses the apply until your SSH public key has been added to your GitHub account, so the git clones that follow don't fail. Use it on a new machine between creating an SSH key and cloning.
+On a new machine, cloning private repositories over SSH only works once your SSH public key is in your GitHub account. Adding it is a manual step in GitHub's settings.
+
+This resource pauses the apply until the key works, so the clones that come after it don't fail. Put it between creating the key and cloning. Part of the [Git group](https://codifycli.com/resources/groups/git).
 
 ## How it works
 
@@ -33,4 +35,4 @@ Codify orders these for you: the SSH resources run first, and repositories wait 
 
 ## Notes
 
-- With the GitHub CLI, [github-cli-ssh-key](../../github-cli/github-cli-ssh-key/README.md) uploads the key for you and needs no manual step.
+- With the GitHub CLI, [github-cli-ssh-key](https://codifycli.com/resources/github-cli-ssh-key) uploads the key for you and needs no manual step.

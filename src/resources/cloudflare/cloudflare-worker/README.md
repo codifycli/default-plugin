@@ -1,6 +1,8 @@
 # cloudflare-worker
 
-Deploys a site or app to [Cloudflare Workers](https://developers.cloudflare.com/workers/) on a free `workers.dev` URL. Use it to put a project online as part of setting it up.
+[Cloudflare Workers](https://developers.cloudflare.com/workers/) host websites and apps on Cloudflare's network. The free plan gives every project a `workers.dev` address, so you can put something online without buying a domain or running a server.
+
+This resource deploys a project to Workers with [Wrangler](https://codifycli.com/resources/wrangler). Use it to put a site online as part of setting it up. Part of the [Cloudflare Workers group](https://codifycli.com/resources/groups/cloudflare).
 
 ## How it works
 

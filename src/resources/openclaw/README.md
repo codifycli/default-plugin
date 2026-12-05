@@ -1,6 +1,8 @@
 # openclaw
 
-Installs [OpenClaw](https://docs.openclaw.ai), a self-hosted gateway that connects chat apps (Slack, Discord, Telegram, WhatsApp, Signal, iMessage and others) to AI agents, and manages its configuration.
+[OpenClaw](https://docs.openclaw.ai) is a self-hosted gateway that connects chat apps like Slack, Discord, Telegram, WhatsApp, Signal and iMessage to AI agents. You run it on your own machine, and people talk to your agents from the apps they already use.
+
+This resource installs OpenClaw and manages its configuration.
 
 ## How it works
 

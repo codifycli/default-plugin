@@ -1,6 +1,8 @@
 # aws-profile
 
-Configures an [AWS CLI](../cli/README.md) profile: its access keys in `~/.aws/credentials` and its region and output format in `~/.aws/config`.
+The [AWS CLI](https://aws.amazon.com/cli/) signs in to AWS with named profiles. Each profile holds an access key and settings like the default region, and you pick one with `--profile` or the `AWS_PROFILE` variable. Most people have one profile per account or role.
+
+This resource writes one profile: its access keys to `~/.aws/credentials` and its region and output format to `~/.aws/config`. It needs the [aws-cli](https://codifycli.com/resources/aws-cli). Part of the [AWS CLI group](https://codifycli.com/resources/groups/aws).
 
 ## How it works
 

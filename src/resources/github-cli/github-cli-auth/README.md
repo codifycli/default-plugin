@@ -1,6 +1,8 @@
 # github-cli-auth
 
-Signs the [GitHub CLI](../README.md) in to a GitHub account, in the browser or with a token.
+The [GitHub CLI](https://cli.github.com) (`gh`) has to be signed in to a GitHub account before it can do anything with your repositories.
+
+This resource signs `gh` in, in the browser or with a token. It needs [github-cli](https://codifycli.com/resources/github-cli). Part of the [GitHub CLI group](https://codifycli.com/resources/groups/github-cli).
 
 ## How it works
 
@@ -32,4 +34,4 @@ Destroying the resource logs out of that host.
 
 ## Notes
 
-- gh doesn't offer to create and upload an SSH key during the login. Use [ssh-key](../../ssh/README.md) and [github-cli-ssh-key](../github-cli-ssh-key/README.md) for that.
+- gh doesn't offer to create and upload an SSH key during the login. Use [ssh-key](https://codifycli.com/resources/ssh-key) and [github-cli-ssh-key](https://codifycli.com/resources/github-cli-ssh-key) for that.

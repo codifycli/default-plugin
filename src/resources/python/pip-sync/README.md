@@ -1,6 +1,8 @@
 # pip-sync
 
-Keeps a Python environment in sync with requirements files using `pip-sync` from [pip-tools](https://github.com/jazzband/pip-tools). Packages missing from the environment are installed, and packages that aren't in the files are removed.
+`pip-sync` is part of [pip-tools](https://github.com/jazzband/pip-tools). It makes a Python environment match your requirements files exactly: packages that are missing get installed, and packages that aren't in the files get removed.
+
+This resource runs `pip-sync` so an environment stays in sync with your requirements files.
 
 ## How it works
 

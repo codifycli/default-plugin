@@ -1,6 +1,8 @@
 # android-studio
 
-Installs [Android Studio](https://developer.android.com/studio), Google's IDE for Android development.
+[Android Studio](https://developer.android.com/studio) is Google's IDE for building Android apps. It bundles a code editor, the Android SDK, an emulator and tools for profiling and debugging apps on a phone.
+
+This resource installs Android Studio. To set up the SDK and emulators without the IDE, use [android-cli](https://codifycli.com/resources/android-cli).
 
 ## How it works
 
@@ -18,4 +20,4 @@ Destroying the resource deletes the application.
 
 ## Notes
 
-- On first launch, Android Studio's setup wizard downloads the Android SDK. To manage the SDK, packages and emulators from your config instead, use [android-cli](../android-cli/README.md).
+- On first launch, Android Studio's setup wizard downloads the Android SDK. To manage the SDK, packages and emulators from your config instead, use [android-cli](https://codifycli.com/resources/android-cli).

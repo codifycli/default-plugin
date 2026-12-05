@@ -1,6 +1,8 @@
 # npm-login
 
-Saves an npm auth token in `~/.npmrc`, optionally mapping a package scope to a private registry. Use it for npmjs.com tokens, GitHub Packages, GitLab and other npm-compatible registries.
+To install private packages or publish your own, npm needs an auth token for the registry. It keeps the token in `~/.npmrc`, together with which registry each package scope (like `@my-company`) comes from.
+
+This resource saves a token there and can map a scope to a private registry. It works with npmjs.com, GitHub Packages, GitLab and other npm-compatible registries.
 
 ## How it works
 

@@ -1,6 +1,8 @@
 # tart-vm
 
-Creates a [Tart](../README.md) virtual machine from an OCI image and sets its CPU count, memory, display size and disk size. macOS only.
+[Tart](https://tart.run) runs macOS and Linux virtual machines on Apple silicon Macs. Each VM is created from an image and has its own CPU, memory and disk settings.
+
+This resource creates a VM from an OCI image and sets its CPU count, memory, display size and disk size. It needs [tart](https://codifycli.com/resources/tart). macOS only. Part of the [Tart group](https://codifycli.com/resources/groups/tart).
 
 ## How it works
 

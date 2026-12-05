@@ -1,6 +1,8 @@
 # aliases
 
-Manages several shell aliases in one block. Each alias is saved in your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
+A shell alias is a short name for a longer command, like `gs` for `git status`. Aliases are defined in your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
+
+This resource manages several aliases in one block. For a single alias, use [alias](https://codifycli.com/resources/alias).
 
 ## How it works
 
@@ -25,4 +27,4 @@ With `declarationsOnly` (the default), Codify only looks at aliases written in y
 
 ## Notes
 
-- Use [alias](../alias/README.md) when you'd rather declare each alias as its own resource, for example to give one a `dependsOn` or an `os` filter.
+- Use [alias](https://codifycli.com/resources/alias) when you'd rather declare each alias as its own resource, for example to give one a `dependsOn` or an `os` filter.

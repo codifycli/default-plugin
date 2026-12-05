@@ -1,6 +1,8 @@
 # rubymine
 
-Installs [JetBrains RubyMine](https://www.jetbrains.com/ruby/), the JetBrains IDE for Ruby and Rails, with the plugins and memory settings you choose.
+[RubyMine](https://www.jetbrains.com/ruby/) is JetBrains' IDE for Ruby and Rails. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+
+This resource installs RubyMine with the plugins and memory settings you choose.
 
 ## How it works
 
@@ -27,4 +29,4 @@ Destroying the resource uninstalls the IDE and removes the memory settings Codif
 
 - RubyMine only lets one instance run at a time, and plugins can't be installed while it's open. Close it before applying.
 - Sign in and activate a license in the IDE after the first launch. Codify doesn't manage JetBrains accounts or licenses.
-- The other JetBrains IDEs ([intellij-idea](../intellij-idea/README.md), [pycharm](../pycharm/README.md), [webstorm](../../webstorm/README.md) and the rest) work the same way.
+- The other JetBrains IDEs ([intellij-idea](https://codifycli.com/resources/intellij-idea), [pycharm](https://codifycli.com/resources/pycharm), [webstorm](https://codifycli.com/resources/webstorm) and the rest) work the same way.

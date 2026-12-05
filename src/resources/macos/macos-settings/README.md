@@ -1,6 +1,8 @@
 # macos-settings
 
-Sets common macOS preferences for the mouse, keyboard, trackpad and Dock with the `defaults` command, so a new Mac feels like your old one. macOS only.
+macOS keeps most of its preferences in the `defaults` system: tracking speed, key repeat, Dock size and position, and many more. Changing them by hand on every new Mac takes a while.
+
+This resource sets common preferences for the mouse, keyboard, trackpad and Dock, so a new Mac feels like your old one. macOS only.
 
 ## How it works
 

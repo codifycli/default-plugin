@@ -1,6 +1,8 @@
 # remote-file
 
-Downloads a file stored on the Codify dashboard to a local path and keeps the two in sync. Use it for files that shouldn't be committed with your config, such as `.env` files, credentials and license keys.
+Some files shouldn't be committed with your config, like `.env` files, credentials and license keys. The Codify dashboard can store them for you instead.
+
+This resource downloads a file stored on the dashboard to a local path and keeps the two in sync.
 
 ## How it works
 

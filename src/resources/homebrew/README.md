@@ -1,12 +1,14 @@
 # homebrew
 
-Installs [Homebrew](https://brew.sh) and manages the formulae, casks and taps you list. Works on macOS and on Linux (Linuxbrew).
+[Homebrew](https://brew.sh) is the most popular package manager for macOS, and it also runs on Linux. It installs command line tools (formulae, like `git` or `jq`) and Mac apps (casks, like Google Chrome or Slack) with one command.
+
+This resource installs Homebrew and the formulae, casks and taps you list.
 
 ## How it works
 
 If `brew` isn't installed, Codify runs the official install script and adds `eval "$(brew shellenv)"` to your shell RC file. Formulae and casks are then installed with `brew install`, and taps are added with `brew tap`.
 
-The lists are tracked between runs. When you remove a formula, cask or tap from the config, the next apply uninstalls it. Packages you installed yourself and never listed are left alone. With `onlyPlanUserInstalled` (on by default), packages Homebrew pulled in as dependencies are ignored as well, so they never show up as changes in the plan.
+The lists are tracked between runs. When you remove a formula, cask or tap from the config, the next apply uninstalls it. Formulae and casks you installed with `brew install` by hand stay installed. With `onlyPlanUserInstalled` (on by default), packages Homebrew pulled in as dependencies are ignored as well, so they never show up as changes in the plan.
 
 `codify import homebrew` reads every formula, cask and tap that is currently installed.
 

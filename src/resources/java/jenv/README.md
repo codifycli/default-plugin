@@ -1,6 +1,8 @@
 # jenv
 
-Installs [jenv](https://www.jenv.be), registers JDKs with it and sets the global Java version.
+[jenv](https://www.jenv.be) switches between Java versions. Unlike most version managers it doesn't download Java: you install JDKs yourself (with Homebrew, for example) and register them with jenv, which then picks the right one per project or for your user.
+
+This resource installs jenv, registers the JDKs you list and sets the global Java version.
 
 ## How it works
 

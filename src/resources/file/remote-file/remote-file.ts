@@ -47,7 +47,7 @@ const exampleSync: ExampleConfig = {
 
 const exampleOnlyCreate: ExampleConfig = {
   title: 'Bootstrap a config file from Codify cloud without overwriting',
-  description: 'Write the file on first apply only - subsequent applies skip it, so manual local edits are preserved.',
+  description: 'Write the file on the first apply only. Later applies skip it, so your local edits are kept.',
   configs: [{
     type: 'remote-file',
     path: '~/.config/myapp/settings.json',

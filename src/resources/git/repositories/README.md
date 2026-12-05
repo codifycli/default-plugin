@@ -1,6 +1,6 @@
 # git-repositories
 
-Clones several git repositories into the same parent folder. Each one gets a subfolder named after the repository.
+This resource clones several git repositories into the same parent folder. Each one gets a subfolder named after the repository, the same as running `git clone` in that folder. To clone one repository to an exact path, use [git-repository](https://codifycli.com/resources/git-repository). Part of the [Git group](https://codifycli.com/resources/groups/git).
 
 ## How it works
 
@@ -30,4 +30,4 @@ Codify never deletes cloned repositories. Removing a URL from the list, or destr
 
 ## Notes
 
-- See [git-repository](../repository/README.md) for SSH setup, or to clone into a folder with a different name.
+- See [git-repository](https://codifycli.com/resources/git-repository) for SSH setup, or to clone into a folder with a different name.

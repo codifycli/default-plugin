@@ -1,6 +1,8 @@
 # project-install
 
-Installs a project's dependencies with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install` or `go mod download`. Use it after cloning a repository so the project is ready to run.
+Most projects list their dependencies in a file such as `package.json`, `requirements.txt` or `Gemfile`, and a package manager installs them. A freshly cloned project won't run until that install is done.
+
+This resource runs the install with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install` or `go mod download`. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
 
 ## How it works
 
@@ -35,4 +37,4 @@ Destroying the resource does nothing. Delete `node_modules` or the virtual envir
 ## Notes
 
 - On macOS, native dependencies need a compiler, so Codify adds the Xcode Command Line Tools to the plan when they're missing.
-- To install several projects with the same options, use [project-installs](project-installs/README.md).
+- To install several projects with the same options, use [project-installs](https://codifycli.com/resources/project-installs).

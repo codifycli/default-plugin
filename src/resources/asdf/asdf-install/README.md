@@ -1,6 +1,8 @@
 # asdf-install
 
-Installs tool versions with [asdf](../README.md), either from a project's `.tool-versions` file or from a list of versions of one tool.
+[asdf](https://asdf-vm.com) installs and switches between versions of languages and tools like Node.js, Python and Go. Projects that use it commit a `.tool-versions` file listing the versions they need.
+
+This resource installs those versions: either everything a project's `.tool-versions` file lists, or a list of versions of one tool. It needs [asdf](https://codifycli.com/resources/asdf) installed. Part of the [asdf group](https://codifycli.com/resources/groups/asdf).
 
 ## Installing a `.tool-versions` file
 
@@ -13,7 +15,7 @@ Point `directory` at a folder with a `.tool-versions` file. Codify adds any plug
 ]
 ```
 
-The resource counts as applied when `asdf current` in that folder reports every version in the file. Use this to set up a cloned project in one step, typically right after a [git-repository](../../git/repository/README.md).
+The resource counts as applied when `asdf current` in that folder reports every version in the file. Use this to set up a cloned project in one step, typically right after a [git-repository](https://codifycli.com/resources/git-repository).
 
 ## Installing versions of one tool
 
@@ -36,4 +38,4 @@ Destroying uninstalls the versions the resource installed: the listed versions, 
 ## Notes
 
 - Versions must match one of the names `asdf list all <plugin>` prints.
-- [asdf-plugin](../asdf-plugin/README.md) can also install versions through its `versions` parameter. Use `asdf-install` when you want the versions to come from a project.
+- [asdf-plugin](https://codifycli.com/resources/asdf-plugin) can also install versions through its `versions` parameter. Use `asdf-install` when you want the versions to come from a project.

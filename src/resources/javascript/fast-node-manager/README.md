@@ -1,6 +1,8 @@
 # fnm
 
-Installs [fnm](https://github.com/Schniz/fnm) (Fast Node Manager), installs the Node.js versions you list and sets the default one. fnm is written in Rust, starts quickly, and switches versions automatically in folders with a `.nvmrc` or `.node-version` file.
+[fnm](https://github.com/Schniz/fnm) (Fast Node Manager) installs several versions of Node.js side by side and switches between them. It's written in Rust, starts quickly, and switches versions automatically when you enter a folder with a `.nvmrc` or `.node-version` file.
+
+This resource installs fnm, installs the Node.js versions you list and sets the default one. [nvm](https://codifycli.com/resources/nvm) does the same job and is more widely used.
 
 ## How it works
 
@@ -23,7 +25,7 @@ Each apply installs the release a keyword points to when a newer one is out. Old
 ]
 ```
 
-Removing a version from `nodeVersions` uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
+Removing a version from `nodeVersions` uninstalls it on the next apply. Versions you installed with `fnm install` by hand stay.
 
 ## Destroying
 
@@ -32,4 +34,4 @@ Removing a version from `nodeVersions` uninstalls it on the next apply. Versions
 ## Notes
 
 - Open a new terminal after the first apply so your shell loads fnm.
-- Use either fnm or [nvm](../nvm/README.md), not both: they each put their own `node` on your PATH.
+- Use either fnm or [nvm](https://codifycli.com/resources/nvm), not both: they each put their own `node` on your PATH.

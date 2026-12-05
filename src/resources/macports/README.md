@@ -1,6 +1,8 @@
 # macports
 
-Installs [MacPorts](https://www.macports.org) and the ports you list. macOS only.
+[MacPorts](https://www.macports.org) is a package manager for macOS that installs open source software into `/opt/local`. It's an older alternative to [Homebrew](https://codifycli.com/resources/homebrew).
+
+This resource installs MacPorts and the ports you list. macOS only.
 
 ## How it works
 
@@ -18,7 +20,7 @@ If `port` isn't on your PATH, Codify downloads the MacPorts installer package fo
 ]
 ```
 
-Removing a port from the list uninstalls it on the next apply. Ports installed outside of Codify are left alone.
+Removing a port from the list uninstalls it on the next apply. Ports you never listed stay installed.
 
 ## Destroying
 

@@ -1,6 +1,8 @@
 # wrangler
 
-Installs [Wrangler](https://developers.cloudflare.com/workers/wrangler/), the command-line tool for Cloudflare Workers, Pages, R2, D1 and the rest of Cloudflare's developer platform.
+[Cloudflare Workers](https://developers.cloudflare.com/workers/) run JavaScript and TypeScript on Cloudflare's network, close to your users, without servers to manage. [Wrangler](https://developers.cloudflare.com/workers/wrangler/) is the command line tool for them: it creates projects, runs them locally and deploys them, and also manages Pages, R2 storage and D1 databases.
+
+This resource installs Wrangler. Part of the [Cloudflare Workers group](https://codifycli.com/resources/groups/cloudflare).
 
 ## How it works
 
@@ -19,8 +21,8 @@ Destroying the resource runs `npm uninstall -g wrangler`.
 
 ## Related resources
 
-- [wrangler-auth](wrangler-auth/README.md) logs Wrangler in to your Cloudflare account.
-- [cloudflare-worker](cloudflare-worker/README.md) deploys a project to Cloudflare Workers.
+- [wrangler-auth](https://codifycli.com/resources/wrangler-auth) logs Wrangler in to your Cloudflare account.
+- [cloudflare-worker](https://codifycli.com/resources/cloudflare-worker) deploys a project to Cloudflare Workers.
 
 ## Notes
 

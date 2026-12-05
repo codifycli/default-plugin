@@ -1,6 +1,8 @@
 # vscode
 
-Installs [Visual Studio Code](https://code.visualstudio.com) and manages its extensions and user settings.
+[Visual Studio Code](https://code.visualstudio.com) is Microsoft's free code editor and one of the most used editors today. Most of what makes it good for a language, like syntax support, linting and debugging, comes from extensions.
+
+This resource installs VS Code and manages its extensions and user settings. Part of the [Visual Studio Code group](https://codifycli.com/resources/groups/vscode).
 
 ## How it works
 
@@ -29,5 +31,5 @@ Destroying uninstalls VS Code. On Linux it also deletes `~/.config/Code` and `~/
 
 ## Notes
 
-- To keep extensions in separate lists, for example one per language, use [vscode-extensions](vscode-extensions/README.md) alongside this resource.
-- [cursor](../cursor/README.md) manages Cursor, which uses the same extension IDs and settings keys.
+- To keep extensions in separate lists, for example one per language, use [vscode-extensions](https://codifycli.com/resources/vscode-extensions) alongside this resource.
+- [cursor](https://codifycli.com/resources/cursor) manages Cursor, which uses the same extension IDs and settings keys.

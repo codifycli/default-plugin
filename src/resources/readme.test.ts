@@ -2,26 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-const RESOURCES_DIR = import.meta.dirname;
-
-/** Files that declare a resource (`getSettings()` returning an `id`), relative to src/resources */
-function resourceDeclarations(dir = RESOURCES_DIR): Array<{ file: string; id: string }> {
-  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
-    const full = path.join(dir, entry.name);
-    if (entry.isDirectory()) {
-      return entry.name === 'completions' ? [] : resourceDeclarations(full);
-    }
-
-    if (!entry.name.endsWith('.ts') || entry.name.endsWith('.test.ts')) {
-      return [];
-    }
-
-    const source = fs.readFileSync(full, 'utf8');
-    const settingsAt = source.indexOf('getSettings()');
-    const id = settingsAt === -1 ? undefined : source.slice(settingsAt).match(/^\s+id: '([\w-]+)',/m)?.[1];
-    return id ? [{ file: path.relative(RESOURCES_DIR, full), id }] : [];
-  });
-}
+import { GROUPS } from './catalog.js';
+import { RESOURCES_DIR, resourceDeclarations } from './resource-declarations.js';
 
 describe('Resource READMEs', () => {
   const declarations = resourceDeclarations();
@@ -48,5 +30,34 @@ describe('Resource READMEs', () => {
       .map((f) => path.dirname(f));
     const dirs = new Set(declarations.map(({ file }) => path.dirname(file)));
     expect(readmes.filter((dir) => !dirs.has(dir))).toEqual([]);
+  });
+});
+
+describe('README links', () => {
+  const declarations = resourceDeclarations();
+  const types = new Set(declarations.map(({ id }) => id));
+
+  it.each(declarations)('$id links to other resources with absolute URLs', ({ file, id }) => {
+    const readme = fs.readFileSync(path.join(RESOURCES_DIR, path.dirname(file), 'README.md'), 'utf8');
+    const links = [...readme.matchAll(/\[[^\]]*]\(([^\s)]+)\)/g)].map((m) => m[1]);
+
+    expect(links.filter((link) => !/^https?:\/\//.test(link)), `${id}: use https://codifycli.com/resources/<type>`).toEqual([]);
+
+    for (const link of links) {
+      const resource = link.match(/^https:\/\/codifycli\.com\/resources\/([\w-]+)$/)?.[1];
+      if (resource) {
+        expect(types, `${id} links to an unknown resource: ${link}`).toContain(resource);
+      }
+
+      const group = link.match(/^https:\/\/codifycli\.com\/resources\/groups\/([\w-]+)$/)?.[1];
+      if (group) {
+        expect(Object.keys(GROUPS), `${id} links to an unknown group: ${link}`).toContain(group);
+      }
+    }
+  });
+
+  it.each(declarations)('$id has no em or en dashes', ({ file }) => {
+    const readme = fs.readFileSync(path.join(RESOURCES_DIR, path.dirname(file), 'README.md'), 'utf8');
+    expect(readme).not.toMatch(/[–—]/);
   });
 });

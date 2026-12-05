@@ -50,7 +50,7 @@ const examplePluginInstall: ExampleConfig = {
 
 const exampleFullInstall: ExampleConfig = {
   title: 'Full asdf setup: install, plugin and version',
-  description: 'Install asdf, add the Node.js plugin, and activate a specific version - a complete setup from scratch.',
+  description: 'Install asdf, add the Node.js plugin and install a specific Node.js version, starting from nothing.',
   configs: [
     {
       type: 'asdf',

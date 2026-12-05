@@ -1,6 +1,8 @@
 # git
 
-Installs git if it's missing and sets your global commit identity (`user.name` and `user.email`).
+[Git](https://git-scm.com) is the version control system most code lives in. It records every change to a project, so you can go back to earlier versions, work on branches and share code through GitHub, GitLab and similar hosts. Every commit is signed with a name and email address.
+
+This resource installs git if it's missing and sets that identity (`user.name` and `user.email`). Part of the [Git group](https://codifycli.com/resources/groups/git).
 
 ## How it works
 
@@ -21,4 +23,4 @@ Changing either value updates your global git config. Destroying the resource un
 ## Notes
 
 - Use the email address your git host knows you by (on GitHub, a verified email or your `noreply` address), so commits are linked to your account.
-- To configure anything beyond the name and email, keep a `.gitconfig` in a dotfiles repository and link it with [symlink](../../shell/symlink/README.md).
+- To configure anything beyond the name and email, keep a `.gitconfig` in a dotfiles repository and link it with [symlink](https://codifycli.com/resources/symlink).

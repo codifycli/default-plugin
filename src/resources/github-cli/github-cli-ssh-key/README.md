@@ -1,6 +1,8 @@
 # github-cli-ssh-key
 
-Uploads an SSH public key to your GitHub account through the [GitHub CLI](../README.md), so git over SSH works without copying the key into GitHub's settings page by hand.
+To push and pull over SSH, GitHub needs your SSH public key. Normally you copy it into GitHub's settings page by hand.
+
+This resource uploads the key to your account through the [GitHub CLI](https://codifycli.com/resources/github-cli) instead, so git over SSH works right after the apply. Part of the [GitHub CLI group](https://codifycli.com/resources/groups/github-cli).
 
 ## How it works
 
@@ -25,5 +27,5 @@ Destroying the resource deletes the key from your GitHub account. The local key 
 
 ## Notes
 
-- This replaces the manual step of [wait-github-ssh-key](../../git/wait-github-ssh-key/README.md) when you use the GitHub CLI.
+- This replaces the manual step of [wait-github-ssh-key](https://codifycli.com/resources/wait-github-ssh-key) when you use the GitHub CLI.
 - To sign commits with the key, also set `gpg.format ssh` and `user.signingkey` in your git config.

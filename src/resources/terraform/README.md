@@ -1,6 +1,8 @@
 # terraform
 
-Installs the [Terraform](https://developer.hashicorp.com/terraform) CLI from HashiCorp's release archive.
+[Terraform](https://developer.hashicorp.com/terraform) is HashiCorp's infrastructure as code tool. You describe cloud resources (servers, databases, DNS records) in configuration files, and Terraform creates or changes them to match.
+
+This resource installs the Terraform CLI from HashiCorp's release archive.
 
 ## How it works
 
@@ -24,4 +26,4 @@ Destroying deletes the `terraform` binary, or uninstalls it with Homebrew if tha
 ## Notes
 
 - Writing to `/usr/local/bin` needs administrator rights, so expect a password prompt.
-- To switch between Terraform versions per project, consider [asdf](../asdf/README.md) with the `terraform` plugin instead.
+- To switch between Terraform versions per project, consider [asdf](https://codifycli.com/resources/asdf) with the `terraform` plugin instead.

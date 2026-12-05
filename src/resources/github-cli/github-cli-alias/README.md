@@ -1,6 +1,8 @@
 # github-cli-alias
 
-Creates a [GitHub CLI](../README.md) alias, a short name for a longer `gh` command.
+The [GitHub CLI](https://cli.github.com) lets you define aliases: short names for longer `gh` commands, such as `gh co` for `gh pr checkout`.
+
+This resource creates one alias. It needs [github-cli](https://codifycli.com/resources/github-cli). Part of the [GitHub CLI group](https://codifycli.com/resources/groups/github-cli).
 
 ## How it works
 

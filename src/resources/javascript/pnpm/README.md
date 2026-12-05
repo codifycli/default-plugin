@@ -1,6 +1,8 @@
 # pnpm
 
-Installs [pnpm](https://pnpm.io), the fast, disk-efficient package manager for Node.js. pnpm can also install Node.js itself, so this resource is enough to get a working Node.js setup.
+[pnpm](https://pnpm.io) is a package manager for JavaScript projects, like npm but faster and lighter on disk: packages are stored once and shared between projects. pnpm can also install Node.js itself.
+
+This resource installs pnpm and can set the Node.js version it provides, so it's enough for a working Node.js setup.
 
 ## How it works
 

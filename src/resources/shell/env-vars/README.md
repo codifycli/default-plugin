@@ -1,6 +1,8 @@
 # env-vars
 
-Sets several shell environment variables in one block. Each one becomes an `export` line in your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
+Environment variables are settings that programs read from your shell, like `EDITOR` or `JAVA_HOME`. To keep them in every new terminal, they have to be exported in your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
+
+This resource sets several variables in one block. For a single variable, use [env-var](https://codifycli.com/resources/env-var).
 
 ## How it works
 
@@ -16,7 +18,7 @@ Sets several shell environment variables in one block. Each one becomes an `expo
 ]
 ```
 
-Values follow the same rules as [env-var](../env-var/README.md): they may reference other variables, but not run commands or contain quotes or backslashes. Changing a value rewrites its line, and removing a variable from the list deletes its line on the next apply.
+Values follow the same rules as [env-var](https://codifycli.com/resources/env-var): they may reference other variables, but not run commands or contain quotes or backslashes. Changing a value rewrites its line, and removing a variable from the list deletes its line on the next apply.
 
 With `declarationsOnly` (the default), Codify only looks at variables exported in your startup files, so `codify import env-vars` doesn't pull in everything that happens to be in your environment.
 

@@ -1,6 +1,8 @@
 # codex-project
 
-Configures the [Codex CLI](../README.md) for one project: its `AGENTS.md`, config and MCP servers. Global configuration isn't touched.
+The [Codex CLI](https://developers.openai.com/codex) is OpenAI's coding agent. Besides its global settings, each project can have its own: an `AGENTS.md` file with instructions about the codebase, a project config and MCP servers.
+
+This resource writes that configuration for one project. Your global configuration isn't changed. It needs [codex](https://codifycli.com/resources/codex). Part of the [Codex group](https://codifycli.com/resources/groups/codex).
 
 ## How it works
 

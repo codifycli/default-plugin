@@ -1,10 +1,12 @@
 # asdf-plugin
 
-Adds an [asdf](../README.md) plugin and installs versions of the tool it manages. Use one `asdf-plugin` per tool.
+[asdf](https://asdf-vm.com) manages versions of languages and tools, but it doesn't know any tool on its own. Each tool (nodejs, python, golang and hundreds more) comes from a plugin, which tells asdf where to download versions and how to install them.
+
+This resource adds one plugin and installs the versions of its tool you list. Use one `asdf-plugin` per tool. It needs [asdf](https://codifycli.com/resources/asdf) installed. Part of the [asdf group](https://codifycli.com/resources/groups/asdf).
 
 ## How it works
 
-Codify runs `asdf plugin add <plugin>`, then `asdf install <plugin> <version>` for each entry in `versions`. Removing a version from the list uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
+Codify runs `asdf plugin add <plugin>`, then `asdf install <plugin> <version>` for each entry in `versions`. Removing a version from the list uninstalls it on the next apply. Versions you installed with `asdf install` by hand stay.
 
 Versions must match one of the names `asdf list all <plugin>` prints; asdf doesn't match partial versions. The `latest` keyword tracks the newest release: each apply installs it when a newer one is out, and older installs are kept.
 

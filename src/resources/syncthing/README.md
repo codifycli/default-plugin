@@ -1,6 +1,8 @@
 # syncthing
 
-Installs [Syncthing](https://syncthing.net), the open-source tool that keeps folders in sync between your devices without a cloud service, and configures its background service.
+[Syncthing](https://syncthing.net) keeps folders in sync between your own devices, directly and without a cloud service in between. It's open source, runs in the background and encrypts everything it sends.
+
+This resource installs Syncthing, configures its background service and sets its options. Part of the [Syncthing group](https://codifycli.com/resources/groups/syncthing).
 
 ## How it works
 
@@ -37,8 +39,8 @@ Destroying the resource stops the service and uninstalls Syncthing. Synced folde
 
 ## Related resources
 
-- [syncthing-device](syncthing-device/README.md) adds a device to sync with.
-- [syncthing-folder](syncthing-folder/README.md) shares a folder with devices.
+- [syncthing-device](https://codifycli.com/resources/syncthing-device) adds a device to sync with.
+- [syncthing-folder](https://codifycli.com/resources/syncthing-folder) shares a folder with devices.
 
 ## Notes
 

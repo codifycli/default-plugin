@@ -1,6 +1,8 @@
 # ssh-key
 
-Generates an SSH key pair with `ssh-keygen`, for signing in to servers and to git hosts such as GitHub.
+SSH keys let you sign in to servers, and to git hosts like GitHub, without a password. A key comes in a pair: a private key that stays on your machine and a public key that you give to the servers you use.
+
+This resource generates a key pair with `ssh-keygen`. Part of the [SSH group](https://codifycli.com/resources/groups/ssh).
 
 ## How it works
 
@@ -27,4 +29,4 @@ Changing `comment` or `passphrase` updates the existing key in place. Changing t
 ## Notes
 
 - Back up keys you care about before destroying. Codify deletes them for good.
-- The usual next steps are [ssh-config](ssh-config/README.md) and [ssh-add](ssh-add/README.md), then uploading the public key to GitHub with [wait-github-ssh-key](../git/wait-github-ssh-key/README.md) or [github-cli-ssh-key](../github-cli/github-cli-ssh-key/README.md).
+- The usual next steps are [ssh-config](https://codifycli.com/resources/ssh-config) and [ssh-add](https://codifycli.com/resources/ssh-add), then uploading the public key to GitHub with [wait-github-ssh-key](https://codifycli.com/resources/wait-github-ssh-key) or [github-cli-ssh-key](https://codifycli.com/resources/github-cli-ssh-key).

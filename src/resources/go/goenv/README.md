@@ -1,6 +1,8 @@
 # goenv
 
-Installs [goenv](https://github.com/go-nv/goenv), installs the Go versions you list, sets the global one and installs Go programs with `go install`.
+[goenv](https://github.com/go-nv/goenv) is a version manager for Go. It installs several Go versions side by side and switches between them per project or for your whole user, which helps when projects need different Go releases.
+
+This resource installs goenv, installs the Go versions you list, sets the global one and installs Go programs with `go install`.
 
 ## How it works
 
@@ -24,7 +26,7 @@ On macOS, goenv is installed with Homebrew. On Linux, Codify clones it from GitH
 ]
 ```
 
-Removing a version or a package from its list uninstalls it on the next apply (packages are removed by deleting their binary). Versions and programs you installed yourself and never listed are left alone.
+Removing a version or a package from its list uninstalls it on the next apply (packages are removed by deleting their binary). Anything you installed with goenv or `go install` by hand stays.
 
 ## Destroying
 
@@ -32,4 +34,4 @@ Removing a version or a package from its list uninstalls it on the next apply (p
 
 ## Notes
 
-- Programs are installed into `GOBIN`, or `$GOPATH/bin` when `GOBIN` isn't set. Make sure that directory is on your PATH; the [path](../../shell/path/README.md) resource can add it.
+- Programs are installed into `GOBIN`, or `$GOPATH/bin` when `GOBIN` isn't set. Make sure that directory is on your PATH; the [path](https://codifycli.com/resources/path) resource can add it.

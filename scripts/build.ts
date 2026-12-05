@@ -10,6 +10,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as url from 'node:url';
 
+import { CATEGORIES, GROUPS, RESOURCE_CATALOG, groupOf } from '../src/resources/catalog.js';
+
 const ajv = new Ajv({
   strict: true
 });
@@ -73,7 +75,19 @@ for (const type of resourceTypes) {
   schemasMap.set(type, resourceInfo.schema);
 
   const { schema: _schema, ...metadataWithoutSchema } = resourceInfo;
-  metadataList.push(metadataWithoutSchema);
+  const catalog = RESOURCE_CATALOG[type];
+  if (!catalog) {
+    console.error(`${type} is missing from src/resources/catalog.ts. Give it a category and keywords.`);
+    plugin.kill(9);
+    process.exit(1);
+  }
+
+  metadataList.push({
+    ...metadataWithoutSchema,
+    category: catalog.category,
+    group: groupOf(type) ?? null,
+    keywords: catalog.keywords,
+  });
 }
 
 // Every field (including nested fields) must be documented. Descriptions are shown in the editor and the docs.
@@ -133,6 +147,11 @@ console.log('Successfully wrote schema to ./dist/schemas.json')
 const metadataOutputPath = path.resolve(distFolder, 'metadata.json');
 fs.writeFileSync(metadataOutputPath, JSON.stringify(metadataList, null, 2));
 console.log('Successfully wrote metadata to ./dist/metadata.json')
+
+// Categories and groups for the registry (codifycli.com/resources/groups/<id>)
+const catalogOutputPath = path.resolve(distFolder, 'catalog.json');
+fs.writeFileSync(catalogOutputPath, JSON.stringify({ categories: CATEGORIES, groups: GROUPS }, null, 2));
+console.log('Successfully wrote categories and groups to ./dist/catalog.json')
 
 const pluginManifestPath = path.resolve(distFolder, 'plugin-manifest.json');
 fs.writeFileSync(pluginManifestPath, JSON.stringify({ minSupportedCliVersion: minSupportedCliVersion ?? null }, null, 2));

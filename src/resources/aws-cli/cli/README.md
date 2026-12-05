@@ -1,6 +1,8 @@
 # aws-cli
 
-Installs [AWS CLI v2](https://aws.amazon.com/cli/), the `aws` command for managing Amazon Web Services from the terminal.
+The [AWS CLI](https://aws.amazon.com/cli/) is Amazon's command line tool for Amazon Web Services. With the `aws` command you can manage S3 buckets, EC2 instances, Lambda functions and nearly every other AWS service from a terminal or a script.
+
+This resource installs version 2 of the AWS CLI. To give it credentials, add an [aws-profile](https://codifycli.com/resources/aws-profile). Part of the [AWS CLI group](https://codifycli.com/resources/groups/aws).
 
 ## How it works
 
@@ -22,4 +24,4 @@ Destroying the resource uninstalls the CLI. Your profiles in `~/.aws` stay.
 
 ## Notes
 
-- Configure credentials and regions with [aws-profile](../profile/README.md).
+- Configure credentials and regions with [aws-profile](https://codifycli.com/resources/aws-profile).

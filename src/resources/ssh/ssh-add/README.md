@@ -1,6 +1,8 @@
 # ssh-add
 
-Loads an SSH private key into the ssh-agent, so you're only asked for its passphrase once instead of on every connection.
+An SSH key protected by a passphrase asks for it every time it's used. The ssh-agent keeps unlocked keys in memory, and on macOS it can store the passphrase in the Keychain.
+
+This resource loads a private key into the agent, so you're only asked for the passphrase once instead of on every connection. Part of the [SSH group](https://codifycli.com/resources/groups/ssh).
 
 ## How it works
 
@@ -20,4 +22,4 @@ Destroying the resource removes the key from the agent (and the startup lines on
 ## Notes
 
 - `appleUseKeychain` only works for keys with a passphrase, and only on macOS.
-- To have keys loaded on first use instead, set `AddKeysToAgent` and `UseKeychain` for the host in [ssh-config](../ssh-config/README.md).
+- To have keys loaded on first use instead, set `AddKeysToAgent` and `UseKeychain` for the host in [ssh-config](https://codifycli.com/resources/ssh-config).

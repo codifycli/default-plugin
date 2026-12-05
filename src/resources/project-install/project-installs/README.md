@@ -1,6 +1,6 @@
 # project-installs
 
-Installs the dependencies of several projects that share the same options. It works like [project-install](../README.md), with `directories` instead of `directory`.
+This resource installs the dependencies of several projects that share the same options. It works like [project-install](https://codifycli.com/resources/project-install), with `directories` instead of `directory`. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
 
 ## How it works
 
@@ -24,6 +24,6 @@ Each directory is checked on its own: Codify picks its package managers from its
 ]
 ```
 
-`packageManagers`, `frozenLockfile`, `args`, `env` and `virtualEnv` apply to every directory. See [project-install](../README.md) for what each does.
+`packageManagers`, `frozenLockfile`, `args`, `env` and `virtualEnv` apply to every directory. See [project-install](https://codifycli.com/resources/project-install) for what each does.
 
 Destroying the resource does nothing.

@@ -1,6 +1,8 @@
 # intellij-idea
 
-Installs [JetBrains IntelliJ IDEA](https://www.jetbrains.com/idea/), the JetBrains IDE for Java, Kotlin and other JVM languages, with the plugins and memory settings you choose.
+[IntelliJ IDEA](https://www.jetbrains.com/idea/) is JetBrains' IDE for Java, Kotlin and other JVM languages. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+
+This resource installs IntelliJ IDEA with the plugins and memory settings you choose.
 
 ## How it works
 
@@ -27,4 +29,4 @@ Destroying the resource uninstalls the IDE and removes the memory settings Codif
 
 - IntelliJ IDEA only lets one instance run at a time, and plugins can't be installed while it's open. Close it before applying.
 - Sign in and activate a license in the IDE after the first launch. Codify doesn't manage JetBrains accounts or licenses.
-- The other JetBrains IDEs ([goland](../goland/README.md), [pycharm](../pycharm/README.md), [webstorm](../../webstorm/README.md) and the rest) work the same way.
+- The other JetBrains IDEs ([goland](https://codifycli.com/resources/goland), [pycharm](https://codifycli.com/resources/pycharm), [webstorm](https://codifycli.com/resources/webstorm) and the rest) work the same way.

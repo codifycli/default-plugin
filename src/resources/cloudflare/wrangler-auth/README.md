@@ -1,6 +1,8 @@
 # wrangler-auth
 
-Logs [Wrangler](../README.md) in to Cloudflare through the browser. People without an account can sign up for a free one on the same page.
+[Wrangler](https://developers.cloudflare.com/workers/wrangler/), Cloudflare's command line tool, has to be signed in to a Cloudflare account before it can deploy anything.
+
+This resource signs Wrangler in through the browser. People without an account can sign up for a free one on the same page. It needs [wrangler](https://codifycli.com/resources/wrangler). Part of the [Cloudflare Workers group](https://codifycli.com/resources/groups/cloudflare).
 
 ## How it works
 

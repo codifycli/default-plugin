@@ -1,6 +1,8 @@
 # syncthing-device
 
-Adds a remote device to [Syncthing](../README.md), so folders can be shared with it. Declare one per device.
+[Syncthing](https://syncthing.net) only shares folders with devices it knows. Each device has an ID, and both sides have to add each other.
+
+This resource adds one remote device to [Syncthing](https://codifycli.com/resources/syncthing). Declare one per device. Part of the [Syncthing group](https://codifycli.com/resources/groups/syncthing).
 
 ## How it works
 

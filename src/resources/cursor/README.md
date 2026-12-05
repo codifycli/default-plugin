@@ -1,6 +1,8 @@
 # cursor
 
-Installs [Cursor](https://cursor.com), the AI code editor built on VS Code, and manages its extensions, settings and MCP servers.
+[Cursor](https://cursor.com) is a code editor with AI built in. It's based on VS Code, so it runs the same extensions and keybindings, and it adds a chat and an agent that can write and change code across your project.
+
+This resource installs Cursor and manages its extensions, settings and MCP servers.
 
 ## How it works
 

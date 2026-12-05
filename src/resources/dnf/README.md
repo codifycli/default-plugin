@@ -1,10 +1,12 @@
 # dnf
 
-Installs packages with dnf on Fedora, RHEL 8 and later, Rocky Linux, AlmaLinux and other modern Red Hat-based distributions.
+dnf is the package manager of Fedora, RHEL 8 and later, Rocky Linux, AlmaLinux and other modern Red Hat-based Linux distributions. It installs software from your distribution's repositories and keeps it updated.
+
+This resource installs the packages you list with dnf. On older systems that only have yum, use [yum](https://codifycli.com/resources/yum).
 
 ## How it works
 
-Codify refreshes the package metadata with `dnf check-update` (unless `update` is `false`) and installs the packages that are missing. Removing a package from the list uninstalls it on the next apply. Packages installed outside of Codify are left alone.
+Codify refreshes the package metadata with `dnf check-update` (unless `update` is `false`) and installs the packages that are missing. Removing a package from the list uninstalls it on the next apply. Other packages on the system aren't affected.
 
 Each entry is either a package name or an object with a `name` and a `version`. Use the exact version string that `dnf list <name>` prints:
 
@@ -27,4 +29,4 @@ dnf is never removed. `codify destroy dnf` asks which of the listed packages to 
 ## Notes
 
 - Installing packages needs root. Codify asks for your password when it needs it.
-- On RHEL and CentOS 7 or older, use [yum](../yum/README.md). On Debian and Ubuntu, use [apt](../apt/README.md).
+- On RHEL and CentOS 7 or older, use [yum](https://codifycli.com/resources/yum). On Debian and Ubuntu, use [apt](https://codifycli.com/resources/apt).

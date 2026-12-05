@@ -1,6 +1,8 @@
 # snap
 
-Installs [snap](https://snapcraft.io) packages on Linux. If `snapd` isn't installed, Codify installs it first with your distribution's package manager.
+[Snap](https://snapcraft.io) is a packaging system for Linux from Canonical. Snaps bundle an app with everything it needs, so the same package runs on Ubuntu, Fedora, Debian and other distributions.
+
+This resource installs the snaps you list. If `snapd` isn't installed, Codify installs it first with your distribution's package manager.
 
 ## How it works
 
@@ -21,7 +23,7 @@ Each entry is a snap name, or an object when you need a channel or classic confi
 
 `channel` defaults to `stable`. Channels take the form `track/risk`, for example `latest/edge` or `1.28/stable`. `classic` gives the snap full access to the system instead of running it in strict confinement. Only set it for snaps that require it; `snap info <name>` tells you.
 
-Removing a snap from the list uninstalls it on the next apply. Snaps installed outside of Codify are left alone.
+Removing a snap from the list uninstalls it on the next apply. Snaps that were never in the list stay.
 
 ## Destroying
 

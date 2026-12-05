@@ -1,6 +1,8 @@
 # docker
 
-Installs Docker: Docker Desktop on macOS, Docker Engine on Linux. Both include the Docker CLI and Docker Compose.
+[Docker](https://www.docker.com) runs applications in containers: small isolated environments that package an app with everything it needs. Developers use it to run databases and services locally and to build the images they deploy.
+
+This resource installs Docker Desktop on macOS and Docker Engine on Linux. Both come with the `docker` command and Docker Compose.
 
 ## How it works
 

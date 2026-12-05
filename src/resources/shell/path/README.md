@@ -1,6 +1,8 @@
 # path
 
-Adds directories to `PATH` permanently by writing an export line to your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
+`PATH` is the list of directories your shell searches when you type a command. A tool installed outside the usual locations only works from the terminal once its directory is on `PATH`.
+
+This resource adds directories to `PATH` for good by writing an export line to your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
 
 ## How it works
 

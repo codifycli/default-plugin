@@ -1,6 +1,8 @@
 # nvm
 
-Installs [nvm](https://github.com/nvm-sh/nvm), the Node Version Manager, installs the Node.js versions you list and sets the default one.
+[nvm](https://github.com/nvm-sh/nvm) (Node Version Manager) installs several versions of Node.js side by side and switches between them. Projects often need different Node versions, and nvm lets each one use its own.
+
+This resource installs nvm, installs the Node.js versions you list and sets the default one.
 
 ## How it works
 
@@ -23,7 +25,7 @@ Each apply installs the release a keyword points to when a newer one is out. Old
 ]
 ```
 
-Removing a version from `nodeVersions` uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
+Removing a version from `nodeVersions` uninstalls it on the next apply. Versions you installed with `nvm install` by hand stay.
 
 ## Destroying
 
@@ -33,4 +35,4 @@ Removing a version from `nodeVersions` uninstalls it on the next apply. Versions
 
 - Open a new terminal after the first apply so your shell loads nvm.
 - If `npm_config_prefix` is set in your environment, nvm refuses to work. Codify adds `unset npm_config_prefix` to your shell startup file when it finds it.
-- Use either nvm or [fnm](../fast-node-manager/README.md), not both: they each put their own `node` on your PATH.
+- Use either nvm or [fnm](https://codifycli.com/resources/fnm), not both: they each put their own `node` on your PATH.

@@ -697,15 +697,34 @@ declares two resources. `scripts/deploy.ts` refuses to deploy in the same cases.
 The registry already shows the parameters (from the Zod schema, so put parameter details in `.describe()`), the default
 config and the example configs. The README covers what they can't:
 
-- `# <type>`, then one or two sentences: what it installs or configures, and for whom.
-- `## How it works`: what Codify runs on each OS, what is tracked between runs (removing a list item uninstalls it, items
-  installed outside Codify are left alone), keywords like `latest`, and a realistic JSON example (prefer
-  `${{ secrets.user.NAME }}` over placeholder secrets).
+- `# <type>`, then the intro (see below).
+- `## How it works`: what Codify runs on each OS, what is tracked between runs, keywords like `latest`, and a realistic
+  JSON example (prefer `${{ secrets.user.NAME }}` over placeholder secrets).
 - `## Destroying` when destroy does something notable (asks which items, deletes data, refuses to delete).
-- `## Notes`: prerequisites, permissions, gotchas, links to related resources (relative links to their READMEs).
+- `## Notes`: prerequisites, permissions, gotchas, links to related resources.
 
-Plain Markdown only (no MDX components or frontmatter). Write like a person: no em dashes, no filler, no marketing words.
-Check every claim against the code.
+### Writing the docs
+
+- **Assume the reader has never heard of the tool.** The first paragraph says what the tool is and why people use it
+  (what asdf is, what a symlink is, what an SSH key is for). The second says what this resource does with it. Members
+  of a group end the intro with `Part of the [<name> group](https://codifycli.com/resources/groups/<id>).`
+- **Links between resources are absolute**: `https://codifycli.com/resources/<type>`, and
+  `https://codifycli.com/resources/groups/<id>` for groups. Relative links don't work on the website or the dashboard
+  (`readme.test.ts` checks this).
+- **Don't repeat a stock sentence across READMEs.** "Packages installed outside of Codify are never touched." on twenty
+  pages reads as generated. Say it the way it applies to this tool, or leave it out when it's obvious:
+  "Formulae you installed with `brew install` by hand stay installed.", "Models you pulled with `ollama pull` stay."
+- Write like a person (use the humanizer skill): no em or en dashes (also not ` - ` as a dash in example titles and
+  descriptions), no "not X but Y", no filler or marketing words. Plain Markdown only (no MDX components or frontmatter).
+- Check every claim against the code.
+
+### Categories, groups and keywords
+
+`src/resources/catalog.ts` gives every resource a category (`CATEGORIES`) and search keywords, and defines the groups:
+resources that are used together (asdf, asdf-plugin, asdf-install) and get their own page. A group has a name, a
+newcomer description (same rule as README intros) and its members in setup order; a resource is in at most one group.
+The build adds `category`, `group` and `keywords` to `dist/metadata.json` and writes `dist/catalog.json`.
+`src/resources/catalog.test.ts` fails when a resource is missing from the catalog.
 
 ## Adding a New Resource
 
@@ -715,8 +734,9 @@ Check every claim against the code.
 4. Implement all required lifecycle methods
 5. Register in `src/index.ts`
 6. Write `README.md` next to it (see Documentation above)
-7. Create integration test in `test/category/resource-name.test.ts`
-8. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)
+7. Add it to `src/resources/catalog.ts` (category, keywords and, if it belongs to one, a group)
+8. Create integration test in `test/category/resource-name.test.ts`
+9. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)
 
 ## Important Files
 
