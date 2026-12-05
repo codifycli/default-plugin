@@ -90,6 +90,8 @@ const alternatives = symmetricAlternatives(Object.fromEntries(metadataList.map((
 for (const metadata of metadataList) {
   const type = metadata.type as string;
   metadata.group = groups.find((group) => group.resources.includes(type))?.id ?? null;
+  // On macOS builds this lists homebrew / xcode-tools (requiresOnMacOS). Deploy from macOS.
+  metadata.requires = resourceDefinitions.find((definition: ResourceDefinition) => definition.type === type)?.requires ?? [];
   metadata.alternatives = alternatives[type] ?? [];
 }
 
