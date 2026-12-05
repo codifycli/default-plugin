@@ -16,21 +16,21 @@ import { exampleSshConfigs } from '../examples.js';
 
 export const schema = z.object({
   hosts: z.array(z.looseObject({
-    Host: z.string().optional().describe('The host is usually the hostname argument given on the command line. Can accept ! and *'),
-    Match: z.string().optional().describe('Restricts the following declarations (up to the next Host or Match keyword) to be used only when the conditions following the Match keyword are satisfied'),
-    AddKeysToAgent: z.boolean().optional().describe('Specifies whether keys should be automatically added to a running ssh-agent(1)'),
-    User: z.string().optional().describe('Specifies the user to log in as. This can be useful when a different user name is used on different machines'),
-    UseKeychain: z.boolean().optional().describe('A UseKeychain option was introduced in macOS Sierra allowing users to specify whether they would like for the passphrase to be stored in the keychain'),
-    IgnoreUnknown: z.string().optional().describe('Specifies a pattern-list of unknown options to be ignored if they are encountered in configuration parsing'),
-    Port: z.number().optional().describe('Specifies the port number to connect on the remote host. The default is 22.'),
-    IdentityFile: z.string().optional().describe('Specifies a file from which the user\'s ECDSA, authenticator-hosted ECDSA, Ed25519, authenticator-hosted Ed25519 or RSA authentication identity is read'),
-    LogLevel: z.string().optional().describe('Gives the verbosity level that is used when logging messages from ssh(1).'),
-    Compression: z.boolean().optional().describe('Specifies whether to use compression. The argument must be yes or no (the default).'),
-    PreferredAuthentications: z.string().optional().describe('Specifies the order in which the client should try authentication methods.'),
-    PasswordAuthentication: z.boolean().optional().describe('Specifies whether to use password authentication.'),
-  }).describe('The individual host blocks inside of the ~/.ssh/config file')).describe('The host blocks inside of the ~/.ssh/config file. See http://man.openbsd.org/OpenBSD-current/man5/ssh_config.5 '),
+    Host: z.string().optional().describe('Hosts the block applies to: the name you pass to ssh, or a pattern with * and ?. Several are separated by spaces, and ! excludes a pattern.'),
+    Match: z.string().optional().describe('Applies the block only when its conditions match (e.g. host, user or exec). Use instead of Host for conditional settings.'),
+    AddKeysToAgent: z.boolean().optional().describe('Add keys to the running ssh-agent the first time they\'re used.'),
+    User: z.string().optional().describe('User name to log in as on this host.'),
+    UseKeychain: z.boolean().optional().describe('macOS only: store key passphrases in the Keychain.'),
+    IgnoreUnknown: z.string().optional().describe('Options ssh should skip if it doesn\'t know them, such as UseKeychain on Linux.'),
+    Port: z.number().optional().describe('Port to connect to. Defaults to 22.'),
+    IdentityFile: z.string().optional().describe('Private key to sign in with on this host (e.g. ~/.ssh/id_ed25519).'),
+    LogLevel: z.string().optional().describe('How much ssh logs: QUIET, FATAL, ERROR, INFO (default), VERBOSE or DEBUG.'),
+    Compression: z.boolean().optional().describe('Compress the connection. Defaults to no.'),
+    PreferredAuthentications: z.string().optional().describe('Order in which to try sign-in methods (e.g. publickey,password).'),
+    PasswordAuthentication: z.boolean().optional().describe('Allow signing in with a password.'),
+  }).describe('The individual host blocks inside of the ~/.ssh/config file')).describe('Host blocks in ~/.ssh/config. The ssh_config manual (https://man.openbsd.org/ssh_config) describes every option.'),
 })
-  .describe('Manages Host entries in the SSH config file (~/.ssh/config): host names, users, identity files and other ssh options.');
+  .describe('Manages the Host blocks in your SSH config file (~/.ssh/config): which user, key, port and options ssh uses for each host.');
 
 export type SshConfigOptions = Partial<{
   Host: string;

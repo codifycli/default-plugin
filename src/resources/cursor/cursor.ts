@@ -37,7 +37,7 @@ export type McpServers = Record<string, McpServer>;
 const schema = z.object({
   directory: z
     .string()
-    .describe('Installation directory. Defaults to /Applications on macOS, ~/.local/bin on Linux.')
+    .describe('Directory to install Cursor into. Defaults to /Applications on macOS and ~/.local/bin on Linux.')
     .optional(),
   extensions: z
     .array(z.string())
@@ -45,7 +45,7 @@ const schema = z.object({
     .optional(),
   settings: z
     .record(z.string(), z.unknown())
-    .describe('Cursor editor settings to merge into settings.json.')
+    .describe('Settings to merge into Cursor\'s settings.json. Keys you don\'t list are kept.')
     .optional(),
   mcpServers: z
     .record(z.string(), mcpServerSchema)
@@ -97,7 +97,7 @@ export class CursorResource extends Resource<CursorConfig> {
   getSettings(): ResourceSettings<CursorConfig> {
     return {
       id: 'cursor',
-      description: 'Installs the Cursor AI code editor and manages its extensions, settings.json and MCP servers.',
+      description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

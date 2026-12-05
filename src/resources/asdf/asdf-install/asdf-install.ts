@@ -18,15 +18,15 @@ import { requiresOnMacOS } from '../../../utils/requires.js';
 const schema = z.object({
   plugin: z
     .string()
-    .describe('Asdf plugin name')
+    .describe('Plugin whose tool to install (e.g. nodejs). Set together with versions.')
     .optional(),
   versions: z
     .array(z.string())
-    .describe('A list of versions to install')
+    .describe('Versions to install (e.g. ["20.15.0", "latest"]). Set together with plugin.')
     .optional(),
   directory: z
     .string()
-    .describe('The directory to run the install command')
+    .describe('Project directory with a .tool-versions file. Every version in the file is installed. Can\'t be combined with plugin and versions.')
     .optional(),
 })
   .describe('Installs specific versions of tools with asdf, either listed directly or read from a project\'s .tool-versions file.');

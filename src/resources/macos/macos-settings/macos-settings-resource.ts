@@ -26,9 +26,9 @@ const mouseSchema = z.object({
 
 const keyboardSchema = z.object({
   keyRepeat: z.number().int().min(1).optional()
-    .describe('Rate of key repeat while a key is held. Lower = faster (1 is fastest; 120 effectively disables repeat).'),
+    .describe('How fast a held key repeats. Lower is faster: 1 is the fastest, 120 practically turns repeat off.'),
   initialKeyRepeat: z.number().int().min(10).optional()
-    .describe('Delay before key repeat begins, in ticks. Lower = shorter delay (10 minimum).'),
+    .describe('Delay before a held key starts repeating, in ticks. Lower is shorter; 10 is the minimum.'),
   pressAndHold: z.boolean().optional()
     .describe('When true, holding a key shows the accent character picker. When false, the key repeats instead.'),
   fnKeysAsStandardKeys: z.boolean().optional()
@@ -67,7 +67,7 @@ export const schema = z.object({
   keyboard: keyboardSchema,
   trackpad: trackpadSchema,
   dock: dockSchema,
-}).describe('Manages common macOS system preferences using the built-in defaults command. Covers mouse, keyboard, trackpad, and Dock settings.');
+}).describe('Sets common macOS preferences for the mouse, keyboard, trackpad and Dock with the built-in defaults command.');
 
 export type MacosSettingsConfig = z.infer<typeof schema>;
 type MouseConfig = NonNullable<MacosSettingsConfig['mouse']>;

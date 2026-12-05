@@ -8,7 +8,7 @@ export const schema = z.object({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
   })])).optional().describe('Packages to install with dnf: a name, or an object with a name and a version (as dnf list shows it).'),
-  update: z.boolean().optional().describe('Whether to run dnf check-update before installing packages. Defaults to true.'),
+  update: z.boolean().optional().describe('Run dnf check-update before installing. Defaults to true.'),
 })
   .describe('Installs packages with dnf on Fedora and modern Red Hat-based Linux (RHEL, Rocky, AlmaLinux).');
 

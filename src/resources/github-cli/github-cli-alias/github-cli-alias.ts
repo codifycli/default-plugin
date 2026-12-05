@@ -17,16 +17,14 @@ export const schema = z
   .object({
     alias: z
       .string()
-      .describe('The alias name used to invoke the expansion'),
+      .describe('Name of the alias (e.g. co, used as gh co).'),
     expansion: z
       .string()
-      .describe('The gh command or shell command this alias expands to'),
+      .describe('Command the alias runs (e.g. pr checkout).'),
     shell: z
       .boolean()
       .optional()
-      .describe(
-        'When true, the expansion is treated as a shell command and passed through sh. Allows pipes, redirects, and other shell features'
-      ),
+      .describe('Run the expansion through sh, so it can use pipes, redirects and other shell features.'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_alias_set' })
   .describe('Creates a GitHub CLI alias, a short name for a longer gh command (gh alias set).');

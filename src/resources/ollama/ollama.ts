@@ -19,14 +19,11 @@ const schema = z
   .object({
     models: z
       .array(z.string())
-      .describe(
-        'AI models to pull and keep installed (e.g. "llama3.2", "mistral:7b"). ' +
-        'See https://ollama.com/library for the full model catalogue.'
-      )
+      .describe('Models to pull (e.g. ["llama3.2", "qwen3:8b"]). https://ollama.com/library lists them all.')
       .optional(),
   })
   
-  .describe('Installs Ollama for running large language models (LLMs) locally and pulls models (e.g. llama, mistral, qwen).');
+  .describe('Installs Ollama, which runs large language models like Llama, Mistral and Qwen on your machine, and pulls the models you list.');
 
 export type OllamaConfig = z.infer<typeof schema>;
 

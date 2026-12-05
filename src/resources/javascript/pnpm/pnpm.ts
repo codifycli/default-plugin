@@ -8,10 +8,10 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-parameter.js';
 
 export const schema = z.object({
-  version: z.string().optional().describe('The version of pnpm to install. Defaults to the latest release.'),
-  globalEnvNodeVersion: z.string().optional().describe('A Node.js version for pnpm to install and use as the global node (pnpm runtime set node -g).'),
+  version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
+  globalEnvNodeVersion: z.string().optional().describe('Node.js version for pnpm to install and use as your global node (pnpm runtime set node -g), e.g. "22".'),
 })
-  .describe('Installs pnpm, the fast, disk-efficient Node.js package manager, and can manage the Node.js version pnpm uses globally (pnpm runtime).');
+  .describe('Installs pnpm, a fast package manager for JavaScript that saves disk space, and can set the Node.js version it provides globally (pnpm runtime).');
 
 export type PnpmConfig = z.infer<typeof schema>;
 

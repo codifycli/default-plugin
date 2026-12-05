@@ -19,42 +19,42 @@ const schema = z
   .object({
     deviceId: z
       .string()
-      .describe('The Syncthing device ID (e.g. XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX)'),
+      .describe('Device ID of the other device (e.g. XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX). Syncthing shows it under Actions › Show ID.'),
     deviceName: z
       .string()
       .optional()
-      .describe('Human-readable label for this device'),
+      .describe('Name to show for the device.'),
     addresses: z
       .array(z.string())
       .optional()
-      .describe('Connection addresses; use ["dynamic"] for automatic discovery (default: ["dynamic"])'),
+      .describe('Addresses to connect to (e.g. ["tcp://192.168.1.10:22000"]). Defaults to ["dynamic"], which finds the device automatically.'),
     autoAcceptFolders: z
       .boolean()
       .optional()
-      .describe('Automatically accept folder shares offered by this device (default: false)'),
+      .describe('Accept folders this device shares without asking. Defaults to false.'),
     paused: z
       .boolean()
       .optional()
-      .describe('Pause syncing with this device without removing it (default: false)'),
+      .describe('Pause syncing with this device without removing it. Defaults to false.'),
     compression: z
       .enum(['always', 'metadata', 'never'])
       .optional()
-      .describe('Data compression mode for transfers to this device (default: metadata)'),
+      .describe('What to compress when sending to this device. Defaults to metadata.'),
     maxSendKbps: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe('Per-device outgoing rate limit in KiB/s; 0 = unlimited'),
+      .describe('Upload limit to this device in KiB/s. 0 means unlimited.'),
     maxRecvKbps: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe('Per-device incoming rate limit in KiB/s; 0 = unlimited'),
+      .describe('Download limit from this device in KiB/s. 0 means unlimited.'),
   })
   
-  .describe('Adds a remote device (peer) to Syncthing by device ID so folders can be shared with it.');
+  .describe('Adds another device to Syncthing by its device ID, so folders can be shared with it.');
 
 export type SyncthingDeviceConfig = z.infer<typeof schema>;
 

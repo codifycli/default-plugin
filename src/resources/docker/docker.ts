@@ -7,8 +7,8 @@ import path from 'node:path';
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 
 export const schema = z.object({
-  acceptLicense: z.boolean().optional().describe('Accepts the license agreement. Defaults to true'),
-  useCurrentUser: z.boolean().optional().describe('Use the current user to install docker. Defaults to true'),
+  acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
+  useCurrentUser: z.boolean().optional().describe('Install Docker Desktop for the current user, so docker works without sudo (macOS). Defaults to true.'),
 })
   .describe('Installs Docker (Docker Desktop on macOS, Docker Engine on Linux) for building and running containers.');
 

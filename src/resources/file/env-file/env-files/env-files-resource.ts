@@ -23,20 +23,20 @@ import {
 
 const envFileEntrySchema = z
   .object({
-    name: z.string().describe('The name of the env file (e.g. .env, .env.local, .dev.vars).'),
+    name: z.string().describe('Name of the file (e.g. .env, .env.local, .dev.vars).'),
     contents: z
       .array(
         z.object({
-          key: z.string().describe('The environment variable key (conventionally UPPER_SNAKE_CASE).'),
-          value: z.string().describe('The environment variable value.'),
+          key: z.string().describe('Variable name, usually UPPER_SNAKE_CASE.'),
+          value: z.string().describe('Variable value.'),
         }),
       )
       .optional()
-      .describe('Key-value pairs to write into the env file.'),
+      .describe('Variables to write, each with a key and a value.'),
     remoteFile: z
       .string()
       .optional()
-      .describe('Codify remote file reference (codify://<documentId>:<fileName>).'),
+      .describe('An env file stored on the Codify dashboard, as codify://<document id>:<file name>. Use instead of contents.'),
   })
   .refine((d) => !(d.contents !== undefined && d.remoteFile !== undefined), {
     message: 'Only one of contents or remoteFile may be specified.',
@@ -45,10 +45,10 @@ const envFileEntrySchema = z
 export type EnvFileEntry = z.infer<typeof envFileEntrySchema>;
 
 const schema = z.object({
-  dir: z.string().describe('The directory containing the env files.'),
+  dir: z.string().describe('Project directory to create the files in.'),
   envFiles: z
     .array(envFileEntrySchema)
-    .describe('The env files to manage in the specified directory.'),
+    .describe('Env files to create, each with a name and its variables or a remote file.'),
 });
 
 export type EnvFilesConfig = z.infer<typeof schema>;
@@ -110,7 +110,7 @@ export class EnvFilesResource extends Resource<EnvFilesConfig> {
   getSettings(): ResourceSettings<EnvFilesConfig> {
     return {
       id: 'env-files',
-      description: 'Creates and manages several env files (.env, .env.local, .dev.vars...) in one project directory.',
+      description: 'Creates several env files (.env, .env.local, .dev.vars and so on) in one project directory.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleCloudflare,

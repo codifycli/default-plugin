@@ -20,27 +20,27 @@ export const schema = z
     gitProtocol: z
       .enum(['https', 'ssh'])
       .optional()
-      .describe('Default protocol for git operations (default: https)'),
+      .describe('Protocol gh uses for git operations: https or ssh. Defaults to https.'),
     editor: z
       .string()
       .optional()
-      .describe('Default text editor for gh commands'),
+      .describe('Editor gh opens for things like PR descriptions (e.g. nvim).'),
     prompt: z
       .enum(['enabled', 'disabled'])
       .optional()
-      .describe('Whether interactive prompts are enabled (default: enabled)'),
+      .describe('Turn gh\'s interactive prompts on or off. Turn them off for scripts. Defaults to enabled.'),
     pager: z
       .string()
       .optional()
-      .describe('Default pager program for gh output'),
+      .describe('Pager for gh output (e.g. less).'),
     browser: z
       .string()
       .optional()
-      .describe('Default web browser for opening URLs'),
+      .describe('Browser gh opens links in.'),
     interactiveLogin: z
       .boolean()
       .optional()
-      .describe('If true, runs gh auth login --web after installation for browser-based authentication. Use this as a shortcut instead of declaring a separate github-cli-auth block'),
+      .describe('Run gh auth login --web after installing, to sign in through the browser. A shortcut for adding a github-cli-auth resource.'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/' })
   .describe('Installs the GitHub CLI (gh) and sets its global configuration: git protocol, editor, pager, browser and prompts.');

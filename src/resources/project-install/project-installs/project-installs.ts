@@ -19,7 +19,7 @@ export const schema = z.object({
   directories: z.array(z.string()).describe('The project directories to install dependencies in. Each directory is detected separately.'),
   ...sharedInstallOptions,
 })
-  .describe('Installs the dependencies of multiple projects that share the same install options. Only out-of-date projects are installed.');
+  .describe('Installs the dependencies of several projects that share the same options. Only projects that are out of date are installed.');
 
 export type ProjectInstallsConfig = z.infer<typeof schema>;
 

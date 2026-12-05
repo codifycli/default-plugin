@@ -16,7 +16,7 @@ export const schema = z
       .describe('Store the OAuth credentials in the OS keychain instead of a plaintext file. Defaults to false.'),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/cloudflare/wrangler-auth/README.md' })
-  .describe('Log wrangler in to Cloudflare through the browser. New users can sign up for a free account on the same page. Being logged in through the CLOUDFLARE_API_TOKEN environment variable also counts.');
+  .describe('Signs Wrangler in to Cloudflare through the browser. People without an account can sign up for a free one on the same page. A CLOUDFLARE_API_TOKEN environment variable counts as signed in too.');
 
 export type WranglerAuthConfig = z.infer<typeof schema>;
 

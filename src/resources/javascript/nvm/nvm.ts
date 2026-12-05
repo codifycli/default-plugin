@@ -8,10 +8,10 @@ import { NvmGlobalParameter } from './global-parameter.js';
 import { NvmNodeVersionsParameter } from './node-versions-parameter.js';
 
 export const schema = z.object({
-  nodeVersions: versionsArraySchema(['latest', 'lts'], 'An array of node versions to install using nvm. Partial matching is supported (20 instead of 20.15.1).').optional(),
-  global: globalVersionSchema(['latest', 'lts'], 'The global Node version set by nvm.').optional(),
+  nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install (e.g. ["lts", "20"]). A partial version like 20 matches any 20.x release.').optional(),
+  global: globalVersionSchema(['latest', 'lts'], 'Node.js version nvm uses by default.').optional(),
 })
-  .describe('Installs nvm (Node Version Manager), installs one or more Node.js versions with it (including lts and latest) and sets the global Node.js version.');
+  .describe('Installs nvm (Node Version Manager), installs the Node.js versions you list (lts and latest included) and sets the default one.');
 
 export type NvmConfig = z.infer<typeof schema>;
 

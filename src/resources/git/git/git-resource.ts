@@ -9,7 +9,7 @@ export const schema = z.object({
   email: z.string().optional().describe('The email address for your commits (git config --global user.email).'),
   username: z.string().optional().describe('The name for your commits (git config --global user.name).'),
 })
-  .describe('Configures global git settings: the user name and email used for commits (git config --global user.name and user.email).');
+  .describe('Installs git if it\'s missing and sets the name and email your commits are signed with (git config --global user.name and user.email).');
 
 export type GitConfig = z.infer<typeof schema>;
 

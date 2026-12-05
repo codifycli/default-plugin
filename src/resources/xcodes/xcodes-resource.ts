@@ -17,38 +17,26 @@ import { requiresOnMacOS } from '../../utils/requires.js';
 
 const schema = z
   .object({
-    xcodeVersions: versionsArraySchema(['latest'], 'List of Xcode versions to install via xcodes (e.g. ["15.2", "14.3.1"]).')
+    xcodeVersions: versionsArraySchema(['latest'], 'Xcode versions to install (e.g. ["16.2", "15.4"]).')
       .optional(),
     selected: z
       .string()
-      .describe(
-        'The active Xcode version to select (e.g. "15.2"). ' +
-        'Must be one of the installed xcodeVersions. Equivalent to running xcodes select. ' +
-        'Use "latest" to select the newest installed Xcode version.'
-      )
+      .describe('Xcode version to make active (xcodes select), e.g. "16.2". Must be one of xcodeVersions. "latest" selects the newest installed version.')
       .optional(),
     appleId: z
       .string()
       .optional()
-      .describe(
-        'Apple ID email used to authenticate with Apple servers when downloading Xcode. ' +
-        'If omitted, xcodes will prompt interactively on first install.'
-      ),
+      .describe('Apple ID email to sign in with when downloading Xcode. Without it, xcodes asks for your Apple ID during the first install.'),
     appleIdPassword: z
       .string()
       .optional()
-      .describe(
-        'Apple ID password. Required alongside appleId for non-interactive installs.'
-      ),
+      .describe('Password for appleId. Needed together with appleId to install without prompts. Use a secret reference, e.g. ${{ secrets.user.APPLE_ID_PASSWORD }}.'),
     acceptLicense: z
       .boolean()
       .optional()
-      .describe(
-        'Automatically accept the Xcode license agreement after selecting an Xcode version. ' +
-        'Runs `sudo xcodebuild -license accept`. Only applies when `selected` is set. Defaults to true.'
-      ),
+      .describe('Accept the Xcode license after selecting a version (sudo xcodebuild -license accept). Only used when selected is set. Defaults to true.'),
   })
-  .describe('Installs and switches between multiple Xcode versions with the xcodes CLI and selects the active Xcode. macOS only.');
+  .describe('Installs several Xcode versions side by side with the xcodes CLI and selects the active one. macOS only.');
 
 export type XcodesConfig = z.infer<typeof schema>;
 

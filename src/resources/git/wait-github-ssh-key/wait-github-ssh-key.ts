@@ -16,7 +16,7 @@ export class WaitGithubSshKey extends Resource<WaitGithubSshKeyConfig> {
   getSettings(): ResourceSettings<WaitGithubSshKeyConfig> {
     return {
       id: 'wait-github-ssh-key',
-      description: 'Pauses the apply until the user has added their SSH public key to their GitHub account, then checks that ssh -T git@github.com authenticates. Use after ssh-key, ssh-add and ssh-config when setting up GitHub SSH access.',
+      description: 'Pauses the apply until your SSH public key is in your GitHub account (ssh -T git@github.com signs in), so the clones after it don\'t fail. Put it after ssh-key, ssh-add and ssh-config.',
       schema: z.object({}),
       exampleConfigs: {
         example1: exampleSshConfigs.example2,

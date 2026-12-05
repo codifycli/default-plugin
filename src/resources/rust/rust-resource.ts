@@ -18,13 +18,10 @@ const schema = z
   .object({
     cargoPackages: z
       .array(z.string())
-      .describe(
-        'Global CLI tools to install via cargo install (e.g. ["ripgrep", "bat@0.24.0"]). ' +
-        'Use the name@version syntax to pin a specific version.'
-      )
+      .describe('Command line tools to install with cargo install (e.g. ["ripgrep", "bat@0.24.0"]). Add @version to pin a version.')
       .optional(),
   })
-  .describe('Installs Rust and cargo with rustup, and installs Rust CLIs with cargo install (cargoPackages, e.g. ripgrep, bat, fd-find).');
+  .describe('Installs Rust and cargo with rustup, the official installer, and installs command line tools with cargo install (e.g. ripgrep, bat, fd-find).');
 
 export type RustConfig = z.infer<typeof schema>;
 

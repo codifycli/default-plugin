@@ -13,10 +13,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 export const schema = z.object({
-  path: z.string().describe('The location of the symlink to create.'),
-  target: z.string().describe('The file or directory the symlink should point to.'),
+  path: z.string().describe('Where to create the link.'),
+  target: z.string().describe('File or directory the link points to.'),
 })
-  .describe('Manages a single symbolic link, creating it at `path` and pointing it at `target`.');
+  .describe('Creates a symbolic link at path that points to target, the same as ln -s target path.');
 
 export type SymlinkConfig = z.infer<typeof schema>;
 

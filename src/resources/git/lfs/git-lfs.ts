@@ -4,7 +4,7 @@ import * as os from 'node:os';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
-  .describe('Installs Git LFS (Large File Storage) for versioning large binary files in git, and runs git lfs install to activate it.');
+  .describe('Installs Git LFS (Large File Storage), which keeps large files like images and datasets out of the git history, and runs git lfs install to turn it on.');
 
 
 export type GitLfsConfig = z.infer<typeof schema>;

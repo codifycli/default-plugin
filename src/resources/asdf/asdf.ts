@@ -10,12 +10,10 @@ import { requiresOnMacOS } from '../../utils/requires.js';
 const schema = z.object({
   plugins: z
     .array(z.string())
-    .describe(
-      'Asdf plugins to install. See: https://github.com/asdf-community for a full list'
-    )
+    .describe('Plugins to add (e.g. ["nodejs", "python"]). The asdf plugin index (https://github.com/asdf-vm/asdf-plugins) lists them all.')
     .optional()
 })
-  .describe('Installs asdf, the multiple-runtime version manager (Node.js, Python, Ruby, Java, Go and more through plugins), and adds asdf plugins.');
+  .describe('Installs asdf, the version manager for Node.js, Python, Ruby, Go and hundreds of other tools (one plugin per tool), and adds the plugins you list.');
 
 export type AsdfConfig = z.infer<typeof schema>
 

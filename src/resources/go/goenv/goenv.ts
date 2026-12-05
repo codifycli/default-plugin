@@ -26,16 +26,16 @@ const GOENV_INIT = 'eval "$(goenv init -)"';
 
 const schema = z
   .object({
-    goVersions: versionsArraySchema(['latest'], 'Go versions to install via goenv (e.g. ["1.22.0", "1.21.5"]).')
+    goVersions: versionsArraySchema(['latest'], 'Go versions to install (e.g. ["1.23.4", "1.22.10"]).')
       .optional(),
-    global: globalVersionSchema(['latest'], 'The global Go version set by goenv.')
+    global: globalVersionSchema(['latest'], 'Go version goenv uses by default (goenv global).')
       .optional(),
     packages: z
       .array(goPackageSchema)
       .optional()
       .describe('Programs to install with go install using the global Go version, e.g. ["golang.org/x/tools/gopls@latest", "github.com/go-delve/delve/cmd/dlv@latest"]. Only the listed programs are managed.'),
   })
-  .describe('Installs goenv, the Go version manager, installs Go versions with it, sets the global Go version, and installs Go programs and CLIs with go install (packages, e.g. gopls, delve, golangci-lint).');
+  .describe('Installs goenv, the Go version manager, installs the Go versions you list, sets the global one and installs Go programs with go install (e.g. gopls, delve, golangci-lint).');
 
 export type GoenvConfig = z.infer<typeof schema>;
 

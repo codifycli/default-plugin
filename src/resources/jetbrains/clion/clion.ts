@@ -35,33 +35,26 @@ const schema = z
     settingsZip: z
       .string()
       .optional()
-      .describe('Absolute path to a CLion settings ZIP file to import on first install.'),
+      .describe('Absolute path to a settings ZIP exported from another CLion (File › Manage IDE Settings › Export Settings). Imported on the first install.'),
     importSettings: z
       .boolean()
       .optional()
-      .describe(
-        'Whether to import the settings from settingsZip during create. ' +
-        'Defaults to true. Set to false to skip the import even when settingsZip is provided.'
-      ),
+      .describe('Import settingsZip when the IDE is first installed. Defaults to true. Set it to false to skip the import without removing the path.'),
     plugins: z
       .array(z.string())
       .optional()
-      .describe(
-        'JetBrains Marketplace plugin IDs to install ' +
-        '(e.g. "com.github.copilot", "Docker"). ' +
-        'Plugin IDs can be found on the plugin page under Additional Information.'
-      ),
+      .describe('JetBrains Marketplace plugins to install, by ID (e.g. "com.github.copilot", "Docker"). The ID is on the plugin\'s Marketplace page under Additional Information.'),
     jvmMaxHeapSize: z
       .string()
       .optional()
-      .describe('Maximum JVM heap size for CLion, e.g. "2048m" for 2 GB. Defaults to the IDE default (~2 GB).'),
+      .describe('Maximum memory (JVM heap) for CLion, e.g. "4096m" for 4 GB. Defaults to the IDE\'s own setting, about 2 GB.'),
     jvmMinHeapSize: z
       .string()
       .optional()
-      .describe('Initial JVM heap size for CLion, e.g. "512m". Defaults to the IDE default.'),
+      .describe('Memory (JVM heap) CLion starts with, e.g. "512m". Defaults to the IDE\'s own setting.'),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/clion/README.md' })
-  .describe('Install and configure JetBrains CLion IDE with plugins and JVM settings.');
+  .describe('Installs JetBrains CLion, the IDE for C and C++, with the plugins and memory (JVM heap) settings you choose.');
 
 export type ClionConfig = z.infer<typeof schema>;
 

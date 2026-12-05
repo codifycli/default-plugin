@@ -17,10 +17,10 @@ import path from 'node:path';
 
 export const schema = z.object({
   authToken: z.string().describe('The auth token for the registry. For npmjs.com, create one at https://www.npmjs.com/settings/<username>/tokens (it starts with npm_). For GitHub Packages, use a personal access token with the read:packages scope.'),
-  scope: z.string().regex(new RegExp('^@.+\\.?')).optional().describe('Optional npm scope (e.g. @myorg) to bind to a specific registry.'),
-  registry: z.string().optional().describe('Registry URL to use for authentication and optional scope mapping.'),
+  scope: z.string().regex(new RegExp('^@.+\\.?')).optional().describe('Package scope to install from this registry (e.g. @myorg).'),
+  registry: z.string().optional().describe('URL of the registry (e.g. https://npm.pkg.github.com/). Defaults to https://registry.npmjs.org/.'),
 })
-  .describe('Manage npm login/authentication in ~/.npmrc, including scoped registry mapping and tokens.');
+  .describe('Saves an npm auth token in ~/.npmrc, optionally mapping a package scope to a private registry.');
 
 
 export type NpmLoginConfig = z.infer<typeof schema>;

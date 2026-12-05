@@ -22,13 +22,13 @@ interface SymlinkEntry {
 export const schema = z.object({
   symlinks: z
     .array(z.object({
-      path: z.string().describe('The location of the symlink.'),
-      target: z.string().describe('The file or directory the symlink should point to.'),
+      path: z.string().describe('Where to create the link.'),
+      target: z.string().describe('File or directory the link points to.'),
     }))
-    .describe('Symlinks to create')
+    .describe('Links to create, each with a path and a target.')
     .optional(),
 })
-  .describe('Manages several symbolic links (symlinks) in one block, for example to link dotfiles from a dotfiles repository into the home directory.');
+  .describe('Creates several symbolic links in one block, for example to link the files of a dotfiles repository into your home directory.');
 
 export type SymlinksConfig = z.infer<typeof schema>;
 

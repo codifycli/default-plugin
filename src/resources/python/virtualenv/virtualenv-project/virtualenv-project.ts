@@ -12,15 +12,15 @@ import { FileUtils } from '../../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../../utils/requires.js';
 
 export const schema = z.object({
-  dest: z.string().describe('The directory to create the environment in. Relative paths are resolved from cwd.'),
-  python: z.string().optional().describe('A path to the python interpreter to use to create the virtualenv. This defaults to the global python3 version.'),
-  noVcsIgnore: z.boolean().optional().describe('Don\'t add a .gitignore to the environment directory (default: false).'),
-  systemSitePackages: z.boolean().optional().describe('Give the virtual environment access to the system site-packages dir (default: false)'),
-  symlinks: z.boolean().optional().describe('Symlink the Python binaries instead of copying them (default: true).'),
+  dest: z.string().describe('Directory to create the environment in (e.g. .venv). Relative paths start from cwd.'),
+  python: z.string().optional().describe('Python interpreter to create the environment with. Defaults to python3 on your PATH.'),
+  noVcsIgnore: z.boolean().optional().describe('Don\'t add a .gitignore inside the environment directory. Defaults to false.'),
+  systemSitePackages: z.boolean().optional().describe('Let the environment use packages installed in the system Python. Defaults to false.'),
+  symlinks: z.boolean().optional().describe('Link to the Python binaries instead of copying them. Defaults to true.'),
   cwd: z.string().optional().describe('The directory to run virtualenv from, usually the project folder. dest and requirements.txt are resolved from here.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it is first created.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it\'s created.'),
 })
-  .describe('Creates a Python virtual environment for a project with virtualenv and can install its requirements.txt.');
+  .describe('Creates a Python virtual environment for a project with virtualenv, and can install the project\'s requirements.txt into it.');
 
 export type VirtualenvProjectConfig = z.infer<typeof schema>;
 

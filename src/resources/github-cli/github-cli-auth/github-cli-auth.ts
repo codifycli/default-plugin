@@ -22,18 +22,15 @@ export const schema = z
     token: z
       .string()
       .optional()
-      .describe('GitHub personal access token (classic or fine-grained) used for authentication. Omit to use interactive browser-based login'),
+      .describe('Personal access token (classic or fine-grained) to sign in with. Leave it out to sign in through the browser.'),
     hostname: z
       .string()
       .optional()
-      .describe('GitHub hostname (default: github.com). Set this for GitHub Enterprise Server instances'),
+      .describe('GitHub host to sign in to. Defaults to github.com; set it for GitHub Enterprise Server.'),
     scopes: z
       .array(z.string())
       .optional()
-      .describe(
-        'Additional OAuth scopes the login must have on top of gh\'s defaults (repo, read:org, gist), e.g. ["admin:public_key"] to upload SSH keys. ' +
-        'Missing scopes are added with gh auth refresh, which asks you to approve them in the browser. Not checked for fine-grained tokens'
-      ),
+      .describe('OAuth scopes the login needs on top of gh\'s defaults (repo, read:org, gist), e.g. ["admin:public_key"] to upload SSH keys. Missing scopes are added with gh auth refresh, which asks you to approve them in the browser. Not checked for fine-grained tokens.'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_auth' })
   .describe('Signs the GitHub CLI in to a GitHub or GitHub Enterprise account, in the browser or with a personal access token.');

@@ -16,17 +16,14 @@ export const schema = z
   .object({
     extensions: z
       .array(z.string())
-      .describe('VS Code extension ids to install, e.g. ["ms-python.python", "charliermarsh.ruff"]. Extensions that are installed but not listed are left alone.'),
+      .describe('IDs of the extensions to install (e.g. ["ms-python.python", "charliermarsh.ruff"]). Installed extensions that aren\'t listed stay.'),
     directory: z
       .string()
       .optional()
-      .describe('The directory VS Code is installed in (macOS). Defaults to /Applications.'),
+      .describe('Directory VS Code is installed in, on macOS. Defaults to /Applications.'),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/vscode/vscode-extensions/README.md' })
-  .describe(
-    'Install a list of VS Code extensions into an existing VS Code install. Can be declared several times (give each a name), ' +
-    'e.g. one list per language, and only manages the extensions it lists.'
-  );
+  .describe('Installs a list of extensions into an existing VS Code install. Declare it several times, for example one list per language, and give each a name. Only the extensions it lists are managed.');
 
 export type VscodeExtensionsConfig = z.infer<typeof schema>;
 

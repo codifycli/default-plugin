@@ -7,7 +7,7 @@ import path from 'node:path';
 import { exampleAwsCliConfigs } from '../examples.js';
 
 export const schema = z.object({})
-  .describe('Installs the AWS CLI (aws command) for managing Amazon Web Services from the terminal.');
+  .describe('Installs version 2 of the AWS CLI, the aws command for managing Amazon Web Services from the terminal.');
 
 export type AwsCliConfig = z.infer<typeof schema>;
 

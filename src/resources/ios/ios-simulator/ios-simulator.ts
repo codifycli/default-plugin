@@ -13,9 +13,9 @@ import {
 import { OS } from '@codifycli/schemas';
 
 const simulatorSchema = z.object({
-  name: z.string().describe('Name for the simulator instance (e.g. "iPhone 15 Dev")'),
-  deviceType: z.string().describe('Device type identifier (e.g. "com.apple.CoreSimulator.SimDeviceType.iPhone-15")'),
-  runtime: z.string().describe('Runtime identifier (e.g. "com.apple.CoreSimulator.SimRuntime.iOS-18-0")'),
+  name: z.string().describe('Name of the simulator (e.g. "iPhone 16 Dev").'),
+  deviceType: z.string().describe('Device type ID (e.g. "com.apple.CoreSimulator.SimDeviceType.iPhone-16"). xcrun simctl list devicetypes shows them all.'),
+  runtime: z.string().describe('iOS runtime ID (e.g. "com.apple.CoreSimulator.SimRuntime.iOS-18-2"). xcrun simctl list runtimes shows the installed ones.'),
 });
 
 export type SimulatorDeclaration = z.infer<typeof simulatorSchema>;
@@ -24,28 +24,19 @@ const schema = z.object({
   simulators: z
     .array(simulatorSchema)
     .optional()
-    .describe('List of iOS simulators to create and manage.'),
+    .describe('Simulators to create, each a device type paired with an iOS runtime.'),
   acceptLicense: z
     .boolean()
     .optional()
-    .describe(
-      'Automatically accept the Xcode license agreement if it has not been accepted yet. ' +
-      'Runs `sudo xcodebuild -license accept`. Defaults to true.'
-    ),
+    .describe('Accept the Xcode license if it hasn\'t been accepted yet (sudo xcodebuild -license accept). Defaults to true.'),
   downloadRuntimes: z
     .boolean()
     .optional()
-    .describe(
-      'Automatically download missing simulator runtimes via `xcodebuild -downloadPlatform`. ' +
-      'Defaults to true. Set to false if you manage runtimes manually through Xcode.'
-    ),
+    .describe('Download missing simulator runtimes with xcodebuild -downloadPlatform. Defaults to true. Turn it off if you manage runtimes in Xcode yourself.'),
   destroyRuntimes: z
     .boolean()
     .optional()
-    .describe(
-      'Delete simulator runtimes that are no longer used by any simulator when this resource is destroyed. ' +
-      'Defaults to false. Enable with caution. Runtimes are several GB and take time to re-download.'
-    ),
+    .describe('When the resource is destroyed, also delete runtimes no other simulator uses. Defaults to false. Runtimes are several GB each and slow to download again.'),
 });
 
 export type IosSimulatorConfig = z.infer<typeof schema>;
@@ -142,7 +133,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
   getSettings(): ResourceSettings<IosSimulatorConfig> {
     return {
       id: 'ios-simulators',
-      description: 'Creates and manages iOS simulators (Xcode Simulator devices) for a chosen device type and iOS runtime with xcrun simctl, and can download the simulator runtimes. Needs the full Xcode app (install it with the xcodes resource). macOS only.',
+      description: 'Creates iOS simulators (a device type paired with an iOS version) with xcrun simctl and downloads the runtimes they need. Needs the full Xcode app, for example from the xcodes resource. macOS only.',
       // Needs the full Xcode app (the Command Line Tools don't include simctl). Applied after xcodes when it's declared.
       dependencies: ['xcodes'],
       defaultConfig,

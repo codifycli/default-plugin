@@ -47,7 +47,7 @@ const schema = z
       .describe('MCP servers to register for this project under [mcp_servers] in <directory>/.codex/config.toml.'),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/codex/codex-project/README.md' })
-  .describe('Configures the OpenAI Codex CLI for one project: the project\'s AGENTS.md, config and MCP servers.');
+  .describe('Configures the Codex CLI for one project: its AGENTS.md, config and MCP servers.');
 
 export type CodexProjectConfig = z.infer<typeof schema>;
 

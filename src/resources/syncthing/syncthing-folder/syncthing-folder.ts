@@ -21,45 +21,45 @@ const schema = z
   .object({
     id: z
       .string()
-      .describe('Unique folder ID used internally by Syncthing (e.g. "my-docs")'),
+      .describe('Folder ID, the same on every device that shares the folder (e.g. "my-docs").'),
     path: z
       .string()
-      .describe('Absolute path to the local directory to synchronise'),
+      .describe('Absolute path of the local folder to sync.'),
     label: z
       .string()
       .optional()
-      .describe('Human-readable display name for this folder'),
+      .describe('Name to show for the folder.'),
     folderType: z
       .enum(FOLDER_TYPES)
       .optional()
-      .describe('Folder sync type: sendreceive (default), sendonly, receiveonly, or receiveencrypted'),
+      .describe('Sync direction: sendreceive (default), sendonly, receiveonly or receiveencrypted.'),
     devices: z
       .array(z.string())
       .optional()
-      .describe('Device IDs to share this folder with'),
+      .describe('IDs of the devices to share the folder with.'),
     fsWatcherEnabled: z
       .boolean()
       .optional()
-      .describe('Use filesystem event watching for change detection (default: true)'),
+      .describe('Watch the folder for changes instead of waiting for the next scan. Defaults to true.'),
     rescanIntervalS: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe('Full rescan interval in seconds (default: 3600)'),
+      .describe('Seconds between full scans of the folder. Defaults to 3600.'),
     maxConflicts: z
       .number()
       .int()
       .min(-1)
       .optional()
-      .describe('Maximum number of conflict copies to keep; -1 = unlimited, 0 = disabled'),
+      .describe('How many conflict copies to keep per file. -1 means unlimited, 0 turns them off.'),
     paused: z
       .boolean()
       .optional()
-      .describe('Pause syncing this folder without removing it (default: false)'),
+      .describe('Pause syncing this folder without removing it. Defaults to false.'),
   })
   
-  .describe('Shares a folder with Syncthing: its path, label, sync type (send/receive) and the devices it syncs with.');
+  .describe('Shares a local folder through Syncthing with the devices you list, and sets its label and sync direction.');
 
 export type SyncthingFolderConfig = z.infer<typeof schema>;
 

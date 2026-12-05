@@ -11,10 +11,10 @@ import { PythonVersionsParameter } from './python-versions-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  pythonVersions: versionsArraySchema(['latest'], 'An array of Python versions to install using pyenv. Partial matching is supported (3.9 instead of 3.9.11).').optional(),
-  global: globalVersionSchema(['latest'], 'The global Python version set by pyenv.').optional(),
+  pythonVersions: versionsArraySchema(['latest'], 'Python versions to install (e.g. ["3.13", "3.12.8"]). A partial version like 3.12 matches any 3.12 release.').optional(),
+  global: globalVersionSchema(['latest'], 'Python version pyenv uses by default (pyenv global).').optional(),
 })
-  .describe('Installs pyenv, the Python version manager, installs one or more Python versions with it and sets the global Python version.');
+  .describe('Installs pyenv, the Python version manager, installs the Python versions you list and sets the global one.');
 
 export type PyenvConfig = z.infer<typeof schema>;
 

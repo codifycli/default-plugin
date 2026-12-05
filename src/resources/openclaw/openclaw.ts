@@ -384,7 +384,7 @@ const schema = z
     settings: settingsSchema.optional(),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/openclaw/README.md' })
-  .describe('Installs OpenClaw and manages its gateway configuration settings.');
+  .describe('Installs OpenClaw, a self-hosted gateway that connects chat apps like Slack, Discord and Telegram to AI agents, and manages its configuration (~/.openclaw/openclaw.json).');
 
 export type OpenClawConfig = z.infer<typeof schema>;
 

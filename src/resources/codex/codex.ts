@@ -20,8 +20,8 @@ import { CodexMcpServersParameter } from './mcp-servers-parameter.js';
 
 const codexConfigSchema = z
   .object({
-    model: z.string().optional().describe('Model name to use (e.g. "o4-mini", "gpt-4.1").'),
-    model_provider: z.string().optional().describe('Provider for the model (e.g. "openai", "anthropic", "gemini").'),
+    model: z.string().optional().describe('Model to use. The Codex docs list the current models.'),
+    model_provider: z.string().optional().describe('ID of the model provider. Defaults to "openai"; other providers are defined under model_providers.'),
     model_reasoning_effort: z
       .enum(['minimal', 'low', 'medium', 'high', 'xhigh'])
       .optional()
@@ -40,11 +40,11 @@ const codexConfigSchema = z
     sandbox_mode: z
       .enum(['read-only', 'workspace-write', 'danger-full-access'])
       .optional()
-      .describe('Sandbox policy controlling what filesystem writes are allowed.'),
+      .describe('What the agent may write to: read-only, workspace-write (the project folder) or danger-full-access (everything).'),
     sandbox_workspace_write: z
       .boolean()
       .optional()
-      .describe('Allow writes within the workspace directory when sandbox_mode is active.'),
+      .describe('Allow writes inside the project folder while sandbox_mode is on.'),
     web_search: z
       .enum(['disabled', 'cached', 'live'])
       .optional()
@@ -90,7 +90,7 @@ const schema = z
       .describe('MCP servers to register globally under [mcp_servers] in ~/.codex/config.toml.'),
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/codex/README.md' })
-  .describe('Installs the OpenAI Codex CLI coding agent and manages its config.toml and MCP servers.');
+  .describe('Installs the Codex CLI, OpenAI\'s coding agent for the terminal, and manages its config.toml and MCP servers.');
 
 export type CodexConfig = z.infer<typeof schema>;
 

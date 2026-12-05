@@ -6,13 +6,11 @@ import path from 'node:path';
 import { FileUtils } from '../../utils/file-utils.js';
 
 const schema = z.object({
-    path: z.string().describe('The location of the file.'),
-    contents: z.string().describe('The contents of the file.'),
+    path: z.string().describe('Where to create the file.'),
+    contents: z.string().describe('Contents of the file.'),
     onlyCreate: z
       .boolean()
-      .describe(
-        'Forces the resource to only create the file if it doesn\'t exist but don\'t detect any content changes.'
-      )
+      .describe('Only create the file when it\'s missing, and ignore later changes to its contents. Use it for files you or a tool will edit.')
       .optional()
   })    
 
@@ -48,7 +46,7 @@ export class FileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'file',
-      description: 'Creates a file at a path with the given contents, and keeps the contents in sync (or only creates the file if it is missing).',
+      description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleDotfile,

@@ -12,10 +12,10 @@ import os from 'node:os';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  add: z.array(z.string()).optional().describe('The java_home path to add to jenv. Jenv does not directly install Java. This resources optionally allows users to specify a LTS version instead of a path (8, 11, 17, 21, 22) and install it via Homebrew'),
-  global: z.string().optional().describe('Set the global Java version using Jenv.'),
+  add: z.array(z.string()).optional().describe('JDKs to register with jenv: a JAVA_HOME path, or a major version (8, 11, 17, 21, 22) that Codify installs with Homebrew first.'),
+  global: z.string().optional().describe('Java version jenv uses by default (jenv global), e.g. "21".'),
 })
-  .describe('Installs jenv, the Java version manager, registers installed JDKs with it and sets the global Java version. jenv does not install Java itself: install a JDK separately (e.g. with Homebrew) and add it to jenv.');
+  .describe('Installs jenv, the Java version manager, registers JDKs with it and sets the global Java version. jenv doesn\'t download Java itself: give it the path of an installed JDK, or a major version for Codify to install with Homebrew.');
 
 export type JenvConfig = z.infer<typeof schema>;
 

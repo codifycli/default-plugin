@@ -19,7 +19,7 @@ export const schema = z.object({
     classic: z.boolean().optional().describe('Install with classic confinement (full system access). Only for snaps that require it.'),
   })])).optional().describe('Snaps to install: a name, or an object with a name, a channel and classic confinement.'),
 })
-  .describe('Installs snap packages on Linux (e.g. Ubuntu).');
+  .describe('Installs snap packages on Linux, and snapd itself if it\'s missing.');
 
 export type SnapConfig = z.infer<typeof schema>;
 

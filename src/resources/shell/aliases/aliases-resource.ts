@@ -32,14 +32,14 @@ export const schema = z.object({
     .array(z.object({
       alias: z.string()
         .regex(SAFE_ALIAS_NAME_REGEX, 'The alias name cannot contain whitespace or any of / \\ $ ` = | & ; ( ) < > \' "')
-        .describe('The name of the alias'),
-      value: z.string().describe('The alias value'),
+        .describe('Name of the alias, the word you type (e.g. gs).'),
+      value: z.string().describe('Command the alias runs (e.g. git status).'),
     }))
-    .describe('Aliases to create')
+    .describe('Aliases to create, each with a name and the command it runs.')
     .optional(),
-  declarationsOnly: z.boolean().optional().describe('Only consider aliases written in your shell startup files, ignoring ones defined elsewhere (for example by oh-my-zsh plugins). Defaults to true.'),
+  declarationsOnly: z.boolean().optional().describe('Only look at aliases written in your shell startup files and ignore ones defined elsewhere, for example by oh-my-zsh plugins. Defaults to true.'),
 })
-  .describe('Manages several shell aliases (shortcuts for commands) in one block, saved permanently in the shell startup file (.zshrc, .bashrc).');
+  .describe('Manages several shell aliases (short names for commands) in one block, saved in your shell startup file (.zshrc, .bashrc).');
 
 export type AliasesConfig = z.infer<typeof schema>;
 

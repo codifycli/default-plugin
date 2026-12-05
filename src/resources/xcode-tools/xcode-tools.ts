@@ -11,7 +11,7 @@ export class XcodeToolsResource extends Resource<XCodeToolsConfig> {
   getSettings(): ResourceSettings<XCodeToolsConfig> {
     return {
       id: 'xcode-tools',
-      description: 'Installs the Xcode Command Line Tools on macOS (xcode-select --install), which provide git, clang, make and other compilers and build tools.',
+      description: 'Installs the Xcode Command Line Tools on macOS (xcode-select --install): git, clang, make and the other compilers and build tools many developer tools need.',
       schema: z.object({}),
       operatingSystems: [OS.Darwin],
       importAndDestroy: {

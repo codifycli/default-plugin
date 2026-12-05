@@ -19,14 +19,14 @@ export const schema = z
   .object({
     title: z
       .string()
-      .describe('Display name for the SSH key on GitHub'),
+      .describe('Name for the key in your GitHub settings.'),
     keyFile: z
       .string()
-      .describe('Path to the local SSH public key file to upload (e.g. ~/.ssh/id_ed25519.pub)'),
+      .describe('Public key file to upload (e.g. ~/.ssh/id_ed25519.pub).'),
     keyType: z
       .enum(['authentication', 'signing'])
       .optional()
-      .describe('Key usage type: "authentication" for git operations (default) or "signing" for commit signing'),
+      .describe('"authentication" to use the key for git over SSH (default) or "signing" to sign commits.'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_ssh-key' })
   .describe('Uploads a local SSH public key to your GitHub account with the GitHub CLI, as an authentication or signing key.');

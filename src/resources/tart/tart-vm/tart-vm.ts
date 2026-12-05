@@ -14,25 +14,25 @@ import { OS } from '@codifycli/schemas';
 const schema = z.object({
   sourceName: z
     .string()
-    .describe('The source of the image (an OCI registry)'),
+    .describe('Image to create the VM from, in an OCI registry (e.g. ghcr.io/cirruslabs/macos-sequoia-base:latest).'),
   localName: z
     .string()
-    .describe('The local name of the image'),
+    .describe('Local name of the VM.'),
   memory: z
     .number()
-    .describe('Sets the memory of the vm in MB using tart set <vm-name> --memory')
+    .describe('Memory in MB (tart set --memory).')
     .optional(),
   cpu: z
     .number()
-    .describe('Sets the cpu count of the vm using tart set <vm-name> --cpu')
+    .describe('Number of CPUs (tart set --cpu).')
     .optional(),
   display: z
     .string()
-    .describe('Sets the display size in format <width>x<height>. For example 1200x800')
+    .describe('Display size as <width>x<height> (e.g. 1920x1080).')
     .optional(),
   diskSize: z
     .number()
-    .describe('The disk size in GB. Disk size can only be increased and not decreased')
+    .describe('Disk size in GB. It can grow but never shrink.')
     .optional(),
 });
 
@@ -79,7 +79,7 @@ export class TartVmResource extends Resource<TartVmConfig> {
   getSettings(): ResourceSettings<TartVmConfig> {
     return {
       id: 'tart-vm',
-      description: 'Creates a Tart virtual machine from an OCI image and sets its memory, CPU count, display size and disk size. macOS only.',
+      description: 'Creates a Tart virtual machine from an OCI image and sets its CPU count, memory, display size and disk size. macOS only.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

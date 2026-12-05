@@ -15,14 +15,14 @@ import { requiresOnMacOS } from '../../../utils/requires.js';
 
 const schema = z
   .object({
-    plugin: z.string().describe('Asdf plugin name'),
+    plugin: z.string().describe('Name of the plugin (e.g. nodejs, python, golang).'),
     versions: z
       .array(z.string())
-      .describe('A list of versions to install. Use "latest" to always track the newest release: each apply installs it if a newer one is out (older installs are kept). Other keywords are passed through to the asdf plugin.')
+      .describe('Versions to install (e.g. ["latest", "20.15.0"]). Use "latest" to track the newest release: each apply installs it when a newer one is out, and older installs are kept. Other keywords are passed to the plugin as they are.')
       .optional(),
     gitUrl: z
       .string()
-      .describe('The gitUrl of the plugin')
+      .describe('Git URL to add the plugin from, for plugins that aren\'t in the asdf plugin index.')
       .optional()
   })
     .describe('Adds an asdf plugin (e.g. nodejs, python, ruby) and installs versions of that tool with asdf.');

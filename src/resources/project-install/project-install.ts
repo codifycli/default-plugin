@@ -17,7 +17,7 @@ export const schema = z.object({
   directory: z.string().describe('The project directory to install dependencies in.'),
   ...sharedInstallOptions,
 })
-  .describe('Installs a project\'s dependencies (npm install, pnpm install, uv sync, bundle install, ...). Only runs when the dependencies are out of date.');
+  .describe('Installs a project\'s dependencies with the right package manager (npm install, pnpm install, uv sync, bundle install and others). Only runs when they\'re out of date.');
 
 export type ProjectInstallConfig = z.infer<typeof schema>;
 

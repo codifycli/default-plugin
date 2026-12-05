@@ -27,19 +27,19 @@ export const schema = z.object({
     .array(z.object({
       variable: z.string()
         .regex(/^[A-Z_a-z]\w*$/, 'The environment variable name may only contain letters, numbers and underscores and cannot start with a number')
-        .describe('The environment variable name (e.g. PNPM_HOME)'),
+        .describe('Name of the variable (e.g. PNPM_HOME).'),
       value: z.string()
         .regex(SAFE_DOUBLE_QUOTED_VALUE_REGEX, `The environment variable value ${UNSAFE_SHELL_VALUE_MESSAGE}`)
-        .describe('The environment variable value'),
+        .describe('Value of the variable (e.g. $HOME/.local/share/pnpm).'),
     }))
-    .describe('Environment variables to declare')
+    .describe('Variables to set, each with a name and a value.')
     .optional(),
   declarationsOnly: z
     .boolean()
     .optional()
-    .describe('Only manage environment variables explicitly declared in shell startup scripts. Defaults to true.'),
+    .describe('Only look at variables exported in your shell startup files and ignore ones set elsewhere. Defaults to true.'),
 })
-  .describe('Manages multiple shell environment variables by writing export declarations to the shell startup script.');
+  .describe('Sets several shell environment variables in one block, each as an export line in your shell startup file (.zshrc, .bashrc).');
 
 export type EnvVarsConfig = z.infer<typeof schema>;
 

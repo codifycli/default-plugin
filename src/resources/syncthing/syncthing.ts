@@ -30,51 +30,51 @@ const schema = z
     launchAtStartup: z
       .boolean()
       .optional()
-      .describe('Start Syncthing automatically at login (default: true)'),
+      .describe('Start Syncthing at login. Defaults to true.'),
     guiAddress: z
       .string()
       .optional()
-      .describe('Address the GUI/REST API listens on (default: 127.0.0.1:8384)'),
+      .describe('Address the web GUI and REST API listen on. Defaults to 127.0.0.1:8384.'),
     globalAnnounceEnabled: z
       .boolean()
       .optional()
-      .describe('Announce this device to the global discovery server (default: true)'),
+      .describe('Announce this device to the global discovery server, so devices find it over the internet. Defaults to true.'),
     localAnnounceEnabled: z
       .boolean()
       .optional()
-      .describe('Announce via local network broadcast (default: true)'),
+      .describe('Announce this device on the local network. Defaults to true.'),
     relaysEnabled: z
       .boolean()
       .optional()
-      .describe('Allow traffic to be routed through relay servers (default: true)'),
+      .describe('Route traffic through relay servers when a direct connection isn\'t possible. Defaults to true.'),
     natEnabled: z
       .boolean()
       .optional()
-      .describe('Attempt NAT traversal to improve connectivity (default: true)'),
+      .describe('Try NAT traversal (UPnP, NAT-PMP) so other devices can connect directly. Defaults to true.'),
     maxSendKbps: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe('Maximum outgoing transfer rate in KiB/s; 0 = unlimited'),
+      .describe('Upload limit in KiB/s. 0 means unlimited.'),
     maxRecvKbps: z
       .number()
       .int()
       .min(0)
       .optional()
-      .describe('Maximum incoming transfer rate in KiB/s; 0 = unlimited'),
+      .describe('Download limit in KiB/s. 0 means unlimited.'),
     startBrowser: z
       .boolean()
       .optional()
-      .describe('Open the GUI in a browser on startup (default: true)'),
+      .describe('Open the GUI in the browser when Syncthing starts. Defaults to true.'),
     urAccepted: z
       .number()
       .int()
       .optional()
-      .describe('Usage-reporting consent level; set -1 to opt out'),
+      .describe('Usage reporting consent. Set -1 to opt out.'),
   })
   
-  .describe('Installs Syncthing, the open-source continuous file synchronization tool, and configures its daemon (startup, GUI address, discovery, relays, bandwidth limits).');
+  .describe('Installs Syncthing, which keeps folders in sync between your devices without a cloud service, and configures its background service: startup, GUI address, discovery, relays and bandwidth limits.');
 
 export type SyncthingConfig = z.infer<typeof schema>;
 

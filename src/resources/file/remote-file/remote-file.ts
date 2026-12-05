@@ -21,12 +21,12 @@ import trash from 'trash';
 import { FileUtils } from '../../../utils/file-utils.js';
 
 export const schema = z.object({
-  path: z.string().describe('Where to save the file locally.'),
+  path: z.string().describe('Local path to save the file to.'),
   remote: z.string().describe('The file on the Codify dashboard, as codify://<document id>:<file name>. Copy it from the dashboard after uploading the file.'),
   hash: z.string().optional().describe('Set by Codify: the MD5 hash of the file, used to detect changes. Leave it empty.'),
-  onlyCreate: z.boolean().optional().describe('Forces the resource to only create the file if it doesn\'t exist but don\'t detect any content changes. Also skips uploading the file to Codify cloud on refresh and import.'),
+  onlyCreate: z.boolean().optional().describe('Only download the file when it\'s missing, and ignore later changes on either side. Refresh and import don\'t upload it either.'),
 })
-  .describe('Downloads a file stored on the Codify dashboard (for example a .env file) to a local path and keeps it in sync. Apply downloads changes; refresh and import upload local changes.');
+  .describe('Downloads a file stored on the Codify dashboard (for example a .env file) to a local path and keeps the two in sync: apply downloads changes, refresh and import upload local ones.');
 
 export type FileConfig = z.infer<typeof schema>;
 

@@ -3,7 +3,7 @@ import { OS, ResourceConfig } from '@codifycli/schemas';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
-  .describe('Installs virtualenv, the tool for creating isolated Python virtual environments.');
+  .describe('Installs virtualenv, a tool for creating Python virtual environments: folders with their own Python and packages, one per project.');
 
 
 export type VirtualenvConfig = z.infer<typeof schema>;

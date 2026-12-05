@@ -5,10 +5,10 @@ import path from 'node:path';
 import { FileUtils } from '../../../utils/file-utils.js';
 
 export const schema = z.object({
-  path: z.string().describe('The path to the ssh key to add'),
-  appleUseKeychain: z.boolean().optional().describe('Corresponds to the --apple-use-keychain parameter. Controls whether the key should be loaded into the apple keychain. Only keys with a passphrase can be loaded'),
+  path: z.string().describe('Path to the private key to load (e.g. ~/.ssh/id_ed25519).'),
+  appleUseKeychain: z.boolean().optional().describe('macOS only: save the passphrase in the Keychain (ssh-add --apple-use-keychain), so the key loads again after a restart. Only works for keys with a passphrase.'),
 })
-  .describe('Adds an SSH private key to the ssh-agent with ssh-add, optionally storing the passphrase in the macOS Keychain.');
+  .describe('Loads an SSH private key into the ssh-agent with ssh-add, so its passphrase is asked once. Can store the passphrase in the macOS Keychain.');
 
 export type SshAddConfig = z.infer<typeof schema>;
 
