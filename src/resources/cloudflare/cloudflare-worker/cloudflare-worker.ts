@@ -42,7 +42,7 @@ export const schema = z
       .optional()
       .describe('Cloudflare account ID to deploy to. Only needed when your login can access more than one account.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/cloudflare/cloudflare-worker' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/cloudflare/cloudflare-worker/README.md' })
   .describe('Deploy a site or app to Cloudflare Workers on a free workers.dev URL. It is deployed once, when no Worker with this name exists: later changes are shipped with `wrangler deploy`. A brand-new account is asked to pick its workers.dev subdomain during the first deploy.');
 
 export type CloudflareWorkerConfig = z.infer<typeof schema>;

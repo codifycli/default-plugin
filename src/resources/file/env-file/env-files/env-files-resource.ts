@@ -60,7 +60,7 @@ const defaultConfig: Partial<EnvFilesConfig> = {
 
 const exampleCloudflare: ExampleConfig = {
   title: 'Manage Cloudflare Worker env files',
-  description: 'Keep all environment files for a Cloudflare Workers project — development vars, local overrides, and production values — in sync across machines.',
+  description: 'Keep all environment files for a Cloudflare Workers project: development vars, local overrides, and production values. In sync across machines.',
   configs: [
     {
       type: 'env-files',

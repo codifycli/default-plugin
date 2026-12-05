@@ -16,7 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 export const schema = z.object({
-  authToken: z.string().describe('The npm auth token used for authenticating with the registry. If not provided, then web login is assumed. Generate one at https://www.npmjs.com/settings/<username>/tokens by creating a \'Classic Token\' (Automation or Read/Write). Tokens look like: npm_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx'),
+  authToken: z.string().describe('The auth token for the registry. For npmjs.com, create one at https://www.npmjs.com/settings/<username>/tokens (it starts with npm_). For GitHub Packages, use a personal access token with the read:packages scope.'),
   scope: z.string().regex(new RegExp('^@.+\\.?')).optional().describe('Optional npm scope (e.g. @myorg) to bind to a specific registry.'),
   registry: z.string().optional().describe('Registry URL to use for authentication and optional scope mapping.'),
 })

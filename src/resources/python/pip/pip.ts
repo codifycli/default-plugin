@@ -15,12 +15,12 @@ import { PipInstallFilesParameter } from './install-files.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  virtualEnv: z.string().optional().describe('A virtual env to activate before issuing pip commands.'),
+  virtualEnv: z.string().optional().describe('The path to a virtual environment to install into. Without it, packages go to the active Python.'),
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
-  })])).describe('Packages to install.'),
-  installFiles: z.array(z.string()).optional().describe('A list of requirement files to install.'),
+  })])).describe('Packages to install from PyPI: a name, or an object with a name and a version.'),
+  installFiles: z.array(z.string()).optional().describe('Requirements files to install with pip install -r.'),
 })
   .describe('Installs Python packages with pip, globally or into a virtual environment, from a list of packages or requirements files.');
 

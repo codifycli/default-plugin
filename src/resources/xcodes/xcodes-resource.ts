@@ -58,7 +58,7 @@ const defaultConfig: Partial<XcodesConfig> = {
 
 const exampleStandardSetup: ExampleConfig = {
   title: 'Install a specific Xcode version',
-  description: 'Install xcodes and a specific Xcode release, setting it as the active version — a common setup for iOS teams standardising on a single Xcode version.',
+  description: 'Install xcodes and a specific Xcode release, setting it as the active version, a common setup for iOS teams standardising on a single Xcode version.',
   configs: [{
     type: 'xcodes',
     xcodeVersions: ['15.4'],
@@ -69,7 +69,7 @@ const exampleStandardSetup: ExampleConfig = {
 
 const exampleMultiVersion: ExampleConfig = {
   title: 'Install multiple Xcode versions',
-  description: 'Install several Xcode versions side by side and set the latest stable release as active — useful when supporting multiple iOS SDK targets.',
+  description: 'Install several Xcode versions side by side and set the latest stable release as active. Useful when supporting multiple iOS SDK targets.',
   configs: [{
     type: 'xcodes',
     xcodeVersions: ['14.3.1', '15.4'],

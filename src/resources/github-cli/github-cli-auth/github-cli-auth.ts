@@ -36,7 +36,7 @@ export const schema = z
       ),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_auth' })
-  .describe('GitHub CLI authentication — log in and out of GitHub accounts');
+  .describe('Signs the GitHub CLI in to a GitHub or GitHub Enterprise account, in the browser or with a personal access token.');
 
 export type GithubCliAuthConfig = z.infer<typeof schema>;
 

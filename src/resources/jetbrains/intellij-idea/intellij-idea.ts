@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for IntelliJ IDEA, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/intellij-idea' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/intellij-idea/README.md' })
   .describe('Install and configure JetBrains IntelliJ IDEA IDE with plugins and JVM settings.');
 
 export type IntellijIdeaConfig = z.infer<typeof schema>;

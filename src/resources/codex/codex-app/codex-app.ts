@@ -15,7 +15,7 @@ const CODEX_APP_PATH = '/Applications/Codex.app';
 
 const schema = z
   .object({})
-  .meta({ $comment: 'https://codifycli.com/docs/resources/codex/codex-app' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/codex/codex-app/README.md' })
   .describe('Installs the OpenAI Codex desktop app.');
 
 export type CodexAppConfig = z.infer<typeof schema> & StringIndexedObject;

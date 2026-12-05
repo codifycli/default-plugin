@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for PhpStorm, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/phpstorm' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/phpstorm/README.md' })
   .describe('Install and configure JetBrains PhpStorm IDE with plugins and JVM settings.');
 
 export type PhpStormConfig = z.infer<typeof schema>;

@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for GoLand, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/goland' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/goland/README.md' })
   .describe('Install and configure JetBrains GoLand IDE with plugins and JVM settings.');
 
 export type GoLandConfig = z.infer<typeof schema>;

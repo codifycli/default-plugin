@@ -159,7 +159,7 @@ export const schema = z.object({
   items: z.array(z.object({
     name: z.string().describe('Item name.'),
   })).optional().describe('Items to manage.'),
-}).meta({ $comment: 'https://codifycli.com/docs/resources/my-resource' })
+}).meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/my-resource/README.md' })
   .describe('My resource description.')
 
 export type MyConfig = z.infer<typeof schema>
@@ -686,15 +686,37 @@ getSettings() {
 - Use `FileUtils` for cross-platform file operations
 - Test on both macOS and Linux when possible
 
+## Documentation (README per resource)
+
+Each resource has its own folder with a `README.md` next to its source; the README is the resource's documentation (the
+registry links to it). A folder holds one resource: related resources go in subfolders named by their id
+(`asdf/asdf-plugin/`, `github-cli/github-cli-auth/`), shared helpers stay in the parent folder.
+`src/resources/readme.test.ts` fails when a resource has no README, the README's first line isn't `# <type>`, or a folder
+declares two resources. `scripts/deploy.ts` refuses to deploy in the same cases.
+
+The registry already shows the parameters (from the Zod schema, so put parameter details in `.describe()`), the default
+config and the example configs. The README covers what they can't:
+
+- `# <type>`, then one or two sentences: what it installs or configures, and for whom.
+- `## How it works`: what Codify runs on each OS, what is tracked between runs (removing a list item uninstalls it, items
+  installed outside Codify are left alone), keywords like `latest`, and a realistic JSON example (prefer
+  `${{ secrets.user.NAME }}` over placeholder secrets).
+- `## Destroying` when destroy does something notable (asks which items, deletes data, refuses to delete).
+- `## Notes`: prerequisites, permissions, gotchas, links to related resources (relative links to their READMEs).
+
+Plain Markdown only (no MDX components or frontmatter). Write like a person: no em dashes, no filler, no marketing words.
+Check every claim against the code.
+
 ## Adding a New Resource
 
-1. Create directory: `src/resources/category/resource-name/`
+1. Create directory: `src/resources/category/resource-name/` (one resource per folder)
 2. Define the Zod schema (with a `.describe()` on every field) in the resource file
 3. Create resource class extending `Resource<ConfigType>`
 4. Implement all required lifecycle methods
 5. Register in `src/index.ts`
-6. Create integration test in `test/category/resource-name.test.ts`
-7. Run `npm run test` to validate
+6. Write `README.md` next to it (see Documentation above)
+7. Create integration test in `test/category/resource-name.test.ts`
+8. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)
 
 ## Important Files
 

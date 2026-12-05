@@ -1,0 +1,27 @@
+# terraform
+
+Installs the [Terraform](https://developer.hashicorp.com/terraform) CLI from HashiCorp's release archive.
+
+## How it works
+
+Codify picks the build for your OS and CPU from HashiCorp's release list, downloads it and moves the `terraform` binary into `directory` (`/usr/local/bin` by default). If that directory isn't on your PATH, Codify adds it to your shell RC file. Set `version` to install a specific release instead of the latest:
+
+```json
+[
+  {
+    "type": "terraform",
+    "version": "1.9.8"
+  }
+]
+```
+
+Changing `version` installs that release on the next apply.
+
+## Destroying
+
+Destroying deletes the `terraform` binary, or uninstalls it with Homebrew if that's how it was installed, and removes the PATH line Codify added.
+
+## Notes
+
+- Writing to `/usr/local/bin` needs administrator rights, so expect a password prompt.
+- To switch between Terraform versions per project, consider [asdf](../asdf/README.md) with the `terraform` plugin instead.

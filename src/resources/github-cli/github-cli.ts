@@ -43,7 +43,7 @@ export const schema = z
       .describe('If true, runs gh auth login --web after installation for browser-based authentication. Use this as a shortcut instead of declaring a separate github-cli-auth block'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/' })
-  .describe('GitHub CLI (gh) — installs gh and manages global configuration');
+  .describe('Installs the GitHub CLI (gh) and sets its global configuration: git protocol, editor, pager, browser and prompts.');
 
 export type GithubCliConfig = z.infer<typeof schema>;
 

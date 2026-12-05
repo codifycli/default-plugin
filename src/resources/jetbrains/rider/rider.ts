@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for Rider, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/rider' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/rider/README.md' })
   .describe('Install and configure JetBrains Rider IDE with plugins and JVM settings.');
 
 export type RiderConfig = z.infer<typeof schema>;

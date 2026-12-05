@@ -29,7 +29,7 @@ export const schema = z
       .describe('Key usage type: "authentication" for git operations (default) or "signing" for commit signing'),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_ssh-key' })
-  .describe('GitHub account SSH key — upload a local SSH public key to your GitHub account');
+  .describe('Uploads a local SSH public key to your GitHub account with the GitHub CLI, as an authentication or signing key.');
 
 export type GithubCliSshKeyConfig = z.infer<typeof schema>;
 

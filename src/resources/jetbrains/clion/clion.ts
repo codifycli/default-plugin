@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for CLion, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/clion' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/clion/README.md' })
   .describe('Install and configure JetBrains CLion IDE with plugins and JVM settings.');
 
 export type ClionConfig = z.infer<typeof schema>;

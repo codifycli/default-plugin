@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for RustRover, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/rustrover' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/rustrover/README.md' })
   .describe('Install and configure JetBrains RustRover IDE with plugins and JVM settings.');
 
 export type RustRoverConfig = z.infer<typeof schema>;

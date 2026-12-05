@@ -49,7 +49,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for WebStorm, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/webstorm' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/webstorm/README.md' })
   .describe('Install and configure JetBrains WebStorm IDE with plugins and JVM settings.');
 
 export type WebStormConfig = z.infer<typeof schema>;

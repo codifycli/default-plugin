@@ -34,7 +34,7 @@ export class TartCloneParameter extends ArrayStatefulParameter<TartConfig, TartC
     if (permissionDenied) {
       const tartHome = process.env.TART_HOME;
       throw new Error(
-        `Failed to list Tart VMs — macOS denied access to Tart's storage`
+        `Failed to list Tart VMs: macOS denied access to Tart's storage`
         + (tartHome ? ` (TART_HOME="${tartHome}")` : '')
         + `.\n\n${data}\n\n`
         + `If TART_HOME points at an external or removable volume, grant the app running `

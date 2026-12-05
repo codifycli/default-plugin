@@ -26,10 +26,10 @@ export const schema = z.object({
   casks: z.array(z.string()).optional().describe('A list of Homebrew casks (GUI applications) to install.'),
   taps: z.array(z.string()).optional().describe('A list of Homebrew taps (third-party repositories) to add.'),
   directory: z.string().optional().describe('The directory where Homebrew is installed. Defaults to the standard Homebrew prefix for your platform.'),
-  skipAlreadyInstalledCasks: z.boolean().optional().describe('Skips installing an casks which has already been installed externally. This prevents homebrew from conflicting with the existing install. Defaults to true.'),
-  onlyPlanUserInstalled: z.boolean().optional().describe('Only consider packages that the user has explicitly specified in the plan and ignore any dependent packages'),
+  skipAlreadyInstalledCasks: z.boolean().optional().describe('Skip casks whose app is already installed outside Homebrew (for example dragged into /Applications) instead of failing. Defaults to true.'),
+  onlyPlanUserInstalled: z.boolean().optional().describe('Ignore formulae that Homebrew installed as dependencies, so only packages you asked for show up in the plan and in imports. Defaults to true.'),
 })
-  .describe('Installs Homebrew and declaratively manages formulae, casks, and taps.');
+  .describe('Installs Homebrew and manages formulae, casks and taps.');
 
 export type HomebrewConfig = z.infer<typeof schema>;
 

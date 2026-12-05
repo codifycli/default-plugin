@@ -6,7 +6,7 @@ import { MIN_NODE_VERSION, compareVersions } from './wrangler-utils.js';
 
 export const schema = z
   .object({})
-  .meta({ $comment: 'https://codifycli.com/docs/resources/cloudflare/wrangler' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/cloudflare/README.md' })
   .describe('Wrangler, the Cloudflare developer platform CLI. Installed globally with npm and needs Node.js 22.12 or newer.');
 
 export type WranglerConfig = z.infer<typeof schema>;

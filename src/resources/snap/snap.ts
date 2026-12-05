@@ -15,9 +15,9 @@ import { SnapInstallParameter, SnapPackage } from './install-parameter.js';
 export const schema = z.object({
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The snap name.'),
-    channel: z.string().optional().describe('The channel to install from (e.g., stable, edge, beta, candidate)'),
-    classic: z.boolean().optional().describe('Install the snap in classic mode (with full system access)'),
-  })])).optional().describe('Installs packages using snap.'),
+    channel: z.string().optional().describe('The channel to install from, such as stable, edge or 1.28/stable. Defaults to stable.'),
+    classic: z.boolean().optional().describe('Install with classic confinement (full system access). Only for snaps that require it.'),
+  })])).optional().describe('Snaps to install: a name, or an object with a name, a channel and classic confinement.'),
 })
   .describe('Installs snap packages on Linux (e.g. Ubuntu).');
 

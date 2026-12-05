@@ -71,13 +71,13 @@ const toolsSchema = z
     agentToAgent: z.looseObject({}).optional()
       .describe('Controls whether agents can invoke other configured agents as tools.'),
     sessions: z.looseObject({}).optional()
-      .describe('Defines visibility scope for session tools — whether agents can access current, spawned, agent-wide, or all sessions.'),
+      .describe('Defines visibility scope for session tools: whether agents can access current, spawned, agent-wide, or all sessions.'),
     sessions_spawn: z.looseObject({}).optional()
       .describe('Permits inline file attachments when spawning subagent sessions with configurable file and size limits.'),
     subagents: z.looseObject({}).optional()
       .describe('Sets defaults for spawned subagents, including model selection, concurrency limits, and timeout behaviour.'),
   })
-  .describe('Tool visibility and policy. Use allow/deny at the top level — there is no tools.policy key.');
+  .describe('Tool visibility and policy. Use allow/deny at the top level. There is no tools.policy key.');
 
 // skills: strict so skills.workspace and skills.autoLoad (invalid) are caught
 const skillsSchema = z
@@ -125,7 +125,7 @@ const skillsSchema = z
     })).optional()
       .describe('Per-skill overrides keyed by skill ID.'),
   })
-  .describe('Skill management. Use skills.load.extraDirs for extra skill paths — there is no skills.workspace or skills.autoLoad key.');
+  .describe('Skill management. Use skills.load.extraDirs for extra skill paths. There is no skills.workspace or skills.autoLoad key.');
 
 // cron: strict so cron.jobs (invalid — jobs live in ~/.openclaw/cron/jobs.json) is caught
 const cronSchema = z
@@ -142,7 +142,7 @@ const cronSchema = z
       .describe('Path to the jobs store file (default: ~/.openclaw/cron/jobs.json). Note: jobs are defined here, not in openclaw.json.'),
     retry: z.looseObject({
       maxAttempts: z.number().min(0).max(10).optional()
-        .describe('Maximum number of retries for cron jobs on transient errors (range 0–10).'),
+        .describe('Maximum number of retries for cron jobs on transient errors (range 0 to 10).'),
       backoffMs: z.array(z.number()).optional()
         .describe('Array of delay intervals in milliseconds applied sequentially for each retry attempt.'),
       retryOn: z.array(z.enum(['rate_limit', 'overloaded', 'network', 'timeout', 'server_error'])).optional()
@@ -175,7 +175,7 @@ const cronSchema = z
     }).optional()
       .describe('Global default destination for cron failure notifications across all jobs.'),
   })
-  .describe('Cron scheduling settings. Jobs are stored separately in ~/.openclaw/cron/jobs.json — there is no cron.jobs key in openclaw.json.');
+  .describe('Cron scheduling settings. Jobs are stored separately in ~/.openclaw/cron/jobs.json. There is no cron.jobs key in openclaw.json.');
 
 const gatewaySchema = z
   .looseObject({
@@ -254,7 +254,7 @@ const agentsSchema = z
     })).optional()
       .describe('Named agent definitions, each with its own identity, model, and capabilities.'),
   })
-  .describe('Agent defaults and named agent list. Named agents go in agents.list (array with id field) — there is no agents.workers key.');
+  .describe('Agent defaults and named agent list. Named agents go in agents.list (array with id field). There is no agents.workers key.');
 
 const browserSchema = z
   .looseObject({
@@ -267,7 +267,7 @@ const browserSchema = z
     defaultProfile: z.string().optional()
       .describe('Browser profile to load by default for agent automation.'),
     noSandbox: z.boolean().optional()
-      .describe('Disables browser sandbox isolation — only use when the OS sandbox is unavailable.'),
+      .describe('Disables browser sandbox isolation. Only use when the OS sandbox is unavailable.'),
     tabCleanup: z.looseObject({
       enabled: z.boolean().optional()
         .describe('Enables automatic cleanup of idle browser tabs (default: true).'),
@@ -279,7 +279,7 @@ const browserSchema = z
       .describe('Automatic cleanup of idle or excess browser tabs per session.'),
     ssrfPolicy: z.looseObject({
       dangerouslyAllowPrivateNetwork: z.boolean().optional()
-        .describe('Allows browser navigation to private/internal network addresses — dangerous, off by default.'),
+        .describe('Allows browser navigation to private/internal network addresses. Off by default; only enable it if you understand the risk.'),
       hostnameAllowlist: z.array(z.string()).optional()
         .describe('Hostnames or patterns (e.g. "*.example.com") that are always permitted regardless of SSRF policy.'),
     }).optional()
@@ -350,9 +350,9 @@ export const settingsSchema = z
       enabled: z.boolean().optional()
         .describe('Master switch for all plugin functionality; false disables discovery entirely.'),
       allow: z.array(z.string()).optional()
-        .describe('Exclusive allowlist — when set, only listed plugins load.'),
+        .describe('Exclusive allowlist: when set, only listed plugins load.'),
       deny: z.array(z.string()).optional()
-        .describe('Blocklist — deny overrides both allow and per-plugin enablement.'),
+        .describe('Blocklist: deny overrides both allow and per-plugin enablement.'),
       load: z.looseObject({ paths: z.array(z.string()).optional().describe('Additional directories to load plugins from.') }).optional()
         .describe('Additional filesystem directories where standalone plugins are discovered.'),
       entries: z.record(z.string(), z.looseObject({
@@ -383,7 +383,7 @@ const schema = z
   .object({
     settings: settingsSchema.optional(),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/openclaw/openclaw' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/openclaw/README.md' })
   .describe('Installs OpenClaw and manages its gateway configuration settings.');
 
 export type OpenClawConfig = z.infer<typeof schema>;

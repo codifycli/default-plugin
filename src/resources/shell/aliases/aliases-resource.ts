@@ -37,7 +37,7 @@ export const schema = z.object({
     }))
     .describe('Aliases to create')
     .optional(),
-  declarationsOnly: z.boolean().optional().describe('Only plan and manage explicitly declared aliases found in shell startup scripts.'),
+  declarationsOnly: z.boolean().optional().describe('Only consider aliases written in your shell startup files, ignoring ones defined elsewhere (for example by oh-my-zsh plugins). Defaults to true.'),
 })
   .describe('Manages several shell aliases (shortcuts for commands) in one block, saved permanently in the shell startup file (.zshrc, .bashrc).');
 

@@ -29,7 +29,7 @@ export const schema = z
       ),
   })
   .meta({ $comment: 'https://cli.github.com/manual/gh_alias_set' })
-  .describe('GitHub CLI alias — create short-hand names for gh commands');
+  .describe('Creates a GitHub CLI alias, a short name for a longer gh command (gh alias set).');
 
 export type GithubCliAliasConfig = z.infer<typeof schema>;
 

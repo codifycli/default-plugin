@@ -1,59 +1,36 @@
----
-title: nvm
-description: A reference page for the nvm resource
-sidebar:
-  label: nvm
----
-import { Steps } from "@astrojs/starlight/components";
+# nvm
 
-The NVM resource reference. This resource will allow Codify to install NVM (node version manager). NVM allows
-multiple different versions of NodeJS to live within the same system. It can also set a global version to be
-active.
+Installs [nvm](https://github.com/nvm-sh/nvm), the Node Version Manager, installs the Node.js versions you list and sets the default one.
 
-## Parameters:
+## How it works
 
-- **global**: *(string)* The global version of node to use.
+Codify runs nvm's install script, which adds the lines that load nvm to your shell startup file. Each entry in `nodeVersions` is then installed with `nvm install`, and `global` is set with `nvm alias default`.
 
-- **nodeVersions**: *(array[string])* Node versions to be installed.
+Versions can be partial: `20` matches whichever 20.x release is installed, or installs the newest 20.x when none is. Two keywords track releases over time:
 
-## Example usage:
+- `lts` resolves to the newest LTS release.
+- `latest` resolves to the newest release.
 
-```json title="codify.json"
+Each apply installs the release a keyword points to when a newer one is out. Older installs are kept until you remove them. `global` accepts the same keywords, so `"global": "lts"` follows whatever `lts` resolves to in `nodeVersions`:
+
+```json
 [
   {
-    "type":  "nvm",
-    "global": "18.20",
-    "nodeVersions": [
-      "18.20", "20.9.0", "16"
-    ]
+    "type": "nvm",
+    "nodeVersions": ["lts", "18"],
+    "global": "lts"
   }
 ]
 ```
 
-### Setting up NodeJS
+Removing a version from `nodeVersions` uninstalls it on the next apply. Versions you installed yourself and never listed are left alone.
 
-<Steps>
-  1. Create a `codify.json` file anywhere.
-  2. Open `codify.json` with your file editor and paste in the follow configs.
-</Steps>
+## Destroying
 
-```json title="codify.json"
-[
-  {
-    "type":  "nvm",
-    "global": "20.9",
-    "nodeVersions": [
-      "20.9"
-    ]
-  }
-]
-```
+`codify destroy nvm` asks which Node.js versions to uninstall, or whether to remove nvm itself. Removing nvm deletes `$NVM_DIR` (every installed Node.js version and global package goes with it) and removes the nvm lines from your shell startup file.
 
-<Steps>
-  3. Run `codify apply` in the directory of the file. Open a new terminal and run the command `node -v` and
-  `v20.9` should be returned. NodeJS is now installed and ready for use.
-</Steps>
+## Notes
 
-```sh title="codify.json"
-codify apply
-```
+- Open a new terminal after the first apply so your shell loads nvm.
+- If `npm_config_prefix` is set in your environment, nvm refuses to work. Codify adds `unset npm_config_prefix` to your shell startup file when it finds it.
+- Use either nvm or [fnm](../fast-node-manager/README.md), not both: they each put their own `node` on your PATH.

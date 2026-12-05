@@ -6,8 +6,8 @@ import { GitNameParameter } from './git-name-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  email: z.string().optional().describe('The global email to set for git'),
-  username: z.string().optional().describe('The global username to set for git'),
+  email: z.string().optional().describe('The email address for your commits (git config --global user.email).'),
+  username: z.string().optional().describe('The name for your commits (git config --global user.name).'),
 })
   .describe('Configures global git settings: the user name and email used for commits (git config --global user.name and user.email).');
 

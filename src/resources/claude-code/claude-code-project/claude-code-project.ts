@@ -45,7 +45,7 @@ const schema = z
       .optional()
       .describe('MCP servers to register for this project in <directory>/.claude.json.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/claude-code/claude-code-project' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/claude-code/claude-code-project/README.md' })
   .describe('Configures Claude Code for one project: the project\'s CLAUDE.md, .claude/settings.json and MCP servers.');
 
 export type ClaudeCodeProjectConfig = z.infer<typeof schema>;

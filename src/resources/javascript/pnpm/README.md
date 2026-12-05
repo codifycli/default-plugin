@@ -1,33 +1,27 @@
----
-title: pnpm
-description: A reference page for the pnpm resource
-sidebar:
-  label: pnpm
----
-import {Aside} from "@astrojs/starlight/components";
+# pnpm
 
-The pnpm resource is responsible for installing, configuring and destroying
-pnpm. Using the `globalEnvNodeVersion` the pnpm resource is able to install
-a global version of NodeJS using the `pnpm env use --global` command.
+Installs [pnpm](https://pnpm.io), the fast, disk-efficient package manager for Node.js. pnpm can also install Node.js itself, so this resource is enough to get a working Node.js setup.
 
-<Aside type='caution'>The `globalEnvNodeVersion` parameter may not work if Node was already installed using some other means (like nvm).</Aside>
+## How it works
 
-## Parameters:
+Codify runs pnpm's official install script, which installs pnpm into `PNPM_HOME` (`~/Library/pnpm` on macOS, `~/.local/share/pnpm` on Linux) and adds it to your shell startup file. Set `version` to install a specific release instead of the latest.
 
-- **version**: *(string)* The version of pnpm to install (defaults to latest).
+`globalEnvNodeVersion` installs a Node.js version through pnpm and makes it the global `node`:
 
-- **globalEnvNodeVersion**: *(string)* Set the global node version. Corresponds to `pnpm env --global use`
-
-## Example usage:
-
-```json title="codify.json"
+```json
 [
   {
-    "type":  "pnpm",
-    "globalEnvNodeVersion": "20"
+    "type": "pnpm",
+    "globalEnvNodeVersion": "22"
   }
 ]
 ```
 
-In this example, pnpm will be installed and then using the command `pnpm env --global use`,
-Codify will install NodeJs version 20 onto the system.
+## Destroying
+
+Destroying deletes `PNPM_HOME` (the Node.js versions installed by pnpm go with it) and removes the pnpm lines from your shell startup file. If pnpm was installed with npm or a system package manager instead, Codify uninstalls it with that tool.
+
+## Notes
+
+- `globalEnvNodeVersion` may conflict with Node.js installed another way, for example with nvm. Pick one tool to manage Node.js.
+- Open a new terminal after the first apply so your shell picks up `PNPM_HOME`.

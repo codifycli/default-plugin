@@ -7,7 +7,7 @@ export const schema = z.object({
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
-  })])).optional().describe('Installs packages using yum.'),
+  })])).optional().describe('Packages to install with yum: a name, or an object with a name and a version (as yum list shows it).'),
   update: z.boolean().optional().describe('Whether to run yum check-update before installing packages. Defaults to true.'),
 })
   .describe('Installs packages with yum on Red Hat-based Linux (RHEL, CentOS, Amazon Linux).');

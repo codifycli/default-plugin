@@ -42,7 +42,7 @@ export const schema = z
       )
       .optional(),
   })
-  .describe('Installs the Android SDK command-line tools (sdkmanager, avdmanager, adb), sets up the Android SDK environment, installs SDK packages and creates Android emulators.');
+  .describe('Installs the Android CLI (android), Google\'s command-line tool for the Android SDK, and uses it to install SDK packages and create Android emulators.');
 
 export type AndroidCliConfig = z.infer<typeof schema>;
 

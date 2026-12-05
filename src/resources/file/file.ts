@@ -25,7 +25,7 @@ const defaultConfig: Partial<FileConfig> = {
 
 const exampleDotfile: ExampleConfig = {
   title: 'Manage a dotfile with declarative contents',
-  description: 'Create and keep a configuration file in sync with the exact contents specified — useful for dotfiles like .curlrc or .wgetrc.',
+  description: 'Create and keep a configuration file in sync with the exact contents specified. Useful for dotfiles like .curlrc or .wgetrc.',
   configs: [{
     type: 'file',
     path: '~/.curlrc',

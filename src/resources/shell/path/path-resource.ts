@@ -25,7 +25,7 @@ export const schema = z.object({
   path: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).optional().describe('The path to append. This parameter cannot be used at the same time as paths'),
   paths: z.array(z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$'))).optional().describe('Multiple paths to append. This parameter cannot be used at the same time as path'),
   prepend: z.boolean().optional().describe('Whether or not to prepend to the path.'),
-  declarationsOnly: z.boolean().default(false).describe('Only plan and manage explicitly declared paths found in shell startup scripts. This value is forced to true for stateful mode'),
+  declarationsOnly: z.boolean().default(false).describe('Only count directories added by a line in your shell startup files, instead of everything in the current PATH. Always on in stateful mode.'),
 })
   .describe('Adds directories to $PATH permanently by writing an export line to the shell startup file (.zshrc, .bashrc).');
 

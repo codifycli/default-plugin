@@ -5,8 +5,8 @@ import { RequirementFilesParameter } from './requirement-files-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  virtualEnv: z.string().optional().describe('A virtual env to activate before issuing commands.'),
-  requirementFiles: z.array(z.string()).describe('A list of requirement files to supply pip-sync.'),
+  virtualEnv: z.string().optional().describe('The path to a virtual environment to sync. Without it, pip-sync runs against the active Python.'),
+  requirementFiles: z.array(z.string()).describe('Requirements files to sync the environment to, usually generated with pip-compile.'),
   cwd: z.string().optional().describe('The working directory to run commands from. If cwd is supplied, the other parameters can be specified as relative to cwd.'),
 })
   .describe('Syncs a Python environment to requirements files with pip-tools (pip-sync): installs missing packages and removes ones that are not listed.');

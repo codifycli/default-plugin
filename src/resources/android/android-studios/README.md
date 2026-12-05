@@ -1,52 +1,21 @@
----
-title: android-studio
-description: A reference page for the Android Studios resource
-sidebar:
-  label: android-studio
----
+# android-studio
 
-The Android Studio resource installs Android Studios. It supports the current and all previous versions.
-It also allows preview and beta versions to be installed.
+Installs [Android Studio](https://developer.android.com/studio), Google's IDE for Android development.
 
-## Parameters:
+## How it works
 
-- **version**: *(string)* The version to install. This will default to the latest stable version if it isn't
-specified. For a list of all available versions please see: https://developer.android.com/studio/archive.
+Codify looks up the release in Google's list of Android Studio versions, downloads the build for your OS and CPU, and installs it into `directory`: `/Applications` on macOS (from the `.dmg`), `/opt` on Linux (from the `.tar.gz`).
 
-- **directory**: *(string)* A custom directory to install Android Studios to. This defaults to `/Applications`
-if left unspecified
+Without `version`, the latest stable release is installed. Set `version` to install an older release, or a beta or canary build. Use the version string from the [Android Studio archive](https://developer.android.com/studio/archive):
 
-## Example usage:
-
-Stable version:
-```json title="codify.jsonc"
+```json
 [
-  {
-    "type": "Android Studio"
-  }
+  { "type": "android-studio", "version": "2024.2.1.12" }
 ]
 ```
 
-Stable and previous version:
-```json title="codify.jsonc"
-[
-  {
-    "type": "Android Studio"
-  },
-  {
-    "type": "Android Studio",
-    "version": "2024.2.1.8"
-  }
-]
-```
+Destroying the resource deletes the application.
 
-Custom directory:
-```json title="codify.jsonc"
-[
-  {
-    "type": "Android Studio",
-    "version": "2024.2.1.7",
-    "directory": "~/programs"
-  }
-]
-```
+## Notes
+
+- On first launch, Android Studio's setup wizard downloads the Android SDK. To manage the SDK, packages and emulators from your config instead, use [android-cli](../android-cli/README.md).

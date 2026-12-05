@@ -12,13 +12,13 @@ import { FileUtils } from '../../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../../utils/requires.js';
 
 export const schema = z.object({
-  dest: z.string().describe('The directory to create virtualenv at'),
+  dest: z.string().describe('The directory to create the environment in. Relative paths are resolved from cwd.'),
   python: z.string().optional().describe('A path to the python interpreter to use to create the virtualenv. This defaults to the global python3 version.'),
-  noVcsIgnore: z.boolean().optional().describe('Don\'t create VCS ignore directive in the destination directory (default: false)'),
+  noVcsIgnore: z.boolean().optional().describe('Don\'t add a .gitignore to the environment directory (default: false).'),
   systemSitePackages: z.boolean().optional().describe('Give the virtual environment access to the system site-packages dir (default: false)'),
-  symlinks: z.boolean().optional().describe(' Try to use symlinks rather than copies (default: true)'),
-  cwd: z.string().optional().describe('The cwd to create virtualenv from. This allows a relative path to be used for dest.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('If an requirements.txt is available in the cwd, automatically install it when a virtual env is first created.'),
+  symlinks: z.boolean().optional().describe('Symlink the Python binaries instead of copying them (default: true).'),
+  cwd: z.string().optional().describe('The directory to run virtualenv from, usually the project folder. dest and requirements.txt are resolved from here.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it is first created.'),
 })
   .describe('Creates a Python virtual environment for a project with virtualenv and can install its requirements.txt.');
 

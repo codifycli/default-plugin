@@ -1,32 +1,38 @@
 import * as cp from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import * as url from 'node:url';
 import { createRequire } from 'node:module';
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
-const DOCS_BASE_URL = 'https://codifycli.com';
-const DOCS_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', 'docs', 'resources', '(resources)');
+const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
+const ROOT_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+const RESOURCES_DIR = path.join(ROOT_DIR, 'src', 'resources');
 
-function buildDocUrlMap(dir: string, urlPrefix: string, knownTypes?: Set<string>): Map<string, string> {
+/**
+ * Every resource documents itself in a README.md next to its source, titled `# <type>`.
+ * Returns type -> link to the README on GitHub.
+ */
+function buildReadmeUrlMap(dir: string): Map<string, string> {
   const map = new Map<string, string>();
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      buildDocUrlMap(path.join(dir, entry.name), `${urlPrefix}/${entry.name}`, knownTypes)
-        .forEach((v, k) => map.set(k, v));
-    } else if (entry.name.endsWith('.mdx')) {
-      const type = entry.name.replace(/\.mdx$/, '');
-      if (knownTypes && !knownTypes.has(type)) {
-        throw new Error(`Doc file "${entry.name}" does not match any known resource type. Check the filename.`);
+      buildReadmeUrlMap(entryPath).forEach((v, k) => map.set(k, v));
+    } else if (entry.name === 'README.md') {
+      const type = readFileSync(entryPath, 'utf8').match(/^# (\S+)\s*$/m)?.[1];
+      if (!type) {
+        throw new Error(`${entryPath} must start with a "# <resource type>" heading.`);
       }
-      map.set(type, `${DOCS_BASE_URL}${urlPrefix}/${type}`);
+
+      map.set(type, `${REPOSITORY_URL}/${path.relative(ROOT_DIR, entryPath).split(path.sep).join('/')}`);
     }
   }
   return map;
 }
 
-const docUrlMap = buildDocUrlMap(DOCS_DIR, '/docs/resources');
+const docUrlMap = buildReadmeUrlMap(RESOURCES_DIR);
 
 const require = createRequire(import.meta.url);
 
@@ -204,7 +210,11 @@ async function uploadResources(prerelease: boolean) {
   const resources = CodifySchema.items.oneOf;
 
   const knownTypes = new Set<string>(resources.map((r: any) => r.properties.type.const));
-  buildDocUrlMap(DOCS_DIR, '/docs/resources', knownTypes);
+  const undocumented = [...knownTypes].filter((type) => !docUrlMap.has(type));
+  const unknownReadmes = [...docUrlMap.keys()].filter((type) => !knownTypes.has(type));
+  if (undocumented.length > 0 || unknownReadmes.length > 0) {
+    throw new Error(`Every resource needs a README.md titled "# <type>" next to its source. Missing: ${undocumented.join(', ') || 'none'}. Unknown titles: ${unknownReadmes.join(', ') || 'none'}.`);
+  }
 
   for (const resource of resources) {
     const type = resource.properties.type.const;

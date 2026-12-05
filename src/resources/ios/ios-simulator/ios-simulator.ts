@@ -44,7 +44,7 @@ const schema = z.object({
     .optional()
     .describe(
       'Delete simulator runtimes that are no longer used by any simulator when this resource is destroyed. ' +
-      'Defaults to false. Enable with caution — runtimes are several GB and take time to re-download.'
+      'Defaults to false. Enable with caution. Runtimes are several GB and take time to re-download.'
     ),
 });
 
@@ -220,7 +220,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
             `Runtime "${sim.runtime}" is not installed or not available.\n` +
             'If this is the latest runtime for your Xcode version, download it via:\n' +
             `  xcodebuild -downloadPlatform ${runtimeToXcodebuildPlatform(sim.runtime)}\n` +
-            'Older runtimes cannot be fetched this way — install them from Xcode → Settings → ' +
+            'Older runtimes cannot be fetched this way. Install them from Xcode → Settings → ' +
             'Platforms, or via `xcodes runtimes install "<version>"`.',
           );
         }
@@ -383,7 +383,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
       `The following simulator runtime${missing.length > 1 ? 's are' : ' is'} not installed or not available:`,
       ...missing.map((r) => `  ${r}`),
       '`xcodebuild -downloadPlatform` only fetches the latest runtime for the currently ' +
-      'installed Xcode version — it cannot download older/specific versions.',
+      'installed Xcode version. It cannot download older/specific versions.',
       'To install an older runtime, either pick it from Xcode → Settings → Platforms, ' +
       'or use a tool like `xcodes runtimes install "<version>"` (https://github.com/XcodesOrg/xcodes).',
     ];

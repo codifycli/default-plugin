@@ -1,0 +1,33 @@
+# vscode
+
+Installs [Visual Studio Code](https://code.visualstudio.com) and manages its extensions and user settings.
+
+## How it works
+
+On macOS, Codify downloads VS Code into `directory` (`/Applications` by default) and adds the `code` command to your PATH. On Linux, it installs Microsoft's `.deb` package on Debian and Ubuntu, or the `code` package from Microsoft's repository on Fedora and RHEL.
+
+- `extensions` are installed by ID with `code --install-extension`. The ID is shown on each extension's Marketplace page, for example `ms-python.python`. Removing an extension from the list uninstalls it on the next apply.
+- `settings` are merged into your user `settings.json` (`~/Library/Application Support/Code/User` on macOS, `~/.config/Code/User` on Linux). Only the keys you declare are written; settings you change in the editor stay.
+
+```json
+[
+  {
+    "type": "vscode",
+    "extensions": ["esbenp.prettier-vscode", "dbaeumer.vscode-eslint", "eamodio.gitlens"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "files.trimTrailingWhitespace": true
+    }
+  }
+]
+```
+
+## Destroying
+
+Destroying uninstalls VS Code. On Linux it also deletes `~/.config/Code` and `~/.vscode`, which hold your settings and extensions.
+
+## Notes
+
+- To keep extensions in separate lists, for example one per language, use [vscode-extensions](vscode-extensions/README.md) alongside this resource.
+- [cursor](../cursor/README.md) manages Cursor, which uses the same extension IDs and settings keys.

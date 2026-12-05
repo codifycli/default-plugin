@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for PyCharm, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/pycharm' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/pycharm/README.md' })
   .describe('Install and configure JetBrains PyCharm IDE with plugins and JVM settings.');
 
 export type PyCharmConfig = z.infer<typeof schema>;

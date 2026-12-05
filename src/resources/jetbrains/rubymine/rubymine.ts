@@ -60,7 +60,7 @@ const schema = z
       .optional()
       .describe('Initial JVM heap size for RubyMine, e.g. "512m". Defaults to the IDE default.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/rubymine' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/rubymine/README.md' })
   .describe('Install and configure JetBrains RubyMine IDE with plugins and JVM settings.');
 
 export type RubyMineConfig = z.infer<typeof schema>;

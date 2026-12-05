@@ -11,7 +11,7 @@ export const schema = z.object({
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
-  })])).optional().describe('Installs packages.'),
+  })])).optional().describe('Ports to install: a name, or an object with a name and a version.'),
 })
   .describe('Installs MacPorts, the macOS package manager, and installs ports (packages) with it. macOS only.');
 
