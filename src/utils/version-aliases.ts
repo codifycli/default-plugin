@@ -126,9 +126,9 @@ export function versionsArraySchema(supported: readonly VersionAlias[], descript
       { message: `Unsupported version keyword. Supported keywords: ${keywords}` },
     )
     .describe(
-      `${description} Use ${keywords} to always track the newest ${supported.includes('lts') ? 'release / LTS release' : 'release'}: `
-      + 'each apply installs it if a newer one is out (older installs are kept).'
-      + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} is not supported.` : ''),
+      `${description} Use ${keywords} to track the newest ${supported.includes('lts') ? 'release or the newest LTS release' : 'release'}: `
+      + 'each apply installs it when a newer one is out, and older installs are kept.'
+      + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} isn't supported.` : ''),
     );
 }
 
@@ -145,8 +145,8 @@ export function globalVersionSchema(supported: readonly VersionAlias[], descript
       { message: `Unsupported version keyword. Supported keywords: ${keywords}` },
     )
     .describe(
-      `${description} Use ${keywords} to follow the version that keyword resolves to in the versions list.`
-      + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} is not supported.` : ''),
+      `${description} ${supported.map((a) => `"${a}"`).join(' and ')} ${supported.length > 1 ? 'mean' : 'means'} the same version as in the versions list.`
+      + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} isn't supported.` : ''),
     );
 }
 

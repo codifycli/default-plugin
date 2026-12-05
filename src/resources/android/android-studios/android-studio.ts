@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,15 +11,11 @@ import { AndroidStudioPlist, AndroidStudioVersionData } from './types.js';
 export const schema = z.object({
   version: z
     .string()
-    .describe(
-      'Android studios version. Visit: https://developer.android.com/studio/releases for version info'
-    )
+    .describe('Android Studio version to install. Defaults to the latest release. See https://developer.android.com/studio/releases for the versions.')
     .optional(),
   directory: z
     .string()
-    .describe(
-      'The directory to install Android Studios into. Defaults to /Applications on macOS, /opt on Linux'
-    )
+    .describe('Directory to install Android Studio into. Defaults to /Applications on macOS and /opt on Linux.')
     .optional(),
 })
 
@@ -37,7 +33,10 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const defaultDir = Utils.isMacOS() ? MACOS_INSTALL_DIR : LINUX_INSTALL_DIR;
     return {
       id: 'android-studio',
-      description: 'Installs Android Studio, the IDE for Android app development, optionally a specific version.',
+      category: ResourceCategory.MOBILE_DEVELOPMENT,
+      keywords: ['android', 'ide', 'jetbrains'],
+      homepage: 'https://developer.android.com/studio',
+      description: 'Installs Android Studio, Google\'s IDE for Android apps, optionally a specific version.',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -13,7 +13,7 @@ import {
   FileUtils,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -22,12 +22,12 @@ import { untildify } from '../../../utils/untildify.js';
 import os from 'node:os';
 
 export const schema = z.object({
-  path: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).optional().describe('The path to append. This parameter cannot be used at the same time as paths'),
-  paths: z.array(z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$'))).optional().describe('Multiple paths to append. This parameter cannot be used at the same time as path'),
-  prepend: z.boolean().optional().describe('Whether or not to prepend to the path.'),
-  declarationsOnly: z.boolean().default(false).describe('Only plan and manage explicitly declared paths found in shell startup scripts. This value is forced to true for stateful mode'),
+  path: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).optional().describe('A directory to add to PATH. Can\'t be combined with paths.'),
+  paths: z.array(z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$'))).optional().describe('Directories to add to PATH. Can\'t be combined with path.'),
+  prepend: z.boolean().optional().describe('Add the directories to the start of PATH instead of the end, so they win over directories already on it. Defaults to false.'),
+  declarationsOnly: z.boolean().default(false).describe('Only count directories added by a line in your shell startup files, instead of everything in the current PATH. Always on in stateful mode.'),
 })
-  .describe('Adds directories to $PATH permanently by writing an export line to the shell startup file (.zshrc, .bashrc).');
+  .describe('Adds directories to PATH for good by writing an export line to your shell startup file (.zshrc, .bashrc).');
 
 export type PathConfig = z.infer<typeof schema>;
 
@@ -52,6 +52,8 @@ export class PathResource extends Resource<PathConfig> {
   getSettings(): ResourceSettings<PathConfig> {
     return {
       id: 'path',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['zsh', 'bash', 'environment'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleConfig,

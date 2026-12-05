@@ -6,7 +6,7 @@ import {
   ResourceSettings,
   getPty,
   z, Utils } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -14,13 +14,13 @@ import { exampleSshConfigs } from '../../ssh/examples.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  repository: z.string().optional().describe('Remote repository URL to clone from.'),
-  directory: z.string().optional().describe('Exact directory to clone into. Passed directly to git clone as the destination path.'),
-  parentDirectory: z.string().optional().describe('Parent directory to clone into. The folder name is derived from the repository URL using default git semantics.'),
-  autoVerifySSH: z.boolean().optional().describe('Automatically verifies the ssh connection for ssh git clones. Defaults to true.'),
+  repository: z.string().optional().describe('URL of the repository to clone, HTTPS or SSH (e.g. git@github.com:org/repo.git).'),
+  directory: z.string().optional().describe('Exact directory to clone into, as in git clone <url> <directory>. Use this or parentDirectory.'),
+  parentDirectory: z.string().optional().describe('Directory to clone into. The repository gets a subfolder named after it, as git clone does by default. Use this or directory.'),
+  autoVerifySSH: z.boolean().optional().describe('For SSH URLs, add the host\'s key to ~/.ssh/known_hosts before cloning, so the clone doesn\'t stop to ask whether to trust it. Defaults to true.'),
 })
   .meta({ oneOf: [{"required": ["repository", "directory"]}, {"required": ["repository", "parentDirectory"]}] })
-  .describe('Clone a single Git repository. Specify either an exact destination directory or a parent directory to clone into.');
+  .describe('Clones one git repository, into an exact directory or into a parent directory.');
 
 export type GitRepositoryConfig = z.infer<typeof schema>;
 
@@ -44,6 +44,8 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['clone', 'repo'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

@@ -1,0 +1,12 @@
+{
+  "id": "syncthing",
+  "name": "Syncthing",
+  "homepage": "https://syncthing.net",
+  "description": "Syncthing keeps folders in sync between your own devices, directly and without a cloud service in between. Each device runs Syncthing, knows the other devices by ID and shares the folders you pick.",
+  "howItFits": "syncthing installs Syncthing and starts it. Add one syncthing-device for every other machine you sync with; the other machine has to add this one too. Then add one syncthing-folder per folder, listing the devices to share it with.",
+  "resources": [
+    "syncthing",
+    "syncthing-device",
+    "syncthing-folder"
+  ]
+}

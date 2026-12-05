@@ -1,0 +1,11 @@
+{
+  "id": "tart",
+  "name": "Tart",
+  "homepage": "https://tart.run",
+  "description": "Tart runs macOS and Linux virtual machines on Apple Silicon Macs using Apple's own virtualization framework. VM images are pulled from OCI registries like Docker images, which makes it popular for CI runners and test machines.",
+  "howItFits": "tart installs Tart. Each tart-vm then creates a virtual machine from an image and sets its CPUs, memory, display and disk size. Tart only runs on Apple Silicon Macs.",
+  "resources": [
+    "tart",
+    "tart-vm"
+  ]
+}

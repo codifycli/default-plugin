@@ -4,7 +4,7 @@ import {
   Resource,
   ResourceSettings,
   getPty, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { exampleSshConfigs } from '../../ssh/examples.js';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -16,7 +16,9 @@ export class WaitGithubSshKey extends Resource<WaitGithubSshKeyConfig> {
   getSettings(): ResourceSettings<WaitGithubSshKeyConfig> {
     return {
       id: 'wait-github-ssh-key',
-      description: 'Pauses the apply until the user has added their SSH public key to their GitHub account, then checks that ssh -T git@github.com authenticates. Use after ssh-key, ssh-add and ssh-config when setting up GitHub SSH access.',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['ssh', 'github'],
+      description: 'Pauses the apply until your SSH public key is in your GitHub account (ssh -T git@github.com signs in), so the clones after it don\'t fail. Put it after ssh-key, ssh-add and ssh-config.',
       schema: z.object({}),
       exampleConfigs: {
         example1: exampleSshConfigs.example2,
@@ -74,7 +76,7 @@ ${publicKeys.length > 0
 ${publicKeys.map((l, idx) => `${chalk.underline.italic(`key ${idx + 1}:\n`)}${l}`).join('\n')}  
 
 Paste one of the above key/keys into github and then press any key to continue.`
-  : 'No public keys were found in your .ssh folder. Please use a public key located elsewhere or visit: https://codifycli.com/docs/resources/ssh/ssh-key/ to generate an ssh key using Codify.'
+  : 'No public keys were found in your .ssh folder. Please use a public key located elsewhere or visit: https://github.com/codifycli/default-plugin/blob/main/src/resources/ssh/README.md to generate an ssh key using Codify.'
 }
 
 For additional information visit: ${chalk.underline('https://docs.github.com/en/authentication/connecting-to-github-with-ssh/adding-a-new-ssh-key-to-your-github-account')}`

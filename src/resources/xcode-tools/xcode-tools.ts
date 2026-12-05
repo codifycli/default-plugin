@@ -1,5 +1,5 @@
 import { Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { coerce, compare } from 'semver';
@@ -11,7 +11,9 @@ export class XcodeToolsResource extends Resource<XCodeToolsConfig> {
   getSettings(): ResourceSettings<XCodeToolsConfig> {
     return {
       id: 'xcode-tools',
-      description: 'Installs the Xcode Command Line Tools on macOS (xcode-select --install), which provide git, clang, make and other compilers and build tools.',
+      category: ResourceCategory.MACOS_SYSTEM,
+      keywords: ['command-line-tools', 'xcode-select', 'macos'],
+      description: 'Installs the Xcode Command Line Tools on macOS (xcode-select --install): git, clang, make and the other compilers and build tools many developer tools need.',
       schema: z.object({}),
       operatingSystems: [OS.Darwin],
       importAndDestroy: {

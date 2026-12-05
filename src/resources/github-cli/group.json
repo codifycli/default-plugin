@@ -1,0 +1,13 @@
+{
+  "id": "github-cli",
+  "name": "GitHub CLI",
+  "homepage": "https://cli.github.com",
+  "description": "The GitHub CLI (gh) brings GitHub to the terminal: pull requests, issues, releases, Actions runs and the GitHub API, without opening a browser. It signs in once and can also upload your SSH key to your GitHub account.",
+  "howItFits": "github-cli installs gh. github-cli-auth signs it in to your GitHub account. With a key from ssh-key, github-cli-ssh-key then uploads it to GitHub, so SSH clones work without visiting the GitHub settings page. github-cli-alias adds your own gh shortcuts and only needs github-cli.",
+  "resources": [
+    "github-cli",
+    "github-cli-auth",
+    "github-cli-ssh-key",
+    "github-cli-alias"
+  ]
+}

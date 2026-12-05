@@ -1,5 +1,5 @@
 import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,10 +11,10 @@ import { PythonVersionsParameter } from './python-versions-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  pythonVersions: versionsArraySchema(['latest'], 'An array of Python versions to install using pyenv. Partial matching is supported (3.9 instead of 3.9.11).').optional(),
-  global: globalVersionSchema(['latest'], 'The global Python version set by pyenv.').optional(),
+  pythonVersions: versionsArraySchema(['latest'], 'Python versions to install (e.g. ["3.13", "3.12.8"]). A partial version like 3.12 matches any 3.12 release.').optional(),
+  global: globalVersionSchema(['latest'], 'Python version pyenv uses by default (pyenv global).').optional(),
 })
-  .describe('Installs pyenv, the Python version manager, installs one or more Python versions with it and sets the global Python version.');
+  .describe('Installs pyenv, the Python version manager, installs the Python versions you list and sets the global one.');
 
 export type PyenvConfig = z.infer<typeof schema>;
 
@@ -46,6 +46,10 @@ export class PyenvResource extends Resource<PyenvConfig> {
   getSettings(): ResourceSettings<PyenvConfig> {
     return {
       id: 'pyenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'version-manager'],
+      homepage: 'https://github.com/pyenv/pyenv',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       defaultConfig,
       exampleConfigs: {

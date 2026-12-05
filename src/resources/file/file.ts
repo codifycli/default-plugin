@@ -1,18 +1,16 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, ModifyPlan, ParameterChange, Resource, ResourceSettings, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
 
 const schema = z.object({
-    path: z.string().describe('The location of the file.'),
-    contents: z.string().describe('The contents of the file.'),
+    path: z.string().describe('Where to create the file.'),
+    contents: z.string().describe('Contents of the file.'),
     onlyCreate: z
       .boolean()
-      .describe(
-        'Forces the resource to only create the file if it doesn\'t exist but don\'t detect any content changes.'
-      )
+      .describe('Only create the file when it\'s missing, and ignore later changes to its contents. Use it for files you or a tool will edit.')
       .optional()
   })    
 
@@ -25,7 +23,7 @@ const defaultConfig: Partial<FileConfig> = {
 
 const exampleDotfile: ExampleConfig = {
   title: 'Manage a dotfile with declarative contents',
-  description: 'Create and keep a configuration file in sync with the exact contents specified — useful for dotfiles like .curlrc or .wgetrc.',
+  description: 'Create and keep a configuration file in sync with the exact contents specified. Useful for dotfiles like .curlrc or .wgetrc.',
   configs: [{
     type: 'file',
     path: '~/.curlrc',
@@ -48,7 +46,9 @@ export class FileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'file',
-      description: 'Creates a file at a path with the given contents, and keeps the contents in sync (or only creates the file if it is missing).',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['dotfiles', 'config'],
+      description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleDotfile,

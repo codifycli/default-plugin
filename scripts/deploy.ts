@@ -1,32 +1,49 @@
 import * as cp from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import * as url from 'node:url';
 import { createRequire } from 'node:module';
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
-const DOCS_BASE_URL = 'https://codifycli.com';
-const DOCS_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', 'docs', 'resources', '(resources)');
+const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
+const ROOT_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
+const RESOURCES_DIR = path.join(ROOT_DIR, 'src', 'resources');
 
-function buildDocUrlMap(dir: string, urlPrefix: string, knownTypes?: Set<string>): Map<string, string> {
-  const map = new Map<string, string>();
+interface Readme {
+  /** Link to the README on GitHub */
+  url: string;
+  /** The README without its `# <type>` title (the registry pages show the type themselves) */
+  body: string;
+}
+
+/**
+ * Every resource documents itself in a README.md next to its source, titled `# <type>`.
+ * Returns type -> the README and its link on GitHub.
+ */
+function buildReadmeMap(dir: string): Map<string, Readme> {
+  const map = new Map<string, Readme>();
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const entryPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      buildDocUrlMap(path.join(dir, entry.name), `${urlPrefix}/${entry.name}`, knownTypes)
-        .forEach((v, k) => map.set(k, v));
-    } else if (entry.name.endsWith('.mdx')) {
-      const type = entry.name.replace(/\.mdx$/, '');
-      if (knownTypes && !knownTypes.has(type)) {
-        throw new Error(`Doc file "${entry.name}" does not match any known resource type. Check the filename.`);
+      buildReadmeMap(entryPath).forEach((v, k) => map.set(k, v));
+    } else if (entry.name === 'README.md') {
+      const contents = readFileSync(entryPath, 'utf8');
+      const title = contents.match(/^# (\S+)\s*$/m);
+      if (!title) {
+        throw new Error(`${entryPath} must start with a "# <resource type>" heading.`);
       }
-      map.set(type, `${DOCS_BASE_URL}${urlPrefix}/${type}`);
+
+      map.set(title[1], {
+        url: `${REPOSITORY_URL}/${path.relative(ROOT_DIR, entryPath).split(path.sep).join('/')}`,
+        body: contents.replace(title[0], '').trim(),
+      });
     }
   }
   return map;
 }
 
-const docUrlMap = buildDocUrlMap(DOCS_DIR, '/docs/resources');
+const readmeMap = buildReadmeMap(RESOURCES_DIR);
 
 const require = createRequire(import.meta.url);
 
@@ -190,6 +207,12 @@ if (!workerUrl || !triggerSecret) {
 
 async function uploadResources(prerelease: boolean) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
+  const Catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> } = require('../dist/catalog.json');
+
+  // requiresOnMacOS() only fills `requires` on macOS, and the registry pages show it ("Requires homebrew on macOS")
+  if (!Metadata.some((m) => m.requires?.length)) {
+    throw new Error('dist/metadata.json has no `requires`: build the plugin on macOS before deploying.');
+  }
 
   const metadataByType = new Map(Metadata.map((m) => [m.type, m]));
 
@@ -204,7 +227,11 @@ async function uploadResources(prerelease: boolean) {
   const resources = CodifySchema.items.oneOf;
 
   const knownTypes = new Set<string>(resources.map((r: any) => r.properties.type.const));
-  buildDocUrlMap(DOCS_DIR, '/docs/resources', knownTypes);
+  const undocumented = [...knownTypes].filter((type) => !readmeMap.has(type));
+  const unknownReadmes = [...readmeMap.keys()].filter((type) => !knownTypes.has(type));
+  if (undocumented.length > 0 || unknownReadmes.length > 0) {
+    throw new Error(`Every resource needs a README.md titled "# <type>" next to its source. Missing: ${undocumented.join(', ') || 'none'}. Unknown titles: ${unknownReadmes.join(', ') || 'none'}.`);
+  }
 
   for (const resource of resources) {
     const type = resource.properties.type.const;
@@ -217,7 +244,8 @@ async function uploadResources(prerelease: boolean) {
       plugin_name: pluginName,
       prerelease,
       schema: JSON.stringify(resource),
-      documentation_url: docUrlMap.get(type) ?? null,
+      documentation_url: readmeMap.get(type)?.url ?? null,
+      readme: readmeMap.get(type)?.body ?? null,
       // Shown by the MCP/agent and embedded for semantic search (search_resources)
       description: resource.description ?? null,
       allow_multiple: metadata?.allowMultiple ?? false,
@@ -225,6 +253,14 @@ async function uploadResources(prerelease: boolean) {
       default_config: metadata?.defaultConfig ? JSON.stringify(metadata.defaultConfig) : null,
       example_config_1: metadata?.exampleConfigs?.example1 ? JSON.stringify(metadata.exampleConfigs.example1) : null,
       example_config_2: metadata?.exampleConfigs?.example2 ? JSON.stringify(metadata.exampleConfigs.example2) : null,
+      // Registry pages (codifycli.com/resources and the dashboard)
+      category: metadata?.category ?? null,
+      keywords: metadata?.keywords ?? [],
+      homepage: metadata?.homepage ?? null,
+      alternatives: metadata?.alternatives ?? [],
+      group_slug: metadata?.group ?? null,
+      requires: metadata?.requires ?? [],
+      dependencies: metadata?.dependencies ?? [],
     }, { onConflict: 'type,plugin_id,prerelease' })
       .select()
       .throwOnError();
@@ -249,4 +285,42 @@ async function uploadResources(prerelease: boolean) {
       .upsert(parameters, { onConflict: 'name,resource_id,prerelease' })
       .throwOnError();
   }
+
+  await uploadCategoriesAndGroups(Catalog, prerelease);
+}
+
+/** Category names and resource groups for the registry pages (dist/catalog.json, written by the build) */
+async function uploadCategoriesAndGroups(
+  catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> },
+  prerelease: boolean,
+) {
+  console.log('Upserting resource categories');
+  await client.from('registry_resource_categories')
+    .upsert(Object.entries(catalog.categories).map(([id, name], i) => ({ id, name, sort_order: i })), { onConflict: 'id' })
+    .throwOnError();
+
+  console.log(`Upserting ${catalog.groups.length} resource groups (prerelease=${prerelease})`);
+  await client.from('registry_resource_groups')
+    .upsert(catalog.groups.map((group) => ({
+      plugin_id: pluginId,
+      slug: group.id,
+      prerelease,
+      name: group.name,
+      homepage: group.homepage ?? null,
+      description: group.description,
+      how_it_fits: group.howItFits,
+      resources: group.resources,
+      needs: group.needs,
+      updated_at: new Date().toISOString(),
+    })), { onConflict: 'plugin_id,slug,prerelease' })
+    .throwOnError();
+
+  // Groups that were removed from the plugin
+  const slugs = catalog.groups.map((group) => group.id);
+  await client.from('registry_resource_groups')
+    .delete()
+    .eq('plugin_id', pluginId)
+    .eq('prerelease', prerelease)
+    .not('slug', 'in', `(${slugs.join(',')})`)
+    .throwOnError();
 }

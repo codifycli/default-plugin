@@ -1,0 +1,11 @@
+{
+  "id": "claude-code",
+  "name": "Claude Code",
+  "homepage": "https://code.claude.com",
+  "description": "Claude Code is Anthropic's AI coding assistant for the terminal. It reads your code, edits files and runs commands while you describe what you want in plain language. Its settings, MCP servers and instructions can be set for your user or for a single project.",
+  "howItFits": "claude-code installs Claude Code and sets your user settings, MCP servers and instructions. claude-code-project writes the same kind of configuration into one project, which applies to everyone who works on it and leaves your own settings alone.",
+  "resources": [
+    "claude-code",
+    "claude-code-project"
+  ]
+}

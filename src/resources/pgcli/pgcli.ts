@@ -1,9 +1,9 @@
 import { Resource, ResourceSettings, SpawnStatus, getPty, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
 export const schema = z.object({})
-  .describe('Installs pgcli, a PostgreSQL command-line client with auto-completion and syntax highlighting.');
+  .describe('Installs pgcli, a command line client for PostgreSQL with auto-completion and syntax highlighting.');
 
 
 export type PgcliConfig = z.infer<typeof schema>;
@@ -12,6 +12,9 @@ export class PgcliResource extends Resource<PgcliConfig> {
   getSettings(): ResourceSettings<PgcliConfig> {
     return {
       id: 'pgcli',
+      category: ResourceCategory.UTILITIES,
+      keywords: ['postgres', 'postgresql', 'sql'],
+      homepage: 'https://www.pgcli.com',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

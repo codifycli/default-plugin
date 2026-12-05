@@ -12,7 +12,7 @@ import {
   CodifyCliSender,
   ApplyNotes,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -42,7 +42,7 @@ export const schema = z
       )
       .optional(),
   })
-  .describe('Installs the Android SDK command-line tools (sdkmanager, avdmanager, adb), sets up the Android SDK environment, installs SDK packages and creates Android emulators.');
+  .describe('Installs the Android CLI (android), Google\'s command-line tool for the Android SDK, and uses it to install SDK packages and create Android emulators.');
 
 export type AndroidCliConfig = z.infer<typeof schema>;
 
@@ -57,6 +57,9 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
   getSettings(): ResourceSettings<AndroidCliConfig> {
     return {
       id: 'android-cli',
+      category: ResourceCategory.MOBILE_DEVELOPMENT,
+      keywords: ['android', 'sdk', 'sdkmanager'],
+      homepage: 'https://developer.android.com/tools/agents/android-cli',
       defaultConfig,
       exampleConfigs: {
         example1: exampleAndroidCliBasic,

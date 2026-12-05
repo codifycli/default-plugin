@@ -8,7 +8,7 @@ import {
   Utils, FileUtils, PackageManager,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,10 +18,10 @@ import { HashicorpReleaseInfo, HashicorpReleasesAPIResponse, TerraformVersionInf
 import { codifySpawn } from '../../utils/codify-spawn.js';
 
 export const schema = z.object({
-  directory: z.string().optional().describe('The directory to install Terraform. Defaults to /usr/local/bin.'),
-  version: z.string().optional().describe('The specific version of Terraform to install. Defaults to latest.'),
+  directory: z.string().optional().describe('Directory to install the terraform binary into. Defaults to /usr/local/bin.'),
+  version: z.string().optional().describe('Terraform version to install (e.g. 1.10.3). Defaults to the latest release.'),
 })
-  .describe('Installs the Terraform CLI from HashiCorp for infrastructure as code, optionally a specific version.');
+  .describe('Installs the Terraform CLI, HashiCorp\'s infrastructure as code tool, optionally a specific version.');
 
 const TERRAFORM_RELEASES_API_URL = 'https://api.releases.hashicorp.com/v1/releases/terraform';
 const TERRAFORM_RELEASE_INFO_API_URL = (version: string) => `https://api.releases.hashicorp.com/v1/releases/terraform/${version}`;
@@ -56,6 +56,9 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['hashicorp', 'iac', 'tfenv'],
+      homepage: 'https://developer.hashicorp.com/terraform',
       defaultConfig,
       exampleConfigs: {
         example1: exampleLatest,

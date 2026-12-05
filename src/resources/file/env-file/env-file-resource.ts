@@ -8,7 +8,7 @@ import {
   ResourceSettings,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -26,22 +26,22 @@ import {
 
 const schema = z
   .object({
-    dir: z.string().describe('The directory where the env file is located.'),
-    filename: z.string().optional().describe('The name of the env file. Defaults to .env.'),
+    dir: z.string().describe('Project directory to create the file in.'),
+    filename: z.string().optional().describe('Name of the env file. Defaults to .env.'),
     contents: z
       .array(
         z.object({
-          key: z.string().describe('The environment variable key (conventionally UPPER_SNAKE_CASE).'),
-          value: z.string().describe('The environment variable value.'),
+          key: z.string().describe('Variable name, usually UPPER_SNAKE_CASE.'),
+          value: z.string().describe('Variable value.'),
         }),
       )
       .optional()
-      .describe('Key-value pairs to write into the env file.'),
+      .describe('Variables to write, each with a key and a value.'),
     remoteFile: z
       .string()
       .optional()
-      .describe('Codify remote file reference (codify://<documentId>:<fileName>).'),
-    hash: z.string().optional().describe('Internal: content hash of the remote file, used to detect remote changes. Set automatically when remoteFile is used.'),
+      .describe('An env file stored on the Codify dashboard, as codify://<document id>:<file name>. Use instead of contents.'),
+    hash: z.string().optional().describe('Set by Codify when remoteFile is used: hash of the remote file, used to detect changes. Leave it empty.'),
   })
   .refine((d) => !(d.contents !== undefined && d.remoteFile !== undefined), {
     message: 'Only one of contents or remoteFile may be specified.',
@@ -88,7 +88,9 @@ export class EnvFileResource extends Resource<EnvFileConfig> {
   getSettings(): ResourceSettings<EnvFileConfig> {
     return {
       id: 'env-file',
-      description: 'Creates and manages a .env file (environment variables as KEY=value pairs) in a project directory.',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['dotenv', 'secrets'],
+      description: 'Creates a .env file (KEY=value lines) in a project directory and keeps its variables in sync.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleContents,

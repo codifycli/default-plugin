@@ -1,3 +1,4 @@
+import { ResourceCategory } from '@codifycli/schemas';
 import { ExampleConfig, Resource, ResourceSettings, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceConfig } from '@codifycli/schemas'
 
@@ -5,9 +6,9 @@ import { NpmInstallParameter } from './global-install.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  globalInstall: z.array(z.string().describe('Package name, optionally with a version specifier (e.g. "typescript" or "typescript@5.4.0")')).optional().describe('An array of npm packages to install globally. Use the npm@version syntax to pin a specific version (e.g. "nodemon@3.1.10").'),
+  globalInstall: z.array(z.string().describe('Package name, optionally with a version specifier (e.g. "typescript" or "typescript@5.4.0")')).optional().describe('Packages to install globally (e.g. ["typescript", "nodemon@3.1.10"]). Add @version to pin a version.'),
 })
-  .describe('Installs global npm packages and Node.js CLIs (npm install -g), e.g. typescript, eslint, prettier.');
+  .describe('Installs global npm packages: command line tools like typescript, eslint and prettier (npm install -g).');
 
 export type NpmConfig = z.infer<typeof schema>;
 
@@ -44,6 +45,9 @@ export class Npm extends Resource<NpmConfig> {
   getSettings(): ResourceSettings<NpmConfig> {
     return {
       id: 'npm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'javascript', 'global-packages'],
+      homepage: 'https://www.npmjs.com',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

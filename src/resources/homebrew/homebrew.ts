@@ -9,7 +9,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -22,14 +22,14 @@ import { TapsParameter } from './tap-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
 export const schema = z.object({
-  formulae: z.array(z.string()).optional().describe('A list of Homebrew formulae (command-line packages) to install.'),
-  casks: z.array(z.string()).optional().describe('A list of Homebrew casks (GUI applications) to install.'),
-  taps: z.array(z.string()).optional().describe('A list of Homebrew taps (third-party repositories) to add.'),
-  directory: z.string().optional().describe('The directory where Homebrew is installed. Defaults to the standard Homebrew prefix for your platform.'),
-  skipAlreadyInstalledCasks: z.boolean().optional().describe('Skips installing an casks which has already been installed externally. This prevents homebrew from conflicting with the existing install. Defaults to true.'),
-  onlyPlanUserInstalled: z.boolean().optional().describe('Only consider packages that the user has explicitly specified in the plan and ignore any dependent packages'),
+  formulae: z.array(z.string()).optional().describe('Formulae (command line tools) to install (e.g. ["jq", "ripgrep"]).'),
+  casks: z.array(z.string()).optional().describe('Casks (apps) to install (e.g. ["google-chrome", "slack"]).'),
+  taps: z.array(z.string()).optional().describe('Taps (third-party repositories of formulae and casks) to add (e.g. ["hashicorp/tap"]).'),
+  directory: z.string().optional().describe('Directory to install Homebrew into. Defaults to the standard prefix: /opt/homebrew on Apple silicon, /usr/local on Intel Macs, /home/linuxbrew/.linuxbrew on Linux.'),
+  skipAlreadyInstalledCasks: z.boolean().optional().describe('Skip casks whose app is already installed outside Homebrew (for example dragged into /Applications) instead of failing. Defaults to true.'),
+  onlyPlanUserInstalled: z.boolean().optional().describe('Ignore formulae that Homebrew installed as dependencies, so only packages you asked for show up in the plan and in imports. Defaults to true.'),
 })
-  .describe('Installs Homebrew and declaratively manages formulae, casks, and taps.');
+  .describe('Installs Homebrew, the package manager for macOS and Linux, and the formulae (command line tools), casks (apps) and taps you list.');
 
 export type HomebrewConfig = z.infer<typeof schema>;
 
@@ -65,6 +65,10 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'homebrew',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['brew', 'formulae', 'casks', 'macos'],
+      homepage: 'https://brew.sh',
+      alternatives: ['macports'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

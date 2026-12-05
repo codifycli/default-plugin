@@ -1,63 +1,32 @@
-# env-var / env-vars
+# env-var
 
-Declaratively manage shell environment variables by writing `export` declarations to your shell startup script (`~/.zshrc` or `~/.bashrc`).
+Environment variables are settings that programs read from your shell, like `EDITOR` or `JAVA_HOME`. To keep one in every new terminal, it has to be exported in your shell startup file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
 
-Use this resource to ensure variables like `$PNPM_HOME`, `$PYENV_ROOT`, or `$BUN_INSTALL` are always set on a fresh machine.
+This resource writes that `export` line for one variable. To set several at once, use [env-vars](https://codifycli.com/resources/env-vars).
 
-## Resources
+## How it works
 
-| Resource | Description |
-|---|---|
-| `env-var` | Manages a single environment variable. Supports multiple independent declarations via `allowMultiple`. |
-| `env-vars` | Manages a collection of environment variables in one config block. |
+Codify appends a line like this:
 
-## Usage
+```sh
+export PNPM_HOME="$HOME/Library/pnpm"
+```
 
-### Single variable (`env-var`)
+Add one `env-var` per variable:
 
-```jsonc
-// codify.jsonc
+```json
 [
-  { "type": "env-var", "variable": "PNPM_HOME", "value": "$HOME/Library/pnpm" },
+  { "type": "env-var", "variable": "EDITOR", "value": "nvim" },
   { "type": "env-var", "variable": "BUN_INSTALL", "value": "$HOME/.bun" }
 ]
 ```
 
-### Multiple variables (`env-vars`)
+`value` may reference other variables (`$NAME` or `${NAME}`). Command substitution, backticks, quotes, backslashes and new lines aren't allowed, so a value can't run code when the shell starts.
 
-```jsonc
-// codify.jsonc
-[
-  {
-    "type": "env-vars",
-    "vars": [
-      { "variable": "PNPM_HOME", "value": "$HOME/Library/pnpm" },
-      { "variable": "BUN_INSTALL", "value": "$HOME/.bun" },
-      { "variable": "PYENV_ROOT", "value": "$HOME/.pyenv" }
-    ]
-  }
-]
-```
-
-## Parameters
-
-### `env-var`
-
-| Parameter | Type | Required | Description |
-|---|---|---|---|
-| `variable` | `string` | Yes | Environment variable name (e.g. `PNPM_HOME`) |
-| `value` | `string` | Yes | Value to assign |
-
-### `env-vars`
-
-| Parameter | Type | Default | Description |
-|---|---|---|---|
-| `vars` | `Array<{ variable, value }>` | `[]` | List of variables to manage |
-| `declarationsOnly` | `boolean` | `true` | When true, only manages variables explicitly exported in shell RC files. When false, considers all variables in the live environment. |
+Changing `value` rewrites the existing line. Destroying the resource removes it.
 
 ## Notes
 
-- **PATH is excluded.** Use the `path` resource to manage `$PATH` entries.
-- **Write target.** All new declarations are written to the primary shell RC file (`~/.zshrc` for zsh, `~/.bashrc` for bash).
-- **Read scope.** During refresh, all known RC files are scanned so declarations added by other tools are detected.
-- **Value format.** Values are written quoted: `export NAME="value"`. Shell variable references like `$HOME` are preserved as-is.
+- Values are treated as sensitive and hidden in the plan. Even so, the value ends up in plain text in your startup file. Don't use this for secrets you wouldn't otherwise keep there.
+- To manage several variables in one block, use [env-vars](https://codifycli.com/resources/env-vars). For project-level variables, use [env-file](https://codifycli.com/resources/env-file).
+- To add directories to `PATH`, use [path](https://codifycli.com/resources/path).

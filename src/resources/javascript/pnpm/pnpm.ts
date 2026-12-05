@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, ExampleConfig, RefreshContext, Resource, ResourceSettings, getPty, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -8,10 +8,10 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-parameter.js';
 
 export const schema = z.object({
-  version: z.string().optional().describe('A specific version of pnpm to install. (defaults to the latest)'),
-  globalEnvNodeVersion: z.string().optional().describe('Set the global node version. Corresponds to pnpm env --global use'),
+  version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
+  globalEnvNodeVersion: z.string().optional().describe('Node.js version for pnpm to install and use as your global node (pnpm runtime set node -g), e.g. "22".'),
 })
-  .describe('Installs pnpm, the fast, disk-efficient Node.js package manager, and can manage the Node.js version pnpm uses globally (pnpm env).');
+  .describe('Installs pnpm, a fast package manager for JavaScript that saves disk space, and can set the Node.js version it provides globally (pnpm runtime).');
 
 export type PnpmConfig = z.infer<typeof schema>;
 
@@ -29,6 +29,9 @@ export class Pnpm extends Resource<PnpmConfig> {
   getSettings(): ResourceSettings<PnpmConfig> {
     return {
       id: 'pnpm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'javascript', 'package-manager'],
+      homepage: 'https://pnpm.io',
       exampleConfigs: {
         example1: exampleWithNode,
       },

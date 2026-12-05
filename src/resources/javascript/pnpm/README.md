@@ -1,33 +1,29 @@
----
-title: pnpm
-description: A reference page for the pnpm resource
-sidebar:
-  label: pnpm
----
-import {Aside} from "@astrojs/starlight/components";
+# pnpm
 
-The pnpm resource is responsible for installing, configuring and destroying
-pnpm. Using the `globalEnvNodeVersion` the pnpm resource is able to install
-a global version of NodeJS using the `pnpm env use --global` command.
+[pnpm](https://pnpm.io) is a package manager for JavaScript projects, like npm but faster and lighter on disk: packages are stored once and shared between projects. pnpm can also install Node.js itself.
 
-<Aside type='caution'>The `globalEnvNodeVersion` parameter may not work if Node was already installed using some other means (like nvm).</Aside>
+This resource installs pnpm and can set the Node.js version it provides, so it's enough for a working Node.js setup.
 
-## Parameters:
+## How it works
 
-- **version**: *(string)* The version of pnpm to install (defaults to latest).
+Codify runs pnpm's official install script, which installs pnpm into `PNPM_HOME` (`~/Library/pnpm` on macOS, `~/.local/share/pnpm` on Linux) and adds it to your shell startup file. Set `version` to install a specific release instead of the latest.
 
-- **globalEnvNodeVersion**: *(string)* Set the global node version. Corresponds to `pnpm env --global use`
+`globalEnvNodeVersion` installs a Node.js version through pnpm and makes it the global `node`:
 
-## Example usage:
-
-```json title="codify.json"
+```json
 [
   {
-    "type":  "pnpm",
-    "globalEnvNodeVersion": "20"
+    "type": "pnpm",
+    "globalEnvNodeVersion": "22"
   }
 ]
 ```
 
-In this example, pnpm will be installed and then using the command `pnpm env --global use`,
-Codify will install NodeJs version 20 onto the system.
+## Destroying
+
+Destroying deletes `PNPM_HOME` (the Node.js versions installed by pnpm go with it) and removes the pnpm lines from your shell startup file. If pnpm was installed with npm or a system package manager instead, Codify uninstalls it with that tool.
+
+## Notes
+
+- `globalEnvNodeVersion` may conflict with Node.js installed another way, for example with nvm. Pick one tool to manage Node.js.
+- Open a new terminal after the first apply so your shell picks up `PNPM_HOME`.

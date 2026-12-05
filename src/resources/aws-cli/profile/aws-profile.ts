@@ -10,7 +10,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,14 +19,14 @@ import { exampleAwsCliConfigs } from '../examples.js';
 import { CSVCredentialsTransformation } from './csv-credentials-transformation.js';
 
 export const schema = z.object({
-  profile: z.string().default('default').describe('The aws profile that is being configured'),
-  awsAccessKeyId: z.string().optional().describe('The access key id from AWS'),
-  awsSecretAccessKey: z.string().optional().describe('The access key secret from AWS'),
-  csvCredentials: z.string().optional().describe('An AWS credentials file with access credentials'),
-  region: z.string().optional().describe('The region from AWS'),
-  output: z.string().optional().describe('The output format secret from AWS'),
-  metadataServiceTimeout: z.string().optional().describe('The metadata service timeout'),
-  metadataServiceNumAttempts: z.string().optional().describe('The metadata service num attempts'),
+  profile: z.string().default('default').describe('Name of the profile, used with aws --profile <name>. Defaults to "default".'),
+  awsAccessKeyId: z.string().optional().describe('Access key ID of the IAM user (starts with AKIA).'),
+  awsSecretAccessKey: z.string().optional().describe('Secret access key that goes with awsAccessKeyId. Use a secret reference, e.g. ${{ secrets.user.AWS_SECRET_ACCESS_KEY }}.'),
+  csvCredentials: z.string().optional().describe('Path to the access key CSV file downloaded from the AWS console. Use instead of awsAccessKeyId and awsSecretAccessKey.'),
+  region: z.string().optional().describe('Default region for commands (e.g. us-east-1).'),
+  output: z.string().optional().describe('Output format of commands: json (default), yaml, yaml-stream, text or table.'),
+  metadataServiceTimeout: z.string().optional().describe('Seconds to wait for the EC2 instance metadata service when looking for credentials (metadata_service_timeout).'),
+  metadataServiceNumAttempts: z.string().optional().describe('How many times to try the EC2 instance metadata service when looking for credentials (metadata_service_num_attempts).'),
 })
   .meta({ oneOf: [{"required": ["awsAccessKeyId", "awsSecretAccessKey"]}, {"required": ["csvCredentials"]}] })
   .describe('Configures an AWS CLI profile in ~/.aws/credentials and ~/.aws/config: access keys, default region and output format.');
@@ -58,6 +58,9 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
   getSettings(): ResourceSettings<AwsProfileConfig> {
     return {
       id: 'aws-profile',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['aws', 'amazon', 'credentials'],
+      homepage: 'https://aws.amazon.com/cli/',
       defaultConfig,
       exampleConfigs: {
         example1: exampleProfile,

@@ -1,15 +1,15 @@
 import { ExampleConfig, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 
 import { GitEmailParameter } from './git-email-paramater.js';
 import { GitNameParameter } from './git-name-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  email: z.string().optional().describe('The global email to set for git'),
-  username: z.string().optional().describe('The global username to set for git'),
+  email: z.string().optional().describe('The email address for your commits (git config --global user.email).'),
+  username: z.string().optional().describe('The name for your commits (git config --global user.name).'),
 })
-  .describe('Configures global git settings: the user name and email used for commits (git config --global user.name and user.email).');
+  .describe('Installs git if it\'s missing and sets the name and email your commits are signed with (git config --global user.name and user.email).');
 
 export type GitConfig = z.infer<typeof schema>;
 
@@ -27,6 +27,9 @@ export class GitResource extends Resource<GitConfig> {
   getSettings(): ResourceSettings<GitConfig> {
     return {
       id: 'git',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['version-control', 'gitconfig'],
+      homepage: 'https://git-scm.com',
       requires: requiresOnMacOS('xcode-tools'),
       exampleConfigs: {
         example1: exampleConfig,

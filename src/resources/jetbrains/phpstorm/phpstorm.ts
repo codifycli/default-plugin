@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import {
@@ -35,33 +35,26 @@ const schema = z
     settingsZip: z
       .string()
       .optional()
-      .describe('Absolute path to a PhpStorm settings ZIP file to import on first install.'),
+      .describe('Absolute path to a settings ZIP exported from another PhpStorm (File › Manage IDE Settings › Export Settings). Imported on the first install.'),
     importSettings: z
       .boolean()
       .optional()
-      .describe(
-        'Whether to import the settings from settingsZip during create. ' +
-        'Defaults to true. Set to false to skip the import even when settingsZip is provided.'
-      ),
+      .describe('Import settingsZip when the IDE is first installed. Defaults to true. Set it to false to skip the import without removing the path.'),
     plugins: z
       .array(z.string())
       .optional()
-      .describe(
-        'JetBrains Marketplace plugin IDs to install ' +
-        '(e.g. "com.github.copilot", "Docker"). ' +
-        'Plugin IDs can be found on the plugin page under Additional Information.'
-      ),
+      .describe('JetBrains Marketplace plugins to install, by ID (e.g. "com.github.copilot", "Docker"). The ID is on the plugin\'s Marketplace page under Additional Information.'),
     jvmMaxHeapSize: z
       .string()
       .optional()
-      .describe('Maximum JVM heap size for PhpStorm, e.g. "2048m" for 2 GB. Defaults to the IDE default (~2 GB).'),
+      .describe('Maximum memory (JVM heap) for PhpStorm, e.g. "4096m" for 4 GB. Defaults to the IDE\'s own setting, about 2 GB.'),
     jvmMinHeapSize: z
       .string()
       .optional()
-      .describe('Initial JVM heap size for PhpStorm, e.g. "512m". Defaults to the IDE default.'),
+      .describe('Memory (JVM heap) PhpStorm starts with, e.g. "512m". Defaults to the IDE\'s own setting.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/phpstorm' })
-  .describe('Install and configure JetBrains PhpStorm IDE with plugins and JVM settings.');
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/jetbrains/phpstorm/README.md' })
+  .describe('Installs JetBrains PhpStorm, the IDE for PHP, with the plugins and memory (JVM heap) settings you choose.');
 
 export type PhpStormConfig = z.infer<typeof schema>;
 
@@ -101,6 +94,9 @@ export class PhpStormResource extends Resource<PhpStormConfig> {
   getSettings(): ResourceSettings<PhpStormConfig> {
     return {
       id: 'phpstorm',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['jetbrains', 'ide', 'php'],
+      homepage: 'https://www.jetbrains.com/phpstorm/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

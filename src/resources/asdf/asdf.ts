@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, FileUtils, Resource, ResourceSettings, SpawnStatus, Utils as CoreUtils, getPty, z, Utils, PackageManager } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,12 +10,10 @@ import { requiresOnMacOS } from '../../utils/requires.js';
 const schema = z.object({
   plugins: z
     .array(z.string())
-    .describe(
-      'Asdf plugins to install. See: https://github.com/asdf-community for a full list'
-    )
+    .describe('Plugins to add (e.g. ["nodejs", "python"]). The asdf plugin index (https://github.com/asdf-vm/asdf-plugins) lists them all.')
     .optional()
 })
-  .describe('Installs asdf, the multiple-runtime version manager (Node.js, Python, Ruby, Java, Go and more through plugins), and adds asdf plugins.');
+  .describe('Installs asdf, the version manager for Node.js, Python, Ruby, Go and hundreds of other tools (one plugin per tool), and adds the plugins you list.');
 
 export type AsdfConfig = z.infer<typeof schema>
 
@@ -25,7 +23,7 @@ const defaultConfig: Partial<AsdfConfig> = {
 
 const exampleNodePython: ExampleConfig = {
   title: 'Node.js and Python via asdf',
-  description: 'Install asdf with plugins for Node.js and Python - a common setup for web and scripting work.',
+  description: 'Install asdf with plugins for Node.js and Python, a common setup for web and scripting work.',
   configs: [{
     type: 'asdf',
     plugins: ['nodejs', 'python'],
@@ -33,8 +31,8 @@ const exampleNodePython: ExampleConfig = {
 }
 
 const exampleFullInstall: ExampleConfig = {
-  title: 'Full asdf setup — install, plugin, and version',
-  description: 'Install asdf, add the Node.js plugin, and activate a specific version - a complete setup from scratch.',
+  title: 'Full asdf setup: install, plugin and version',
+  description: 'Install asdf, add the Node.js plugin and install a specific Node.js version, starting from nothing.',
   configs: [
     {
       type: 'asdf',
@@ -56,6 +54,9 @@ export class AsdfResource extends Resource<AsdfConfig> {
   getSettings(): ResourceSettings<AsdfConfig> {
     return {
       id: 'asdf',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
+      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

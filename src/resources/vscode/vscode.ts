@@ -9,7 +9,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -32,7 +32,7 @@ function getVscodePathExport(binDir: string): string {
 const schema = z.object({
   directory: z
     .string()
-    .describe('The directory to install VSCode into. Defaults to /Applications on macOS.')
+    .describe('Directory to install VS Code into. Defaults to /Applications on macOS.')
     .optional(),
   extensions: z
     .array(z.string())
@@ -40,7 +40,7 @@ const schema = z.object({
     .optional(),
   settings: z
     .record(z.string(), z.unknown())
-    .describe('VS Code settings to merge into settings.json.')
+    .describe('Settings to merge into VS Code\'s settings.json. Keys you don\'t list are kept.')
     .optional(),
 });
 
@@ -79,7 +79,11 @@ export class VscodeResource extends Resource<VscodeConfig> {
   getSettings(): ResourceSettings<VscodeConfig> {
     return {
       id: 'vscode',
-      description: 'Installs Visual Studio Code (VS Code) and manages its extensions and settings.json.',
+      category: ResourceCategory.EDITORS_IDES,
+      keywords: ['visual-studio-code', 'editor', 'microsoft'],
+      homepage: 'https://code.visualstudio.com',
+      alternatives: ['cursor'],
+      description: 'Installs Visual Studio Code, Microsoft\'s free code editor, and manages its extensions and settings.json.',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       defaultConfig,

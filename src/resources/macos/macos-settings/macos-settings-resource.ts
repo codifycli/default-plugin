@@ -12,7 +12,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 const mouseSchema = z.object({
   naturalScrolling: z.boolean().optional()
@@ -20,19 +20,19 @@ const mouseSchema = z.object({
   acceleration: z.boolean().optional()
     .describe('Enable mouse acceleration. When false, the cursor moves at a fixed speed regardless of how fast the mouse is moved.'),
   speed: z.number().min(0).max(3).optional()
-    .describe('Mouse tracking speed (0–3). Higher values make the cursor move farther per physical movement.'),
+    .describe('Mouse tracking speed (0 to 3). Higher values make the cursor move farther per physical movement.'),
 }).optional()
   .describe('Mouse settings.');
 
 const keyboardSchema = z.object({
   keyRepeat: z.number().int().min(1).optional()
-    .describe('Rate of key repeat while a key is held. Lower = faster (1 is fastest; 120 effectively disables repeat).'),
+    .describe('How fast a held key repeats. Lower is faster: 1 is the fastest, 120 practically turns repeat off.'),
   initialKeyRepeat: z.number().int().min(10).optional()
-    .describe('Delay before key repeat begins, in ticks. Lower = shorter delay (10 minimum).'),
+    .describe('Delay before a held key starts repeating, in ticks. Lower is shorter; 10 is the minimum.'),
   pressAndHold: z.boolean().optional()
     .describe('When true, holding a key shows the accent character picker. When false, the key repeats instead.'),
   fnKeysAsStandardKeys: z.boolean().optional()
-    .describe('When true, the F1–F12 keys act as standard function keys; press Fn to trigger special actions (brightness, volume, etc.).'),
+    .describe('When true, the F1-F12 keys act as standard function keys; press Fn to trigger special actions (brightness, volume, etc.).'),
   keyboardNavigation: z.boolean().optional()
     .describe('When true, enables Tab-based focus navigation in system dialogs (equivalent to "Keyboard navigation" in System Settings).'),
 }).optional()
@@ -40,7 +40,7 @@ const keyboardSchema = z.object({
 
 const trackpadSchema = z.object({
   speed: z.number().min(0).max(3).optional()
-    .describe('Trackpad tracking speed (0–3). Higher values make the cursor move farther per swipe distance.'),
+    .describe('Trackpad tracking speed (0 to 3). Higher values make the cursor move farther per swipe distance.'),
 }).optional()
   .describe('Trackpad settings.');
 
@@ -48,7 +48,7 @@ const dockSchema = z.object({
   position: z.enum(['left', 'bottom', 'right']).optional()
     .describe('Position of the Dock on screen.'),
   iconSize: z.number().int().min(16).max(128).optional()
-    .describe('Dock icon size in pixels (16–128).'),
+    .describe('Dock icon size in pixels (16 to 128).'),
   autohide: z.boolean().optional()
     .describe('Automatically hide and show the Dock when the cursor moves near the screen edge.'),
   hoverDelay: z.number().min(0).optional()
@@ -67,7 +67,7 @@ export const schema = z.object({
   keyboard: keyboardSchema,
   trackpad: trackpadSchema,
   dock: dockSchema,
-}).describe('Manages common macOS system preferences using the built-in defaults command. Covers mouse, keyboard, trackpad, and Dock settings.');
+}).describe('Sets common macOS preferences for the mouse, keyboard, trackpad and Dock with the built-in defaults command.');
 
 export type MacosSettingsConfig = z.infer<typeof schema>;
 type MouseConfig = NonNullable<MacosSettingsConfig['mouse']>;
@@ -432,6 +432,8 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
   getSettings(): ResourceSettings<MacosSettingsConfig> {
     return {
       id: 'macos-settings',
+      category: ResourceCategory.MACOS_SYSTEM,
+      keywords: ['defaults', 'dock', 'finder', 'preferences'],
       operatingSystems: [OS.Darwin],
       schema,
       defaultConfig,

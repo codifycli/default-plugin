@@ -13,16 +13,16 @@ import {
   Utils,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 
 export const schema = z.object({
-  alias: z.string().regex(new RegExp('^[^ 	\n/\\$`=|&;()<>\'"]*$')).describe('The name of the alias'),
-  value: z.string().optional().describe('The alias value'),
+  alias: z.string().regex(new RegExp('^[^ 	\n/\\$`=|&;()<>\'"]*$')).describe('Name of the alias, the word you type (e.g. gs).'),
+  value: z.string().optional().describe('Command the alias runs (e.g. git status).'),
 })
-  .describe('Creates a shell alias (a shortcut for a command) and saves it permanently in the shell startup file (.zshrc, .bashrc).');
+  .describe('Creates a shell alias, a short name for a command, and saves it in your shell startup file (.zshrc, .bashrc).');
 
 export type AliasConfig = z.infer<typeof schema>;
 
@@ -55,6 +55,8 @@ export class AliasResource extends Resource<AliasConfig> {
   getSettings(): ResourceSettings<AliasConfig> {
     return {
       id: 'alias',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['zsh', 'bash', 'shortcuts'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleGitAlias,

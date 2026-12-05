@@ -1,5 +1,5 @@
 import { ExampleConfig, FileUtils, getPty, Resource, ResourceSettings, SpawnStatus, Utils, PackageManager, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -14,16 +14,16 @@ const RBENV_PATH_EXPORT = 'export PATH="$HOME/.rbenv/bin:$PATH"';
 const RBENV_INIT = 'eval "$(rbenv init -)"';
 
 const schema = z.object({
-  rubyVersions: versionsArraySchema(['latest'], 'Ruby versions to install via rbenv (e.g. ["3.3.0", "3.2.4"]).')
+  rubyVersions: versionsArraySchema(['latest'], 'Ruby versions to install (e.g. ["3.4.1", "3.3.6"]).')
     .optional(),
-  global: globalVersionSchema(['latest'], 'The global Ruby version set by rbenv.')
+  global: globalVersionSchema(['latest'], 'Ruby version rbenv uses by default (rbenv global).')
     .optional(),
   gems: z
     .array(z.string().describe('Gem name, optionally with a version: "apiaryio", "rails@7.2.0". Without a version (or with @latest) the newest version is installed and any installed version counts as installed.'))
     .optional()
     .describe('Ruby gems to install with gem install into the global rbenv Ruby, e.g. ["apiaryio", "cocoapods", "rails@7.2.0"]. Only the listed gems are managed.'),
 })
-  .describe('Installs rbenv, the Ruby version manager, installs Ruby versions with it, sets the global Ruby version, and installs Ruby gems and gem-based CLIs with gem install (gems, e.g. bundler, rails, cocoapods).');
+  .describe('Installs rbenv, the Ruby version manager, installs the Ruby versions you list, sets the global one and installs gems into it (e.g. bundler, rails, cocoapods).');
 
 export type RbenvConfig = z.infer<typeof schema>;
 
@@ -62,6 +62,10 @@ export class RbenvResource extends Resource<RbenvConfig> {
   getSettings(): ResourceSettings<RbenvConfig> {
     return {
       id: 'rbenv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['ruby', 'version-manager'],
+      homepage: 'https://github.com/rbenv/rbenv',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       defaultConfig,
       exampleConfigs: {

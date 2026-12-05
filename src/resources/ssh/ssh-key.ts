@@ -9,7 +9,7 @@ import {
   SpawnStatus,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,14 +19,14 @@ import { escapeSingleQuoted } from '../../utils/shell-escape.js';
 import { exampleSshConfigs } from './examples.js';
 
 export const schema = z.object({
-  keyType: z.enum(['ecdsa', 'ecdsa-sk', 'ed25519', 'ed25519-sk', 'rsa']).optional().describe('The type of key to create (the encryption algorithm used). This corresponds to the -t flag of ssh-keygen. This value defaults to ed25519.'),
-  comment: z.string().optional().describe('Comment to add to the ssh key. Changing this value will not re-create the ssh key'),
-  fileName: z.string().optional().describe('Specifies the filename of the key file. This corresponds to the -f flag of ssh-keygen'),
-  bits: z.number().optional().describe('Specifies the number of bits in the key to create. This corresponds to the -b flag of ssh-keygen.'),
-  passphrase: z.string().describe('The passphrase to use. This parameter is required. To set an empty password set the value to the empty string: ""'),
-  folder: z.string().optional().describe('The folder to generate the ssh key in. Defaults to `$HOME/.ssh`'),
+  keyType: z.enum(['ecdsa', 'ecdsa-sk', 'ed25519', 'ed25519-sk', 'rsa']).optional().describe('Key algorithm (ssh-keygen -t). Defaults to ed25519.'),
+  comment: z.string().optional().describe('Comment stored in the key, usually your email address. Changing it doesn\'t create a new key.'),
+  fileName: z.string().optional().describe('File name of the private key (ssh-keygen -f). The public key gets .pub added. Defaults to id_<keyType>, e.g. id_ed25519.'),
+  bits: z.number().optional().describe('Key size in bits (ssh-keygen -b). Only matters for rsa and ecdsa keys.'),
+  passphrase: z.string().describe('Passphrase that protects the private key. Required: use "" for a key without a passphrase.'),
+  folder: z.string().optional().describe('Directory to create the key in. Defaults to ~/.ssh.'),
 })
-  .describe('Generates an SSH key pair (private and public key, e.g. ed25519 or rsa) with ssh-keygen, for GitHub or server access.');
+  .describe('Generates an SSH key pair (a private and a public key) with ssh-keygen, for signing in to servers and git hosts like GitHub.');
 
 export type SshKeyType = 'ecdsa' | 'ecdsa-sk' | 'ed25519' | 'ed25519-sk' | 'rsa';
 
@@ -60,6 +60,9 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
       id: 'ssh-key',
+      category: ResourceCategory.SSH,
+      keywords: ['ssh-keygen', 'ed25519', 'keys'],
+      homepage: 'https://www.openssh.com',
       defaultConfig: defaultConfig,
       exampleConfigs: exampleSshConfigs,
       operatingSystems: [OS.Darwin, OS.Linux],
