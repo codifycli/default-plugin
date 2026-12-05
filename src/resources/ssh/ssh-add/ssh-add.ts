@@ -2,7 +2,7 @@ import { CreatePlan, DestroyPlan, getPty, Resource, ResourceSettings, SpawnStatu
 import { OS, StringIndexedObject } from '@codifycli/schemas';
 import path from 'node:path';
 
-import { FileUtils } from '../../utils/file-utils.js';
+import { FileUtils } from '../../../utils/file-utils.js';
 
 export const schema = z.object({
   path: z.string().describe('The path to the ssh key to add'),

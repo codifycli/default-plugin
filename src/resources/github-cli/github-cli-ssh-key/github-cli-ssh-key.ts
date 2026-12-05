@@ -12,8 +12,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { exampleGithubCliSshKeyBasic, exampleGithubCliSshKeyFull } from './examples.js';
-import { ensureTokenScopes, stripAnsi } from './gh-scopes.js';
+import { exampleGithubCliSshKeyBasic, exampleGithubCliSshKeyFull } from '../examples.js';
+import { ensureTokenScopes, stripAnsi } from '../gh-scopes.js';
 
 export const schema = z
   .object({

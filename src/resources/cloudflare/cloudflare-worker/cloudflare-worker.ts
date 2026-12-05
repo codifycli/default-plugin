@@ -4,8 +4,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { quote, readProjectFiles, wrapCommand } from '../project-install/package-managers.js';
-import { exampleDeployExistingSite, exampleDeployNewSite } from './examples.js';
+import { quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
+import { exampleDeployExistingSite, exampleDeployNewSite } from '../examples.js';
 import {
   SCAFFOLD_TEMPLATES,
   buildDeployCommand,
@@ -14,7 +14,7 @@ import {
   hasWranglerConfig,
   interpretDeploymentsList,
   today,
-} from './wrangler-utils.js';
+} from '../wrangler-utils.js';
 
 export const schema = z
   .object({

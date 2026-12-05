@@ -1,7 +1,7 @@
 import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
-import { isStableVersion, newestVersion } from '../../utils/version-aliases.js';
-import { VersionsParameter } from '../../utils/versions-parameter.js';
+import { isStableVersion, newestVersion } from '../../../utils/version-aliases.js';
+import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { AsdfPluginConfig } from './asdf-plugin.js';
 
 // Only "latest" is handled generically. Other keywords (ex: "lts" for asdf-nodejs) are plugin specific and are passed

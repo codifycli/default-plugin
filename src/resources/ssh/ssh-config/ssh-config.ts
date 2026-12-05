@@ -9,10 +9,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { FileUtils } from '../../utils/file-utils.js';
+import { FileUtils } from '../../../utils/file-utils.js';
 import { SshConfigHostsParameter } from './ssh-config-hosts-parameter.js';
-import { SshKeyConfig } from './ssh-key.js';
-import { exampleSshConfigs } from './examples.js';
+import { SshKeyConfig } from '../ssh-key.js';
+import { exampleSshConfigs } from '../examples.js';
 
 export const schema = z.object({
   hosts: z.array(z.looseObject({

@@ -7,7 +7,7 @@
     "init": "scripts/init.sh",
     "start:vm": "scripts/start-vm.sh",
     "start:dev": "tsc && cirrus run run_dev -o simple",
-    "test:unit": "vitest src/**/*.test.ts",
+    "test:unit": "vitest src/",
     "test:integration:dev": "tsx scripts/run-tests.ts",
     "test:integration:dev:linux": "tsx scripts/run-tests.ts",
     "test:integration": "vitest test/**/*.test.ts",

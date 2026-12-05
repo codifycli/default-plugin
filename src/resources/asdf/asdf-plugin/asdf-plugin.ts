@@ -11,7 +11,7 @@ import {
 import { OS } from '@codifycli/schemas';
 
 import { AsdfPluginVersionsParameter } from './version-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { requiresOnMacOS } from '../../../utils/requires.js';
 
 const schema = z
   .object({

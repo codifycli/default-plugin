@@ -10,7 +10,7 @@ import {
 import { OS } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
-import { ExtensionsParameter, getCodeBinary } from './extensions-parameter.js';
+import { ExtensionsParameter, getCodeBinary } from '../extensions-parameter.js';
 
 export const schema = z
   .object({

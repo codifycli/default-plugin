@@ -9,7 +9,7 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { requiresOnMacOS } from '../../../utils/requires.js';
 
 const CODEX_APP_PATH = '/Applications/Codex.app';
 

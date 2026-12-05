@@ -10,10 +10,10 @@ import {
 } from '@codifycli/plugin-core';
 import { OS } from '@codifycli/schemas';
 
-import { installDirectory, isDirectoryInSync } from './package-managers.js';
-import { sameManagers, samePath } from './project-install.js';
-import { DEPENDENCIES, sharedInstallOptions } from './schema.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { installDirectory, isDirectoryInSync } from '../package-managers.js';
+import { sameManagers, samePath } from '../project-install.js';
+import { DEPENDENCIES, sharedInstallOptions } from '../schema.js';
+import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   directories: z.array(z.string()).describe('The project directories to install dependencies in. Each directory is detected separately.'),

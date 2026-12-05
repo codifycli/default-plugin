@@ -1,8 +1,8 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
 import { OS } from '@codifycli/schemas';
 
-import { exampleDeployNewSite, exampleWranglerAuthDevice } from './examples.js';
-import { parseWhoami } from './wrangler-utils.js';
+import { exampleDeployNewSite, exampleWranglerAuthDevice } from '../examples.js';
+import { parseWhoami } from '../wrangler-utils.js';
 
 export const schema = z
   .object({

@@ -14,8 +14,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { exampleGithubCliAuthBasic, exampleGithubCliAuthEnterprise } from './examples.js';
-import { ensureTokenScopes, getTokenScopes, missingScopes } from './gh-scopes.js';
+import { exampleGithubCliAuthBasic, exampleGithubCliAuthEnterprise } from '../examples.js';
+import { ensureTokenScopes, getTokenScopes, missingScopes } from '../gh-scopes.js';
 
 export const schema = z
   .object({

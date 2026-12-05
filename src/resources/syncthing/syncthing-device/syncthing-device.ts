@@ -12,8 +12,8 @@ import {
 } from '@codifycli/plugin-core';
 import { OS } from '@codifycli/schemas';
 
-import { isDaemonRunning } from './syncthing-utils.js';
-import { exampleSyncthingConfigs } from './examples.js';
+import { isDaemonRunning } from '../syncthing-utils.js';
+import { exampleSyncthingConfigs } from '../examples.js';
 
 const schema = z
   .object({

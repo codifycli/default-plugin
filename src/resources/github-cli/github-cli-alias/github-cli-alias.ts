@@ -11,7 +11,7 @@ import {
 } from '@codifycli/plugin-core';
 import { OS } from '@codifycli/schemas';
 
-import { exampleGithubCliAliasBasic, exampleGithubCliAliasShell } from './examples.js';
+import { exampleGithubCliAliasBasic, exampleGithubCliAliasShell } from '../examples.js';
 
 export const schema = z
   .object({

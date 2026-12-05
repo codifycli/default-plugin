@@ -12,14 +12,14 @@ import { OS } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { FileUtils } from '../../../utils/file-utils.js';
+import { FileUtils } from '../../../../utils/file-utils.js';
 import {
   extractCodifyFileInfo,
   isRemoteCodifyFile,
   parseEnvFile,
   serializeEnvFile,
   writeRemoteCodifyFile,
-} from './env-file-utils.js';
+} from '../env-file-utils.js';
 
 const envFileEntrySchema = z
   .object({

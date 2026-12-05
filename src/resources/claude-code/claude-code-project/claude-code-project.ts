@@ -13,10 +13,10 @@ import { OS } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { untildify } from '../../utils/untildify.js';
-import { McpServersParameter } from './mcp-servers-parameter.js';
-import { SettingsParameter } from './settings-parameter.js';
-import { mcpServerSchema } from './claude-code.js';
+import { untildify } from '../../../utils/untildify.js';
+import { McpServersParameter } from '../mcp-servers-parameter.js';
+import { SettingsParameter } from '../settings-parameter.js';
+import { mcpServerSchema } from '../claude-code.js';
 
 const schema = z
   .object({

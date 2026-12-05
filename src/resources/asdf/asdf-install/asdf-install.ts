@@ -12,8 +12,8 @@ import { OS } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { FileUtils } from '../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { FileUtils } from '../../../utils/file-utils.js';
+import { requiresOnMacOS } from '../../../utils/requires.js';
 
 const schema = z.object({
   plugin: z
