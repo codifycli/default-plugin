@@ -56,7 +56,9 @@ export class Npm extends Resource<NpmConfig> {
         globalInstall: { stateful: new NpmInstallParameter() },
       },
       importAndDestroy: {
+        // npm comes with Node.js: destroying it removes the global packages instead
         preventDestroy: true,
+        destroyItemParameters: ['globalInstall'],
       },
       dependencies: ['nvm', 'pnpm']
     }

@@ -511,8 +511,11 @@ importAndDestroy: { destroyItemParameters: ['formulae', 'casks'] },
 ```
 
 `codify destroy` then asks which items to remove, or the resource itself, and removes the chosen items with the stateful
-parameter's `removeItem()`. Don't add it to resources whose destroy only removes the declared items (apt, dnf, yum) or
-that can't be destroyed (npm, pip).
+parameter's `removeItem()` (or `modify()` for plain array parameters).
+
+Package managers that are never removed themselves (apt, dnf, yum, npm, pip) also set `preventDestroy: true`: destroying
+them removes their packages instead, and the CLI doesn't offer to remove the package manager. Add the flag to every
+resource that manages a list of packages or versions, so users can always remove a single one.
 
 ### "latest" / "lts" Keywords for Version-List Parameters
 

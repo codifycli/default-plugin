@@ -56,6 +56,8 @@ export class AptResource extends Resource<AptConfig> {
       operatingSystems: [OS.Linux],
       schema,
       removeStatefulParametersBeforeDestroy: true,
+      // The package manager itself is never removed: destroying it removes the packages instead
+      importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
         install: { stateful: new AptInstallParameter() },
         update: { type: 'boolean', default: true, setting: true }

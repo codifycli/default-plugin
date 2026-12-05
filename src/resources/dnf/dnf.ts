@@ -57,6 +57,8 @@ export class DnfResource extends Resource<DnfConfig> {
       },
       operatingSystems: [OS.Linux],
       schema,
+      // The package manager itself is never removed: destroying it removes the packages instead
+      importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
         install: { stateful: new DnfInstallParameter() },
         update: { type: 'boolean', default: true, setting: true }
