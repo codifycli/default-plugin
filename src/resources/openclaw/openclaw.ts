@@ -446,20 +446,11 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   getSettings(): ResourceSettings<OpenClawConfig> {
     return {
       id: 'openclaw',
-      primaryParameters: [],
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['agent', 'assistant', 'chat'],
-      homepage: 'https://docs.openclaw.ai',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleWithChannels,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settings: { stateful: new OpenClawSettingsParameter(), order: 1 },
+        settings: { stateful: new OpenClawSettingsParameter(), order: 1, primary: true },
         'settings.env.vars.*': { isSensitive: true },
         'settings.gateway.auth.token': { isSensitive: true },
         'settings.gateway.auth.password': { isSensitive: true },
@@ -468,6 +459,16 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
         'settings.mcp.servers.*.headers.*': { isSensitive: true },
         'settings.skills.entries.*.apiKey': { isSensitive: true },
         'settings.skills.entries.*.env.*': { isSensitive: true },
+      },
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['agent', 'assistant', 'chat'],
+        homepage: 'https://docs.openclaw.ai',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleWithChannels,
+        },
       },
     };
   }

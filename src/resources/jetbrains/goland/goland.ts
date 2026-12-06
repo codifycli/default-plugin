@@ -94,24 +94,25 @@ export class GoLandResource extends Resource<GoLandConfig> {
   getSettings(): ResourceSettings<GoLandConfig> {
     return {
       id: 'goland',
-      primaryParameters: [],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['jetbrains', 'ide', 'go', 'golang'],
-      homepage: 'https://www.jetbrains.com/go/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleAdvanced,
-      },
       parameterSettings: {
         settingsZip: { type: 'string', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<GoLandConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
         jvmMinHeapSize: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['jetbrains', 'ide', 'go', 'golang'],
+        homepage: 'https://www.jetbrains.com/go/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleAdvanced,
+        },
       },
     };
   }

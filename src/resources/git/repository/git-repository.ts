@@ -44,24 +44,13 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
-      primaryParameters: [],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['clone', 'repo'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleDirectory,
-        ...exampleSshConfigs,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         directory: { type: 'directory' },
         parentDirectory: { type: 'directory' },
         autoVerifySSH: { type: 'boolean', default: true, setting: true },
-      },
-      importAndDestroy: {
-        preventImport: true,
       },
       allowMultiple: {
         matcher: (desired, current) => {
@@ -95,7 +84,23 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
         'ssh-add',
         'ssh-config',
         'wait-github-ssh-key'
-      ]
+      ],
+      // The schema's oneOf allows directory or parentDirectory. Destroy asks for the clone's own directory.
+      refreshInput: {
+        requiredParameters: ['repository', 'directory'],
+      },
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['clone', 'repo'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleDirectory,
+          ...exampleSshConfigs,
+        },
+      },
     }
   }
 

@@ -46,23 +46,23 @@ export class PyenvResource extends Resource<PyenvConfig> {
   getSettings(): ResourceSettings<PyenvConfig> {
     return {
       id: 'pyenv',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'version-manager'],
-      homepage: 'https://github.com/pyenv/pyenv',
-      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleMultiVersion,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      primaryParameters: ['pythonVersions'],
-      importAndDestroy: { destroyItemParameters: ['pythonVersions'] },
       parameterSettings: {
-        global: { stateful: new PyenvGlobalParameter(), order: 2 },
-        pythonVersions: { stateful: new PythonVersionsParameter(), order: 1, },
+        global: { stateful: new PyenvGlobalParameter(), order: 2, primary: true },
+        pythonVersions: { stateful: new PythonVersionsParameter(), order: 1, primary: true, destroyItems: true, },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'version-manager'],
+        homepage: 'https://github.com/pyenv/pyenv',
+        alternatives: ['asdf'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleMultiVersion,
+        },
       },
     }
   }

@@ -82,28 +82,29 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   getSettings(): ResourceSettings<EnvVarsConfig> {
     return {
       id: 'env-vars',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['environment-variables', 'export', 'zsh', 'bash'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleNodeTools,
-        example2: examplePythonPaths,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        vars: { canModify: true, key: 'variable' },
+        vars: { canModify: true, key: 'variable', primary: true },
         'vars[*].value': { isSensitive: true },
         declarationsOnly: { default: true, setting: true },
       },
-      importAndDestroy: {
-        refreshMapper(input) {
+      refreshInput: {
+        map(input) {
           if (!input?.vars || input.vars.length === 0) {
             return { vars: [], declarationsOnly: true };
           }
           return input;
-        }
+        },
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['environment-variables', 'export', 'zsh', 'bash'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleNodeTools,
+          example2: examplePythonPaths,
+        },
       },
     }
   }

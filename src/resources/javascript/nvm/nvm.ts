@@ -44,22 +44,22 @@ export class NvmResource extends Resource<NvmConfig> {
   getSettings(): ResourceSettings<NvmConfig> {
     return {
       id: 'nvm',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
-      homepage: 'https://github.com/nvm-sh/nvm',
-      alternatives: ['fnm', 'asdf'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleLts,
-        example2: exampleMultiVersion,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      primaryParameters: ['nodeVersions'],
-      importAndDestroy: { destroyItemParameters: ['nodeVersions'] },
       parameterSettings: {
-        global: { stateful: new NvmGlobalParameter(), order: 2 },
-        nodeVersions: { stateful: new NvmNodeVersionsParameter(), order: 1 },
+        global: { stateful: new NvmGlobalParameter(), order: 2, primary: true },
+        nodeVersions: { stateful: new NvmNodeVersionsParameter(), order: 1, primary: true, destroyItems: true },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
+        homepage: 'https://github.com/nvm-sh/nvm',
+        alternatives: ['fnm', 'asdf'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleLts,
+          example2: exampleMultiVersion,
+        },
       },
     }
   }

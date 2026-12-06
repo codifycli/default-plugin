@@ -43,23 +43,24 @@ export class ActionResource extends Resource<ActionConfig> {
   getSettings(): ResourceSettings<ActionConfig> {
     return {
       id: 'action',
-      primaryParameters: [],
-      category: ResourceCategory.PROJECTS_SCRIPTS,
-      keywords: ['script', 'command', 'custom'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConditional,
-        example2: exampleCwd,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         cwd: { type: 'directory' },
       },
-      importAndDestroy: {
-        preventImport: true,
-      },
       allowMultiple: true,
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.PROJECTS_SCRIPTS,
+        keywords: ['script', 'command', 'custom'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConditional,
+          example2: exampleCwd,
+        },
+      },
     }
   }
   

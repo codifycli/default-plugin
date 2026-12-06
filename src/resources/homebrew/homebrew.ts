@@ -65,26 +65,26 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'homebrew',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['brew', 'formulae', 'casks', 'macos'],
-      homepage: 'https://brew.sh',
-      alternatives: ['macports'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleFormulae,
-        example2: exampleWithCasks,
-      },
-      primaryParameters: ['formulae', 'casks'],
-      importAndDestroy: { destroyItemParameters: ['formulae', 'casks'] },
       parameterSettings: {
         taps: { stateful: new TapsParameter(), order: 1 },
-        formulae: { stateful: new FormulaeParameter(), order: 2 },
-        casks: { stateful: new CasksParameter(), order: 3 },
+        formulae: { stateful: new FormulaeParameter(), order: 2, primary: true, destroyItems: true },
+        casks: { stateful: new CasksParameter(), order: 3, primary: true, destroyItems: true },
         directory: { type: 'directory' },
         skipAlreadyInstalledCasks: { type: 'boolean', default: true, setting: true },
         onlyPlanUserInstalled: { type: 'boolean', default: true, setting: true },
-      }
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['brew', 'formulae', 'casks', 'macos'],
+        homepage: 'https://brew.sh',
+        alternatives: ['macports'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleFormulae,
+          example2: exampleWithCasks,
+        },
+      },
     };
   }
 

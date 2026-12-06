@@ -65,30 +65,31 @@ export class SymlinksResource extends Resource<SymlinksConfig> {
   getSettings(): ResourceSettings<SymlinksConfig> {
     return {
       id: 'symlinks',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['link', 'dotfiles'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleDotfiles,
-        example2: exampleAppsAndDirs,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        symlinks: { canModify: true, key: 'path' },
+        symlinks: { canModify: true, key: 'path', primary: true },
         'symlinks[*].path': { type: 'directory' },
         'symlinks[*].target': { type: 'directory' },
       },
-      importAndDestroy: {
-        refreshMapper(input) {
+      refreshInput: {
+        map(input) {
           if (!input?.symlinks || input.symlinks.length === 0) {
             return { symlinks: [] };
           }
 
           return input;
-        }
-      }
+        },
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['link', 'dotfiles'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleDotfiles,
+          example2: exampleAppsAndDirs,
+        },
+      },
     }
   }
 

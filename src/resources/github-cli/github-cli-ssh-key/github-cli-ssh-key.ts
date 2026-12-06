@@ -88,15 +88,6 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
   getSettings(): ResourceSettings<GithubCliSshKeyConfig> {
     return {
       id: 'github-cli-ssh-key',
-      primaryParameters: [],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['gh', 'github', 'ssh'],
-      homepage: 'https://cli.github.com',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGithubCliSshKeyBasic,
-        example2: exampleGithubCliSshKeyFull,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // The key and the gh login must exist before the key can be uploaded.
@@ -111,6 +102,16 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
         findAllParameters: async () => {
           const keys = await listGithubSshKeys('authentication');
           return (keys ?? []).map((k) => ({ title: k.title }));
+        },
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['gh', 'github', 'ssh'],
+        homepage: 'https://cli.github.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGithubCliSshKeyBasic,
+          example2: exampleGithubCliSshKeyFull,
         },
       },
     };

@@ -45,27 +45,26 @@ export class Npm extends Resource<NpmConfig> {
   getSettings(): ResourceSettings<NpmConfig> {
     return {
       id: 'npm',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['node', 'javascript', 'global-packages'],
-      homepage: 'https://www.npmjs.com',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGlobalTools,
-        example2: exampleWithNvm,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        globalInstall: { stateful: new NpmInstallParameter() },
+        globalInstall: { stateful: new NpmInstallParameter(), primary: true, destroyItems: true },
       },
-      primaryParameters: ['globalInstall'],
-      importAndDestroy: {
-        // npm comes with Node.js: destroying it removes the global packages instead
-        preventDestroy: true,
-        destroyItemParameters: ['globalInstall'],
+      dependencies: ['nvm', 'pnpm'],
+      destroy: {
+        mode: 'itemsOnly',
       },
-      dependencies: ['nvm', 'pnpm']
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['node', 'javascript', 'global-packages'],
+        homepage: 'https://www.npmjs.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGlobalTools,
+          example2: exampleWithNvm,
+        },
+      },
     }
   }
 

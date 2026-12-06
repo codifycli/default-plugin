@@ -432,24 +432,25 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
   getSettings(): ResourceSettings<MacosSettingsConfig> {
     return {
       id: 'macos-settings',
-      primaryParameters: [],
-      category: ResourceCategory.MACOS_SYSTEM,
-      keywords: ['defaults', 'dock', 'finder', 'preferences'],
       operatingSystems: [OS.Darwin],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleCommonPrefs,
-        example2: exampleNonAppleKeyboard,
-      },
       parameterSettings: {
-        mouse:    { stateful: new MouseSettingsParameter(),    order: 1 },
-        keyboard: { stateful: new KeyboardSettingsParameter(), order: 2 },
-        trackpad: { stateful: new TrackpadSettingsParameter(), order: 3 },
-        dock:     { stateful: new DockSettingsParameter(),     order: 4 },
+        mouse:    { stateful: new MouseSettingsParameter(),    order: 1, primary: true },
+        keyboard: { stateful: new KeyboardSettingsParameter(), order: 2, primary: true },
+        trackpad: { stateful: new TrackpadSettingsParameter(), order: 3, primary: true },
+        dock:     { stateful: new DockSettingsParameter(),     order: 4, primary: true },
       },
-      importAndDestroy: {
-        preventDestroy: true,
+      destroy: {
+        mode: 'never',
+      },
+      registry: {
+        category: ResourceCategory.MACOS_SYSTEM,
+        keywords: ['defaults', 'dock', 'finder', 'preferences'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleCommonPrefs,
+          example2: exampleNonAppleKeyboard,
+        },
       },
     };
   }

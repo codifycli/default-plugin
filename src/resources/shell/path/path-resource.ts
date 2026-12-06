@@ -52,30 +52,14 @@ export class PathResource extends Resource<PathConfig> {
   getSettings(): ResourceSettings<PathConfig> {
     return {
       id: 'path',
-      primaryParameters: ['paths'],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['zsh', 'bash', 'environment'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConfig,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['env-var', 'env-vars'],
       parameterSettings: {
         path: { type: 'directory' },
-        paths: { canModify: true, type: 'array', itemType: 'directory' },
+        paths: { canModify: true, type: 'array', itemType: 'directory', primary: true },
         prepend: { default: false, setting: true },
         declarationsOnly: { default: false, setting: true },
-      },
-      importAndDestroy:{
-        refreshMapper: (input) => {
-          if ((input.paths?.length === 0 || !input?.paths) && input?.path === undefined) {
-            return { paths: [], declarationsOnly: true };
-          }
-
-          return input;
-        }
       },
       allowMultiple: {
         matcher(desired, current) {
@@ -91,7 +75,24 @@ export class PathResource extends Resource<PathConfig> {
             paths: []
           }]
         }
-      }
+      },
+      refreshInput: {
+        map: (input) => {
+          if ((input.paths?.length === 0 || !input?.paths) && input?.path === undefined) {
+            return { paths: [], declarationsOnly: true };
+          }
+
+          return input;
+        },
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['zsh', 'bash', 'environment'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConfig,
+        },
+      },
     }
   }
 

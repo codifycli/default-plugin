@@ -72,29 +72,31 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
   getSettings(): ResourceSettings<AsdfInstallConfig> {
     return {
       id: 'asdf-install',
-      primaryParameters: ['plugin', 'versions'],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['version-manager', 'tool-versions'],
-      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePluginInstall,
-        example2: exampleFullInstall,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,
       parameterSettings: {
         directory: { type: 'directory' },
-        versions: { type: 'array' }
+        versions: { type: 'array', primary: true },
+        plugin: { primary: true },
       },
       allowMultiple: {
         identifyingParameters: ['plugin', 'directory'],
       },
-      importAndDestroy:{
+      refreshInput: {
         requiredParameters: ['directory'],
-        refreshKeys: ['directory']
+        keys: ['directory'],
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['version-manager', 'tool-versions'],
+        homepage: 'https://asdf-vm.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePluginInstall,
+          example2: exampleFullInstall,
+        },
       },
     }
   }

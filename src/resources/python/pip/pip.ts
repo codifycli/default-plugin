@@ -75,16 +75,7 @@ export class Pip extends Resource<PipResourceConfig> {
   getSettings(): ResourceSettings<PipResourceConfig> {
     return {
       id: 'pip',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'packages', 'requirements'],
-      homepage: 'https://pip.pypa.io',
-      alternatives: ['uv'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleWithPyenvAndVirtualenv,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -94,7 +85,8 @@ export class Pip extends Resource<PipResourceConfig> {
           canModify: true,
           isElementEqual: this.isEqual,
           filterInStatelessMode: (desired, current) =>
-            current.filter((c) => desired.find((d) => this.isSame(c, d)))
+            current.filter((c) => desired.find((d) => this.isSame(c, d))),
+          destroyItems: true,
         },
         installFiles: { stateful: new PipInstallFilesParameter(), },
         virtualEnv: { type: 'directory', setting: true }
@@ -102,15 +94,25 @@ export class Pip extends Resource<PipResourceConfig> {
       allowMultiple: {
         identifyingParameters: ['virtualEnv'],
       },
-      primaryParameters: ['install'],
-      importAndDestroy: {
-        refreshKeys: ['install'],
+      dependencies: ['pyenv', 'git-repository'],
+      refreshInput: {
+        keys: ['install'],
         requiredParameters: [],
-        // pip comes with Python: destroying it removes the packages instead
-        preventDestroy: true,
-        destroyItemParameters: ['install'],
       },
-      dependencies: ['pyenv', 'git-repository']
+      destroy: {
+        mode: 'itemsOnly',
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'packages', 'requirements'],
+        homepage: 'https://pip.pypa.io',
+        alternatives: ['uv'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleWithPyenvAndVirtualenv,
+        },
+      },
     }
   }
 

@@ -68,24 +68,26 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   getSettings(): ResourceSettings<VscodeExtensionsConfig> {
     return {
       id: 'vscode-extensions',
-      primaryParameters: ['extensions'],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['visual-studio-code', 'editor', 'plugins'],
-      homepage: 'https://code.visualstudio.com',
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePython,
-        example2: exampleWithVscode,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['vscode'],
       allowMultiple: true,
-      // Destroying this resource uninstalls the extensions it lists (and only those).
-      removeStatefulParametersBeforeDestroy: true,
       parameterSettings: {
         directory: { type: 'directory', default: '/Applications', setting: true },
         extensions: { stateful: new ExtensionsParameter(), order: 1 },
+      },
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['visual-studio-code', 'editor', 'plugins'],
+        homepage: 'https://code.visualstudio.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePython,
+          example2: exampleWithVscode,
+        },
       },
     };
   }

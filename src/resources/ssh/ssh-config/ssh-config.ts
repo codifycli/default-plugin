@@ -78,26 +78,28 @@ export class SshConfigFileResource extends Resource<SshConfig> {
   getSettings(): ResourceSettings<SshConfig> {
     return {
       id: 'ssh-config',
-      category: ResourceCategory.SSH,
-      keywords: ['hosts', 'ssh-config-file'],
-      homepage: 'https://man.openbsd.org/ssh_config.5',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConfig,
-        ...exampleSshConfigs
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       isSensitive: true,
       parameterSettings: {
         hosts: { stateful: new SshConfigHostsParameter() }
       },
-      importAndDestroy: {
-        refreshKeys: ['hosts'],
-        defaultRefreshValues: { hosts: [] },
-        requiredParameters: []
+      dependencies: ['ssh-key'],
+      refreshInput: {
+        keys: ['hosts'],
+        defaultValues: { hosts: [] },
+        requiredParameters: [],
       },
-      dependencies: ['ssh-key']
+      registry: {
+        category: ResourceCategory.SSH,
+        keywords: ['hosts', 'ssh-config-file'],
+        homepage: 'https://man.openbsd.org/ssh_config.5',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConfig,
+          ...exampleSshConfigs
+        },
+      },
     }
   }
 

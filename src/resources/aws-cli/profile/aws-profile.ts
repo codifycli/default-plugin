@@ -58,15 +58,6 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
   getSettings(): ResourceSettings<AwsProfileConfig> {
     return {
       id: 'aws-profile',
-      primaryParameters: ['region'],
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['aws', 'amazon', 'credentials'],
-      homepage: 'https://aws.amazon.com/cli/',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleProfile,
-        example2: exampleAwsCliConfigs.example1,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['aws-cli'],
       schema,
@@ -78,11 +69,9 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
         profile: { default: 'default', canModify: true },
         metadataServiceNumAttempts: { canModify: true, setting: true },
         metadataServiceTimeout: { canModify: true, setting: true },
+        region: { primary: true },
       },
       transformation: CSVCredentialsTransformation,
-      importAndDestroy:{
-        requiredParameters: ['profile']
-      },
       allowMultiple: {
         identifyingParameters: ['profile'],
         findAllParameters: async () => {
@@ -100,7 +89,20 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
             ?.map((profile) => ({ profile }))
           ?? [];
         }
-      }
+      },
+      refreshInput: {
+        requiredParameters: ['profile'],
+      },
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['aws', 'amazon', 'credentials'],
+        homepage: 'https://aws.amazon.com/cli/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleProfile,
+          example2: exampleAwsCliConfigs.example1,
+        },
+      },
     };
   }
 

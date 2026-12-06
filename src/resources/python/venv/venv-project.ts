@@ -74,17 +74,7 @@ export class VenvProject extends Resource<VenvProjectConfig> {
   getSettings(): ResourceSettings<VenvProjectConfig> {
     return {
       id: 'venv-project',
-      primaryParameters: [],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'virtual-environment', 'venv'],
-      homepage: 'https://docs.python.org/3/library/venv.html',
-      alternatives: ['virtualenv-project'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleWithRepo,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -102,7 +92,18 @@ export class VenvProject extends Resource<VenvProjectConfig> {
       allowMultiple: {
         identifyingParameters: ['envDir'],
       },
-      dependencies: ['homebrew', 'pyenv', 'git-repository']
+      dependencies: ['homebrew', 'pyenv', 'git-repository'],
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'virtual-environment', 'venv'],
+        homepage: 'https://docs.python.org/3/library/venv.html',
+        alternatives: ['virtualenv-project'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleWithRepo,
+        },
+      },
     }
   }
 

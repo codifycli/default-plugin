@@ -33,15 +33,7 @@ export class PipSync extends Resource<PipSyncConfig> {
   getSettings(): ResourceSettings<PipSyncConfig> {
     return {
       id: 'pip-sync',
-      primaryParameters: [],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'pip-tools', 'requirements'],
-      homepage: 'https://github.com/jazzband/pip-tools',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleWithVirtualenv,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -53,9 +45,18 @@ export class PipSync extends Resource<PipSyncConfig> {
       allowMultiple: {
         identifyingParameters: ['virtualEnv'],
       },
-      importAndDestroy: {
-        preventImport: true,
-      }
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'pip-tools', 'requirements'],
+        homepage: 'https://github.com/jazzband/pip-tools',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleWithVirtualenv,
+        },
+      },
     };
   }
 

@@ -6,6 +6,8 @@ import { createRequire } from 'node:module';
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
+import { assertLatestSchemas, CORE_TYPES } from './core-schemas.js';
+
 const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
 const ROOT_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
 const RESOURCES_DIR = path.join(ROOT_DIR, 'src', 'resources');
@@ -66,6 +68,9 @@ function run(cmd: string): void {
     throw new Error(`Deploy step failed (exit code ${status}): ${cmd}`);
   }
 }
+
+// dist/schemas.json gets the core config blocks from the installed @codifycli/schemas
+assertLatestSchemas();
 
 // This should run the build
 run('source ~/.zshrc; npm run build');
@@ -224,7 +229,9 @@ async function uploadResources(prerelease: boolean) {
       .throwOnError();
   }
 
-  const resources = CodifySchema.items.oneOf;
+  // The core config blocks are in schemas.json for editors, but their registry rows (README, examples) are uploaded
+  // by the CLI's `npm run upload:core-resources`
+  const resources = CodifySchema.items.oneOf.filter((r: any) => !CORE_TYPES.has(r.properties.type.const));
 
   const knownTypes = new Set<string>(resources.map((r: any) => r.properties.type.const));
   const undocumented = [...knownTypes].filter((type) => !readmeMap.has(type));
@@ -261,6 +268,8 @@ async function uploadResources(prerelease: boolean) {
       group_slug: metadata?.group ?? null,
       requires: metadata?.requires ?? [],
       dependencies: metadata?.dependencies ?? [],
+      // Editors show these (and the required parameters) first and the other optional ones under "More options"
+      primary_parameters: metadata?.primaryParameters ?? [],
     }, { onConflict: 'type,plugin_id,prerelease' })
       .select()
       .throwOnError();

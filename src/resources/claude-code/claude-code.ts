@@ -58,7 +58,7 @@ const schema = z
     globalClaudeMd: z
       .string()
       .optional()
-      .meta({ title: 'Global CLAUDE.md' })
+      .meta({ title: 'Global CLAUDE.md', contentMediaType: 'text/markdown' })
       .describe(
         'Content for ~/.claude/CLAUDE.md. Accepts inline text, an https:// URL, or a ' +
         'codify:// cloud URL (e.g. codify://documentId:fileId). Claude Code reads this at ' +
@@ -128,24 +128,25 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
   getSettings(): ResourceSettings<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
-      primaryParameters: [],
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['anthropic', 'claude', 'agent', 'mcp'],
-      homepage: 'https://code.claude.com',
-      alternatives: ['codex'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleSettings,
-        example2: exampleWithMcp,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        globalClaudeMd: { canModify: true },
-        settings: { stateful: new SettingsParameter(), order: 1 },
-        mcpServers: { stateful: new McpServersParameter(), order: 2 },
+        globalClaudeMd: { canModify: true, primary: true },
+        settings: { stateful: new SettingsParameter(), order: 1, primary: true },
+        mcpServers: { stateful: new McpServersParameter(), order: 2, primary: true },
         'mcpServers[*].env.*': { isSensitive: true },
         'mcpServers[*].headers.*': { isSensitive: true },
+      },
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['anthropic', 'claude', 'agent', 'mcp'],
+        homepage: 'https://code.claude.com',
+        alternatives: ['codex'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleSettings,
+          example2: exampleWithMcp,
+        },
       },
     };
   }

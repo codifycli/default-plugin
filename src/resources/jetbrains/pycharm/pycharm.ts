@@ -94,24 +94,25 @@ export class PyCharmResource extends Resource<PyCharmConfig> {
   getSettings(): ResourceSettings<PyCharmConfig> {
     return {
       id: 'pycharm',
-      primaryParameters: [],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['jetbrains', 'ide', 'python'],
-      homepage: 'https://www.jetbrains.com/pycharm/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleAdvanced,
-      },
       parameterSettings: {
         settingsZip: { type: 'string', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<PyCharmConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
         jvmMinHeapSize: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['jetbrains', 'ide', 'python'],
+        homepage: 'https://www.jetbrains.com/pycharm/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleAdvanced,
+        },
       },
     };
   }

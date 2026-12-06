@@ -29,19 +29,20 @@ export class Pnpm extends Resource<PnpmConfig> {
   getSettings(): ResourceSettings<PnpmConfig> {
     return {
       id: 'pnpm',
-      primaryParameters: [],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['node', 'javascript', 'package-manager'],
-      homepage: 'https://pnpm.io',
-      exampleConfigs: {
-        example1: exampleWithNode,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         version: { type: 'version' },
         globalEnvNodeVersion: { stateful: new PnpmGlobalEnvStatefulParameter() }
-      }
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['node', 'javascript', 'package-manager'],
+        homepage: 'https://pnpm.io',
+        exampleConfigs: {
+          example1: exampleWithNode,
+        },
+      },
     }
   }
 

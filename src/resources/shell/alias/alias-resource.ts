@@ -55,24 +55,25 @@ export class AliasResource extends Resource<AliasConfig> {
   getSettings(): ResourceSettings<AliasConfig> {
     return {
       id: 'alias',
-      primaryParameters: ['value'],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['zsh', 'bash', 'shortcuts'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGitAlias,
-        example2: exampleSystemAlias,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        value: { canModify: true }
-      },
-      importAndDestroy: {
-        preventImport: true,
+        value: { canModify: true, primary: true }
       },
       allowMultiple: {
         identifyingParameters: ['alias'],
+      },
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['zsh', 'bash', 'shortcuts'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGitAlias,
+          example2: exampleSystemAlias,
+        },
       },
     }
   }

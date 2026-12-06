@@ -54,15 +54,6 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
   getSettings(): ResourceSettings<NpmLoginConfig> {
     return {
       id: 'npm-login',
-      primaryParameters: [],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['node', 'javascript', 'registry', 'npmrc', 'auth'],
-      homepage: 'https://www.npmjs.com',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasicLogin,
-        example2: exampleScopedLogin,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       isSensitive: true,
@@ -71,12 +62,6 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
         authToken: { canModify: true, isSensitive: true },
         scope: { canModify: true },
         registry: { canModify: true, default: 'https://registry.npmjs.org/' }
-      },
-      importAndDestroy: {
-        requiredParameters: [],
-        defaultRefreshValues: {
-          authToken: '',
-        }
       },
       allowMultiple: {
         identifyingParameters: ['scope', 'registry'],
@@ -103,7 +88,23 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
           // If no scoped entries exist, don't suggest anything by default
           return results;
         }
-      }
+      },
+      refreshInput: {
+        requiredParameters: [],
+        defaultValues: {
+          authToken: '',
+        },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['node', 'javascript', 'registry', 'npmrc', 'auth'],
+        homepage: 'https://www.npmjs.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasicLogin,
+          example2: exampleScopedLogin,
+        },
+      },
     };
   }
 

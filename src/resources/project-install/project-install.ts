@@ -50,15 +50,7 @@ export class ProjectInstallResource extends Resource<ProjectInstallConfig> {
   getSettings(): ResourceSettings<ProjectInstallConfig> {
     return {
       id: 'project-install',
-      primaryParameters: [],
-      category: ResourceCategory.PROJECTS_SCRIPTS,
-      keywords: ['dependencies', 'npm-install', 'bundle-install'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleNode,
-        example2: exampleCloneAndInstall,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -69,16 +61,27 @@ export class ProjectInstallResource extends Resource<ProjectInstallConfig> {
         env: { type: 'object', setting: true, isSensitive: true },
         virtualEnv: { type: 'string', setting: true },
       },
-      importAndDestroy: {
-        preventImport: true,
-        preventDestroy: true,
-      },
       allowMultiple: {
         matcher: (desired, current) =>
           samePath(desired.directory!, current.directory!)
           && sameManagers(desired.packageManagers, current.packageManagers),
       },
       dependencies: DEPENDENCIES,
+      import: {
+        disabled: true,
+      },
+      destroy: {
+        mode: 'never',
+      },
+      registry: {
+        category: ResourceCategory.PROJECTS_SCRIPTS,
+        keywords: ['dependencies', 'npm-install', 'bundle-install'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleNode,
+          example2: exampleCloneAndInstall,
+        },
+      },
     }
   }
 

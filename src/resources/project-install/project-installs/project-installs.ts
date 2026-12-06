@@ -56,15 +56,7 @@ export class ProjectInstallsResource extends Resource<ProjectInstallsConfig> {
   getSettings(): ResourceSettings<ProjectInstallsConfig> {
     return {
       id: 'project-installs',
-      primaryParameters: [],
-      category: ResourceCategory.PROJECTS_SCRIPTS,
-      keywords: ['dependencies', 'npm-install', 'bundle-install'],
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleCloneAndInstall,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -75,10 +67,6 @@ export class ProjectInstallsResource extends Resource<ProjectInstallsConfig> {
         env: { type: 'object', setting: true, isSensitive: true },
         virtualEnv: { type: 'string', setting: true },
       },
-      importAndDestroy: {
-        preventImport: true,
-        preventDestroy: true,
-      },
       allowMultiple: {
         // refresh() only returns the in-sync subset of the desired directories, so match on that subset.
         matcher: (desired, current) =>
@@ -86,6 +74,21 @@ export class ProjectInstallsResource extends Resource<ProjectInstallsConfig> {
           && (current.directories ?? []).every((c) => (desired.directories ?? []).some((d) => samePath(d, c))),
       },
       dependencies: DEPENDENCIES,
+      import: {
+        disabled: true,
+      },
+      destroy: {
+        mode: 'never',
+      },
+      registry: {
+        category: ResourceCategory.PROJECTS_SCRIPTS,
+        keywords: ['dependencies', 'npm-install', 'bundle-install'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleCloneAndInstall,
+        },
+      },
     }
   }
 

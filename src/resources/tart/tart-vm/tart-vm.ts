@@ -79,16 +79,7 @@ export class TartVmResource extends Resource<TartVmConfig> {
   getSettings(): ResourceSettings<TartVmConfig> {
     return {
       id: 'tart-vm',
-      primaryParameters: [],
-      category: ResourceCategory.CONTAINERS_VMS,
-      keywords: ['virtual-machines', 'macos', 'cirrus'],
-      homepage: 'https://tart.run',
       description: 'Creates a Tart virtual machine from an OCI image and sets its CPU count, memory, display size and disk size. macOS only.',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleWithTart,
-      },
       operatingSystems: [OS.Darwin],
       dependencies: ['tart'],
       schema,
@@ -97,6 +88,16 @@ export class TartVmResource extends Resource<TartVmConfig> {
         memory: { type: 'number', canModify: true },
         cpu: { type: 'number', canModify: true },
         display: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.CONTAINERS_VMS,
+        keywords: ['virtual-machines', 'macos', 'cirrus'],
+        homepage: 'https://tart.run',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleWithTart,
+        },
       },
     };
   }

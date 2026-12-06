@@ -54,7 +54,7 @@ Add `ExampleConfig` to the existing `@codifycli/plugin-core` import if not alrea
 
 ### Step 5 — Register in `getSettings()`
 
-Add `defaultConfig` and `exampleConfigs` fields inside the object returned by `getSettings()`, before `operatingSystems`.
+Add `defaultConfig` and `exampleConfigs` to the `registry` group of the object returned by `getSettings()` (next to `category` and `keywords`).
 
 ## Output format
 

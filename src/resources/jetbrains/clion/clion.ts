@@ -94,24 +94,25 @@ export class ClionResource extends Resource<ClionConfig> {
   getSettings(): ResourceSettings<ClionConfig> {
     return {
       id: 'clion',
-      primaryParameters: [],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['jetbrains', 'ide', 'c', 'c++'],
-      homepage: 'https://www.jetbrains.com/clion/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleAdvanced,
-      },
       parameterSettings: {
         settingsZip: { type: 'string', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<ClionConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
         jvmMinHeapSize: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['jetbrains', 'ide', 'c', 'c++'],
+        homepage: 'https://www.jetbrains.com/clion/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleAdvanced,
+        },
       },
     };
   }

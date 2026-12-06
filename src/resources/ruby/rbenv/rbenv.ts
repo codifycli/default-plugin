@@ -62,24 +62,24 @@ export class RbenvResource extends Resource<RbenvConfig> {
   getSettings(): ResourceSettings<RbenvConfig> {
     return {
       id: 'rbenv',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['ruby', 'version-manager'],
-      homepage: 'https://github.com/rbenv/rbenv',
-      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleGems,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      primaryParameters: ['rubyVersions', 'gems'],
-      importAndDestroy: { destroyItemParameters: ['rubyVersions', 'gems'] },
       parameterSettings: {
-        rubyVersions: { stateful: new RubyVersionsParameter(), order: 1 },
-        global: { stateful: new RbenvGlobalParameter(), order: 2 },
-        gems: { stateful: new GemsParameter(), order: 3 },
+        rubyVersions: { stateful: new RubyVersionsParameter(), order: 1, primary: true, destroyItems: true },
+        global: { stateful: new RbenvGlobalParameter(), order: 2, primary: true },
+        gems: { stateful: new GemsParameter(), order: 3, primary: true, destroyItems: true },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['ruby', 'version-manager'],
+        homepage: 'https://github.com/rbenv/rbenv',
+        alternatives: ['asdf'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleGems,
+        },
       },
     };
   }

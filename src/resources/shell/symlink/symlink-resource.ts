@@ -49,24 +49,26 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
   getSettings(): ResourceSettings<SymlinkConfig> {
     return {
       id: 'symlink',
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['link', 'dotfiles'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleDotfile,
-        example2: exampleDirectory,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         path: { type: 'directory' },
         target: { type: 'directory', canModify: true },
       },
-      importAndDestroy: {
-        preventImport: true,
-      },
       allowMultiple: {
         identifyingParameters: ['path'],
+      },
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['link', 'dotfiles'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleDotfile,
+          example2: exampleDirectory,
+        },
       },
     }
   }

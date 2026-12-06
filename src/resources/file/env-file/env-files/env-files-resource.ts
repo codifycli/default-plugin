@@ -110,14 +110,7 @@ export class EnvFilesResource extends Resource<EnvFilesConfig> {
   getSettings(): ResourceSettings<EnvFilesConfig> {
     return {
       id: 'env-files',
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['dotenv', 'secrets'],
       description: 'Creates several env files (.env, .env.local, .dev.vars and so on) in one project directory.',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleCloudflare,
-        example2: exampleRemote,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -128,6 +121,15 @@ export class EnvFilesResource extends Resource<EnvFilesConfig> {
       isSensitive: true,
       allowMultiple: {
         identifyingParameters: ['dir'],
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['dotenv', 'secrets'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleCloudflare,
+          example2: exampleRemote,
+        },
       },
     };
   }

@@ -36,17 +36,17 @@ export class MacportsResource extends Resource<MacportsConfig> {
   override getSettings(): ResourceSettings<MacportsConfig> {
     return {
       id: 'macports',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['port', 'macos'],
-      homepage: 'https://www.macports.org',
       requires: requiresOnMacOS('xcode-tools'),
       operatingSystems: [OS.Darwin],
       schema,
-      primaryParameters: ['install'],
-      importAndDestroy: { destroyItemParameters: ['install'] },
       parameterSettings: {
-        install: { stateful: new MacportsInstallParameter() }
-      }
+        install: { stateful: new MacportsInstallParameter(), primary: true, destroyItems: true }
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['port', 'macos'],
+        homepage: 'https://www.macports.org',
+      },
     };
   }
 

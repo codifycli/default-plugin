@@ -12,13 +12,15 @@ export class PgcliResource extends Resource<PgcliConfig> {
   getSettings(): ResourceSettings<PgcliConfig> {
     return {
       id: 'pgcli',
-      category: ResourceCategory.UTILITIES,
-      keywords: ['postgres', 'postgresql', 'sql'],
-      homepage: 'https://www.pgcli.com',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],
+      registry: {
+        category: ResourceCategory.UTILITIES,
+        keywords: ['postgres', 'postgresql', 'sql'],
+        homepage: 'https://www.pgcli.com',
+      },
     }
   }
 

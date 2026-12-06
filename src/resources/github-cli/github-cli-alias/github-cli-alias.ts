@@ -39,15 +39,6 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
   getSettings(): ResourceSettings<GithubCliAliasConfig> {
     return {
       id: 'github-cli-alias',
-      primaryParameters: [],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['gh', 'github', 'shortcuts'],
-      homepage: 'https://cli.github.com',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGithubCliAliasBasic,
-        example2: exampleGithubCliAliasShell,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['github-cli'],
@@ -73,6 +64,16 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
               return { alias };
             })
             .filter((a) => Boolean(a.alias));
+        },
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['gh', 'github', 'shortcuts'],
+        homepage: 'https://cli.github.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGithubCliAliasBasic,
+          example2: exampleGithubCliAliasShell,
         },
       },
     };

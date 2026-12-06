@@ -29,7 +29,7 @@ const schema = z
     claudeMd: z
       .string()
       .optional()
-      .meta({ title: 'CLAUDE.md' })
+      .meta({ title: 'CLAUDE.md', contentMediaType: 'text/markdown' })
       .describe(
         'Content for <directory>/.claude/CLAUDE.md. Accepts inline text, an https:// URL, ' +
         'or a codify:// cloud URL (e.g. codify://documentId:fileId).',
@@ -105,31 +105,34 @@ export class ClaudeCodeProjectResource extends Resource<ClaudeCodeProjectConfig>
   getSettings(): ResourceSettings<ClaudeCodeProjectConfig> {
     return {
       id: 'claude-code-project',
-      primaryParameters: [],
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['anthropic', 'claude', 'agent', 'mcp'],
-      homepage: 'https://code.claude.com',
-      alternatives: ['codex-project'],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePerProject,
-        example2: exampleWithMcp,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['claude-code'],
       parameterSettings: {
         directory: { type: 'directory', canModify: false },
-        claudeMd: { canModify: true },
-        settings: { stateful: new SettingsParameter(), order: 1 },
-        mcpServers: { stateful: new McpServersParameter(), order: 2 },
+        claudeMd: { canModify: true, primary: true },
+        settings: { stateful: new SettingsParameter(), order: 1, primary: true },
+        mcpServers: { stateful: new McpServersParameter(), order: 2, primary: true },
         'mcpServers[*].env.*': { isSensitive: true },
         'mcpServers[*].headers.*': { isSensitive: true },
       },
       allowMultiple: {
         identifyingParameters: ['directory'],
       },
-      removeStatefulParametersBeforeDestroy: true,
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['anthropic', 'claude', 'agent', 'mcp'],
+        homepage: 'https://code.claude.com',
+        alternatives: ['codex-project'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePerProject,
+          example2: exampleWithMcp,
+        },
+      },
     };
   }
 

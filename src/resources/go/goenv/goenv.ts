@@ -76,24 +76,24 @@ export class GoenvResource extends Resource<GoenvConfig> {
   getSettings(): ResourceSettings<GoenvConfig> {
     return {
       id: 'goenv',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['go', 'golang', 'version-manager'],
-      homepage: 'https://github.com/go-nv/goenv',
-      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleTools,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      primaryParameters: ['goVersions', 'packages'],
-      importAndDestroy: { destroyItemParameters: ['goVersions', 'packages'] },
       parameterSettings: {
-        goVersions: { stateful: new GoVersionsParameter(), order: 1 },
-        global: { stateful: new GoenvGlobalParameter(), order: 2 },
-        packages: { stateful: new GoPackagesParameter(), order: 3 },
+        goVersions: { stateful: new GoVersionsParameter(), order: 1, primary: true, destroyItems: true },
+        global: { stateful: new GoenvGlobalParameter(), order: 2, primary: true },
+        packages: { stateful: new GoPackagesParameter(), order: 3, primary: true, destroyItems: true },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['go', 'golang', 'version-manager'],
+        homepage: 'https://github.com/go-nv/goenv',
+        alternatives: ['asdf'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleTools,
+        },
       },
     };
   }

@@ -55,22 +55,24 @@ export class RustResource extends Resource<RustConfig> {
   getSettings(): ResourceSettings<RustConfig> {
     return {
       id: 'rust',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['rustup', 'cargo', 'toolchain'],
-      homepage: 'https://www.rust-lang.org',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: examplePinned,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      removeStatefulParametersBeforeDestroy: true,
-      primaryParameters: ['cargoPackages'],
-      importAndDestroy: { destroyItemParameters: ['cargoPackages'] },
       parameterSettings: {
-        cargoPackages: { stateful: new CargoPackagesParameter(), order: 1 },
+        cargoPackages: { stateful: new CargoPackagesParameter(), order: 1, primary: true, destroyItems: true },
+      },
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['rustup', 'cargo', 'toolchain'],
+        homepage: 'https://www.rust-lang.org',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: examplePinned,
+        },
       },
     };
   }

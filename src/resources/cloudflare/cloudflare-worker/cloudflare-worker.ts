@@ -56,15 +56,6 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
   getSettings(): ResourceSettings<CloudflareWorkerConfig> {
     return {
       id: 'cloudflare-worker',
-      primaryParameters: [],
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['cloudflare', 'workers', 'serverless'],
-      homepage: 'https://developers.cloudflare.com/workers/',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleDeployNewSite,
-        example2: exampleDeployExistingSite,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['wrangler', 'wrangler-auth', 'git-repository', 'git-repositories', 'project-install', 'project-installs'],
@@ -76,11 +67,21 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
         buildCommand: { type: 'string', setting: true },
         accountId: { type: 'string', setting: true },
       },
-      importAndDestroy: {
-        requiredParameters: ['workerName'],
-      },
       allowMultiple: {
         identifyingParameters: ['workerName'],
+      },
+      refreshInput: {
+        requiredParameters: ['workerName'],
+      },
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['cloudflare', 'workers', 'serverless'],
+        homepage: 'https://developers.cloudflare.com/workers/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleDeployNewSite,
+          example2: exampleDeployExistingSite,
+        },
       },
     };
   }

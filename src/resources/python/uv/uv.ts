@@ -71,26 +71,28 @@ export class UvResource extends Resource<UvConfig> {
   getSettings(): ResourceSettings<UvConfig> {
     return {
       id: 'uv',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'package-manager', 'astral'],
-      homepage: 'https://docs.astral.sh/uv/',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePython,
-        example2: exampleWithTools,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      removeStatefulParametersBeforeDestroy: true,
-      primaryParameters: ['pythonVersions', 'tools'],
-      importAndDestroy: { destroyItemParameters: ['pythonVersions', 'tools'] },
       parameterSettings: {
-        pythonVersions: { stateful: new UvPythonVersionsParameter(), order: 1 },
-        global: { stateful: new UvGlobalParameter(), order: 2 },
-        tools: { stateful: new UvToolsParameter(), order: 3 },
+        pythonVersions: { stateful: new UvPythonVersionsParameter(), order: 1, primary: true, destroyItems: true },
+        global: { stateful: new UvGlobalParameter(), order: 2, primary: true },
+        tools: { stateful: new UvToolsParameter(), order: 3, primary: true, destroyItems: true },
       },
       dependencies: [...(Utils.isMacOS() ? ['homebrew'] : [])],
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'package-manager', 'astral'],
+        homepage: 'https://docs.astral.sh/uv/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePython,
+          example2: exampleWithTools,
+        },
+      },
     };
   }
 

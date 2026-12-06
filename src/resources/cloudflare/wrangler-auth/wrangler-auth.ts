@@ -24,21 +24,22 @@ export class WranglerAuthResource extends Resource<WranglerAuthConfig> {
   getSettings(): ResourceSettings<WranglerAuthConfig> {
     return {
       id: 'wrangler-auth',
-      primaryParameters: [],
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['cloudflare', 'login'],
-      homepage: 'https://developers.cloudflare.com/workers/wrangler/',
-      defaultConfig: {},
-      exampleConfigs: {
-        example1: exampleDeployNewSite,
-        example2: exampleWranglerAuthDevice,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['wrangler'],
       parameterSettings: {
         device: { type: 'boolean', setting: true },
         useKeyring: { type: 'boolean', setting: true },
+      },
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['cloudflare', 'login'],
+        homepage: 'https://developers.cloudflare.com/workers/wrangler/',
+        defaultConfig: {},
+        exampleConfigs: {
+          example1: exampleDeployNewSite,
+          example2: exampleWranglerAuthDevice,
+        },
       },
     };
   }
