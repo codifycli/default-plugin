@@ -49,7 +49,7 @@ npx vitest test/shell/path.test.ts
 This plugin uses a **Resource-based architecture** where:
 
 1. Each resource type (git, homebrew, alias, etc.) extends the `Resource<ConfigType>` base class from `@codifycli/plugin-core`
-2. Resources are registered in `src/index.ts` via `Plugin.create('default', [resource instances])`
+2. Resources are registered in `src/plugin-resources.ts` (`createResources()`), which `src/index.ts` passes to `Plugin.create('default', ...)`
 3. Resources implement 5 core lifecycle methods:
    - `getSettings()` - Define schema, parameters, dependencies, OS support
    - `refresh()` - Read current system state
@@ -59,15 +59,24 @@ This plugin uses a **Resource-based architecture** where:
 
 ### Resource Registration
 
-All resources are registered in `/src/index.ts`:
+All resources are registered in `/src/plugin-resources.ts` and passed to the plugin in `/src/index.ts`:
 
 ```typescript
-runPlugin(Plugin.create('default', [
-  new GitResource(),
-  new HomebrewResource(),
-  new AliasResource(),
-  // ... 50+ more resources
-]))
+export function createResources(): Resource<any>[] {
+  return [
+    new GitResource(),
+    new HomebrewResource(),
+    new AliasResource(),
+    // ... 50+ more resources
+  ];
+}
+```
+
+Unit tests call `createResources()` to read every resource's settings (`src/resources/groups.test.ts`).
+
+```typescript
+// src/index.ts
+runPlugin(Plugin.create('default', createResources(), { minSupportedCliVersion: MIN_SUPPORTED_CLI_VERSION }))
 ```
 
 ### Resource Lifecycle Pattern
@@ -159,7 +168,7 @@ export const schema = z.object({
   items: z.array(z.object({
     name: z.string().describe('Item name.'),
   })).optional().describe('Items to manage.'),
-}).meta({ $comment: 'https://codifycli.com/docs/resources/my-resource' })
+}).meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/my-resource/README.md' })
   .describe('My resource description.')
 
 export type MyConfig = z.infer<typeof schema>
@@ -686,20 +695,92 @@ getSettings() {
 - Use `FileUtils` for cross-platform file operations
 - Test on both macOS and Linux when possible
 
+## Documentation (README per resource)
+
+Each resource has its own folder with a `README.md` next to its source; the README is the resource's documentation (the
+registry links to it). A folder holds one resource: related resources go in subfolders named by their id
+(`asdf/asdf-plugin/`, `github-cli/github-cli-auth/`), shared helpers stay in the parent folder.
+`src/resources/readme.test.ts` fails when a resource has no README, the README's first line isn't `# <type>`, or a folder
+declares two resources. `scripts/deploy.ts` refuses to deploy in the same cases.
+
+The registry already shows the parameters (from the Zod schema, so put parameter details in `.describe()`), the default
+config and the example configs. The README covers what they can't:
+
+- `# <type>`, then the intro (see below).
+- `## How it works`: what Codify runs on each OS, what is tracked between runs, keywords like `latest`, and a realistic
+  JSON example (prefer `${{ secrets.user.NAME }}` over placeholder secrets).
+- `## Destroying` when destroy does something notable (asks which items, deletes data, refuses to delete).
+- `## Notes`: prerequisites, permissions, gotchas, links to related resources.
+
+### Writing the docs
+
+- **Assume the reader has never heard of the tool.** The first paragraph says what the tool is and why people use it
+  (what asdf is, what a symlink is, what an SSH key is for). The second says what this resource does with it. Members
+  of a group end the intro with `Part of the [<name> group](https://codifycli.com/resources/groups/<id>).`
+- **Links between resources are absolute**: `https://codifycli.com/resources/<type>`, and
+  `https://codifycli.com/resources/groups/<id>` for groups. Relative links don't work on the website or the dashboard
+  (`readme.test.ts` checks this).
+- **Don't repeat a stock sentence across READMEs.** "Packages installed outside of Codify are never touched." on twenty
+  pages reads as generated. Say it the way it applies to this tool, or leave it out when it's obvious:
+  "Formulae you installed with `brew install` by hand stay installed.", "Models you pulled with `ollama pull` stay."
+- Write like a person (use the humanizer skill): no em or en dashes (also not ` - ` as a dash in example titles and
+  descriptions), no "not X but Y", no filler or marketing words. Plain Markdown only (no MDX components or frontmatter).
+- Check every claim against the code.
+
+### Categories, groups and registry metadata
+
+Every resource sets its registry metadata in `getSettings()`:
+
+```typescript
+id: 'nvm',
+category: ResourceCategory.LANGUAGES_RUNTIMES,   // from @codifycli/schemas
+keywords: ['node', 'nodejs', 'javascript', 'version-manager'], // lowercase search terms not in the type or description
+homepage: 'https://github.com/nvm-sh/nvm',      // optional: the tool's website
+alternatives: ['fnm', 'asdf'],                   // optional: resource types that do the same job
+```
+
+Declare an alternative on one side only: the build lists it on both (fnm also shows nvm). Category names are in
+`CATEGORY_NAMES` (`src/resources/groups.ts`).
+
+**Groups** are resources that are used together (asdf, asdf-plugin, asdf-install) and get their own page at
+`codifycli.com/resources/groups/<id>`. A group is a folder with a `group.json` holding the resources under it:
+
+```json
+{
+  "id": "asdf",
+  "name": "asdf",
+  "homepage": "https://asdf-vm.com",
+  "description": "What the tool is, for someone who has never used it (same rule as README intros).",
+  "howItFits": "What each member does and the order they are set up in.",
+  "resources": ["asdf", "asdf-plugin", "asdf-install"]
+}
+```
+
+`resources` must be exactly the resources in the folder, in setup order. Groups don't nest, so a resource is in at most
+one group. `src/resources/groups.test.ts` checks the metadata and the groups.
+
+The build adds `category`, `keywords`, `homepage`, `alternatives` and `group` to `dist/metadata.json` and writes
+`dist/catalog.json` with the category names and the groups. Each group there also has `needs`: for every member, the
+other members it depends on or requires (the diagram on the group page).
+
 ## Adding a New Resource
 
-1. Create directory: `src/resources/category/resource-name/`
+1. Create directory: `src/resources/category/resource-name/` (one resource per folder)
 2. Define the Zod schema (with a `.describe()` on every field) in the resource file
 3. Create resource class extending `Resource<ConfigType>`
 4. Implement all required lifecycle methods
-5. Register in `src/index.ts`
-6. Create integration test in `test/category/resource-name.test.ts`
-7. Run `npm run test` to validate
+5. Register in `src/plugin-resources.ts`
+6. Write `README.md` next to it (see Documentation above)
+7. Set `category` and `keywords` (and `homepage`, `alternatives` when they apply) in `getSettings()`. If it belongs to a
+   group, put it in the group's folder and add it to the `group.json`
+8. Create integration test in `test/category/resource-name.test.ts`
+9. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)
 
 ## Important Files
 
 **Core:**
-- `/src/index.ts` - Resource registration
+- `/src/plugin-resources.ts` - Resource registration
+- `/src/index.ts` - Plugin entry point
 - `/codify.json` - Example configuration
 
 **Build:**

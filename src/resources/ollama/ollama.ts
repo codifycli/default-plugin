@@ -10,7 +10,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { ModelsParameter } from './models-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
@@ -19,14 +19,11 @@ const schema = z
   .object({
     models: z
       .array(z.string())
-      .describe(
-        'AI models to pull and keep installed (e.g. "llama3.2", "mistral:7b"). ' +
-        'See https://ollama.com/library for the full model catalogue.'
-      )
+      .describe('Models to pull (e.g. ["llama3.2", "qwen3:8b"]). https://ollama.com/library lists them all.')
       .optional(),
   })
   
-  .describe('Installs Ollama for running large language models (LLMs) locally and pulls models (e.g. llama, mistral, qwen).');
+  .describe('Installs Ollama, which runs large language models like Llama, Mistral and Qwen on your machine, and pulls the models you list.');
 
 export type OllamaConfig = z.infer<typeof schema>;
 
@@ -56,6 +53,9 @@ export class OllamaResource extends Resource<OllamaConfig> {
   getSettings(): ResourceSettings<OllamaConfig> {
     return {
       id: 'ollama',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['llm', 'local-models', 'llama'],
+      homepage: 'https://ollama.com',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

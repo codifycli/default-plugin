@@ -1,0 +1,10 @@
+{
+  "id": "project-install",
+  "name": "Project dependencies",
+  "description": "Most projects list their dependencies in a file such as package.json, requirements.txt or Gemfile, and a package manager installs them. These resources run that install for projects you have cloned.",
+  "howItFits": "Put these after the resources that clone your projects (git-repository or git-repositories) and the ones that install the language (nvm, pyenv and others). project-install handles one directory; project-installs takes a list of directories that share the same options.",
+  "resources": [
+    "project-install",
+    "project-installs"
+  ]
+}

@@ -1,5 +1,5 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, getPty, Utils, FileUtils, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,8 +7,8 @@ import path from 'node:path';
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 
 export const schema = z.object({
-  acceptLicense: z.boolean().optional().describe('Accepts the license agreement. Defaults to true'),
-  useCurrentUser: z.boolean().optional().describe('Use the current user to install docker. Defaults to true'),
+  acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
+  useCurrentUser: z.boolean().optional().describe('Install Docker Desktop for the current user, so docker works without sudo (macOS). Defaults to true.'),
 })
   .describe('Installs Docker (Docker Desktop on macOS, Docker Engine on Linux) for building and running containers.');
 
@@ -21,6 +21,9 @@ export class DockerResource extends Resource<DockerConfig> {
   getSettings(): ResourceSettings<DockerConfig> {
     return {
       id: 'docker',
+      category: ResourceCategory.CONTAINERS_VMS,
+      keywords: ['containers', 'docker-desktop'],
+      homepage: 'https://www.docker.com',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

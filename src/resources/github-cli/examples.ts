@@ -2,7 +2,7 @@ import { ExampleConfig } from '@codifycli/plugin-core';
 
 export const exampleGithubCliBasic: ExampleConfig = {
   title: 'Install GitHub CLI with interactive login',
-  description: 'Install gh and log in via browser — no token needed. Use interactiveLogin: true as a shortcut instead of a separate github-cli-auth block.',
+  description: 'Install gh and log in via browser. No token needed. Use interactiveLogin: true as a shortcut instead of a separate github-cli-auth block.',
   configs: [
     {
       type: 'github-cli',

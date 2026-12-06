@@ -9,17 +9,17 @@ import {
   Utils,
   z
 } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { assertSafeDoubleQuotedShellValue } from '../../../utils/shell-escape.js';
 
 export const schema = z.object({
-  variable: z.string().regex(new RegExp('^[A-Z_a-z][A-Z0-9_a-z]*$')).describe('The environment variable name (e.g. PNPM_HOME)'),
-  value: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).describe('The environment variable value (e.g. $HOME/.local/share/pnpm). May only contain plain characters and simple variable references ($NAME or ${NAME}). Command substitution, backticks, quotes, backslashes and new lines are not allowed'),
+  variable: z.string().regex(new RegExp('^[A-Z_a-z][A-Z0-9_a-z]*$')).describe('Name of the variable (e.g. PNPM_HOME).'),
+  value: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).describe('Value of the variable (e.g. $HOME/.local/share/pnpm). Plain text and variable references ($NAME or ${NAME}) only: command substitution, backticks, quotes, backslashes and new lines aren\'t allowed.'),
 })
-  .describe('Manages a single shell environment variable by writing an export declaration to the shell startup script.');
+  .describe('Sets one shell environment variable by writing an export line to your shell startup file (.zshrc, .bashrc).');
 
 export type EnvVarConfig = z.infer<typeof schema>;
 
@@ -56,6 +56,8 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
   getSettings(): ResourceSettings<EnvVarConfig> {
     return {
       id: 'env-var',
+      category: ResourceCategory.SHELL_FILES,
+      keywords: ['environment-variable', 'export', 'zsh', 'bash'],
       defaultConfig,
       exampleConfigs: {
         example1: examplePnpmHome,

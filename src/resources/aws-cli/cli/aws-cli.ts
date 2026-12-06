@@ -1,5 +1,5 @@
 import { Resource, ResourceSettings, SpawnStatus, Utils, PackageManager, getPty, FileUtils, z } from '@codifycli/plugin-core';
-import { OS, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -7,7 +7,7 @@ import path from 'node:path';
 import { exampleAwsCliConfigs } from '../examples.js';
 
 export const schema = z.object({})
-  .describe('Installs the AWS CLI (aws command) for managing Amazon Web Services from the terminal.');
+  .describe('Installs version 2 of the AWS CLI, the aws command for managing Amazon Web Services from the terminal.');
 
 export type AwsCliConfig = z.infer<typeof schema>;
 
@@ -21,6 +21,9 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'aws-cli',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['aws', 'amazon'],
+      homepage: 'https://aws.amazon.com/cli/',
     };
   }
 

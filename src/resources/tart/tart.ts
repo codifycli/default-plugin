@@ -9,7 +9,7 @@ import {
   SpawnStatus,
   getPty, z, Utils
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -24,7 +24,7 @@ const TART_BIN_PATH = '/usr/local/bin/tart';
 const schema = z.object({
   tartHome: z
     .string()
-    .describe('The home directory of tart. This controls where the images are stored. To create this, simply add an entry to the rc file of the shell specifying the TART_HOME environment variable')
+    .describe('Directory where Tart stores its VMs and images. Codify sets TART_HOME in your shell startup file. Defaults to ~/.tart.')
     .optional(),
   // login: z
   //   .array(
@@ -41,11 +41,11 @@ const schema = z.object({
   //   .optional(),
   clone: z.array(
     z.object({
-      sourceName: z.string().describe('The source image to clone from (OCI registry)'),
-      name: z.string().describe('The local name for the cloned image')
+      sourceName: z.string().describe('Image to clone, in an OCI registry (e.g. ghcr.io/cirruslabs/macos-sequoia-base:latest).'),
+      name: z.string().describe('Local name for the VM.')
     })
   )
-    .describe('The image to clone. This is a stateful parameter that controls which images are cloned. Can be a string (clone directly) or an object with sourceName and name.')
+    .describe('VM images to clone from an OCI registry: an image name, or an object with sourceName and name. Removing an image from the list deletes the VM.')
     .optional(),
 });
 
@@ -90,7 +90,10 @@ export class TartResource extends Resource<TartConfig> {
   getSettings(): ResourceSettings<TartConfig> {
     return {
       id: 'tart',
-      description: 'Installs Tart, the macOS and Linux virtual machine tool for Apple Silicon from Cirrus Labs, and can clone VM images. macOS only.',
+      category: ResourceCategory.CONTAINERS_VMS,
+      keywords: ['virtual-machines', 'macos', 'cirrus'],
+      homepage: 'https://tart.run',
+      description: 'Installs Tart, Cirrus Labs\' tool for running macOS and Linux virtual machines on Apple silicon, and clones the VM images you list. macOS only.',
       defaultConfig,
       exampleConfigs: {
         example1: exampleWithVm,

@@ -11,7 +11,7 @@ import {
   getPty,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -75,8 +75,8 @@ const schema = z
       .optional()
       .describe('MCP servers to register globally in ~/.claude.json.'),
   })
-  .meta({ $comment: 'https://codifycli.com/docs/resources/claude-code/claude-code' })
-  .describe('Installs Claude Code, the Anthropic AI coding agent CLI, and manages its global CLAUDE.md, settings and MCP servers.');
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/claude-code/README.md' })
+  .describe('Installs Claude Code, Anthropic\'s AI coding agent for the terminal, and manages its global CLAUDE.md, settings and MCP servers.');
 
 export type ClaudeCodeConfig = z.infer<typeof schema>;
 
@@ -127,6 +127,10 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
   getSettings(): ResourceSettings<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
+      category: ResourceCategory.AI_TOOLS,
+      keywords: ['anthropic', 'claude', 'agent', 'mcp'],
+      homepage: 'https://code.claude.com',
+      alternatives: ['codex'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleSettings,

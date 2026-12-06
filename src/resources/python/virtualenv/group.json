@@ -1,0 +1,11 @@
+{
+  "id": "virtualenv",
+  "name": "virtualenv",
+  "homepage": "https://virtualenv.pypa.io",
+  "description": "A Python virtual environment is a folder with its own Python and its own installed packages, so each project can use different package versions without conflicts. virtualenv is the tool that creates them.",
+  "howItFits": "virtualenv installs the tool. virtualenv-project then creates an environment inside a project and can install its requirements.txt. If you only need the venv module that ships with Python, use venv-project instead and skip this group.",
+  "resources": [
+    "virtualenv",
+    "virtualenv-project"
+  ]
+}

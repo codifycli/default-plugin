@@ -1,5 +1,5 @@
 import { ExampleConfig, FileUtils, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -12,12 +12,12 @@ const FNM_DIR = path.join(os.homedir(), '.fnm');
 const FNM_MULTISHELL_EXPORT = 'export FNM_MULTISHELL_PATH="${TMPDIR:-/tmp}/fnm_multishells"';
 
 const schema = z.object({
-  nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install via fnm (e.g. ["20", "18.20.0", "lts"]). Partial matching is supported.')
+  nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install (e.g. ["lts", "20", "18.20.0"]). A partial version like 20 matches any 20.x release.')
     .optional(),
-  defaultVersion: globalVersionSchema(['latest', 'lts'], 'The default (global) Node.js version set by fnm.')
+  defaultVersion: globalVersionSchema(['latest', 'lts'], 'Node.js version fnm uses by default (fnm default).')
     .optional(),
 })
-  .describe('Installs fnm (Fast Node Manager), a fast Node.js version manager written in Rust, installs Node.js versions with it and sets the default version.');
+  .describe('Installs fnm (Fast Node Manager), a fast Node.js version manager written in Rust, installs the Node.js versions you list and sets the default one.');
 
 export type FnmConfig = z.infer<typeof schema>;
 
@@ -49,6 +49,10 @@ export class FnmResource extends Resource<FnmConfig> {
   getSettings(): ResourceSettings<FnmConfig> {
     return {
       id: 'fnm',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
+      homepage: 'https://github.com/Schniz/fnm',
+      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

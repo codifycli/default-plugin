@@ -1,10 +1,10 @@
 import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as os from 'node:os';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
-  .describe('Installs Git LFS (Large File Storage) for versioning large binary files in git, and runs git lfs install to activate it.');
+  .describe('Installs Git LFS (Large File Storage), which keeps large files like images and datasets out of the git history, and runs git lfs install to turn it on.');
 
 
 export type GitLfsConfig = z.infer<typeof schema>;
@@ -29,6 +29,9 @@ export class GitLfsResource extends Resource<GitLfsConfig> {
   getSettings(): ResourceSettings<GitLfsConfig> {
     return {
       id: 'git-lfs',
+      category: ResourceCategory.GIT_GITHUB,
+      keywords: ['large-files', 'version-control'],
+      homepage: 'https://git-lfs.com',
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
       exampleConfigs: {
         example1: exampleWithRepo,

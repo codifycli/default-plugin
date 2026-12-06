@@ -2,7 +2,7 @@ import { ExampleConfig } from '@codifycli/plugin-core';
 
 export const exampleAndroidCliBasic: ExampleConfig = {
   title: 'Android development environment',
-  description: 'Install the Android CLI with essential SDK packages for building Android apps — platform, build tools, and ADB.',
+  description: 'Install the Android CLI with essential SDK packages for building Android apps: platform, build tools and ADB.',
   configs: [
     {
       type: 'android-cli',

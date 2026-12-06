@@ -1,0 +1,12 @@
+{
+  "id": "asdf",
+  "name": "asdf",
+  "homepage": "https://asdf-vm.com",
+  "description": "asdf is a version manager for programming languages and developer tools. One command line installs and switches between versions of Node.js, Python, Ruby, Go, Terraform and hundreds of other tools, each through a plugin. Instead of running nvm, pyenv and rbenv side by side, you use one tool, and each project pins its versions in a .tool-versions file.",
+  "howItFits": "Start with asdf itself, which Codify installs with Homebrew on macOS. Then add one asdf-plugin per tool: it adds the plugin and can install the versions you list. Use asdf-install instead when a project already has a .tool-versions file, and it installs every version the file lists.",
+  "resources": [
+    "asdf",
+    "asdf-plugin",
+    "asdf-install"
+  ]
+}

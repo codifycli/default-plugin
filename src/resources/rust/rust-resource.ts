@@ -9,7 +9,7 @@ import {
   Utils,
   z,
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { CargoPackagesParameter } from './cargo-packages-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
@@ -18,13 +18,10 @@ const schema = z
   .object({
     cargoPackages: z
       .array(z.string())
-      .describe(
-        'Global CLI tools to install via cargo install (e.g. ["ripgrep", "bat@0.24.0"]). ' +
-        'Use the name@version syntax to pin a specific version.'
-      )
+      .describe('Command line tools to install with cargo install (e.g. ["ripgrep", "bat@0.24.0"]). Add @version to pin a version.')
       .optional(),
   })
-  .describe('Installs Rust and cargo with rustup, and installs Rust CLIs with cargo install (cargoPackages, e.g. ripgrep, bat, fd-find).');
+  .describe('Installs Rust and cargo with rustup, the official installer, and installs command line tools with cargo install (e.g. ripgrep, bat, fd-find).');
 
 export type RustConfig = z.infer<typeof schema>;
 
@@ -58,6 +55,9 @@ export class RustResource extends Resource<RustConfig> {
   getSettings(): ResourceSettings<RustConfig> {
     return {
       id: 'rust',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['rustup', 'cargo', 'toolchain'],
+      homepage: 'https://www.rust-lang.org',
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {

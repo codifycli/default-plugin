@@ -7,7 +7,7 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
@@ -15,19 +15,19 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
-  envDir: z.string().describe('A directory to create the environment in.'),
-  systemSitePackages: z.boolean().optional().describe('Give the virtual environment access to the system site-packages dir.'),
-  symlinks: z.boolean().optional().describe('Try to use symlinks rather than copies, when symlinks are not the default for the platform.'),
-  copies: z.boolean().optional().describe('Delete the contents of the environment directory if it already exists, before environment creation.'),
-  clear: z.boolean().optional().describe('Try to use symlinks rather than copies (default: true).'),
-  upgrade: z.boolean().optional().describe('Upgrade the environment directory to use this version of Python, assuming Python has been upgraded in-place.'),
-  withoutPip: z.boolean().optional().describe('Skips installing or upgrading pip in the virtual environment (pip is bootstrapped by default).'),
-  prompt: z.string().optional().describe('Provides an alternative prompt prefix for this environment.'),
-  upgradeDeps: z.boolean().optional().describe('Upgrade core dependencies: pip setuptools to the latest version in PyPI.'),
-  cwd: z.string().optional().describe('The cwd to create virtualenv from. This allows a relative path to be used for dest.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('If an requirements.txt is available in the cwd, automatically install it when a virtual env is first created.'),
+  envDir: z.string().describe('Directory to create the environment in (e.g. .venv). Relative paths start from cwd.'),
+  systemSitePackages: z.boolean().optional().describe('Let the environment use packages installed in the system Python.'),
+  symlinks: z.boolean().optional().describe('Link to the Python binaries instead of copying them, on platforms where copies are the default.'),
+  copies: z.boolean().optional().describe('Copy the Python binaries into the environment instead of symlinking them.'),
+  clear: z.boolean().optional().describe('Delete the contents of the environment directory, if it already exists, before creating the environment.'),
+  upgrade: z.boolean().optional().describe('Upgrade the environment to the current Python, after Python itself was upgraded in place.'),
+  withoutPip: z.boolean().optional().describe('Don\'t install pip into the environment.'),
+  prompt: z.string().optional().describe('Prefix shown in your shell prompt while the environment is active. Defaults to the directory name.'),
+  upgradeDeps: z.boolean().optional().describe('Upgrade pip and setuptools in the new environment to their latest versions.'),
+  cwd: z.string().optional().describe('The directory to run venv from, usually the project folder. envDir and requirements.txt are resolved from here.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it\'s created.'),
 })
-  .describe('Creates a Python virtual environment for a project with the built-in venv module (python -m venv) and can install its requirements.txt.');
+  .describe('Creates a Python virtual environment for a project with the venv module that ships with Python (python -m venv), and can install the project\'s requirements.txt into it.');
 
 export type VenvProjectConfig = z.infer<typeof schema>;
 
@@ -74,6 +74,10 @@ export class VenvProject extends Resource<VenvProjectConfig> {
   getSettings(): ResourceSettings<VenvProjectConfig> {
     return {
       id: 'venv-project',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'virtual-environment', 'venv'],
+      homepage: 'https://docs.python.org/3/library/venv.html',
+      alternatives: ['virtualenv-project'],
       requires: requiresOnMacOS('xcode-tools'),
       defaultConfig,
       exampleConfigs: {
@@ -122,14 +126,14 @@ export class VenvProject extends Resource<VenvProjectConfig> {
     const desired = plan.desiredConfig;
 
     const command = 'python -m venv ' +
-      (desired.systemSitePackages ? `--system-site-packages=${desired.systemSitePackages} ` : '') +
+      (desired.systemSitePackages ? '--system-site-packages ' : '') +
       (desired.symlinks ? '--symlinks ' : '') +
       (desired.copies ? '--copies ' : '') +
       (desired.clear ? '--clear ' : '') +
       (desired.upgrade ? '--upgrade ' : '') +
-      (desired.withoutPip ? '--withoutPip ' : '') +
+      (desired.withoutPip ? '--without-pip ' : '') +
       (desired.prompt ? `--prompt ${desired.prompt} ` : '') +
-      (desired.upgradeDeps ? '--upgradeDeps ' : '') +
+      (desired.upgradeDeps ? '--upgrade-deps ' : '') +
       desired.envDir;
 
     await $.spawn(command, { cwd: desired.cwd ?? undefined, interactive: true });

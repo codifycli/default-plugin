@@ -9,7 +9,7 @@ import {
   PackageManager,
   z
 } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -25,19 +25,19 @@ const UV_LOCAL_BIN_PATH_EXPORT = `export PATH="$HOME/.local/bin:$PATH"`;
 const schema = z.object({
   pythonVersions: z
     .array(z.string())
-    .describe('Python versions to install via uv (e.g. ["3.12", "3.11"])')
+    .describe('Python versions to install with uv (e.g. ["3.13", "3.12"]).')
     .optional(),
   global: z
     .string()
-    .describe('Python version to set as the global default (exposes `python` and `python3` on PATH via --default flag)')
+    .describe('Python version to use by default. uv puts python and python3 for it on your PATH (uv python install --default).')
     .optional(),
   tools: z
     .array(z.string())
-    .describe('Global CLI tools to install via uv tool install (e.g. ["ruff", "black"])')
+    .describe('Command line tools to install with uv tool install (e.g. ["ruff", "httpie"]).')
     .optional(),
 })
   
-  .describe('Installs uv, the fast Python package and project manager from Astral. Manages Python versions installed with uv, the default Python, and global Python CLI tools installed with uv tool install (e.g. ruff, black, httpie).');
+  .describe('Installs uv, Astral\'s fast Python package and project manager, and manages the Python versions, the default Python and the command line tools (uv tool install, e.g. ruff or httpie) installed with it.');
 
 export type UvConfig = z.infer<typeof schema>;
 
@@ -71,6 +71,9 @@ export class UvResource extends Resource<UvConfig> {
   getSettings(): ResourceSettings<UvConfig> {
     return {
       id: 'uv',
+      category: ResourceCategory.LANGUAGES_RUNTIMES,
+      keywords: ['python', 'package-manager', 'astral'],
+      homepage: 'https://docs.astral.sh/uv/',
       requires: requiresOnMacOS('homebrew'),
       defaultConfig,
       exampleConfigs: {

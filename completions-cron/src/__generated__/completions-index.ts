@@ -39,8 +39,8 @@ import mod34 from '../../../src/resources/go/goenv/completions/goenv.$.global.js
 import mod35 from '../../../src/resources/cursor/completions/cursor.$.extensions.js';
 import mod36 from '../../../src/resources/codex/completions/codex.$.config.model.js';
 import mod37 from '../../../src/resources/asdf/completions/asdf.$.plugins.js';
-import mod38 from '../../../src/resources/asdf/completions/asdf-plugin.$.versions.js';
-import mod39 from '../../../src/resources/asdf/completions/asdf-plugin.$.plugin.js';
+import mod38 from '../../../src/resources/asdf/asdf-plugin/completions/asdf-plugin.$.versions.js';
+import mod39 from '../../../src/resources/asdf/asdf-plugin/completions/asdf-plugin.$.plugin.js';
 import mod40 from '../../../src/resources/apt/completions/apt.$.install.js';
 import mod41 from '../../../src/resources/android/android-studios/completions/android-studio.$.version.js';
 import mod42 from '../../../src/resources/android/android-cli/completions/android-cli.$.sdkPackages.js';

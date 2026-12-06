@@ -3,7 +3,7 @@ import { ExampleConfigs } from '@codifycli/plugin-core';
 export const exampleAwsCliConfigs: ExampleConfigs = {
   example1: {
     title: 'Install AWS CLI and configure a profile',
-    description: 'Install the AWS CLI and set up a default profile with credentials — a complete AWS setup from scratch.',
+    description: 'Install the AWS CLI and set up a default profile with credentials, a complete AWS setup from scratch.',
     configs: [
       {
         type: 'aws-cli',

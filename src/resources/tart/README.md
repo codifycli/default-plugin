@@ -1,109 +1,34 @@
----
-title: tart
-description: A reference page for the tart resource
-sidebar:
-  label: tart
----
+# tart
 
-The tart resource installs and manages tart, a macOS CLI application for managing macOS virtual machines similar to Docker. Tart allows you to create, run, and manage macOS VMs on Apple Silicon Macs.
+[Tart](https://tart.run) runs macOS and Linux virtual machines on Apple silicon Macs, using Apple's own virtualization framework. VM images are pulled from OCI registries the same way as Docker images, which makes it popular for CI runners and disposable test machines.
 
-## Parameters:
+This resource installs Tart and pulls the VM images you list. macOS only. Part of the [Tart group](https://codifycli.com/resources/groups/tart).
 
-- **tart-home**: *(string)* The home directory of tart. This controls where the images are stored. To create this, simply add an entry to the rc file of the shell specifying the TART_HOME environment variable. Defaults to `~/.tart` if not specified.
+## How it works
 
-- **login**: *(array)* The registries to login to. This is a stateful parameter that controls the login. Can be a string (host) or an object with host, username, and password.
+Codify installs Tart with Homebrew. Each entry in `clone` is pulled from an OCI registry with `tart clone`. An entry is either the image reference, which also becomes the local name, or an object with a `sourceName` and a local `name`:
 
-- **clone**: *(string | object)* The image to clone. This is a stateful parameter that controls which images are cloned. Can be a string (clone directly) or an object with sourceName and name.
-
-## Example usage:
-
-Basic installation:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart"
-  }
-]
-```
-
-Custom TART_HOME:
-```json title="codify.jsonc"
+```json
 [
   {
     "type": "tart",
-    "tart-home": "~/my-tart-images"
-  }
-]
-```
-
-Login to a registry:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart",
-    "login": ["ghcr.io"]
-  }
-]
-```
-
-Login with credentials:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart",
-    "login": [
-      {
-        "host": "ghcr.io",
-        "username": "my-username",
-        "password": "my-password"
-      }
-    ]
-  }
-]
-```
-
-Clone an image:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart",
-    "clone": ["ghcr.io/cirruslabs/macos-sonoma-base:latest"]
-  }
-]
-```
-
-Clone with custom name:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart",
+    "os": ["macOS"],
+    "tartHome": "/Volumes/External/tart",
     "clone": [
-      {
-        "sourceName": "ghcr.io/cirruslabs/macos-sonoma-base:latest",
-        "name": "my-custom-vm"
-      }
+      { "sourceName": "ghcr.io/cirruslabs/macos-sequoia-base:latest", "name": "sequoia" },
+      "ghcr.io/cirruslabs/ubuntu:latest"
     ]
   }
 ]
 ```
 
-Complete example:
-```json title="codify.jsonc"
-[
-  {
-    "type": "tart",
-    "tart-home": "~/tart-images",
-    "login": ["ghcr.io"],
-    "clone": [
-      {
-        "sourceName": "ghcr.io/cirruslabs/macos-sonoma-base:latest",
-        "name": "sonoma-vm"
-      }
-    ]
-  }
-]
-```
+Removing an image from `clone` deletes it on the next apply. Images you cloned with `tart clone` by hand stay.
 
-## See also:
+`tartHome` moves Tart's storage, which holds every VM and image, to another directory, for example an external drive. Codify sets `TART_HOME` in your shell RC file.
 
-- [tart-vm](./tart-vm.md) - For managing individual VMs with custom configurations
+Destroying the resource uninstalls Tart and removes the `TART_HOME` line. VMs and images in Tart's storage stay.
+
+## Notes
+
+- macOS images are 20 to 60 GB. Make sure there's room in Tart's storage before cloning.
+- To set a VM's CPU, memory, display or disk size, use [tart-vm](https://codifycli.com/resources/tart-vm).

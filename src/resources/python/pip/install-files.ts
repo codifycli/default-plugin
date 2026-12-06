@@ -1,6 +1,10 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
-import { PipResourceConfig } from './pip.js';
+import { Pip, PipResourceConfig } from './pip.js';
+
+function virtualEnvOf(plan: Plan<PipResourceConfig>): string | undefined {
+  return plan.desiredConfig?.virtualEnv ?? plan.currentConfig?.virtualEnv;
+}
 
 export class PipInstallFilesParameter extends StatefulParameter<PipResourceConfig, Array<string>> {
   getSettings(): ParameterSetting {
@@ -14,7 +18,7 @@ export class PipInstallFilesParameter extends StatefulParameter<PipResourceConfi
     const $ = getPty();
 
     return (await Promise.all(desired?.map(async (d) => {
-      const { data } = await $.spawnSafe(`pip -vvv freeze -r ${d}`)
+      const { data } = await $.spawnSafe(Pip.withVirtualEnv(`pip -vvv freeze -r ${d}`, config.virtualEnv))
 
       if (!data || data.includes('WARNING:')) {
         return null;
@@ -30,7 +34,7 @@ export class PipInstallFilesParameter extends StatefulParameter<PipResourceConfi
     }
 
     const $ = getPty();
-    await $.spawn(`pip install ${valueToAdd.map((v) => `-r ${v}`).join(' ')}`, { interactive: true })
+    await $.spawn(Pip.withVirtualEnv(`pip install ${valueToAdd.map((v) => `-r ${v}`).join(' ')}`, virtualEnvOf(plan)), { interactive: true })
   }
 
   async modify(newValue: string[], previousValue: string[], plan: Plan<PipResourceConfig>): Promise<void> {
@@ -39,11 +43,11 @@ export class PipInstallFilesParameter extends StatefulParameter<PipResourceConfi
     const toUninstall = previousValue.filter((p) => !newValue.includes(p));
 
     if (toUninstall.length > 0) {
-      await $.spawn(`pip uninstall ${toUninstall.map((v) => `-r ${v}`).join(' ')}`, { interactive: true })
+      await $.spawn(Pip.withVirtualEnv(`pip uninstall -y ${toUninstall.map((v) => `-r ${v}`).join(' ')}`, virtualEnvOf(plan)), { interactive: true })
     }
 
     if (toInstall.length > 0) {
-      await $.spawn(`pip install ${toInstall.map((v) => `-r ${v}`).join(' ')}`, { interactive: true })
+      await $.spawn(Pip.withVirtualEnv(`pip install ${toInstall.map((v) => `-r ${v}`).join(' ')}`, virtualEnvOf(plan)), { interactive: true })
     }
   }
 
@@ -53,7 +57,7 @@ export class PipInstallFilesParameter extends StatefulParameter<PipResourceConfi
     }
 
     const $ = getPty();
-    await $.spawn(`pip uninstall ${valueToRemove.map((v) => `-r ${v}`).join(' ')}`, { interactive: true })
+    await $.spawn(Pip.withVirtualEnv(`pip uninstall -y ${valueToRemove.map((v) => `-r ${v}`).join(' ')}`, virtualEnvOf(plan)), { interactive: true })
   }
 
 }

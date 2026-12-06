@@ -1,0 +1,14 @@
+{
+  "id": "git",
+  "name": "Git",
+  "homepage": "https://git-scm.com",
+  "description": "Git is the version control system most code lives in. It records every change to a project, so you can go back in time, work on branches and share code through hosts like GitHub. These resources install it, set your identity and clone your repositories.",
+  "howItFits": "git installs Git and sets your name, email and other global settings. Add git-lfs if your repositories store large files. To clone over SSH, create a key with ssh-key first and put wait-github-ssh-key before the clones: it waits until GitHub accepts the key. Then clone with git-repository (one repository to an exact path) or git-repositories (several into one folder).",
+  "resources": [
+    "git",
+    "git-lfs",
+    "git-repository",
+    "git-repositories",
+    "wait-github-ssh-key"
+  ]
+}

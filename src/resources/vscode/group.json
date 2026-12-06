@@ -1,0 +1,11 @@
+{
+  "id": "vscode",
+  "name": "Visual Studio Code",
+  "homepage": "https://code.visualstudio.com",
+  "description": "Visual Studio Code is Microsoft's free code editor. Most of what makes it useful for a language, like syntax support, linting and debugging, comes from extensions.",
+  "howItFits": "vscode installs the editor. vscode-extensions installs a list of extensions into it. You can declare it more than once, for example one list per language, as long as each list has a name.",
+  "resources": [
+    "vscode",
+    "vscode-extensions"
+  ]
+}

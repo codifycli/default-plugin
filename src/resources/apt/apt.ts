@@ -1,13 +1,13 @@
 import { CreatePlan, ExampleConfig, Resource, ResourceSettings, SpawnStatus, getPty, z, Utils } from '@codifycli/plugin-core';
-import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { AptInstallParameter } from './install-parameter.js';
 
 export const schema = z.object({
-  install: z.array(z.string()).optional().describe('Installs packages using apt. Use \'name=version\' syntax to pin a version (e.g. \'nodejs=20.*\').'),
-  update: z.boolean().optional().describe('Whether to run apt-get update before installing packages. Defaults to true.'),
+  install: z.array(z.string()).optional().describe('Packages to install. Add =version to pin a version (e.g. nodejs=20.*).'),
+  update: z.boolean().optional().describe('Run apt-get update before installing. Defaults to true.'),
 })
-  .describe('Installs packages with apt on Debian and Ubuntu Linux.');
+  .describe('Installs packages with apt on Debian, Ubuntu and other Debian-based Linux distributions.');
 
 export type AptConfig = z.infer<typeof schema>;
 
@@ -48,6 +48,8 @@ export class AptResource extends Resource<AptConfig> {
   override getSettings(): ResourceSettings<AptConfig> {
     return {
       id: 'apt',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['apt-get', 'debian', 'ubuntu', 'linux'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,

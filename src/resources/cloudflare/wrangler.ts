@@ -1,13 +1,13 @@
 import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
-import { OS } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleDeployNewSite, exampleWranglerBasic } from './examples.js';
 import { MIN_NODE_VERSION, compareVersions } from './wrangler-utils.js';
 
 export const schema = z
   .object({})
-  .meta({ $comment: 'https://codifycli.com/docs/resources/cloudflare/wrangler' })
-  .describe('Wrangler, the Cloudflare developer platform CLI. Installed globally with npm and needs Node.js 22.12 or newer.');
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/cloudflare/README.md' })
+  .describe('Installs Wrangler, the command line tool for Cloudflare Workers and the rest of Cloudflare\'s developer platform. Installed globally with npm; needs Node.js 22.12 or newer.');
 
 export type WranglerConfig = z.infer<typeof schema>;
 
@@ -15,6 +15,9 @@ export class WranglerResource extends Resource<WranglerConfig> {
   getSettings(): ResourceSettings<WranglerConfig> {
     return {
       id: 'wrangler',
+      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+      keywords: ['cloudflare', 'workers'],
+      homepage: 'https://developers.cloudflare.com/workers/wrangler/',
       defaultConfig: {},
       exampleConfigs: {
         example1: exampleWranglerBasic,

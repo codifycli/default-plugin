@@ -1,0 +1,10 @@
+{
+  "id": "env-file",
+  "name": "Env files",
+  "description": "A .env file holds the environment variables a project reads at startup, such as API keys and database URLs. They are usually kept out of git, so every new machine needs them written again.",
+  "howItFits": "Use env-file to write one .env file to an exact path. Use env-files when one project needs several, such as .env.local and .env.test, in the same directory. Both work well with secrets saved in the Codify dashboard, so the values never sit in your config.",
+  "resources": [
+    "env-file",
+    "env-files"
+  ]
+}

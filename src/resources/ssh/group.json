@@ -1,0 +1,12 @@
+{
+  "id": "ssh",
+  "name": "SSH",
+  "homepage": "https://www.openssh.com",
+  "description": "SSH is how you log into other machines and how Git talks to GitHub and GitLab without a password. It works with a key pair: a private key that stays on your machine and a public key you give to the servers you use.",
+  "howItFits": "ssh-key creates the key pair. ssh-config adds Host entries to ~/.ssh/config, such as which key to use for github.com. ssh-add loads the key into the SSH agent so its passphrase is asked once. To use the key with GitHub, see the GitHub CLI and Git groups.",
+  "resources": [
+    "ssh-key",
+    "ssh-add",
+    "ssh-config"
+  ]
+}

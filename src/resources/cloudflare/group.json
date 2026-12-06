@@ -1,0 +1,12 @@
+{
+  "id": "cloudflare",
+  "name": "Cloudflare Workers",
+  "homepage": "https://developers.cloudflare.com/workers/",
+  "description": "Cloudflare Workers run JavaScript and TypeScript on Cloudflare's network, close to your users, without servers to manage. Wrangler is the command line tool that creates, runs and deploys them.",
+  "howItFits": "wrangler installs the Wrangler command line tool with npm, so Node.js has to be set up first (nvm, fnm or asdf). wrangler-auth signs it in through the browser. cloudflare-worker comes last: it deploys a project, usually one you cloned with git-repository and installed with project-install earlier in the same config.",
+  "resources": [
+    "wrangler",
+    "wrangler-auth",
+    "cloudflare-worker"
+  ]
+}

@@ -1,5 +1,5 @@
 import { CreatePlan, Resource, ResourceSettings, SpawnStatus, getPty, Utils, FileUtils, z } from '@codifycli/plugin-core';
-import { OS, ResourceConfig } from '@codifycli/schemas';
+import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,9 +11,9 @@ export const schema = z.object({
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
-  })])).optional().describe('Installs packages.'),
+  })])).optional().describe('Ports to install: a name, or an object with a name and a version.'),
 })
-  .describe('Installs MacPorts, the macOS package manager, and installs ports (packages) with it. macOS only.');
+  .describe('Installs MacPorts, a package manager for macOS, and the ports (packages) you list. macOS only.');
 
 const MACPORTS_DOWNLOAD_LINKS: Record<string, string> = {
   '26': 'https://github.com/macports/macports-base/releases/download/v2.11.6/MacPorts-2.11.6-26-Tahoe.pkg',
@@ -36,6 +36,9 @@ export class MacportsResource extends Resource<MacportsConfig> {
   override getSettings(): ResourceSettings<MacportsConfig> {
     return {
       id: 'macports',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['port', 'macos'],
+      homepage: 'https://www.macports.org',
       requires: requiresOnMacOS('xcode-tools'),
       operatingSystems: [OS.Darwin],
       schema,

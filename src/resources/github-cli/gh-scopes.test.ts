@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { expandScopes, missingScopes, parseTokenScopes } from './gh-scopes.js';
-import { parseGithubSshKeys, publicKeyIdentity } from './github-cli-ssh-key.js';
+import { parseGithubSshKeys, publicKeyIdentity } from './github-cli-ssh-key/github-cli-ssh-key.js';
 
 describe('parseTokenScopes', () => {
   it('parses the current gh auth status format', () => {

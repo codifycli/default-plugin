@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, z, Utils } from '@codifycli/plugin-core';
-import { LinuxDistro, OS, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
 import { YumInstallParameter, YumPackage } from './install-parameter.js';
 
@@ -7,10 +7,10 @@ export const schema = z.object({
   install: z.array(z.union([z.string(), z.looseObject({
     name: z.string().describe('The package name.'),
     version: z.string().optional().describe('The version to install. Omit for the latest version.'),
-  })])).optional().describe('Installs packages using yum.'),
-  update: z.boolean().optional().describe('Whether to run yum check-update before installing packages. Defaults to true.'),
+  })])).optional().describe('Packages to install with yum: a name, or an object with a name and a version (as yum list shows it).'),
+  update: z.boolean().optional().describe('Run yum check-update before installing. Defaults to true.'),
 })
-  .describe('Installs packages with yum on Red Hat-based Linux (RHEL, CentOS, Amazon Linux).');
+  .describe('Installs packages with yum on older Red Hat-based Linux (RHEL 7, CentOS 7, Amazon Linux 2).');
 
 export type YumConfig = z.infer<typeof schema>;
 
@@ -50,6 +50,8 @@ export class YumResource extends Resource<YumConfig> {
   override getSettings(): ResourceSettings<YumConfig> {
     return {
       id: 'yum',
+      category: ResourceCategory.PACKAGE_MANAGERS,
+      keywords: ['centos', 'rhel', 'linux'],
       defaultConfig,
       exampleConfigs: {
         example1: exampleBasic,
