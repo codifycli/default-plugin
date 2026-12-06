@@ -1,0 +1,88 @@
+# Fetches auto-complete values for resource parameters (src/resources/**/completions/*.ts)
+# and writes them to Supabase for the Codify Editor. See scripts/run-completions.ts.
+#
+# - Scheduled runs (main) write to beta and production.
+# - To regenerate on demand: Actions tab -> Completions -> "Run workflow", pick a branch.
+#   Only main can write to production: any other branch writes to beta, whatever channel is picked.
+#   Every run replaces the stored values, so a run is always a full regenerate (of the filtered scripts).
+
+name: Completions
+
+on:
+  schedule:
+    - cron: '23 6 * * *'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: 'Where to write. Branches other than main always write to beta only.'
+        type: choice
+        options: [both, beta, production]
+        default: both
+      only:
+        description: 'Optional: only run completion scripts whose path contains this text (e.g. homebrew). Empty runs all.'
+        type: string
+        required: false
+        default: ''
+
+# Runs replace the same rows, so never let two overlap.
+concurrency:
+  group: completions
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  channels:
+    runs-on: ubuntu-latest
+    outputs:
+      channels: ${{ steps.pick.outputs.channels }}
+    steps:
+      - id: pick
+        env:
+          REQUESTED: ${{ inputs.channel || 'both' }}
+          REF: ${{ github.ref }}
+        run: |
+          case "$REQUESTED" in
+            both) channels="beta,production" ;;
+            *) channels="$REQUESTED" ;;
+          esac
+
+          if [ "$REF" != "refs/heads/main" ]; then
+            if [ "$channels" != "beta" ]; then
+              echo "::notice::$REF is not main, writing to beta only"
+            fi
+            channels="beta"
+          fi
+
+          echo "Writing to: $channels"
+          echo "channels=$channels" >> "$GITHUB_OUTPUT"
+
+  completions:
+    needs: channels
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: linux
+            os: ubuntu-latest
+          - runner: macos
+            os: macos-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+      - run: npm ci
+      - name: Fetch and write completions
+        env:
+          SUPABASE_URL: https://kdctbvqvqjfquplxhqrm.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GITHUB_TOKEN: ${{ github.token }}
+          RUNNER: ${{ matrix.runner }}
+          CHANNELS: ${{ needs.channels.outputs.channels }}
+          ONLY: ${{ inputs.only }}
+        run: npx tsx scripts/run-completions.ts --runner "$RUNNER" --channel "$CHANNELS" ${ONLY:+--only "$ONLY"}

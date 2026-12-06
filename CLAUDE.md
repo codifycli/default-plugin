@@ -378,52 +378,63 @@ Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 
 ## Completions System
 
-The Codify Editor supports auto-complete for certain resource parameters (e.g. Homebrew formula names, Node.js versions). These completions are pre-fetched by a Cloudflare Workers cron job that lives in `completions-cron/`.
+The Codify Editor supports auto-complete for certain resource parameters (e.g. Homebrew formula names, Node.js versions). The values are pre-fetched by the **Completions** GitHub Actions workflow (`.github/workflows/completions.yml`), which checks out the repo and runs `scripts/run-completions.ts` straight from source. There is no build or deploy step: a completion script is live once it is on `main`.
 
 ### Adding completions for a parameter
 
 1. Create `src/resources/<category>/<resource>/completions/<resource-type>.<jsonpath>.ts`
-2. Export a default async function returning `Promise<string[]>` — fetch the values, return them, nothing else
+2. Export a default async function returning `Promise<string[]>` — fetch the values, return them, nothing else.
+   It runs in Node on a GitHub Actions runner, so it can call HTTP APIs **or** run a CLI (install the tool in the
+   script if the runner doesn't ship it). Throw on failure; an empty list is also treated as a failure and the
+   existing completions are kept.
    - When the source can list the values most used first (download counts, install analytics), return
      `byPopularity(values)` from `src/utils/completions.ts` in that order. The position is stored as `popularity`: an
      empty field suggests the most used values first (homebrew: gh, node, awscli...), and search results that match
      equally well are ordered by it. Without it, package lists are suggested alphabetically. Version lists return a
      plain array (the database orders them newest first)
 3. The filename encodes both the resource type and the JSONPath of the parameter:
-   - Everything **before the first dot** = `resource_type` (e.g. `homebrew`)
+   - Everything **before the first dot** = `resource_type` (the resource **id**, e.g. `homebrew`)
    - Everything **after the first dot** = JSONPath expression (e.g. `$.formulae`)
    - Examples:
      - `homebrew.$.formulae.ts` → `resource_type=homebrew`, `parameter_path=$.formulae`
      - `nvm.$.nodeVersions.ts` → `resource_type=nvm`, `parameter_path=$.nodeVersions`
      - `codex.$.config.model.ts` → `resource_type=codex`, `parameter_path=$.config.model`
-4. For parameters **nested inside array items** (e.g. a property on each object in an array), use `[x]` in the filename to encode the `[*]` array wildcard — bundlers treat `[*]` as a glob pattern in import paths, so `[x]` is used as the safe filename equivalent and is translated to `[*]` by the codegen script:
+4. For parameters **nested inside array items** (e.g. a property on each object in an array), use `[x]` in the filename to encode the `[*]` array wildcard (`[*]` is a glob pattern in import paths); the runner translates it to `[*]`:
    - `ios-simulators.$.simulators[x].deviceType.ts` → `parameter_path=$.simulators[*].deviceType`
 5. For **mirror completions** — where a parameter's suggestions should reflect the current value of a sibling parameter on the same resource — export a plain object instead of a fetch function:
    ```typescript
    // xcodes.$.selected.ts — offers whatever the user typed in xcodeVersions
    export default { mirrorParameter: '$.xcodeVersions' } as const;
    ```
-   The codegen script detects the export type at build time. The cron job writes a single metadata row to Supabase (with `mirror_parameter_path` set and no `value` rows). The dashboard reads this and serves completions client-side from the resource's current config — no DB query needed.
-6. Run `npm run build:completions` to regenerate the index
+   The runner writes a single metadata row to Supabase (with `mirror_parameter_path` set and no `value` rows). The dashboard reads this and serves completions client-side from the resource's current config — no DB query needed.
+6. Scripts run on the Linux job by default. If a script needs a macOS only tool (`xcrun simctl`, `xcodes`, ...), add
+   `export const runner = 'macos'` to run it on the macOS job instead.
+7. For GitHub REST API calls use `githubApiHeaders()` from `src/utils/github-api-headers.ts`; unauthenticated calls
+   are rate limited on shared runners.
+8. Check it with a dry run (fetches only, writes nothing — safe to run locally):
 
 ```bash
-npm run build:completions   # regenerate completions-cron/src/__generated__/completions-index.ts
-npm run deploy:completions       # build + deploy the production worker, then the beta worker
-npm run deploy:completions:beta  # build + deploy only the beta worker (never touches production)
+npm run completions:dry-run                        # every script for this OS
+npm run completions:dry-run -- --only homebrew     # only files whose path contains "homebrew"
 ```
 
 ### How it fits together
 
 ```
-src/resources/**/completions/*.ts   ← per-resource fetch scripts (return string[])
-        ↓  npm run build:completions
-completions-cron/src/__generated__/completions-index.ts   ← AUTO-GENERATED, do not edit
-completions-cron/src/index.ts       ← orchestrator: Supabase writes, scheduled handler
-        ↓  wrangler deploy
-Cloudflare Workers (runs daily at 05:00 UTC)
+src/resources/**/completions/*.ts   ← per-parameter scripts (return string[] or { mirrorParameter })
+        ↓  discovered at run time (glob + import), no codegen
+scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions in Supabase
+        ↑  run by
+.github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs (deploys don't trigger it)
+                                       linux job (default) and macos job (runner = 'macos')
 ```
 
-See `completions-cron/README.md` for full details.
+- Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
+  any other branch only ever write to beta, whatever channel is selected.
+- A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.
+- The workflow needs the `SUPABASE_SERVICE_ROLE_KEY` repository secret.
+- To regenerate on demand: GitHub → Actions → **Completions** → **Run workflow**. Pick the branch, the channel and
+  optionally `only` (e.g. `homebrew`) to rerun a subset. Every run replaces the stored values.
 
 ## Key Patterns
 
@@ -830,16 +841,14 @@ other members it depends on or requires (the diagram on the group page).
 **Build:**
 - `/scripts/build.ts` - Build process with schema collection
 - `/scripts/deploy.ts` - Deployment to Cloudflare R2
-- `/scripts/generate-completions-index.ts` - Generates completions-cron entry index
+- `/scripts/run-completions.ts` - Fetches completions and writes them to Supabase
 - `/rollup.config.js` - Bundling configuration
 - `/tsconfig.json` - TypeScript config (ES2024, strict mode)
 - `/vitest.config.ts` - Test runner config
 
-**Completions cron:**
-- `/completions-cron/src/index.ts` - Cloudflare Workers scheduled handler
-- `/completions-cron/src/__generated__/completions-index.ts` - Auto-generated, do not edit
-- `/completions-cron/wrangler.toml` - Worker config (schedule, env vars)
-- `/completions-cron/README.md` - Full documentation
+**Completions:**
+- `/.github/workflows/completions.yml` - Scheduled/manual workflow that runs the completion scripts
+- `/scripts/run-completions.ts` - Discovers, fetches and writes completions
 
 **Testing:**
 - `/test/setup.ts` - Global test setup/teardown

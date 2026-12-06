@@ -143,9 +143,6 @@ const versionRow = await client.from('registry_plugin_versions').upsert({
 await uploadResources(isBeta);
 
 if (isBeta) {
-  console.log('Deploying beta completions worker...')
-  run('source ~/.zshrc; npm run build:completions && cd completions-cron && npx wrangler deploy --env beta')
-
   // Generate embeddings for prerelease resources so the AI agent can find them via semantic search
   console.log('Triggering vector reindex for prerelease resources...')
   const reindexKey = process.env.REINDEX_API_KEY
@@ -166,10 +163,6 @@ if (isBeta) {
 }
 
 if (!isBeta) {
-  // Build and deploy completions as well.
-  console.log('Deploying completions...')
-  run('source ~/.zshrc; npm run deploy:completions')
-
   // Trigger vector reindex so search embeddings reflect the latest resources
   console.log('Triggering vector reindex...')
   const reindexKey = process.env.REINDEX_API_KEY
@@ -189,26 +182,8 @@ if (!isBeta) {
   }
 }
 
-// Trigger an immediate completions run so completions are populated right after deploy
-// (the daily cron keeps them updated over time)
-console.log('Triggering completions run...')
-const workerUrl = isBeta
-  ? process.env.COMPLETIONS_BETA_WORKER_URL
-  : process.env.COMPLETIONS_WORKER_URL
-const triggerSecret = process.env.COMPLETIONS_TRIGGER_SECRET
-if (!workerUrl || !triggerSecret) {
-  console.warn('COMPLETIONS_WORKER_URL / COMPLETIONS_BETA_WORKER_URL / COMPLETIONS_TRIGGER_SECRET not set — skipping completions trigger')
-} else {
-  const res = await fetch(`${workerUrl}/trigger`, {
-    method: 'POST',
-    headers: { Authorization: triggerSecret },
-  })
-  if (!res.ok) {
-    console.error(`Completions trigger failed: ${res.status} ${await res.text()}`)
-  } else {
-    console.log('Completions trigger accepted (running in background on worker)')
-  }
-}
+// Completions are not refreshed here: the Completions workflow (.github/workflows/completions.yml) regenerates
+// them daily, and can be run by hand from the Actions tab.
 
 async function uploadResources(prerelease: boolean) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');

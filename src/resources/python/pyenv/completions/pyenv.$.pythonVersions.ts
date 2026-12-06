@@ -1,3 +1,5 @@
+import { githubApiHeaders } from '../../../../utils/github-api-headers.js'
+
 type PyenvPythonVersions = Array<{
   name: string
   path: string
@@ -8,9 +10,7 @@ type PyenvPythonVersions = Array<{
 export default async function loadPyenvPythonVersions(): Promise<string[]> {
   const response = await fetch('https://api.github.com/repos/pyenv/pyenv/contents/plugins/python-build/share/python-build', {
     method: 'GET',
-    headers: {
-      'User-Agent': 'CodifyCLI'
-    }
+    headers: githubApiHeaders()
   })
   if (!response.ok) {
     throw new Error(`Unable to load pyenv versions ${await response.text()}`)

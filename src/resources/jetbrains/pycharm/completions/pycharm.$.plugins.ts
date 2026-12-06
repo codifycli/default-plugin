@@ -1,22 +1,6 @@
-import { byPopularity, RankedCompletions } from '../../../../utils/completions.js';
+import { loadJetbrainsPlugins } from '../../common/plugin-completions.js';
 
-async function loadPyCharmPlugins(): Promise<string[]> {
-  const response = await fetch(
-    'https://plugins.jetbrains.com/api/plugins?build=PC&orderBy=downloads&offset=0&limit=500',
-    { headers: { Accept: 'application/json' } }
-  );
-
-  if (!response.ok) {
-    return [];
-  }
-
-  const data = await response.json() as Array<{ xmlId?: string }>;
-  return data
-    .map((p) => p.xmlId)
-    .filter((id): id is string => typeof id === 'string' && id.length > 0);
-}
-
-// Listed most popular first
-export default async function loadRanked(): Promise<RankedCompletions> {
-  return byPopularity(await loadPyCharmPlugins());
+// The most downloaded plugins that support this IDE, most downloaded first
+export default async function loadPlugins() {
+  return loadJetbrainsPlugins('pycharm');
 }

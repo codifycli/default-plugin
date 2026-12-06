@@ -1,6 +1,8 @@
+import { githubApiHeaders } from '../../../../utils/github-api-headers.js'
+
 export default async function loadRubyVersions(): Promise<string[]> {
   const response = await fetch('https://api.github.com/repos/rbenv/ruby-build/contents/share/ruby-build', {
-    headers: { 'User-Agent': 'codify-completions-cron' },
+    headers: githubApiHeaders(),
   })
 
   if (!response.ok) {
