@@ -143,9 +143,6 @@ const versionRow = await client.from('registry_plugin_versions').upsert({
 await uploadResources(isBeta);
 
 if (isBeta) {
-  console.log('Deploying beta completions worker...')
-  run('source ~/.zshrc; npm run build:completions && cd completions-cron && npx wrangler deploy --env beta')
-
   // Generate embeddings for prerelease resources so the AI agent can find them via semantic search
   console.log('Triggering vector reindex for prerelease resources...')
   const reindexKey = process.env.REINDEX_API_KEY
@@ -166,10 +163,6 @@ if (isBeta) {
 }
 
 if (!isBeta) {
-  // Build and deploy completions as well.
-  console.log('Deploying completions...')
-  run('source ~/.zshrc; npm run deploy:completions')
-
   // Trigger vector reindex so search embeddings reflect the latest resources
   console.log('Triggering vector reindex...')
   const reindexKey = process.env.REINDEX_API_KEY
@@ -190,23 +183,29 @@ if (!isBeta) {
 }
 
 // Trigger an immediate completions run so completions are populated right after deploy
-// (the daily cron keeps them updated over time)
-console.log('Triggering completions run...')
-const workerUrl = isBeta
-  ? process.env.COMPLETIONS_BETA_WORKER_URL
-  : process.env.COMPLETIONS_WORKER_URL
-const triggerSecret = process.env.COMPLETIONS_TRIGGER_SECRET
-if (!workerUrl || !triggerSecret) {
-  console.warn('COMPLETIONS_WORKER_URL / COMPLETIONS_BETA_WORKER_URL / COMPLETIONS_TRIGGER_SECRET not set — skipping completions trigger')
-} else {
-  const res = await fetch(`${workerUrl}/trigger`, {
-    method: 'POST',
-    headers: { Authorization: triggerSecret },
-  })
-  if (!res.ok) {
-    console.error(`Completions trigger failed: ${res.status} ${await res.text()}`)
-  } else {
-    console.log('Completions trigger accepted (running in background on worker)')
+// (the daily schedule keeps them updated over time). Completions run in GitHub Actions
+// (.github/workflows/completions.yml) straight from the checked out source.
+// Production deploys run it on main and write to beta and production. Beta deploys run it
+// on the current branch, which only ever writes to beta (the branch has to be pushed).
+triggerCompletions();
+
+function triggerCompletions(): void {
+  const branch = isBeta
+    ? cp.spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'main'
+    : 'main';
+  const channel = isBeta ? 'beta' : 'both';
+
+  console.log(`Triggering completions workflow on ${branch} (channel=${channel})...`);
+  const { status, error } = cp.spawnSync(
+    `source ~/.zshrc; gh workflow run completions.yml --repo codifycli/default-plugin --ref ${branch} -f channel=${channel}`,
+    { shell: 'zsh', stdio: 'inherit' },
+  );
+
+  if (error || status !== 0) {
+    console.warn(
+      'Could not trigger the completions workflow (is gh installed and logged in, and is the branch pushed?). ' +
+      'Completions will update on the next daily run, or start it from the Actions tab.'
+    );
   }
 }
 

@@ -14,9 +14,7 @@
     "test": "vitest",
     "rollup": "rollup -c",
     "build": "tsx ./scripts/build.ts",
-    "build:completions": "tsx ./scripts/generate-completions-index.ts",
-    "deploy:completions": "npm run build:completions && cd completions-cron && npx wrangler deploy && npx wrangler deploy --env beta",
-    "deploy:completions:beta": "npm run build:completions && cd completions-cron && npx wrangler deploy --env beta",
+    "completions:dry-run": "tsx ./scripts/run-completions.ts --dry-run",
     "deploy": "tsx ./scripts/deploy.ts",
     "testing": "codify-deploy"
   },

@@ -1,6 +1,8 @@
+import { githubApiHeaders } from '../../../../utils/github-api-headers.js'
+
 export default async function loadAsdfPluginNames(): Promise<string[]> {
   const response = await fetch('https://api.github.com/repos/asdf-vm/asdf-plugins/contents/plugins', {
-    headers: { 'User-Agent': 'codify-completions-cron' },
+    headers: githubApiHeaders(),
   })
 
   if (!response.ok) {

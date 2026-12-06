@@ -1,7 +1,7 @@
 /**
- * Completions listed most popular first. The cron stores the position, so an empty field suggests the most used
- * values first and search results that match equally well are ordered by it. Return a plain array when the source
- * has no meaningful order (version lists are ordered newest first by the database).
+ * Completions listed most popular first. The runner (scripts/run-completions.ts) stores the position, so an empty
+ * field suggests the most used values first and search results that match equally well are ordered by it. Return a
+ * plain array when the source has no meaningful order (version lists are ordered newest first by the database).
  */
 export interface RankedCompletions {
   ranked: string[];
