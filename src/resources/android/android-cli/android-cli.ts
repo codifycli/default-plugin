@@ -57,23 +57,25 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
   getSettings(): ResourceSettings<AndroidCliConfig> {
     return {
       id: 'android-cli',
-      category: ResourceCategory.MOBILE_DEVELOPMENT,
-      keywords: ['android', 'sdk', 'sdkmanager'],
-      homepage: 'https://developer.android.com/tools/agents/android-cli',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleAndroidCliBasic,
-        example2: exampleAndroidCliFullSetup,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      removeStatefulParametersBeforeDestroy: true,
-      primaryParameters: ['sdkPackages', 'emulators'],
-      importAndDestroy: { destroyItemParameters: ['sdkPackages', 'emulators'] },
       parameterSettings: {
         sdkPath: { type: 'directory', canModify: true },
-        sdkPackages: { stateful: new AndroidSdkPackagesParameter(), order: 1 },
-        emulators: { stateful: new AndroidEmulatorsParameter(), order: 2 },
+        sdkPackages: { stateful: new AndroidSdkPackagesParameter(), order: 1, primary: true, destroyItems: true },
+        emulators: { stateful: new AndroidEmulatorsParameter(), order: 2, primary: true, destroyItems: true },
+      },
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.MOBILE_DEVELOPMENT,
+        keywords: ['android', 'sdk', 'sdkmanager'],
+        homepage: 'https://developer.android.com/tools/agents/android-cli',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleAndroidCliBasic,
+          example2: exampleAndroidCliFullSetup,
+        },
       },
     };
   }

@@ -18,10 +18,6 @@ export class SshAddResource extends Resource<SshAddConfig> {
   getSettings(): ResourceSettings<SshAddConfig> {
     return {
       id: 'ssh-add',
-      primaryParameters: [],
-      category: ResourceCategory.SSH,
-      keywords: ['ssh-agent', 'keychain'],
-      homepage: 'https://www.openssh.com',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -35,7 +31,12 @@ export class SshAddResource extends Resource<SshAddConfig> {
       allowMultiple: {
         identifyingParameters: ['path']
       },
-      dependencies: ['ssh-key', 'ssh-config']
+      dependencies: ['ssh-key', 'ssh-config'],
+      registry: {
+        category: ResourceCategory.SSH,
+        keywords: ['ssh-agent', 'keychain'],
+        homepage: 'https://www.openssh.com',
+      },
     }
   }
 

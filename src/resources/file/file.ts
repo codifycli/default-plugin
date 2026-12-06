@@ -46,15 +46,7 @@ export class FileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'file',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['dotfiles', 'config'],
       description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleDotfile,
-        example2: exampleOnlyCreate,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -62,12 +54,21 @@ export class FileResource extends Resource<FileConfig> {
         contents: { canModify: true },
         onlyCreate: { type: 'boolean', setting: true },
       },
-      importAndDestroy:{
-        requiredParameters: ['path']
-      },
       allowMultiple: {
         identifyingParameters: ['path']
-      }
+      },
+      refreshInput: {
+        requiredParameters: ['path'],
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['dotfiles', 'config'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleDotfile,
+          example2: exampleOnlyCreate,
+        },
+      },
     }
   }
 

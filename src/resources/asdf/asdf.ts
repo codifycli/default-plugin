@@ -54,21 +54,21 @@ export class AsdfResource extends Resource<AsdfConfig> {
   getSettings(): ResourceSettings<AsdfConfig> {
     return {
       id: 'asdf',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
-      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleNodePython,
-        example2: exampleFullInstall,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      primaryParameters: ['plugins'],
-      importAndDestroy: { destroyItemParameters: ['plugins'] },
       parameterSettings: {
-        plugins: { stateful: new AsdfPluginsParameter() },
+        plugins: { stateful: new AsdfPluginsParameter(), primary: true, destroyItems: true },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
+        homepage: 'https://asdf-vm.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleNodePython,
+          example2: exampleFullInstall,
+        },
       },
     }
   }

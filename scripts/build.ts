@@ -74,14 +74,15 @@ for (const type of resourceTypes) {
 
   schemasMap.set(type, resourceInfo.schema);
 
-  const { schema: _schema, ...metadataWithoutSchema } = resourceInfo;
-  if (!resourceInfo.category) {
-    console.error(`${type} has no category. Set category and keywords in its getSettings().`);
+  // The registry fields (category, keywords, defaultConfig, ...) are flattened into the metadata the deploy uploads
+  const { schema: _schema, registry, ...metadataWithoutSchema } = resourceInfo;
+  if (!registry?.category) {
+    console.error(`${type} has no category. Set registry.category and registry.keywords in its getSettings().`);
     plugin.kill(9);
     process.exit(1);
   }
 
-  metadataList.push(metadataWithoutSchema);
+  metadataList.push({ ...metadataWithoutSchema, ...registry });
 }
 
 // Groups (folders with a group.json) and alternatives, which are declared on one side and shown on both
@@ -91,7 +92,12 @@ for (const metadata of metadataList) {
   const type = metadata.type as string;
   metadata.group = groups.find((group) => group.resources.includes(type))?.id ?? null;
   // On macOS builds this lists homebrew / xcode-tools (requiresOnMacOS). Deploy from macOS.
-  metadata.requires = resourceDefinitions.find((definition: ResourceDefinition) => definition.type === type)?.requires ?? [];
+  const definition = resourceDefinitions.find((definition: ResourceDefinition) => definition.type === type);
+  metadata.requires = definition?.requires ?? [];
+  // Editors show the primary parameters (and the required ones) first, the rest under "More options"
+  metadata.primaryParameters = definition?.primaryParameters ?? [];
+  metadata.import = definition?.import ?? null;
+  metadata.destroy = definition?.destroy ?? null;
   metadata.alternatives = alternatives[type] ?? [];
 }
 
@@ -125,6 +131,9 @@ const mergedSchemas = [...schemasMap.entries()].map(([type, schema]) => {
     delete resourceSchema.oneOf;
     delete resourceSchema.properties.type;
 
+    // Keep the resource's oneOf (the dashboard shows each alternative as a tab). The merge would combine it with the
+    // base properties, so it is put back afterwards.
+    const oneOf = schema?.oneOf;
     if (schema) {
       delete schema.$id;
       delete schema.$schema;
@@ -132,7 +141,8 @@ const mergedSchemas = [...schemasMap.entries()].map(([type, schema]) => {
       delete schema.oneOf;
     }
 
-    return mergeJsonSchemas([schema ?? {}, resourceSchema, { properties: { type: { const: type, type: 'string' } } }]);
+    const merged = mergeJsonSchemas([schema ?? {}, resourceSchema, { properties: { type: { const: type, type: 'string' } } }]);
+    return oneOf ? { ...merged, oneOf } : merged;
   });
 
 

@@ -79,19 +79,9 @@ export class VscodeResource extends Resource<VscodeConfig> {
   getSettings(): ResourceSettings<VscodeConfig> {
     return {
       id: 'vscode',
-      primaryParameters: ['extensions'],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['visual-studio-code', 'editor', 'microsoft'],
-      homepage: 'https://code.visualstudio.com',
-      alternatives: ['cursor'],
       description: 'Installs Visual Studio Code, Microsoft\'s free code editor, and manages its extensions and settings.json.',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePython,
-        example2: exampleCustomEditor,
-      },
       parameterSettings: {
         directory: {
           type: 'directory',
@@ -99,6 +89,17 @@ export class VscodeResource extends Resource<VscodeConfig> {
         },
         extensions: { stateful: new ExtensionsParameter(), order: 1 },
         settings: { stateful: new SettingsParameter(), order: 2 },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['visual-studio-code', 'editor', 'microsoft'],
+        homepage: 'https://code.visualstudio.com',
+        alternatives: ['cursor'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePython,
+          example2: exampleCustomEditor,
+        },
       },
     };
   }

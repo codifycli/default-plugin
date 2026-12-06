@@ -60,24 +60,13 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
       id: 'ssh-key',
-      primaryParameters: ['keyType', 'comment'],
-      category: ResourceCategory.SSH,
-      keywords: ['ssh-keygen', 'ed25519', 'keys'],
-      homepage: 'https://www.openssh.com',
-      defaultConfig: defaultConfig,
-      exampleConfigs: exampleSshConfigs,
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        comment: { canModify: true },
+        comment: { canModify: true, primary: true },
         passphrase: { canModify: true, isSensitive: true },
-        folder: { type: 'directory', default: '~/.ssh' }
-      },
-      importAndDestroy:{
-        requiredParameters: ['fileName'],
-        defaultRefreshValues: {
-          passphrase: '',
-        }
+        folder: { type: 'directory', default: '~/.ssh' },
+        keyType: { primary: true },
       },
       transformation: {
         to(input) {
@@ -112,7 +101,20 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
             return [];
           }
         }
-      }
+      },
+      refreshInput: {
+        requiredParameters: ['fileName'],
+        defaultValues: {
+          passphrase: '',
+        },
+      },
+      registry: {
+        category: ResourceCategory.SSH,
+        keywords: ['ssh-keygen', 'ed25519', 'keys'],
+        homepage: 'https://www.openssh.com',
+        defaultConfig: defaultConfig,
+        exampleConfigs: exampleSshConfigs,
+      },
     }
   }
 

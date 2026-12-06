@@ -94,24 +94,25 @@ export class RiderResource extends Resource<RiderConfig> {
   getSettings(): ResourceSettings<RiderConfig> {
     return {
       id: 'rider',
-      primaryParameters: [],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['jetbrains', 'ide', 'c#', 'dotnet'],
-      homepage: 'https://www.jetbrains.com/rider/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleAdvanced,
-      },
       parameterSettings: {
         settingsZip: { type: 'string', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<RiderConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
         jvmMinHeapSize: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['jetbrains', 'ide', 'c#', 'dotnet'],
+        homepage: 'https://www.jetbrains.com/rider/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleAdvanced,
+        },
       },
     };
   }

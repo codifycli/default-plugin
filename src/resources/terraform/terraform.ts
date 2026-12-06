@@ -56,15 +56,6 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
-      primaryParameters: [],
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['hashicorp', 'iac', 'tfenv'],
-      homepage: 'https://developer.hashicorp.com/terraform',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleLatest,
-        example2: exampleCustomDir,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -75,12 +66,22 @@ export class TerraformResource extends Resource<TerraformConfig> {
           type: 'version',
         }
       },
-      importAndDestroy:{
-        refreshKeys: ['directory', 'version'],
-        defaultRefreshValues: {
+      refreshInput: {
+        keys: ['directory', 'version'],
+        defaultValues: {
           version: 'latest',
-        }
-      }
+        },
+      },
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['hashicorp', 'iac', 'tfenv'],
+        homepage: 'https://developer.hashicorp.com/terraform',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleLatest,
+          example2: exampleCustomDir,
+        },
+      },
     }
   }
 

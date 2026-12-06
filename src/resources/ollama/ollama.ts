@@ -53,22 +53,22 @@ export class OllamaResource extends Resource<OllamaConfig> {
   getSettings(): ResourceSettings<OllamaConfig> {
     return {
       id: 'ollama',
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['llm', 'local-models', 'llama'],
-      homepage: 'https://ollama.com',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleMultiModel,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
-      primaryParameters: ['models'],
-      importAndDestroy: { destroyItemParameters: ['models'] },
       parameterSettings: {
-        models: { stateful: new ModelsParameter() },
+        models: { stateful: new ModelsParameter(), primary: true, destroyItems: true },
+      },
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['llm', 'local-models', 'llama'],
+        homepage: 'https://ollama.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleMultiModel,
+        },
       },
     };
   }

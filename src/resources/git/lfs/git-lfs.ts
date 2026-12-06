@@ -29,16 +29,18 @@ export class GitLfsResource extends Resource<GitLfsConfig> {
   getSettings(): ResourceSettings<GitLfsConfig> {
     return {
       id: 'git-lfs',
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['large-files', 'version-control'],
-      homepage: 'https://git-lfs.com',
       requires: requiresOnMacOS('homebrew', 'xcode-tools'),
-      exampleConfigs: {
-        example1: exampleWithRepo,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['large-files', 'version-control'],
+        homepage: 'https://git-lfs.com',
+        exampleConfigs: {
+          example1: exampleWithRepo,
+        },
+      },
     }
   }
 

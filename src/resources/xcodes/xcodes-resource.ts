@@ -70,25 +70,25 @@ export class XcodesResource extends Resource<XcodesConfig> {
   getSettings(): ResourceSettings<XcodesConfig> {
     return {
       id: 'xcodes',
-      category: ResourceCategory.MOBILE_DEVELOPMENT,
-      keywords: ['xcode', 'ios', 'apple'],
-      homepage: 'https://github.com/XcodesOrg/xcodes',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleStandardSetup,
-        example2: exampleMultiVersion,
-      },
       operatingSystems: [OS.Darwin],
       schema,
-      primaryParameters: ['xcodeVersions'],
-      importAndDestroy: { destroyItemParameters: ['xcodeVersions'] },
       parameterSettings: {
-        xcodeVersions: { stateful: new XcodeVersionsParameter(), order: 1 },
+        xcodeVersions: { stateful: new XcodeVersionsParameter(), order: 1, primary: true, destroyItems: true },
         selected: { stateful: new XcodesSelectedParameter(), order: 2 },
-        appleId: { type: 'string', setting: true },
-        appleIdPassword: { type: 'string', setting: true },
+        appleId: { type: 'string', setting: true, primary: true },
+        appleIdPassword: { type: 'string', setting: true, isSensitive: true, primary: true },
         acceptLicense: { type: 'boolean', setting: true, default: true },
+      },
+      registry: {
+        category: ResourceCategory.MOBILE_DEVELOPMENT,
+        keywords: ['xcode', 'ios', 'apple'],
+        homepage: 'https://github.com/XcodesOrg/xcodes',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleStandardSetup,
+          example2: exampleMultiVersion,
+        },
       },
     };
   }

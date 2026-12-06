@@ -68,25 +68,25 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
   getSettings(): ResourceSettings<AsdfPluginConfig> {
     return {
       id: 'asdf-plugin',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
-      homepage: 'https://asdf-vm.com',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleNodejs,
-        example2: exampleFullInstall,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,
-      primaryParameters: ['versions'],
-      importAndDestroy: { destroyItemParameters: ['versions'] },
       parameterSettings: {
-        versions: { stateful: new AsdfPluginVersionsParameter() }
+        versions: { stateful: new AsdfPluginVersionsParameter(), primary: true, destroyItems: true }
       },
       allowMultiple: {
         identifyingParameters: ['plugin'],
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['version-manager', 'node', 'python', 'ruby', 'go'],
+        homepage: 'https://asdf-vm.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleNodejs,
+          example2: exampleFullInstall,
+        },
       },
     }
   }

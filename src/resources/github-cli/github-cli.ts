@@ -64,16 +64,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   getSettings(): ResourceSettings<GithubCliConfig> {
     return {
       id: 'github-cli',
-      primaryParameters: [],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['gh', 'github'],
-      homepage: 'https://cli.github.com',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGithubCliBasic,
-        example2: exampleGithubCliFull,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -83,6 +74,16 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
         pager: { canModify: true },
         browser: { canModify: true },
         interactiveLogin: { type: 'boolean', setting: true },
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['gh', 'github'],
+        homepage: 'https://cli.github.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGithubCliBasic,
+          example2: exampleGithubCliFull,
+        },
       },
     };
   }

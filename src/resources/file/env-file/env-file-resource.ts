@@ -88,21 +88,13 @@ export class EnvFileResource extends Resource<EnvFileConfig> {
   getSettings(): ResourceSettings<EnvFileConfig> {
     return {
       id: 'env-file',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['dotenv', 'secrets'],
       description: 'Creates a .env file (KEY=value lines) in a project directory and keeps its variables in sync.',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleContents,
-        example2: exampleRemote,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         dir: { type: 'directory' },
         filename: { default: '.env' },
-        contents: { canModify: true },
+        contents: { canModify: true, primary: true },
         'contents[*].value': { isSensitive: true },
         remoteFile: { type: 'string', canModify: true },
         hash: { type: 'string', canModify: true },
@@ -121,6 +113,15 @@ export class EnvFileResource extends Resource<EnvFileConfig> {
           return input;
         },
         from: async (input: Partial<EnvFileConfig>) => input,
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['dotenv', 'secrets'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleContents,
+          example2: exampleRemote,
+        },
       },
     };
   }

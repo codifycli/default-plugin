@@ -92,7 +92,11 @@ export class MyResource extends Resource<MyConfig> {
       schema: JSONSchema or ZodSchema,
       parameterSettings: { /* ... */ },
       dependencies: ['other-resource-ids'],
-      allowMultiple: { /* ... */ }
+      allowMultiple: { /* ... */ },
+      refreshInput: { /* how refresh() is called for import, refresh and destroy */ },
+      import: { /* disabled, supersededBy */ },
+      destroy: { /* mode, removeStatefulParametersFirst */ },
+      registry: { /* category, keywords, homepage, alternatives, defaultConfig, exampleConfigs */ },
     }
   }
 
@@ -467,15 +471,16 @@ parameterSettings: {
   'envFiles[*].contents[*].value': { isSensitive: true },
   'symlinks[*].path': { type: 'directory' },
 
-  // Stateful parameter
-  formulae: { stateful: new FormulaeParameter(), order: 2 },
+  // Stateful parameter, asked on `codify apply homebrew` and offered item by item on `codify destroy homebrew`
+  formulae: { stateful: new FormulaeParameter(), order: 2, primary: true, destroyItems: true },
 }
 ```
 
 - Mark secrets with `isSensitive`. If only part of a value is secret (env vars, headers, tokens inside a settings
   object), mark the nested path rather than the whole parameter.
 - Nested paths only accept `type`, `isSensitive`, `isEqual`, `itemType`, `isElementEqual`, `key` and
-  `filterInStatelessMode`. `default`, `transformation`, `canModify`, `setting`, `stateful` and `order` are top level only.
+  `filterInStatelessMode`. `default`, `transformation`, `canModify`, `setting`, `stateful`, `order`, `primary` and
+  `destroyItems` are top level only.
 - Custom `isEqual`/`isElementEqual` must be functions. Reuse the built in comparisons via `ParameterEquals` (e.g.
   `ParameterEquals.directory`).
 
@@ -510,37 +515,40 @@ parameterSettings: {
 }
 ```
 
-### destroyItemParameters for Package and Version Managers
+### destroyItems for Package and Version Managers
 
 Resources whose destroy removes more than the config declares (homebrew uninstalls every formula, nvm every Node
-version, rustup every cargo package) list the array parameters holding those items:
+version, rustup every cargo package) mark the array parameters holding those items:
 
 ```typescript
-importAndDestroy: { destroyItemParameters: ['formulae', 'casks'] },
+parameterSettings: {
+  formulae: { stateful: new FormulaeParameter(), primary: true, destroyItems: true },
+  casks: { stateful: new CasksParameter(), primary: true, destroyItems: true },
+},
 ```
 
 `codify destroy` then asks which items to remove, or the resource itself, and removes the chosen items with the stateful
 parameter's `removeItem()` (or `modify()` for plain array parameters).
 
-Package managers that are never removed themselves (apt, dnf, yum, npm, pip) also set `preventDestroy: true`: destroying
-them removes their packages instead, and the CLI doesn't offer to remove the package manager. Add the flag to every
-resource that manages a list of packages or versions, so users can always remove a single one.
+Package managers that are never removed themselves (apt, dnf, yum, npm, pip) also set `destroy: { mode: 'itemsOnly' }`:
+destroying them removes their packages instead, and the CLI doesn't offer to remove the package manager. Mark the item
+parameters of every resource that manages a list of packages or versions, so users can always remove a single one.
+`destroy: { mode: 'never' }` is for resources that can't be destroyed and have no items.
 
-### primaryParameters
+### Primary parameters
 
-Every resource lists the optional parameters most people set (the items people install with a package manager, the
-user name and email of git). `[]` means none (docker, macos-settings):
-
-```typescript
-primaryParameters: ['formulae', 'casks'],
-```
+Mark the optional parameters most people set with `primary: true` (the items people install with a package manager,
+the user name and email of git). Required parameters are always primary and can't be marked.
 
 `codify apply <type>` asks for them when the resource is applied by name, never for resources in a config file, and the
-user can leave them empty. Editors can show them before the other optional parameters. Leave out settings and tuning
-flags, parameters that only make sense with others (a `oneOf` asks for those already) and objects or lists of objects,
-which can't be typed on one line. The CLI suggests values from the parameter's completions, so prefer parameters that
-have a completions file. Every resource with `destroyItemParameters` lists the same parameters here.
-`src/resources/primary-parameters.test.ts` fails when a resource with optional parameters doesn't declare it.
+user can leave them empty. The dashboard's editor shows the required and primary parameters first and the others under
+"More options". Leave out settings and tuning flags, and parameters that only make sense with others (a `oneOf` asks for
+those already). The CLI suggests values from the parameter's completions, so prefer parameters that have a completions
+file. Every `destroyItems` parameter is primary (or required). Markdown fields
+(`.meta({ contentMediaType: 'text/markdown' })`) can be primary: the dashboard shows an editor and the CLI skips them.
+
+`src/resources/primary-parameters.test.ts` fails when a resource with optional parameters marks none of them. When none
+fits (IDEs, docker), add the resource to `NO_PRIMARY_PARAMETERS` there.
 
 ### Parameter Labels
 
@@ -642,12 +650,16 @@ const exampleWithDependency: ExampleConfig = {
 // Inside getSettings():
 return {
   id: 'my-resource',
-  defaultConfig,
-  exampleConfigs: {
-    example1: exampleBasic,
-    example2: exampleWithDependency,
-  },
   // ...
+  registry: {
+    category: ResourceCategory.PACKAGE_MANAGERS,
+    keywords: ['my-keyword'],
+    defaultConfig,
+    exampleConfigs: {
+      example1: exampleBasic,
+      example2: exampleWithDependency,
+    },
+  },
 }
 ```
 
@@ -751,14 +763,18 @@ config and the example configs. The README covers what they can't:
 
 ### Categories, groups and registry metadata
 
-Every resource sets its registry metadata in `getSettings()`:
+Every resource sets its registry metadata in the `registry` group of `getSettings()`:
 
 ```typescript
 id: 'nvm',
-category: ResourceCategory.LANGUAGES_RUNTIMES,   // from @codifycli/schemas
-keywords: ['node', 'nodejs', 'javascript', 'version-manager'], // lowercase search terms not in the type or description
-homepage: 'https://github.com/nvm-sh/nvm',      // optional: the tool's website
-alternatives: ['fnm', 'asdf'],                   // optional: resource types that do the same job
+registry: {
+  category: ResourceCategory.LANGUAGES_RUNTIMES,   // from @codifycli/schemas
+  keywords: ['node', 'nodejs', 'javascript', 'version-manager'], // lowercase search terms not in the type or description
+  homepage: 'https://github.com/nvm-sh/nvm',      // optional: the tool's website
+  alternatives: ['fnm', 'asdf'],                   // optional: resource types that do the same job
+  defaultConfig,
+  exampleConfigs: { example1 },
+},
 ```
 
 Declare an alternative on one side only: the build lists it on both (fnm also shows nvm). Category names are in
@@ -781,7 +797,8 @@ Declare an alternative on one side only: the build lists it on both (fnm also sh
 `resources` must be exactly the resources in the folder, in setup order. Groups don't nest, so a resource is in at most
 one group. `src/resources/groups.test.ts` checks the metadata and the groups.
 
-The build adds `category`, `keywords`, `homepage`, `alternatives` and `group` to `dist/metadata.json` and writes
+The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, `import` and `destroy` to
+`dist/metadata.json` (the deploy uploads them, the dashboard reads them) and writes
 `dist/catalog.json` with the category names and the groups. Each group there also has `needs`: for every member, the
 other members it depends on or requires (the diagram on the group page).
 
@@ -793,7 +810,7 @@ other members it depends on or requires (the diagram on the group page).
 4. Implement all required lifecycle methods
 5. Register in `src/plugin-resources.ts`
 6. Write `README.md` next to it (see Documentation above)
-7. Set `category` and `keywords` (and `homepage`, `alternatives` when they apply) in `getSettings()`. If it belongs to a
+7. Set `registry.category` and `registry.keywords` (and `homepage`, `alternatives` when they apply). If it belongs to a
    group, put it in the group's folder and add it to the `group.json`
 8. Create integration test in `test/category/resource-name.test.ts`
 9. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)

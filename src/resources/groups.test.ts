@@ -8,7 +8,8 @@ import { CATEGORY_NAMES, loadGroups, symmetricAlternatives } from './groups.js';
 import { RESOURCES_DIR, resourceDeclarations } from './resource-declarations.js';
 
 describe('Registry metadata', () => {
-  const settings = createResources().map((resource) => resource.getSettings());
+  const settings = createResources().map((resource) => resource.getSettings())
+    .map(({ id, registry }) => ({ id, ...registry }));
   const types = new Set(settings.map(({ id }) => id));
 
   it('registers every declared resource', () => {

@@ -30,16 +30,18 @@ export class Virtualenv extends Resource<VirtualenvConfig> {
   getSettings(): ResourceSettings<VirtualenvConfig> {
     return {
       id: 'virtualenv',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'virtual-environment'],
-      homepage: 'https://virtualenv.pypa.io',
       requires: requiresOnMacOS('homebrew'),
-      exampleConfigs: {
-        example1: exampleWithProject,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'virtual-environment'],
+        homepage: 'https://virtualenv.pypa.io',
+        exampleConfigs: {
+          example1: exampleWithProject,
+        },
+      },
     }
   }
 

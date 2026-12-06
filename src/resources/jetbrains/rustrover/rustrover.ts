@@ -94,24 +94,25 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
   getSettings(): ResourceSettings<RustRoverConfig> {
     return {
       id: 'rustrover',
-      primaryParameters: [],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['jetbrains', 'ide', 'rust'],
-      homepage: 'https://www.jetbrains.com/rust/',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleAdvanced,
-      },
       parameterSettings: {
         settingsZip: { type: 'string', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<RustRoverConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
         jvmMinHeapSize: { type: 'string', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['jetbrains', 'ide', 'rust'],
+        homepage: 'https://www.jetbrains.com/rust/',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleAdvanced,
+        },
       },
     };
   }

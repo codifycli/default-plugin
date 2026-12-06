@@ -49,23 +49,23 @@ export class FnmResource extends Resource<FnmConfig> {
   getSettings(): ResourceSettings<FnmConfig> {
     return {
       id: 'fnm',
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
-      homepage: 'https://github.com/Schniz/fnm',
-      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleLts,
-        example2: exampleMultiVersion,
-      },
-      primaryParameters: ['nodeVersions'],
-      importAndDestroy: { destroyItemParameters: ['nodeVersions'] },
       parameterSettings: {
-        nodeVersions: { stateful: new FnmNodeVersionsParameter(), order: 1 },
+        nodeVersions: { stateful: new FnmNodeVersionsParameter(), order: 1, primary: true, destroyItems: true },
         defaultVersion: { stateful: new FnmDefaultVersionParameter(), order: 2 },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['node', 'nodejs', 'javascript', 'version-manager'],
+        homepage: 'https://github.com/Schniz/fnm',
+        alternatives: ['asdf'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleLts,
+          example2: exampleMultiVersion,
+        },
       },
     };
   }

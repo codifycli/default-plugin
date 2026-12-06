@@ -15,18 +15,20 @@ export class WranglerResource extends Resource<WranglerConfig> {
   getSettings(): ResourceSettings<WranglerConfig> {
     return {
       id: 'wrangler',
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['cloudflare', 'workers'],
-      homepage: 'https://developers.cloudflare.com/workers/wrangler/',
-      defaultConfig: {},
-      exampleConfigs: {
-        example1: exampleWranglerBasic,
-        example2: exampleDeployNewSite,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // Node.js has to be installed first: wrangler is an npm package.
       dependencies: ['nvm', 'fnm', 'asdf-install', 'npm'],
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['cloudflare', 'workers'],
+        homepage: 'https://developers.cloudflare.com/workers/wrangler/',
+        defaultConfig: {},
+        exampleConfigs: {
+          example1: exampleWranglerBasic,
+          example2: exampleDeployNewSite,
+        },
+      },
     };
   }
 

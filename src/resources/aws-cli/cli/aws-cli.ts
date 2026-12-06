@@ -16,14 +16,16 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
   getSettings(): ResourceSettings<AwsCliConfig> {
     return {
       schema,
-      exampleConfigs: {
-        ...exampleAwsCliConfigs,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'aws-cli',
-      category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-      keywords: ['aws', 'amazon'],
-      homepage: 'https://aws.amazon.com/cli/',
+      registry: {
+        category: ResourceCategory.CLOUD_INFRASTRUCTURE,
+        keywords: ['aws', 'amazon'],
+        homepage: 'https://aws.amazon.com/cli/',
+        exampleConfigs: {
+          ...exampleAwsCliConfigs,
+        },
+      },
     };
   }
 

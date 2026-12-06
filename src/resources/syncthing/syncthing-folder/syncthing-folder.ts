@@ -106,15 +106,6 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
   getSettings(): ResourceSettings<SyncthingFolderConfig> {
     return {
       id: 'syncthing-folder',
-      primaryParameters: ['label', 'devices'],
-      category: ResourceCategory.UTILITIES,
-      keywords: ['sync', 'files'],
-      homepage: 'https://syncthing.net',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConfig,
-        ...exampleSyncthingConfigs
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['syncthing'],
       schema,
@@ -123,13 +114,23 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
       },
       parameterSettings: {
         path: { type: 'directory', canModify: false },
-        label: { type: 'string', canModify: true },
+        label: { type: 'string', canModify: true, primary: true },
         folderType: { type: 'string', canModify: true },
-        devices: { type: 'array', canModify: true },
+        devices: { type: 'array', canModify: true, primary: true },
         fsWatcherEnabled: { type: 'boolean', canModify: true },
         rescanIntervalS: { type: 'number', canModify: true },
         maxConflicts: { type: 'number', canModify: true },
         paused: { type: 'boolean', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.UTILITIES,
+        keywords: ['sync', 'files'],
+        homepage: 'https://syncthing.net',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConfig,
+          ...exampleSyncthingConfigs
+        },
       },
     };
   }

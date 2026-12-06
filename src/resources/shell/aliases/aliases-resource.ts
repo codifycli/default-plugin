@@ -83,29 +83,30 @@ export class AliasesResource extends Resource<AliasesConfig> {
   getSettings(): ResourceSettings<AliasesConfig> {
     return {
       id: 'aliases',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['zsh', 'bash', 'shortcuts'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGitAliases,
-        example2: exampleSystemAliases,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        aliases: { canModify: true, key: 'alias' },
+        aliases: { canModify: true, key: 'alias', primary: true },
         declarationsOnly: { default: true, setting: true },
       },
-      importAndDestroy: {
-        refreshMapper(input) {
+      refreshInput: {
+        map(input) {
           if ((input.aliases?.length === 0 || !input?.aliases) && input?.aliases === undefined) {
             return { aliases: [], declarationsOnly: true };
           }
 
           return input;
-        }
-      }
+        },
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['zsh', 'bash', 'shortcuts'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGitAliases,
+          example2: exampleSystemAliases,
+        },
+      },
     }
   }
 

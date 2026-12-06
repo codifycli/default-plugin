@@ -133,17 +133,9 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
   getSettings(): ResourceSettings<IosSimulatorConfig> {
     return {
       id: 'ios-simulators',
-      primaryParameters: [],
-      category: ResourceCategory.MOBILE_DEVELOPMENT,
-      keywords: ['xcode', 'ios', 'simctl'],
       description: 'Creates iOS simulators (a device type paired with an iOS version) with xcrun simctl and downloads the runtimes they need. Needs the full Xcode app, for example from the xcodes resource. macOS only.',
       // Needs the full Xcode app (the Command Line Tools don't include simctl). Applied after xcodes when it's declared.
       dependencies: ['xcodes'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleMultiDevice,
-      },
       operatingSystems: [OS.Darwin],
       schema,
       parameterSettings: {
@@ -157,10 +149,20 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
           filterInStatelessMode: (desired, current) =>
             current.filter((c) => desired.some((d) => d.name === c.name)),
           canModify: true,
+          primary: true,
         },
         acceptLicense: { type: 'boolean', setting: true, default: true },
         downloadRuntimes: { type: 'boolean', setting: true, default: true },
         destroyRuntimes: { type: 'boolean', setting: true, default: false },
+      },
+      registry: {
+        category: ResourceCategory.MOBILE_DEVELOPMENT,
+        keywords: ['xcode', 'ios', 'simctl'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleMultiDevice,
+        },
       },
     };
   }

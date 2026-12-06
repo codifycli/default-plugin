@@ -60,14 +60,6 @@ export class RemoteFileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'remote-file',
-      primaryParameters: [],
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['download', 'dotfiles'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleSync,
-        example2: exampleOnlyCreate,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       allowMultiple: true,
       schema,
@@ -86,7 +78,16 @@ export class RemoteFileResource extends Resource<FileConfig> {
           return input;
         },
         from: async (input: Partial<FileConfig>) => input,
-      }
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['download', 'dotfiles'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleSync,
+          example2: exampleOnlyCreate,
+        },
+      },
     }
   }
 

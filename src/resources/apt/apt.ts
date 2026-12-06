@@ -48,23 +48,25 @@ export class AptResource extends Resource<AptConfig> {
   override getSettings(): ResourceSettings<AptConfig> {
     return {
       id: 'apt',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['apt-get', 'debian', 'ubuntu', 'linux'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleVersionPinned,
-      },
       operatingSystems: [OS.Linux],
       schema,
-      removeStatefulParametersBeforeDestroy: true,
-      // The package manager itself is never removed: destroying it removes the packages instead
-      primaryParameters: ['install'],
-      importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
-        install: { stateful: new AptInstallParameter() },
+        install: { stateful: new AptInstallParameter(), primary: true, destroyItems: true },
         update: { type: 'boolean', default: true, setting: true }
-      }
+      },
+      destroy: {
+        mode: 'itemsOnly',
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['apt-get', 'debian', 'ubuntu', 'linux'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleVersionPinned,
+        },
+      },
     };
   }
 

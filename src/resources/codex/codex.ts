@@ -136,22 +136,23 @@ export class CodexResource extends Resource<CodexConfig> {
   getSettings(): ResourceSettings<CodexConfig> {
     return {
       id: 'codex',
-      primaryParameters: [],
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['openai', 'agent', 'mcp'],
-      homepage: 'https://developers.openai.com/codex',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleSettings,
-        example2: exampleWithMcp,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        config: { stateful: new CodexConfigParameter(), order: 1 },
-        mcpServers: { stateful: new CodexMcpServersParameter(), order: 2 },
+        config: { stateful: new CodexConfigParameter(), order: 1, primary: true },
+        mcpServers: { stateful: new CodexMcpServersParameter(), order: 2, primary: true },
         'mcpServers[*].env.*': { isSensitive: true },
         'mcpServers[*].httpHeaders.*': { isSensitive: true },
+      },
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['openai', 'agent', 'mcp'],
+        homepage: 'https://developers.openai.com/codex',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleSettings,
+          example2: exampleWithMcp,
+        },
       },
     };
   }

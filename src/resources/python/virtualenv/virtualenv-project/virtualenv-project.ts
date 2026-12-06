@@ -63,21 +63,12 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
   getSettings(): ResourceSettings<VirtualenvProjectConfig> {
     return {
       id: 'virtualenv-project',
-      primaryParameters: ['python'],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['python', 'virtual-environment'],
-      homepage: 'https://virtualenv.pypa.io',
       requires: requiresOnMacOS('xcode-tools'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleWithVirtualenv,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         dest: { type: 'directory' },
-        python: { type: 'string', setting: true },
+        python: { type: 'string', setting: true, primary: true },
         noVcsIgnore: { type: 'boolean', setting: true },
         systemSitePackages: { type: 'boolean', setting: true },
         symlinks: { type: 'boolean', setting: true },
@@ -87,7 +78,17 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
       allowMultiple: {
         identifyingParameters: ['dest'],
       },
-      dependencies: ['virtualenv', 'homebrew', 'pyenv', 'git-repository']
+      dependencies: ['virtualenv', 'homebrew', 'pyenv', 'git-repository'],
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['python', 'virtual-environment'],
+        homepage: 'https://virtualenv.pypa.io',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleWithVirtualenv,
+        },
+      },
     }
   }
 

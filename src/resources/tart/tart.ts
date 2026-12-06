@@ -90,23 +90,24 @@ export class TartResource extends Resource<TartConfig> {
   getSettings(): ResourceSettings<TartConfig> {
     return {
       id: 'tart',
-      primaryParameters: [],
-      category: ResourceCategory.CONTAINERS_VMS,
-      keywords: ['virtual-machines', 'macos', 'cirrus'],
-      homepage: 'https://tart.run',
       description: 'Installs Tart, Cirrus Labs\' tool for running macOS and Linux virtual machines on Apple silicon, and clones the VM images you list. macOS only.',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleWithVm,
-        example2: exampleWithTartHome,
-      },
       operatingSystems: [OS.Darwin],
       schema,
       parameterSettings: {
         tartHome: { type: 'directory', canModify: true },
         // login: { stateful: new TartLoginParameter() },
-        clone: { stateful: new TartCloneParameter() },
-      }
+        clone: { stateful: new TartCloneParameter(), primary: true },
+      },
+      registry: {
+        category: ResourceCategory.CONTAINERS_VMS,
+        keywords: ['virtual-machines', 'macos', 'cirrus'],
+        homepage: 'https://tart.run',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleWithVm,
+          example2: exampleWithTartHome,
+        },
+      },
     };
   }
 

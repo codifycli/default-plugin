@@ -35,14 +35,16 @@ export class CodexAppResource extends Resource<CodexAppConfig> {
   getSettings(): ResourceSettings<CodexAppConfig> {
     return {
       id: 'codex-app',
-      category: ResourceCategory.AI_TOOLS,
-      keywords: ['openai', 'agent', 'desktop'],
-      homepage: 'https://developers.openai.com/codex/app',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin],
       schema,
-      exampleConfigs: {
-        example1: exampleBasic,
+      registry: {
+        category: ResourceCategory.AI_TOOLS,
+        keywords: ['openai', 'agent', 'desktop'],
+        homepage: 'https://developers.openai.com/codex/app',
+        exampleConfigs: {
+          example1: exampleBasic,
+        },
       },
     };
   }

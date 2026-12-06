@@ -261,6 +261,8 @@ async function uploadResources(prerelease: boolean) {
       group_slug: metadata?.group ?? null,
       requires: metadata?.requires ?? [],
       dependencies: metadata?.dependencies ?? [],
+      // Editors show these (and the required parameters) first and the other optional ones under "More options"
+      primary_parameters: metadata?.primaryParameters ?? [],
     }, { onConflict: 'type,plugin_id,prerelease' })
       .select()
       .throwOnError();

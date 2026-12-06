@@ -97,19 +97,10 @@ export class CursorResource extends Resource<CursorConfig> {
   getSettings(): ResourceSettings<CursorConfig> {
     return {
       id: 'cursor',
-      primaryParameters: ['extensions'],
-      category: ResourceCategory.EDITORS_IDES,
-      keywords: ['editor', 'ai'],
-      homepage: 'https://cursor.com',
       description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleAi,
-        example2: exampleWithMcp,
-      },
       parameterSettings: {
         directory: {
           type: 'directory',
@@ -119,6 +110,16 @@ export class CursorResource extends Resource<CursorConfig> {
         settings: { stateful: new SettingsParameter(), order: 2 },
         mcpServers: { stateful: new McpServersParameter(), order: 3 },
         'mcpServers.*.env.*': { isSensitive: true },
+      },
+      registry: {
+        category: ResourceCategory.EDITORS_IDES,
+        keywords: ['editor', 'ai'],
+        homepage: 'https://cursor.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleAi,
+          example2: exampleWithMcp,
+        },
       },
     };
   }

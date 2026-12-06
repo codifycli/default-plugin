@@ -122,16 +122,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   getSettings(): ResourceSettings<SyncthingConfig> {
     return {
       id: 'syncthing',
-      primaryParameters: [],
-      category: ResourceCategory.UTILITIES,
-      keywords: ['sync', 'files', 'backup'],
-      homepage: 'https://syncthing.net',
       requires: requiresOnMacOS('homebrew'),
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConfig,
-        ...exampleSyncthingConfigs,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -145,6 +136,16 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
         maxRecvKbps: { type: 'number', canModify: true },
         startBrowser: { type: 'boolean', canModify: true },
         urAccepted: { type: 'number', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.UTILITIES,
+        keywords: ['sync', 'files', 'backup'],
+        homepage: 'https://syncthing.net',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConfig,
+          ...exampleSyncthingConfigs,
+        },
       },
     };
   }

@@ -50,22 +50,24 @@ export class YumResource extends Resource<YumConfig> {
   override getSettings(): ResourceSettings<YumConfig> {
     return {
       id: 'yum',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['centos', 'rhel', 'linux'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: examplePinned,
-      },
       operatingSystems: [OS.Linux],
       schema,
-      // The package manager itself is never removed: destroying it removes the packages instead
-      primaryParameters: ['install'],
-      importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
-        install: { stateful: new YumInstallParameter() },
+        install: { stateful: new YumInstallParameter(), primary: true, destroyItems: true },
         update: { type: 'boolean', default: true, setting: true }
-      }
+      },
+      destroy: {
+        mode: 'itemsOnly',
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['centos', 'rhel', 'linux'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: examplePinned,
+        },
+      },
     };
   }
 

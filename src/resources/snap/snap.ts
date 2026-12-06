@@ -56,22 +56,24 @@ export class SnapResource extends Resource<SnapConfig> {
   override getSettings(): ResourceSettings<SnapConfig> {
     return {
       id: 'snap',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['snapcraft', 'ubuntu', 'linux'],
-      homepage: 'https://snapcraft.io',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: exampleClassic,
-      },
       operatingSystems: [OS.Linux],
-      removeStatefulParametersBeforeDestroy: true,
       schema,
-      primaryParameters: ['install'],
-      importAndDestroy: { destroyItemParameters: ['install'] },
       parameterSettings: {
-        install: { stateful: new SnapInstallParameter() }
-      }
+        install: { stateful: new SnapInstallParameter(), primary: true, destroyItems: true }
+      },
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['snapcraft', 'ubuntu', 'linux'],
+        homepage: 'https://snapcraft.io',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: exampleClassic,
+        },
+      },
     };
   }
 

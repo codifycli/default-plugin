@@ -56,23 +56,25 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
   getSettings(): ResourceSettings<EnvVarConfig> {
     return {
       id: 'env-var',
-      category: ResourceCategory.SHELL_FILES,
-      keywords: ['environment-variable', 'export', 'zsh', 'bash'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: examplePnpmHome,
-        example2: exampleAsdfDataDir,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         value: { canModify: true, isSensitive: true },
       },
-      importAndDestroy: {
-        preventImport: true,
-      },
       allowMultiple: {
         identifyingParameters: ['variable'],
+      },
+      import: {
+        disabled: true,
+      },
+      registry: {
+        category: ResourceCategory.SHELL_FILES,
+        keywords: ['environment-variable', 'export', 'zsh', 'bash'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: examplePnpmHome,
+          example2: exampleAsdfDataDir,
+        },
       },
     }
   }

@@ -27,20 +27,23 @@ export class GitResource extends Resource<GitConfig> {
   getSettings(): ResourceSettings<GitConfig> {
     return {
       id: 'git',
-      primaryParameters: ['email', 'username'],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['version-control', 'gitconfig'],
-      homepage: 'https://git-scm.com',
       requires: requiresOnMacOS('xcode-tools'),
-      exampleConfigs: {
-        example1: exampleConfig,
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      removeStatefulParametersBeforeDestroy: true,
       parameterSettings: {
-        email: { stateful: new GitEmailParameter(), },
-        username: { stateful: new GitNameParameter() },
+        email: { stateful: new GitEmailParameter(), primary: true, },
+        username: { stateful: new GitNameParameter(), primary: true },
+      },
+      destroy: {
+        removeStatefulParametersFirst: true,
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['version-control', 'gitconfig'],
+        homepage: 'https://git-scm.com',
+        exampleConfigs: {
+          example1: exampleConfig,
+        },
       },
     }
   }

@@ -50,22 +50,24 @@ export class DnfResource extends Resource<DnfConfig> {
   override getSettings(): ResourceSettings<DnfConfig> {
     return {
       id: 'dnf',
-      category: ResourceCategory.PACKAGE_MANAGERS,
-      keywords: ['fedora', 'rhel', 'linux'],
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleBasic,
-        example2: examplePinned,
-      },
       operatingSystems: [OS.Linux],
       schema,
-      // The package manager itself is never removed: destroying it removes the packages instead
-      primaryParameters: ['install'],
-      importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
-        install: { stateful: new DnfInstallParameter() },
+        install: { stateful: new DnfInstallParameter(), primary: true, destroyItems: true },
         update: { type: 'boolean', default: true, setting: true }
-      }
+      },
+      destroy: {
+        mode: 'itemsOnly',
+      },
+      registry: {
+        category: ResourceCategory.PACKAGE_MANAGERS,
+        keywords: ['fedora', 'rhel', 'linux'],
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleBasic,
+          example2: examplePinned,
+        },
+      },
     };
   }
 

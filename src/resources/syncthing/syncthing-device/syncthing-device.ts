@@ -95,15 +95,6 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
   getSettings(): ResourceSettings<SyncthingDeviceConfig> {
     return {
       id: 'syncthing-device',
-      primaryParameters: ['deviceName'],
-      category: ResourceCategory.UTILITIES,
-      keywords: ['sync', 'files'],
-      homepage: 'https://syncthing.net',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleConfig,
-        ...exampleSyncthingConfigs
-      },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['syncthing'],
       schema,
@@ -111,13 +102,23 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
         identifyingParameters: ['deviceId'],
       },
       parameterSettings: {
-        deviceName: { type: 'string', canModify: true },
+        deviceName: { type: 'string', canModify: true, primary: true },
         addresses: { type: 'array', canModify: true },
         autoAcceptFolders: { type: 'boolean', canModify: true },
         paused: { type: 'boolean', canModify: true },
         compression: { type: 'string', canModify: true },
         maxSendKbps: { type: 'number', canModify: true },
         maxRecvKbps: { type: 'number', canModify: true },
+      },
+      registry: {
+        category: ResourceCategory.UTILITIES,
+        keywords: ['sync', 'files'],
+        homepage: 'https://syncthing.net',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleConfig,
+          ...exampleSyncthingConfigs
+        },
       },
     };
   }

@@ -46,15 +46,6 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
   getSettings(): ResourceSettings<GithubCliAuthConfig> {
     return {
       id: 'github-cli-auth',
-      primaryParameters: [],
-      category: ResourceCategory.GIT_GITHUB,
-      keywords: ['gh', 'github', 'login'],
-      homepage: 'https://cli.github.com',
-      defaultConfig,
-      exampleConfigs: {
-        example1: exampleGithubCliAuthBasic,
-        example2: exampleGithubCliAuthEnterprise,
-      },
       isSensitive: true,
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
@@ -64,12 +55,6 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
         token: { canModify: true, isSensitive: true },
         hostname: { default: 'github.com' },
         scopes: { canModify: true },
-      },
-      importAndDestroy: {
-        requiredParameters: [],
-        defaultRefreshValues: {
-          hostname: 'github.com',
-        },
       },
       allowMultiple: {
         identifyingParameters: ['hostname'],
@@ -86,6 +71,22 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
             }
           }
           return hostnames.map((h) => ({ hostname: h }));
+        },
+      },
+      refreshInput: {
+        requiredParameters: [],
+        defaultValues: {
+          hostname: 'github.com',
+        },
+      },
+      registry: {
+        category: ResourceCategory.GIT_GITHUB,
+        keywords: ['gh', 'github', 'login'],
+        homepage: 'https://cli.github.com',
+        defaultConfig,
+        exampleConfigs: {
+          example1: exampleGithubCliAuthBasic,
+          example2: exampleGithubCliAuthEnterprise,
         },
       },
     };

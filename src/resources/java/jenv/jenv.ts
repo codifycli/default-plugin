@@ -23,18 +23,19 @@ export class JenvResource extends Resource<JenvConfig> {
   getSettings(): ResourceSettings<JenvConfig> {
     return {
       id: 'jenv',
-      primaryParameters: ['add', 'global'],
-      category: ResourceCategory.LANGUAGES_RUNTIMES,
-      keywords: ['java', 'jdk', 'version-manager'],
-      homepage: 'https://www.jenv.be',
-      alternatives: ['asdf'],
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: Utils.isMacOS() ? ['homebrew'] : [],
       parameterSettings: {
-        add: { stateful: new JenvAddParameter(), order: 1 },
-        global: { stateful: new JenvGlobalParameter(), order: 2 },
+        add: { stateful: new JenvAddParameter(), order: 1, primary: true },
+        global: { stateful: new JenvGlobalParameter(), order: 2, primary: true },
+      },
+      registry: {
+        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        keywords: ['java', 'jdk', 'version-manager'],
+        homepage: 'https://www.jenv.be',
+        alternatives: ['asdf'],
       },
     };
   }
