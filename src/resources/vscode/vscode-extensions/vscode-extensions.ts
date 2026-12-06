@@ -68,7 +68,7 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   getSettings(): ResourceSettings<VscodeExtensionsConfig> {
     return {
       id: 'vscode-extensions',
-      promptOnApply: ['extensions'],
+      primaryParameters: ['extensions'],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['visual-studio-code', 'editor', 'plugins'],
       homepage: 'https://code.visualstudio.com',

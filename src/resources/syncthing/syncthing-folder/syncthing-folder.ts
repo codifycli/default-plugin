@@ -106,6 +106,7 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
   getSettings(): ResourceSettings<SyncthingFolderConfig> {
     return {
       id: 'syncthing-folder',
+      primaryParameters: ['label', 'devices'],
       category: ResourceCategory.UTILITIES,
       keywords: ['sync', 'files'],
       homepage: 'https://syncthing.net',

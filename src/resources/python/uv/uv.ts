@@ -83,7 +83,7 @@ export class UvResource extends Resource<UvConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       removeStatefulParametersBeforeDestroy: true,
-      promptOnApply: ['pythonVersions', 'tools'],
+      primaryParameters: ['pythonVersions', 'tools'],
       importAndDestroy: { destroyItemParameters: ['pythonVersions', 'tools'] },
       parameterSettings: {
         pythonVersions: { stateful: new UvPythonVersionsParameter(), order: 1 },

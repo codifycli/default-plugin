@@ -21,6 +21,7 @@ export class DockerResource extends Resource<DockerConfig> {
   getSettings(): ResourceSettings<DockerConfig> {
     return {
       id: 'docker',
+      primaryParameters: [],
       category: ResourceCategory.CONTAINERS_VMS,
       keywords: ['containers', 'docker-desktop'],
       homepage: 'https://www.docker.com',

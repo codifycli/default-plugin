@@ -44,6 +44,7 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
+      primaryParameters: [],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['clone', 'repo'],
       requires: requiresOnMacOS('xcode-tools'),

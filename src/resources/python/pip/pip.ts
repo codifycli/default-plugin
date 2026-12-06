@@ -102,7 +102,7 @@ export class Pip extends Resource<PipResourceConfig> {
       allowMultiple: {
         identifyingParameters: ['virtualEnv'],
       },
-      promptOnApply: ['install'],
+      primaryParameters: ['install'],
       importAndDestroy: {
         refreshKeys: ['install'],
         requiredParameters: [],

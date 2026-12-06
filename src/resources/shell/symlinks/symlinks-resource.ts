@@ -65,6 +65,7 @@ export class SymlinksResource extends Resource<SymlinksConfig> {
   getSettings(): ResourceSettings<SymlinksConfig> {
     return {
       id: 'symlinks',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['link', 'dotfiles'],
       defaultConfig,

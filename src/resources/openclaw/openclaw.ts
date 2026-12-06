@@ -446,6 +446,7 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   getSettings(): ResourceSettings<OpenClawConfig> {
     return {
       id: 'openclaw',
+      primaryParameters: [],
       category: ResourceCategory.AI_TOOLS,
       keywords: ['agent', 'assistant', 'chat'],
       homepage: 'https://docs.openclaw.ai',

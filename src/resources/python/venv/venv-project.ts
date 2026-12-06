@@ -74,6 +74,7 @@ export class VenvProject extends Resource<VenvProjectConfig> {
   getSettings(): ResourceSettings<VenvProjectConfig> {
     return {
       id: 'venv-project',
+      primaryParameters: [],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['python', 'virtual-environment', 'venv'],
       homepage: 'https://docs.python.org/3/library/venv.html',

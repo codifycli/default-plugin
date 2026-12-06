@@ -97,7 +97,7 @@ export class CursorResource extends Resource<CursorConfig> {
   getSettings(): ResourceSettings<CursorConfig> {
     return {
       id: 'cursor',
-      promptOnApply: ['extensions'],
+      primaryParameters: ['extensions'],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['editor', 'ai'],
       homepage: 'https://cursor.com',

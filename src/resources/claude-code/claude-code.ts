@@ -128,6 +128,7 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
   getSettings(): ResourceSettings<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
+      primaryParameters: [],
       category: ResourceCategory.AI_TOOLS,
       keywords: ['anthropic', 'claude', 'agent', 'mcp'],
       homepage: 'https://code.claude.com',

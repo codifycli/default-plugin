@@ -18,6 +18,7 @@ export class SshAddResource extends Resource<SshAddConfig> {
   getSettings(): ResourceSettings<SshAddConfig> {
     return {
       id: 'ssh-add',
+      primaryParameters: [],
       category: ResourceCategory.SSH,
       keywords: ['ssh-agent', 'keychain'],
       homepage: 'https://www.openssh.com',

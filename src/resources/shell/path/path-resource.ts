@@ -52,6 +52,7 @@ export class PathResource extends Resource<PathConfig> {
   getSettings(): ResourceSettings<PathConfig> {
     return {
       id: 'path',
+      primaryParameters: ['paths'],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['zsh', 'bash', 'environment'],
       defaultConfig,

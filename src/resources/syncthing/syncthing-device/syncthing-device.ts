@@ -95,6 +95,7 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
   getSettings(): ResourceSettings<SyncthingDeviceConfig> {
     return {
       id: 'syncthing-device',
+      primaryParameters: ['deviceName'],
       category: ResourceCategory.UTILITIES,
       keywords: ['sync', 'files'],
       homepage: 'https://syncthing.net',

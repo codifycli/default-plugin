@@ -46,6 +46,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
   getSettings(): ResourceSettings<GithubCliAuthConfig> {
     return {
       id: 'github-cli-auth',
+      primaryParameters: [],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['gh', 'github', 'login'],
       homepage: 'https://cli.github.com',

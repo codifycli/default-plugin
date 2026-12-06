@@ -94,6 +94,7 @@ export class PyCharmResource extends Resource<PyCharmConfig> {
   getSettings(): ResourceSettings<PyCharmConfig> {
     return {
       id: 'pycharm',
+      primaryParameters: ['plugins'],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'python'],
       homepage: 'https://www.jetbrains.com/pycharm/',

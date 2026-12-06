@@ -526,17 +526,21 @@ Package managers that are never removed themselves (apt, dnf, yum, npm, pip) als
 them removes their packages instead, and the CLI doesn't offer to remove the package manager. Add the flag to every
 resource that manages a list of packages or versions, so users can always remove a single one.
 
-### promptOnApply for Package and Version Managers
+### primaryParameters
 
-List the optional parameters `codify apply <type>` should ask for (the items people install with the tool):
+Every resource lists the optional parameters most people set (the items people install with a package manager, the
+user name and email of git). `[]` means none (docker, macos-settings):
 
 ```typescript
-promptOnApply: ['formulae', 'casks'],
+primaryParameters: ['formulae', 'casks'],
 ```
 
-The CLI asks for them only when the resource is applied by name, never for resources in a config file, and the user can
-leave them empty. It suggests values from the parameter's completions, so prefer parameters that have a completions file.
-Every resource with `destroyItemParameters` lists the same parameters here.
+`codify apply <type>` asks for them when the resource is applied by name, never for resources in a config file, and the
+user can leave them empty. Editors can show them before the other optional parameters. Leave out settings and tuning
+flags, parameters that only make sense with others (a `oneOf` asks for those already) and objects or lists of objects,
+which can't be typed on one line. The CLI suggests values from the parameter's completions, so prefer parameters that
+have a completions file. Every resource with `destroyItemParameters` lists the same parameters here.
+`src/resources/primary-parameters.test.ts` fails when a resource with optional parameters doesn't declare it.
 
 ### Parameter Labels
 

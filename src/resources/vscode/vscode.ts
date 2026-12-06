@@ -79,7 +79,7 @@ export class VscodeResource extends Resource<VscodeConfig> {
   getSettings(): ResourceSettings<VscodeConfig> {
     return {
       id: 'vscode',
-      promptOnApply: ['extensions'],
+      primaryParameters: ['extensions'],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['visual-studio-code', 'editor', 'microsoft'],
       homepage: 'https://code.visualstudio.com',

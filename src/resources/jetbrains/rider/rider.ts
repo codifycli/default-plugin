@@ -94,6 +94,7 @@ export class RiderResource extends Resource<RiderConfig> {
   getSettings(): ResourceSettings<RiderConfig> {
     return {
       id: 'rider',
+      primaryParameters: ['plugins'],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'c#', 'dotnet'],
       homepage: 'https://www.jetbrains.com/rider/',

@@ -60,6 +60,7 @@ export class RemoteFileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'remote-file',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['download', 'dotfiles'],
       defaultConfig,

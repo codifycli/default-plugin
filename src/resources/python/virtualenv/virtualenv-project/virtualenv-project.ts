@@ -63,6 +63,7 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
   getSettings(): ResourceSettings<VirtualenvProjectConfig> {
     return {
       id: 'virtualenv-project',
+      primaryParameters: ['python'],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['python', 'virtual-environment'],
       homepage: 'https://virtualenv.pypa.io',

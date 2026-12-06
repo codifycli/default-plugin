@@ -65,7 +65,7 @@ export class AsdfResource extends Resource<AsdfConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      promptOnApply: ['plugins'],
+      primaryParameters: ['plugins'],
       importAndDestroy: { destroyItemParameters: ['plugins'] },
       parameterSettings: {
         plugins: { stateful: new AsdfPluginsParameter() },

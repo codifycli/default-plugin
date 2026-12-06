@@ -75,7 +75,7 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
         example1: exampleFormulae,
         example2: exampleWithCasks,
       },
-      promptOnApply: ['formulae', 'casks'],
+      primaryParameters: ['formulae', 'casks'],
       importAndDestroy: { destroyItemParameters: ['formulae', 'casks'] },
       parameterSettings: {
         taps: { stateful: new TapsParameter(), order: 1 },

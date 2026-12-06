@@ -29,6 +29,7 @@ export class Pnpm extends Resource<PnpmConfig> {
   getSettings(): ResourceSettings<PnpmConfig> {
     return {
       id: 'pnpm',
+      primaryParameters: ['version'],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['node', 'javascript', 'package-manager'],
       homepage: 'https://pnpm.io',

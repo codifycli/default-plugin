@@ -27,6 +27,7 @@ export class GitResource extends Resource<GitConfig> {
   getSettings(): ResourceSettings<GitConfig> {
     return {
       id: 'git',
+      primaryParameters: ['email', 'username'],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['version-control', 'gitconfig'],
       homepage: 'https://git-scm.com',

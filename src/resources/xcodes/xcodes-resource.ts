@@ -81,7 +81,7 @@ export class XcodesResource extends Resource<XcodesConfig> {
       },
       operatingSystems: [OS.Darwin],
       schema,
-      promptOnApply: ['xcodeVersions'],
+      primaryParameters: ['xcodeVersions'],
       importAndDestroy: { destroyItemParameters: ['xcodeVersions'] },
       parameterSettings: {
         xcodeVersions: { stateful: new XcodeVersionsParameter(), order: 1 },

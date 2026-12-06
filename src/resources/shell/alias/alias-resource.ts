@@ -55,6 +55,7 @@ export class AliasResource extends Resource<AliasConfig> {
   getSettings(): ResourceSettings<AliasConfig> {
     return {
       id: 'alias',
+      primaryParameters: ['value'],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['zsh', 'bash', 'shortcuts'],
       defaultConfig,

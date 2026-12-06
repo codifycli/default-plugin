@@ -80,7 +80,7 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,
-      promptOnApply: ['versions'],
+      primaryParameters: ['versions'],
       importAndDestroy: { destroyItemParameters: ['versions'] },
       parameterSettings: {
         versions: { stateful: new AsdfPluginVersionsParameter() }

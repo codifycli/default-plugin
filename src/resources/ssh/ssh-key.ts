@@ -60,6 +60,7 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
       id: 'ssh-key',
+      primaryParameters: ['keyType', 'comment'],
       category: ResourceCategory.SSH,
       keywords: ['ssh-keygen', 'ed25519', 'keys'],
       homepage: 'https://www.openssh.com',

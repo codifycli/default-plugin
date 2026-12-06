@@ -56,6 +56,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
   getSettings(): ResourceSettings<CloudflareWorkerConfig> {
     return {
       id: 'cloudflare-worker',
+      primaryParameters: [],
       category: ResourceCategory.CLOUD_INFRASTRUCTURE,
       keywords: ['cloudflare', 'workers', 'serverless'],
       homepage: 'https://developers.cloudflare.com/workers/',

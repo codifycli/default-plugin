@@ -23,6 +23,7 @@ export class JenvResource extends Resource<JenvConfig> {
   getSettings(): ResourceSettings<JenvConfig> {
     return {
       id: 'jenv',
+      primaryParameters: ['add', 'global'],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['java', 'jdk', 'version-manager'],
       homepage: 'https://www.jenv.be',
