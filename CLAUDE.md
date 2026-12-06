@@ -425,7 +425,7 @@ src/resources/**/completions/*.ts   ← per-parameter scripts (return string[] o
         ↓  discovered at run time (glob + import), no codegen
 scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions in Supabase
         ↑  run by
-.github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs + triggered by scripts/deploy.ts
+.github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs (deploys don't trigger it)
                                        linux job (default) and macos job (runner = 'macos')
 ```
 

@@ -182,32 +182,8 @@ if (!isBeta) {
   }
 }
 
-// Trigger an immediate completions run so completions are populated right after deploy
-// (the daily schedule keeps them updated over time). Completions run in GitHub Actions
-// (.github/workflows/completions.yml) straight from the checked out source.
-// Production deploys run it on main and write to beta and production. Beta deploys run it
-// on the current branch, which only ever writes to beta (the branch has to be pushed).
-triggerCompletions();
-
-function triggerCompletions(): void {
-  const branch = isBeta
-    ? cp.spawnSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], { encoding: 'utf8' }).stdout?.trim() || 'main'
-    : 'main';
-  const channel = isBeta ? 'beta' : 'both';
-
-  console.log(`Triggering completions workflow on ${branch} (channel=${channel})...`);
-  const { status, error } = cp.spawnSync(
-    `source ~/.zshrc; gh workflow run completions.yml --repo codifycli/default-plugin --ref ${branch} -f channel=${channel}`,
-    { shell: 'zsh', stdio: 'inherit' },
-  );
-
-  if (error || status !== 0) {
-    console.warn(
-      'Could not trigger the completions workflow (is gh installed and logged in, and is the branch pushed?). ' +
-      'Completions will update on the next daily run, or start it from the Actions tab.'
-    );
-  }
-}
+// Completions are not refreshed here: the Completions workflow (.github/workflows/completions.yml) regenerates
+// them daily, and can be run by hand from the Actions tab.
 
 async function uploadResources(prerelease: boolean) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
