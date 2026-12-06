@@ -384,6 +384,11 @@ The Codify Editor supports auto-complete for certain resource parameters (e.g. H
 
 1. Create `src/resources/<category>/<resource>/completions/<resource-type>.<jsonpath>.ts`
 2. Export a default async function returning `Promise<string[]>` — fetch the values, return them, nothing else
+   - When the source can list the values most used first (download counts, install analytics), return
+     `byPopularity(values)` from `src/utils/completions.ts` in that order. The position is stored as `popularity`: an
+     empty field suggests the most used values first (homebrew: gh, node, awscli...), and search results that match
+     equally well are ordered by it. Without it, package lists are suggested alphabetically. Version lists return a
+     plain array (the database orders them newest first)
 3. The filename encodes both the resource type and the JSONPath of the parameter:
    - Everything **before the first dot** = `resource_type` (e.g. `homebrew`)
    - Everything **after the first dot** = JSONPath expression (e.g. `$.formulae`)

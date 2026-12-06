@@ -21,7 +21,7 @@ codify-homebrew-plugin/src/resources/
 
 **Naming convention:** `<resource-type>.<parameter-name>.ts`
 - The filename determines the Supabase metadata — no configuration needed
-- Each file exports a single `default async function(): Promise<string[]>` that fetches and returns the completion values. It has no knowledge of Supabase.
+- Each file exports a single `default async function(): Promise<string[] | RankedCompletions>` that fetches and returns the completion values. It has no knowledge of Supabase. Values returned with `byPopularity()` (`src/utils/completions.ts`) are listed most used first, and the cron stores their position in `popularity` (1 = most used).
 
 ### 2. Code generation
 
@@ -36,7 +36,7 @@ Running `npm run build:completions` (from the plugin root) executes `scripts/gen
 
 `src/index.ts` is the Cloudflare Workers entry point. It:
 - Imports `completionModules` from the generated index
-- For each module, calls the `fetch()` function to get `string[]` values
+- For each module, calls the `fetch()` function to get the values (and their `popularity` when ranked)
 - Looks up the `resource_id` from the `registry_resources` Supabase table
 - Deletes old completions and batch-inserts new ones (1000 rows per batch) into `resource_parameter_completions`
 - Runs all modules concurrently via `Promise.allSettled`
@@ -75,7 +75,7 @@ npm run start:cron
 ## Adding a New Completion
 
 1. Create `src/resources/<category>/<resource>/completions/<type>.<param>.ts` in the plugin
-2. Export a default async function returning `string[]`
+2. Export a default async function returning `string[]`, or `byPopularity(values)` when the values are listed most used first
 3. Run `npm run build:completions` from the plugin root to regenerate the index
 4. Run `npm run deploy:completions` to deploy
 

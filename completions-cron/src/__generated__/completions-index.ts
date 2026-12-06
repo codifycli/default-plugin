@@ -46,8 +46,10 @@ import mod41 from '../../../src/resources/android/android-studios/completions/an
 import mod42 from '../../../src/resources/android/android-cli/completions/android-cli.$.sdkPackages.js';
 import mod43 from '../../../src/resources/android/android-cli/completions/android-cli.$.emulators.js';
 
+import type { RankedCompletions } from '../../../src/utils/completions.js';
+
 export type CompletionModule =
-  | { kind: 'fetch'; resourceType: string; parameterPath: string; fetch: () => Promise<string[]> }
+  | { kind: 'fetch'; resourceType: string; parameterPath: string; fetch: () => Promise<string[] | RankedCompletions> }
   | { kind: 'mirror'; resourceType: string; parameterPath: string; mirrorParameter: string }
 
 export const completionModules: CompletionModule[] = [
