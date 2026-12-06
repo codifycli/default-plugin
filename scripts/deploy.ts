@@ -1,5 +1,6 @@
 import * as cp from 'node:child_process';
-import { readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import path from 'node:path';
 import * as url from 'node:url';
 import { createRequire } from 'node:module';
@@ -57,6 +58,9 @@ const require = createRequire(import.meta.url);
  * that was never uploaded — the CLI then downloaded R2's HTML 404 page as index.js and died
  * with "SyntaxError: Unexpected token '<'".
  */
+// Your PATH (nvm, ...) when deploying from your machine. GitHub's runners have no ~/.zshrc.
+const SOURCE_ZSHRC = existsSync(path.join(homedir(), '.zshrc')) ? 'source ~/.zshrc; ' : '';
+
 function run(cmd: string): void {
   const { status, error } = cp.spawnSync(cmd, { shell: 'zsh', stdio: 'inherit' });
 
@@ -73,7 +77,7 @@ function run(cmd: string): void {
 assertLatestSchemas();
 
 // This should run the build
-run('source ~/.zshrc; npm run build');
+run(`${SOURCE_ZSHRC}npm run build`);
 
 const PluginManifest: { minSupportedCliVersion: string | null } = require('../dist/plugin-manifest.json');
 
@@ -95,7 +99,7 @@ if (!name) {
 console.log(`Uploading plugin ${name}, version ${version} to cloudflare!`)
 
 const outputFilePath = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..', 'dist', 'index.js')
-run(`source ~/.zshrc; npx wrangler r2 object put plugins/${name}/${version}/index.js --file=${outputFilePath} --remote`);
+run(`${SOURCE_ZSHRC}npx wrangler r2 object put plugins/${name}/${version}/index.js --file=${outputFilePath} --remote`);
 
 const bundleUrl = `https://plugins.codifycli.com/${name}/${version}/index.js`;
 console.log(`Verifying ${bundleUrl}`);

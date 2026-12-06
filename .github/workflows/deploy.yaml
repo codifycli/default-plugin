@@ -1,0 +1,87 @@
+# Deploys the plugin from any branch: Actions > Deploy > Run workflow.
+# Builds on macOS (the registry's `requires` only exist in a macOS build), uploads the bundle to R2 and updates the
+# registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
+# changed and the resources are uploaded as prerelease.
+#
+# Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/deploy-secrets/sync.mjs.
+
+name: Deploy
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to deploy as (e.g. 1.19.0-beta.3). Empty: the version in package.json'
+        type: string
+        default: ''
+      overwrite:
+        description: 'Allow replacing a version that is already deployed'
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: macos-latest
+    permissions:
+      contents: read
+    env:
+      DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+
+      - name: Set the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          OVERWRITE: ${{ inputs.overwrite }}
+        run: |
+          semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
+          if [ -n "$INPUT_VERSION" ]; then
+            version="${INPUT_VERSION#v}"
+            if ! [[ "$version" =~ $semver ]]; then
+              echo "::error::$INPUT_VERSION is not a version (e.g. 1.19.0 or 1.19.0-beta.3)."
+              exit 1
+            fi
+            # Only on the runner: the version isn't committed
+            npm version "$version" --no-git-tag-version --allow-same-version >/dev/null
+          fi
+
+          name=$(node -p "require('./package.json').name")
+          version=$(node -p "require('./package.json').version")
+
+          # deploy.ts treats only "beta" versions as prereleases: any other prerelease would become the latest version
+          case "$version" in
+            *beta*) channel=beta ;;
+            *-*)
+              echo "::error::$version is a prerelease without \"beta\" in it, which would be deployed as the latest version. Use a -beta.N version."
+              exit 1
+              ;;
+            *) channel=production ;;
+          esac
+
+          url="https://plugins.codifycli.com/$name/$version/index.js"
+          status=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+          if [ "$status" = 200 ] && [ "$OVERWRITE" != true ]; then
+            echo "::error::$name $version is already deployed ($url). Pick another version, or check \"Allow replacing\"."
+            exit 1
+          fi
+
+          echo "Deploying $name **$version** ($channel) from \`$GITHUB_REF_NAME\` ($GITHUB_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - run: npm ci
+
+      - name: Load deploy credentials
+        run: node .github/scripts/deploy-secrets.mjs env CLOUDFLARE_API_TOKEN=CLOUDFLARE_DEPLOY_API_TOKEN CLOUDFLARE_ACCOUNT_ID SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY REINDEX_API_KEY
+
+      - name: Deploy
+        run: npm run deploy
