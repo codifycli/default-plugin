@@ -1,5 +1,6 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js'
 import { completionModules, type CompletionModule } from './__generated__/completions-index.js'
+import type { RankedCompletions } from '../../src/utils/completions.js'
 
 const BATCH_SIZE = 1000
 
@@ -32,13 +33,16 @@ async function processFetchModule(
   supabase: SupabaseClient,
   resourceType: string,
   parameterPath: string,
-  fetchFn: () => Promise<string[]>,
+  fetchFn: () => Promise<string[] | RankedCompletions>,
   prerelease: boolean,
   resourceIdCache: Map<string, string>
 ): Promise<void> {
   console.log(`Processing ${resourceType} → ${parameterPath}...`)
 
-  const values = await fetchFn()
+  const result = await fetchFn()
+  // Ranked lists keep their order (most popular first) as popularity: 1 is the most popular
+  const ranked = !Array.isArray(result)
+  const values = ranked ? result.ranked : result
   console.log(`  [${resourceType} → ${parameterPath}] Fetched ${values.length} values`)
 
   const resourceId = await getResourceId(supabase, resourceType, prerelease, resourceIdCache)
@@ -50,11 +54,12 @@ async function processFetchModule(
     .eq('resource_id', resourceId)
     .eq('parameter_path', parameterPath)
 
-  const rows = values.map((value) => ({
+  const rows = values.map((value, idx) => ({
     resource_type: resourceType,
     resource_id: resourceId,
     parameter_path: parameterPath,
     value,
+    popularity: ranked ? idx + 1 : null,
   }))
 
   for (let i = 0; i < rows.length; i += BATCH_SIZE) {

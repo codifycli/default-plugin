@@ -1,4 +1,6 @@
-export default async function loadCursorExtensions(): Promise<string[]> {
+import { byPopularity, RankedCompletions } from '../../../utils/completions.js';
+
+async function loadCursorExtensions(): Promise<string[]> {
   const results: string[] = [];
   const pageSize = 200;
 
@@ -18,4 +20,9 @@ export default async function loadCursorExtensions(): Promise<string[]> {
   }
 
   return results;
+}
+
+// Listed most popular first
+export default async function loadRanked(): Promise<RankedCompletions> {
+  return byPopularity(await loadCursorExtensions());
 }

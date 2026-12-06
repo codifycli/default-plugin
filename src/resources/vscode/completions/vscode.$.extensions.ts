@@ -1,4 +1,6 @@
-export default async function loadVscodeExtensions(): Promise<string[]> {
+import { byPopularity, RankedCompletions } from '../../../utils/completions.js';
+
+async function loadVscodeExtensions(): Promise<string[]> {
   const body = {
     filters: [{
       criteria: [{ filterType: 8, value: 'Microsoft.VisualStudio.Code' }],
@@ -21,4 +23,9 @@ export default async function loadVscodeExtensions(): Promise<string[]> {
   return data.results[0].extensions.map(
     (e: any) => `${e.publisher.publisherName}.${e.extensionName}` as string
   );
+}
+
+// Listed most popular first
+export default async function loadRanked(): Promise<RankedCompletions> {
+  return byPopularity(await loadVscodeExtensions());
 }

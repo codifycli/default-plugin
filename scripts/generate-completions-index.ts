@@ -43,8 +43,10 @@ for (const { importName, importPath } of modules) {
 }
 
 lines.push('')
+lines.push("import type { RankedCompletions } from '../../../src/utils/completions.js';")
+lines.push('')
 lines.push('export type CompletionModule =')
-lines.push('  | { kind: \'fetch\'; resourceType: string; parameterPath: string; fetch: () => Promise<string[]> }')
+lines.push('  | { kind: \'fetch\'; resourceType: string; parameterPath: string; fetch: () => Promise<string[] | RankedCompletions> }')
 lines.push('  | { kind: \'mirror\'; resourceType: string; parameterPath: string; mirrorParameter: string }')
 lines.push('')
 lines.push('export const completionModules: CompletionModule[] = [')

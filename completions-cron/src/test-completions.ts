@@ -2,8 +2,9 @@ import { completionModules } from './__generated__/completions-index.js'
 
 async function main() {
   const results = await Promise.allSettled(
-    completionModules.map(async ({ resourceType, parameterPath, fetch }) => {
-      const values = await fetch()
+    completionModules.flatMap((mod) => mod.kind === 'fetch' ? [mod] : []).map(async ({ resourceType, parameterPath, fetch }) => {
+      const result = await fetch()
+      const values = Array.isArray(result) ? result : result.ranked
       return { resourceType, parameterPath, values }
     })
   )
