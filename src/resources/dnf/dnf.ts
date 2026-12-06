@@ -87,8 +87,6 @@ export class DnfResource extends Resource<DnfConfig> {
 
     // Update package lists
     await $.spawnSafe('dnf check-update', { requiresRoot: true, interactive: true });
-
-    Utils.log('dnf is already installed on this Red Hat-based system');
   }
 
   override async destroy(): Promise<void> {

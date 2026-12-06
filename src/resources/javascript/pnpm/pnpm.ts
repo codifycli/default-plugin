@@ -111,7 +111,5 @@ export class Pnpm extends Resource<PnpmConfig> {
     } else {
       throw new Error(`pnpm is installed at an unrecognized location: ${actual}. Please uninstall manually and re-run Codify`);
     }
-
-    Utils.log('Successfully uninstalled pnpm');
   }
 }

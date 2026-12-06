@@ -76,7 +76,6 @@ export class MacportsResource extends Resource<MacportsConfig> {
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-macports'));
     const installerPath = path.join(tmpDir, 'installer.pkg')
 
-    Utils.log(`Downloading macports installer ${installerUrl}`)
     await FileUtils.downloadFile(installerUrl, installerPath);
 
     await $.spawn(`installer -pkg "${installerPath}" -target /;`, { requiresRoot: true })

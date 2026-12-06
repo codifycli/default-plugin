@@ -287,9 +287,12 @@ await $.spawn('sudo rm -f /usr/local/bin/ollama');
 await $.spawn('rm -f /usr/local/bin/ollama', { requiresRoot: true });
 ```
 
-**Output:** plugin stdout is command output. The CLI hides it unless the apply is verbose or a resource is taking a
-while (then it shows the last lines, and the user can type into or stop the command). Messages for the user (ex:
-"Installed formula: git") go through `Utils.log()` from plugin-core (stderr, always shown). Never use `console.log`:
+**Output:** plugin stdout is command output. The CLI prints it only in verbose runs; otherwise it previews the last
+lines under the resource being applied (the user can type into or stop the command). Messages for the user go through
+`Utils.log()` from plugin-core (stderr, always shown), so keep them for what the user should know about: files Codify
+edits (shell RC files, `~/.ssh/config`, aliases, PATH), something kept or skipped on purpose ("Skipping installing X
+because it was already installed externally"), or a side effect beyond the config (installing a dependency). Don't log
+progress or success ("Installed formula: jq", "Installing Docker..."): the CLI's progress view already shows it. Never use `console.log`:
 nobody sees it (`src/utils/console-log.test.ts` fails). `codifySpawn` registers its commands with `RunningCommands`
 (the CLI prints `Running command: ...` and can stop them) and sends their stdout and stderr to stdout.
 `MIN_SUPPORTED_CLI_VERSION` (`src/index.ts`) keeps older CLIs, which show all plugin stdout, from getting this plugin.

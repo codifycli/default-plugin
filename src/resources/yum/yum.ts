@@ -87,8 +87,6 @@ export class YumResource extends Resource<YumConfig> {
 
     // Update package lists
     await $.spawn('yum check-update', { requiresRoot: true, interactive: true });
-
-    Utils.log('yum is already installed on this Red Hat-based system');
   }
 
   override async destroy(): Promise<void> {
