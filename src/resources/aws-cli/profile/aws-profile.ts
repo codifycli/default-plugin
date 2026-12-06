@@ -10,26 +10,62 @@ import {
   getPty,
   z
 } from '@codifycli/plugin-core';
-import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { exampleAwsCliConfigs } from '../examples.js';
+import {
+  configProfileHeader,
+  profilesUsingSsoSession,
+  readSection,
+  removeSection,
+  setSectionValues,
+  ssoSessionHeader,
+} from './aws-ini.js';
 import { CSVCredentialsTransformation } from './csv-credentials-transformation.js';
+
+const CONFIG_PATH = () => process.env.AWS_CONFIG_FILE ?? path.join(os.homedir(), '.aws', 'config');
+const CREDENTIALS_PATH = () => process.env.AWS_SHARED_CREDENTIALS_FILE ?? path.join(os.homedir(), '.aws', 'credentials');
+
+/** Config keys of the parameters that are written with aws configure set. */
+const AWS_CONFIGURE_KEYS: Record<string, string> = {
+  awsAccessKeyId: 'aws_access_key_id',
+  awsSecretAccessKey: 'aws_secret_access_key',
+  region: 'region',
+  output: 'output',
+  metadataServiceTimeout: 'metadata_service_timeout',
+  metadataServiceNumAttempts: 'metadata_service_num_attempts',
+};
+
+const ssoSchema = z.object({
+  startUrl: z.string().describe('The AWS access portal URL of your organization, e.g. https://my-company.awsapps.com/start.'),
+  region: z.string().describe('The region IAM Identity Center is set up in (not always the region you deploy to).'),
+  accountId: z.string().describe('The 12 digit ID of the AWS account to sign in to.'),
+  roleName: z.string().describe('The permission set (role) to use in that account, e.g. AdministratorAccess or ReadOnlyAccess.'),
+  sessionName: z.string().optional().describe('Name of the [sso-session] section the login is shared through. Defaults to the profile name. Profiles with the same session name share one login.'),
+}).optional()
+  .describe('Sign in with IAM Identity Center (AWS SSO) instead of access keys. Run aws sso login --profile <profile> after apply. Cannot be combined with access keys.');
 
 export const schema = z.object({
   profile: z.string().default('default').describe('Name of the profile, used with aws --profile <name>. Defaults to "default".'),
-  awsAccessKeyId: z.string().optional().describe('Access key ID of the IAM user (starts with AKIA).'),
+  awsAccessKeyId: z.string().optional().describe('Access key ID of the IAM user (starts with AKIA). Leave the keys out to only set the region and output, or use sso.'),
   awsSecretAccessKey: z.string().optional().describe('Secret access key that goes with awsAccessKeyId. Use a secret reference, e.g. ${{ secrets.user.AWS_SECRET_ACCESS_KEY }}.'),
   csvCredentials: z.string().optional().describe('Path to the access key CSV file downloaded from the AWS console. Use instead of awsAccessKeyId and awsSecretAccessKey.'),
+  sso: ssoSchema,
   region: z.string().optional().describe('Default region for commands (e.g. us-east-1).'),
   output: z.string().optional().describe('Output format of commands: json (default), yaml, yaml-stream, text or table.'),
   metadataServiceTimeout: z.string().optional().describe('Seconds to wait for the EC2 instance metadata service when looking for credentials (metadata_service_timeout).'),
   metadataServiceNumAttempts: z.string().optional().describe('How many times to try the EC2 instance metadata service when looking for credentials (metadata_service_num_attempts).'),
 })
-  .meta({ oneOf: [{"required": ["awsAccessKeyId", "awsSecretAccessKey"]}, {"required": ["csvCredentials"]}] })
-  .describe('Configures an AWS CLI profile in ~/.aws/credentials and ~/.aws/config: access keys, default region and output format.');
+  .refine((c) => !c.sso || (!c.awsAccessKeyId && !c.awsSecretAccessKey && !c.csvCredentials), {
+    message: 'Use either sso or access keys (awsAccessKeyId, awsSecretAccessKey or csvCredentials), not both.',
+  })
+  .refine((c) => !c.awsAccessKeyId === !c.awsSecretAccessKey || Boolean(c.csvCredentials), {
+    message: 'awsAccessKeyId and awsSecretAccessKey must be set together.',
+  })
+  .describe('Configures an AWS CLI profile in ~/.aws/config (and ~/.aws/credentials for access keys): IAM Identity Center (SSO) or access keys, default region and output format. Access keys and sso cannot be combined, and both keys must be set together.');
 
 export type AwsProfileConfig = z.infer<typeof schema>;
 
@@ -39,14 +75,18 @@ const defaultConfig: Partial<AwsProfileConfig> = {
   output: 'json',
 }
 
-const exampleProfile: ExampleConfig = {
-  title: 'AWS named profile',
-  description: 'Configure a named AWS CLI profile with credentials and a default region and output format.',
+const exampleSso: ExampleConfig = {
+  title: 'AWS profile with IAM Identity Center (SSO)',
+  description: 'Configure a profile that signs in through your organization\'s AWS access portal, so no access keys are stored on the machine.',
   configs: [{
     type: 'aws-profile',
-    profile: 'default',
-    awsAccessKeyId: '<Replace me here!>',
-    awsSecretAccessKey: '<Replace me here!>',
+    profile: 'dev',
+    sso: {
+      startUrl: 'https://my-company.awsapps.com/start',
+      region: 'us-east-1',
+      accountId: '<Replace me here!>',
+      roleName: 'AdministratorAccess',
+    },
     region: 'us-east-1',
     output: 'json',
   }]
@@ -64,12 +104,13 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
       parameterSettings: {
         awsAccessKeyId: { canModify: true },
         awsSecretAccessKey: { canModify: true, isSensitive: true },
+        sso: { canModify: true },
         csvCredentials: { type: 'directory', setting: true }, // Type setting means it won't be included in the plan calculation
         output: { default: 'json', canModify: true },
         profile: { default: 'default', canModify: true },
         metadataServiceNumAttempts: { canModify: true, setting: true },
         metadataServiceTimeout: { canModify: true, setting: true },
-        region: { primary: true },
+        region: { canModify: true, primary: true },
       },
       transformation: CSVCredentialsTransformation,
       allowMultiple: {
@@ -95,11 +136,11 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
       },
       registry: {
         category: ResourceCategory.CLOUD_INFRASTRUCTURE,
-        keywords: ['aws', 'amazon', 'credentials'],
+        keywords: ['aws', 'amazon', 'credentials', 'sso', 'identity-center'],
         homepage: 'https://aws.amazon.com/cli/',
         defaultConfig,
         exampleConfigs: {
-          example1: exampleProfile,
+          example1: exampleSso,
           example2: exampleAwsCliConfigs.example1,
         },
       },
@@ -126,7 +167,7 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
 
     // Check if the profile exists
     const { data: profiles } = await $.spawn('aws configure list-profiles');
-    if (!profiles.includes(profile)) {
+    if (!profiles.split(/\r?\n/).map((p) => p.trim()).includes(profile)) {
       return null;
     }
 
@@ -138,6 +179,10 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
       awsSecretAccessKey: awsSecretAccessKey ?? undefined,
       profile,
     };
+
+    if (parameters.sso !== undefined) {
+      result.sso = await this.readSso(profile, parameters.sso?.sessionName !== undefined);
+    }
 
     if (parameters.region !== undefined) {
       result.region = await this.getAwsConfigureValueOrNull('region', profile);
@@ -177,13 +222,26 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
       metadataServiceTimeout,
       output,
       profile,
-      region
+      region,
+      sso,
     } = plan.desiredConfig;
 
-    await this.setAwsConfigureValue('aws_access_key_id', awsAccessKeyId!, profile);
-    await this.setAwsConfigureValue('aws_secret_access_key', awsSecretAccessKey!, profile);
-    await this.setAwsConfigureValue('region', region!, profile);
-    await this.setAwsConfigureValue('output', output!, profile);
+    if (awsAccessKeyId && awsSecretAccessKey) {
+      await this.setAwsConfigureValue('aws_access_key_id', awsAccessKeyId, profile);
+      await this.setAwsConfigureValue('aws_secret_access_key', awsSecretAccessKey, profile);
+    }
+
+    if (sso) {
+      await this.writeSso(profile, sso);
+    }
+
+    if (region) {
+      await this.setAwsConfigureValue('region', region, profile);
+    }
+
+    if (output) {
+      await this.setAwsConfigureValue('output', output, profile);
+    }
 
     if (metadataServiceTimeout) {
       await this.setAwsConfigureValue('metadata_service_timeout', metadataServiceTimeout, profile);
@@ -192,39 +250,112 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
     if (metadataServiceNumAttempts) {
       await this.setAwsConfigureValue('metadata_service_num_attempts', metadataServiceNumAttempts, profile);
     }
+
+    // aws configure list-profiles only lists profiles that have a section. Make sure a profile with only defaults has one.
+    if (!sso && !awsAccessKeyId && !region && !output) {
+      await this.editFile(CONFIG_PATH(), (text) => setSectionValues(text, configProfileHeader(profile), {}));
+    }
   }
 
   override async modify(
     pc: ParameterChange<AwsProfileConfig>,
     plan: ModifyPlan<AwsProfileConfig>
   ): Promise<void> {
-    await this.setAwsConfigureValue(pc.name, pc.newValue, plan.desiredConfig.profile);
+    const { profile } = plan.desiredConfig;
+
+    if (pc.name === 'sso') {
+      if (pc.newValue) {
+        await this.writeSso(profile, pc.newValue);
+      } else {
+        await this.removeSso(profile, pc.previousValue);
+      }
+
+      return;
+    }
+
+    const key = AWS_CONFIGURE_KEYS[pc.name as string];
+    if (!key) {
+      return;
+    }
+
+    await this.setAwsConfigureValue(key, pc.newValue, profile);
   }
 
   override async destroy(plan: DestroyPlan<AwsProfileConfig>): Promise<void> {
-    const { profile } = plan.currentConfig;
+    const { profile, sso } = plan.currentConfig;
 
-    const credentialsPath = path.resolve(os.homedir(), '.aws', 'credentials');
-    const credentialsFile = await fs.readFile(credentialsPath, 'utf8');
-
-    // Split using header [PROFILE_NAME]. Using a negative lookup so header remains after split
-    const credentialsBlocks = credentialsFile.split(/(?=\[.*\])/)
-    const credentialsPrefilterLength = credentialsBlocks.length;
-
-    const filteredCredentialsBlocks = credentialsBlocks.filter((b) => b.includes(`[${profile}])`))
-    if (filteredCredentialsBlocks.length === credentialsPrefilterLength) {
-      throw new Error(`Unable to find profile ${profile} in .aws/credentials. Please remove the profile and re-run Codify`);
+    if (sso) {
+      await this.removeSso(profile, sso);
     }
 
-    await fs.writeFile(credentialsPath, filteredCredentialsBlocks.join('\n'), 'utf8');
+    await this.editFile(CREDENTIALS_PATH(), (text) => removeSection(text, profile));
+    await this.editFile(CONFIG_PATH(), (text) => removeSection(text, configProfileHeader(profile)));
+  }
 
-    const configPath = path.resolve(os.homedir(), '.aws', 'config');
-    const configFile = await fs.readFile(configPath, 'utf8');
+  private async readSso(profile: string, includeSessionName: boolean): Promise<AwsProfileConfig['sso'] | undefined> {
+    const config = await fs.readFile(CONFIG_PATH(), 'utf8').catch(() => '');
+    const profileValues = readSection(config, configProfileHeader(profile));
+    const sessionName = profileValues?.sso_session;
+    if (!profileValues || !sessionName) {
+      return undefined;
+    }
 
-    const configBlocks = configFile.split(/(?=\[.*\])/) // Split using header [PROFILE_NAME]. Using a negative lookup so header remains after split
-    const filteredConfigBlocks = configBlocks.filter((b) => b.includes(`[profile ${profile}])`) || b.includes(`[${profile}]`))
+    const session = readSection(config, ssoSessionHeader(sessionName));
+    return {
+      startUrl: session?.sso_start_url ?? '',
+      region: session?.sso_region ?? '',
+      accountId: profileValues.sso_account_id ?? '',
+      roleName: profileValues.sso_role_name ?? '',
+      ...(includeSessionName ? { sessionName } : {}),
+    };
+  }
 
-    await fs.writeFile(configPath, filteredConfigBlocks.join('\n'), 'utf8');
+  private async writeSso(profile: string, sso: NonNullable<AwsProfileConfig['sso']>): Promise<void> {
+    const sessionName = sso.sessionName ?? profile;
+    await this.editFile(CONFIG_PATH(), (text) => {
+      const withSession = setSectionValues(text, ssoSessionHeader(sessionName), {
+        sso_start_url: sso.startUrl,
+        sso_region: sso.region,
+        sso_registration_scopes: 'sso:account:access',
+      });
+
+      return setSectionValues(withSession, configProfileHeader(profile), {
+        sso_session: sessionName,
+        sso_account_id: sso.accountId,
+        sso_role_name: sso.roleName,
+      });
+    });
+  }
+
+  /** Removes the profile's SSO keys, and its [sso-session] section when no other profile uses it. */
+  private async removeSso(profile: string, sso: AwsProfileConfig['sso']): Promise<void> {
+    await this.editFile(CONFIG_PATH(), (text) => {
+      const header = configProfileHeader(profile);
+      const values = readSection(text, header) ?? {};
+      const sessionName = values.sso_session ?? sso?.sessionName ?? profile;
+
+      const remaining = Object.fromEntries(
+        Object.entries(values).filter(([key]) => !['sso_session', 'sso_account_id', 'sso_role_name'].includes(key))
+      );
+      let result = removeSection(text, header);
+      result = setSectionValues(result, header, remaining);
+
+      if (profilesUsingSsoSession(result, sessionName).length === 0) {
+        result = removeSection(result, ssoSessionHeader(sessionName));
+      }
+
+      return result;
+    });
+  }
+
+  private async editFile(filePath: string, edit: (text: string) => string): Promise<void> {
+    const text = await fs.readFile(filePath, 'utf8').catch(() => null);
+    if (text === null && filePath === CREDENTIALS_PATH()) {
+      return;
+    }
+
+    await fs.mkdir(path.dirname(filePath), { recursive: true });
+    await fs.writeFile(filePath, edit(text ?? ''), 'utf8');
   }
 
   private async getAwsConfigureValueOrNull(key: string, profile: string): Promise<string | undefined> {

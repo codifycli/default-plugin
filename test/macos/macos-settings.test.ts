@@ -119,7 +119,44 @@ describe('macos-settings resource integration tests', { skip: !Utils.isMacOS() }
     });
   });
 
+  it('Can hide desktop icons and turn off click to show desktop', { timeout: 300000 }, async () => {
+    await PluginTester.fullTest(pluginPath, [
+      {
+        type: 'macos-settings',
+        desktop: {
+          showIcons: false,
+          clickToShowDesktop: false,
+        },
+      },
+    ], {
+      skipUninstall: true,
+      validateApply: async () => {
+        const { data: createDesktop } = await testSpawn('defaults read com.apple.finder CreateDesktop');
+        expect(createDesktop.trim()).toBe('0');
+
+        const { data: clickToShow } = await testSpawn('defaults read com.apple.WindowManager EnableStandardClickToShowDesktop');
+        expect(clickToShow.trim()).toBe('0');
+      },
+      testModify: {
+        modifiedConfigs: [{
+          type: 'macos-settings',
+          desktop: {
+            showIcons: true,
+            clickToShowDesktop: false,
+          },
+        }],
+        validateModify: async () => {
+          const { data: createDesktop } = await testSpawn('defaults read com.apple.finder CreateDesktop');
+          expect(createDesktop.trim()).toBe('1');
+        },
+      },
+    });
+  });
+
   afterAll(async () => {
+    await testSpawn('defaults delete com.apple.finder CreateDesktop');
+    await testSpawn('defaults delete com.apple.WindowManager EnableStandardClickToShowDesktop');
+    await testSpawn('killall Finder');
     await testSpawn('defaults delete NSGlobalDomain com.apple.swipescrolldirection');
     await testSpawn('defaults delete com.apple.dock tilesize');
     await testSpawn('defaults delete com.apple.dock autohide');

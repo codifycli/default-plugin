@@ -2,7 +2,7 @@
 
 Most projects list their dependencies in a file such as `package.json`, `requirements.txt` or `Gemfile`, and a package manager installs them. A freshly cloned project won't run until that install is done.
 
-This resource runs the install with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install` or `go mod download`. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
+This resource runs the install with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install`, `go mod download`, or the Maven and Gradle dependency downloads. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
 
 ## How it works
 
@@ -30,7 +30,9 @@ After a successful install, Codify records the state of the project's manifests 
 - `env` sets environment variables for the install, for example a token for a private registry. Values are hidden in the plan.
 - `virtualEnv` applies to pip only: the environment to install into, relative to the project. Without it, Codify uses an existing `.venv`, `venv` or `env`, or creates `.venv`.
 
-Codify applies the tools a project needs first when they're in the same config: Node.js installers, pnpm, uv, pyenv, rbenv and so on.
+Codify applies the tools a project needs first when they're in the same config: Node.js installers, pnpm, uv, pyenv, rbenv, jenv and so on.
+
+Maven and Gradle projects use their wrapper (`mvnw`, `gradlew`) when they have one, so only Java needs to be installed. Maven runs `dependency:go-offline`, and the next apply checks offline whether everything is in `~/.m2`. Gradle downloads the Gradle version the wrapper pins and the root project's dependencies, and installs again when a build file changes. Your IDE fetches the rest when it imports the project.
 
 Destroying the resource does nothing. Delete `node_modules` or the virtual environment yourself if you want them gone.
 

@@ -43,6 +43,7 @@ export const DEPENDENCIES = [
   'virtualenv-project',
   'rbenv',
   'goenv',
+  'jenv',
   'file',
   'remote-file',
   'env-file',

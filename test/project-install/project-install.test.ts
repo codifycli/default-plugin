@@ -165,4 +165,46 @@ describe('project-install integration tests', () => {
       },
     });
   });
+  it('Downloads Maven dependencies', { timeout: 900000 }, async () => {
+    const dir = writeProject('maven-project', {
+      'pom.xml': `<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>maven-project</artifactId>
+  <version>1.0.0</version>
+  <dependencies>
+    <dependency>
+      <groupId>org.apache.commons</groupId>
+      <artifactId>commons-lang3</artifactId>
+      <version>3.17.0</version>
+    </dependency>
+  </dependencies>
+</project>
+`,
+    });
+
+    const configs = [
+      { type: 'jenv', add: ['21'], global: '21' },
+      { type: 'homebrew', formulae: ['maven'], os: ['macOS'] },
+      { type: 'apt', install: ['maven'], os: ['linux'] },
+      { type: 'project-install', directory: dir, packageManagers: ['maven'] },
+    ];
+
+    await PluginTester.fullTest(pluginPath, configs, {
+      skipUninstall: true,
+      skipImport: true,
+      validateApply: async () => {
+        expect(fs.existsSync(path.join(os.homedir(), '.m2', 'repository', 'org', 'apache', 'commons', 'commons-lang3', '3.17.0'))).toBe(true);
+      },
+    });
+
+    await PluginTester.fullTest(pluginPath, configs, {
+      skipUninstall: true,
+      skipImport: true,
+      validatePlan: (plans) => {
+        expect(plans.find((p) => p.resourceType === 'project-install')).toMatchObject({ operation: ResourceOperation.NOOP });
+      },
+    });
+  });
 });

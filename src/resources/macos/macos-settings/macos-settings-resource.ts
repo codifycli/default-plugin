@@ -62,18 +62,28 @@ const dockSchema = z.object({
 }).optional()
   .describe('Dock settings.');
 
+const desktopSchema = z.object({
+  showIcons: z.boolean().optional()
+    .describe('Show files and folders on the desktop. When false, the desktop stays empty (the files are still in ~/Desktop and in Finder).'),
+  clickToShowDesktop: z.boolean().optional()
+    .describe('Clicking the wallpaper moves every window aside to show the desktop (macOS 14+). When false, this only happens in Stage Manager.'),
+}).optional()
+  .describe('Desktop settings.');
+
 export const schema = z.object({
   mouse: mouseSchema,
   keyboard: keyboardSchema,
   trackpad: trackpadSchema,
   dock: dockSchema,
-}).describe('Sets common macOS preferences for the mouse, keyboard, trackpad and Dock with the built-in defaults command.');
+  desktop: desktopSchema,
+}).describe('Sets common macOS preferences for the mouse, keyboard, trackpad, Dock and desktop with the built-in defaults command.');
 
 export type MacosSettingsConfig = z.infer<typeof schema>;
 type MouseConfig = NonNullable<MacosSettingsConfig['mouse']>;
 type KeyboardConfig = NonNullable<MacosSettingsConfig['keyboard']>;
 type TrackpadConfig = NonNullable<MacosSettingsConfig['trackpad']>;
 type DockConfig = NonNullable<MacosSettingsConfig['dock']>;
+type DesktopConfig = NonNullable<MacosSettingsConfig['desktop']>;
 
 // ---- Low-level defaults read helpers ----
 
@@ -381,6 +391,57 @@ class DockSettingsParameter extends StatefulParameter<MacosSettingsConfig, DockC
   }
 }
 
+// ---- Desktop ----
+
+class DesktopSettingsParameter extends StatefulParameter<MacosSettingsConfig, DesktopConfig> {
+  override getSettings() { return { isEqual }; }
+
+  async refresh(desired: DesktopConfig | null, _config: Partial<MacosSettingsConfig>): Promise<DesktopConfig | null> {
+    if (!desired) return null;
+    const result: DesktopConfig = {};
+
+    // Both keys are unset on a fresh Mac, which means the macOS default (true).
+    if ('showIcons' in desired) {
+      result.showIcons = (await readBool('com.apple.finder', 'CreateDesktop')) ?? true;
+    }
+    if ('clickToShowDesktop' in desired) {
+      result.clickToShowDesktop = (await readBool('com.apple.WindowManager', 'EnableStandardClickToShowDesktop')) ?? true;
+    }
+
+    return result;
+  }
+
+  async add(value: DesktopConfig, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    await this.applyDesktopSettings(value);
+  }
+
+  async modify(newValue: DesktopConfig, _previousValue: DesktopConfig, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    await this.applyDesktopSettings(newValue);
+  }
+
+  async remove(value: DesktopConfig, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    const $ = getPty();
+    if ('showIcons' in value) {
+      await $.spawnSafe('defaults delete com.apple.finder CreateDesktop');
+      await $.spawnSafe('killall Finder');
+    }
+    if ('clickToShowDesktop' in value) {
+      await $.spawnSafe('defaults delete com.apple.WindowManager EnableStandardClickToShowDesktop');
+    }
+  }
+
+  private async applyDesktopSettings(settings: DesktopConfig): Promise<void> {
+    const $ = getPty();
+    if (settings.showIcons !== undefined) {
+      await $.spawn(`defaults write com.apple.finder CreateDesktop -bool ${settings.showIcons}`);
+      await $.spawnSafe('killall Finder');
+    }
+    if (settings.clickToShowDesktop !== undefined) {
+      await $.spawn(`defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool ${settings.clickToShowDesktop}`);
+    }
+  }
+}
+
 // ---- Resource ----
 
 const defaultConfig: Partial<MacosSettingsConfig> = {
@@ -439,13 +500,14 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
         keyboard: { stateful: new KeyboardSettingsParameter(), order: 2, primary: true },
         trackpad: { stateful: new TrackpadSettingsParameter(), order: 3, primary: true },
         dock:     { stateful: new DockSettingsParameter(),     order: 4, primary: true },
+        desktop:  { stateful: new DesktopSettingsParameter(),  order: 5, primary: true },
       },
       destroy: {
         mode: 'never',
       },
       registry: {
         category: ResourceCategory.MACOS_SYSTEM,
-        keywords: ['defaults', 'dock', 'finder', 'preferences'],
+        keywords: ['defaults', 'dock', 'finder', 'desktop', 'preferences'],
         defaultConfig,
         exampleConfigs: {
           example1: exampleCommonPrefs,
