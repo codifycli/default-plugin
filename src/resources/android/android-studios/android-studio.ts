@@ -33,6 +33,7 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const defaultDir = Utils.isMacOS() ? MACOS_INSTALL_DIR : LINUX_INSTALL_DIR;
     return {
       id: 'android-studio',
+      primaryParameters: [],
       category: ResourceCategory.MOBILE_DEVELOPMENT,
       keywords: ['android', 'ide', 'jetbrains'],
       homepage: 'https://developer.android.com/studio',

@@ -42,6 +42,7 @@ export class MacportsResource extends Resource<MacportsConfig> {
       requires: requiresOnMacOS('xcode-tools'),
       operatingSystems: [OS.Darwin],
       schema,
+      primaryParameters: ['install'],
       importAndDestroy: { destroyItemParameters: ['install'] },
       parameterSettings: {
         install: { stateful: new MacportsInstallParameter() }

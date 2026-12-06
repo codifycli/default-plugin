@@ -133,6 +133,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
   getSettings(): ResourceSettings<IosSimulatorConfig> {
     return {
       id: 'ios-simulators',
+      primaryParameters: [],
       category: ResourceCategory.MOBILE_DEVELOPMENT,
       keywords: ['xcode', 'ios', 'simctl'],
       description: 'Creates iOS simulators (a device type paired with an iOS version) with xcrun simctl and downloads the runtimes they need. Needs the full Xcode app, for example from the xcodes resource. macOS only.',

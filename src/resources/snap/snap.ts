@@ -67,6 +67,7 @@ export class SnapResource extends Resource<SnapConfig> {
       operatingSystems: [OS.Linux],
       removeStatefulParametersBeforeDestroy: true,
       schema,
+      primaryParameters: ['install'],
       importAndDestroy: { destroyItemParameters: ['install'] },
       parameterSettings: {
         install: { stateful: new SnapInstallParameter() }

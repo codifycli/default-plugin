@@ -88,6 +88,7 @@ export class EnvFileResource extends Resource<EnvFileConfig> {
   getSettings(): ResourceSettings<EnvFileConfig> {
     return {
       id: 'env-file',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['dotenv', 'secrets'],
       description: 'Creates a .env file (KEY=value lines) in a project directory and keeps its variables in sync.',

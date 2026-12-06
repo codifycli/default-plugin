@@ -39,6 +39,7 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
   getSettings(): ResourceSettings<GithubCliAliasConfig> {
     return {
       id: 'github-cli-alias',
+      primaryParameters: [],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['gh', 'github', 'shortcuts'],
       homepage: 'https://cli.github.com',

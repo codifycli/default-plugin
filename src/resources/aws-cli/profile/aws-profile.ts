@@ -58,6 +58,7 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
   getSettings(): ResourceSettings<AwsProfileConfig> {
     return {
       id: 'aws-profile',
+      primaryParameters: ['region'],
       category: ResourceCategory.CLOUD_INFRASTRUCTURE,
       keywords: ['aws', 'amazon', 'credentials'],
       homepage: 'https://aws.amazon.com/cli/',

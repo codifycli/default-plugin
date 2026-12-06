@@ -60,6 +60,7 @@ export class YumResource extends Resource<YumConfig> {
       operatingSystems: [OS.Linux],
       schema,
       // The package manager itself is never removed: destroying it removes the packages instead
+      primaryParameters: ['install'],
       importAndDestroy: { preventDestroy: true, destroyItemParameters: ['install'] },
       parameterSettings: {
         install: { stateful: new YumInstallParameter() },

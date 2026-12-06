@@ -68,6 +68,7 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       removeStatefulParametersBeforeDestroy: true,
+      primaryParameters: ['sdkPackages', 'emulators'],
       importAndDestroy: { destroyItemParameters: ['sdkPackages', 'emulators'] },
       parameterSettings: {
         sdkPath: { type: 'directory', canModify: true },

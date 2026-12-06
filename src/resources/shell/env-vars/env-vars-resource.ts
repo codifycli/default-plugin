@@ -82,6 +82,7 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   getSettings(): ResourceSettings<EnvVarsConfig> {
     return {
       id: 'env-vars',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['environment-variables', 'export', 'zsh', 'bash'],
       defaultConfig,

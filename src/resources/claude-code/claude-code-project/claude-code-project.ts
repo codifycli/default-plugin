@@ -29,6 +29,7 @@ const schema = z
     claudeMd: z
       .string()
       .optional()
+      .meta({ title: 'CLAUDE.md' })
       .describe(
         'Content for <directory>/.claude/CLAUDE.md. Accepts inline text, an https:// URL, ' +
         'or a codify:// cloud URL (e.g. codify://documentId:fileId).',
@@ -104,6 +105,7 @@ export class ClaudeCodeProjectResource extends Resource<ClaudeCodeProjectConfig>
   getSettings(): ResourceSettings<ClaudeCodeProjectConfig> {
     return {
       id: 'claude-code-project',
+      primaryParameters: [],
       category: ResourceCategory.AI_TOOLS,
       keywords: ['anthropic', 'claude', 'agent', 'mcp'],
       homepage: 'https://code.claude.com',

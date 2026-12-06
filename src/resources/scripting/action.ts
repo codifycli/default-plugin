@@ -43,6 +43,7 @@ export class ActionResource extends Resource<ActionConfig> {
   getSettings(): ResourceSettings<ActionConfig> {
     return {
       id: 'action',
+      primaryParameters: [],
       category: ResourceCategory.PROJECTS_SCRIPTS,
       keywords: ['script', 'command', 'custom'],
       defaultConfig,

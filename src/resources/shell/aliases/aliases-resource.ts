@@ -83,6 +83,7 @@ export class AliasesResource extends Resource<AliasesConfig> {
   getSettings(): ResourceSettings<AliasesConfig> {
     return {
       id: 'aliases',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['zsh', 'bash', 'shortcuts'],
       defaultConfig,

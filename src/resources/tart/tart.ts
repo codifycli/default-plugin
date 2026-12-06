@@ -90,6 +90,7 @@ export class TartResource extends Resource<TartConfig> {
   getSettings(): ResourceSettings<TartConfig> {
     return {
       id: 'tart',
+      primaryParameters: [],
       category: ResourceCategory.CONTAINERS_VMS,
       keywords: ['virtual-machines', 'macos', 'cirrus'],
       homepage: 'https://tart.run',

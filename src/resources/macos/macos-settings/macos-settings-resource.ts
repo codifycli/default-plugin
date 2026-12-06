@@ -432,6 +432,7 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
   getSettings(): ResourceSettings<MacosSettingsConfig> {
     return {
       id: 'macos-settings',
+      primaryParameters: [],
       category: ResourceCategory.MACOS_SYSTEM,
       keywords: ['defaults', 'dock', 'finder', 'preferences'],
       operatingSystems: [OS.Darwin],

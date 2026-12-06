@@ -136,6 +136,7 @@ export class CodexResource extends Resource<CodexConfig> {
   getSettings(): ResourceSettings<CodexConfig> {
     return {
       id: 'codex',
+      primaryParameters: [],
       category: ResourceCategory.AI_TOOLS,
       keywords: ['openai', 'agent', 'mcp'],
       homepage: 'https://developers.openai.com/codex',

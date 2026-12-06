@@ -72,6 +72,7 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
   getSettings(): ResourceSettings<AsdfInstallConfig> {
     return {
       id: 'asdf-install',
+      primaryParameters: ['plugin', 'versions'],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['version-manager', 'tool-versions'],
       homepage: 'https://asdf-vm.com',

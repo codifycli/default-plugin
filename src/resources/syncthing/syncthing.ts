@@ -71,6 +71,7 @@ const schema = z
       .number()
       .int()
       .optional()
+      .meta({ title: 'Usage reporting' })
       .describe('Usage reporting consent. Set -1 to opt out.'),
   })
   
@@ -121,6 +122,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   getSettings(): ResourceSettings<SyncthingConfig> {
     return {
       id: 'syncthing',
+      primaryParameters: [],
       category: ResourceCategory.UTILITIES,
       keywords: ['sync', 'files', 'backup'],
       homepage: 'https://syncthing.net',

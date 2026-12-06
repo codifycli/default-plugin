@@ -56,6 +56,7 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
+      primaryParameters: [],
       category: ResourceCategory.CLOUD_INFRASTRUCTURE,
       keywords: ['hashicorp', 'iac', 'tfenv'],
       homepage: 'https://developer.hashicorp.com/terraform',

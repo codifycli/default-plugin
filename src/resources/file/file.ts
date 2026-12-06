@@ -46,6 +46,7 @@ export class FileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'file',
+      primaryParameters: [],
       category: ResourceCategory.SHELL_FILES,
       keywords: ['dotfiles', 'config'],
       description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',

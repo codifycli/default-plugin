@@ -33,6 +33,7 @@ export class PipSync extends Resource<PipSyncConfig> {
   getSettings(): ResourceSettings<PipSyncConfig> {
     return {
       id: 'pip-sync',
+      primaryParameters: [],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['python', 'pip-tools', 'requirements'],
       homepage: 'https://github.com/jazzband/pip-tools',

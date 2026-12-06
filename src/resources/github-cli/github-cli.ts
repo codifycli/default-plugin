@@ -64,6 +64,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   getSettings(): ResourceSettings<GithubCliConfig> {
     return {
       id: 'github-cli',
+      primaryParameters: [],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['gh', 'github'],
       homepage: 'https://cli.github.com',

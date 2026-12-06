@@ -94,6 +94,7 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
   getSettings(): ResourceSettings<RustRoverConfig> {
     return {
       id: 'rustrover',
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'rust'],
       homepage: 'https://www.jetbrains.com/rust/',

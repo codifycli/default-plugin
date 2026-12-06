@@ -50,6 +50,7 @@ export class ProjectInstallResource extends Resource<ProjectInstallConfig> {
   getSettings(): ResourceSettings<ProjectInstallConfig> {
     return {
       id: 'project-install',
+      primaryParameters: [],
       category: ResourceCategory.PROJECTS_SCRIPTS,
       keywords: ['dependencies', 'npm-install', 'bundle-install'],
       requires: requiresOnMacOS('xcode-tools'),

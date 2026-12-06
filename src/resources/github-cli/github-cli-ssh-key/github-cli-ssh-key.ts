@@ -88,6 +88,7 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
   getSettings(): ResourceSettings<GithubCliSshKeyConfig> {
     return {
       id: 'github-cli-ssh-key',
+      primaryParameters: [],
       category: ResourceCategory.GIT_GITHUB,
       keywords: ['gh', 'github', 'ssh'],
       homepage: 'https://cli.github.com',

@@ -65,6 +65,7 @@ export class OllamaResource extends Resource<OllamaConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
+      primaryParameters: ['models'],
       importAndDestroy: { destroyItemParameters: ['models'] },
       parameterSettings: {
         models: { stateful: new ModelsParameter() },
