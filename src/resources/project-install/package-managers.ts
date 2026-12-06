@@ -1,4 +1,4 @@
-import { getPty, SpawnStatus } from '@codifycli/plugin-core';
+import { getPty, SpawnStatus, Utils } from '@codifycli/plugin-core';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -580,10 +580,11 @@ export async function getDirectoryStatus(directory: string, options: InstallOpti
   return { exists: true, managers, stale };
 }
 
-/** True when the directory exists, has at least one package manager, and every one of them is up to date. */
+/** True when the directory exists and every package manager it uses is up to date (also when it uses none). */
 export async function isDirectoryInSync(directory: string, options: InstallOptions): Promise<boolean> {
   const status = await getDirectoryStatus(directory, options);
-  return status.exists && status.managers.length > 0 && status.stale.length === 0;
+  // A project without any supported manifest has nothing to install (ex: a cloned repo of docs or shell scripts).
+  return status.exists && status.stale.length === 0;
 }
 
 /** Installs dependencies for every out-of-date package manager in a directory. */
@@ -597,7 +598,8 @@ export async function installDirectory(directory: string, options: InstallOption
 
   const managers = resolvePackageManagers(directory, files, options.packageManagers);
   if (managers.length === 0) {
-    throw new Error(`project-install: no supported package manager files were found in ${directory}. Supported: ${PACKAGE_MANAGER_IDS.join(', ')}. Use "packageManagers" to choose one explicitly.`);
+    Utils.log(`project-install: nothing to install in ${directory} (no ${PACKAGE_MANAGER_IDS.join(', ')} project files).`);
+    return;
   }
 
   for (const manager of managers) {

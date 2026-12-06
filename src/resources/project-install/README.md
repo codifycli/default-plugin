@@ -6,7 +6,7 @@ This resource runs the install with the right package manager: `npm install`, `p
 
 ## How it works
 
-Codify looks at the files in `directory` to pick the package managers (one per ecosystem), for example `pnpm-lock.yaml` for pnpm or `uv.lock` for uv. A project with a Node.js frontend and a Python backend gets both. Set `packageManagers` to choose them yourself.
+Codify looks at the files in `directory` to pick the package managers (one per ecosystem), for example `pnpm-lock.yaml` for pnpm or `uv.lock` for uv. A project with a Node.js frontend and a Python backend gets both, and a project with none of these files (docs, shell scripts) is left alone. Set `packageManagers` to choose them yourself.
 
 ```json
 [
