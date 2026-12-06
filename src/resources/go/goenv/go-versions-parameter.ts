@@ -2,6 +2,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { isStableVersion, newestVersion } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
+import { goenvCommands } from './goenv-cli.js';
 import { GoenvConfig } from './goenv.js';
 
 export class GoVersionsParameter extends VersionsParameter<GoenvConfig> {
@@ -13,7 +14,8 @@ export class GoVersionsParameter extends VersionsParameter<GoenvConfig> {
 
   protected async listInstalled(): Promise<string[]> {
     const $ = getPty();
-    const { data } = await $.spawnSafe('goenv versions --bare', { interactive: true });
+    const { listInstalled } = await goenvCommands();
+    const { data } = await $.spawnSafe(listInstalled, { interactive: true });
     return parseLines(data);
   }
 
@@ -29,12 +31,14 @@ export class GoVersionsParameter extends VersionsParameter<GoenvConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`goenv install --skip-existing ${version}`, { interactive: true });
+    const { install } = await goenvCommands();
+    await $.spawn(install(version), { interactive: true });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`goenv uninstall --force ${version}`, { interactive: true });
+    const { uninstall } = await goenvCommands();
+    await $.spawn(uninstall(version), { interactive: true });
   }
 }
 
