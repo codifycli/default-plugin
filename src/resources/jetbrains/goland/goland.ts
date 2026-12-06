@@ -94,7 +94,7 @@ export class GoLandResource extends Resource<GoLandConfig> {
   getSettings(): ResourceSettings<GoLandConfig> {
     return {
       id: 'goland',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'go', 'golang'],
       homepage: 'https://www.jetbrains.com/go/',

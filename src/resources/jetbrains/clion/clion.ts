@@ -94,7 +94,7 @@ export class ClionResource extends Resource<ClionConfig> {
   getSettings(): ResourceSettings<ClionConfig> {
     return {
       id: 'clion',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'c', 'c++'],
       homepage: 'https://www.jetbrains.com/clion/',

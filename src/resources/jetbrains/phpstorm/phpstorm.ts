@@ -94,7 +94,7 @@ export class PhpStormResource extends Resource<PhpStormConfig> {
   getSettings(): ResourceSettings<PhpStormConfig> {
     return {
       id: 'phpstorm',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'php'],
       homepage: 'https://www.jetbrains.com/phpstorm/',

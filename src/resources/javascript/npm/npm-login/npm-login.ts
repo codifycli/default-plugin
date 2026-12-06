@@ -54,7 +54,7 @@ export class NpmLoginResource extends Resource<NpmLoginConfig> {
   getSettings(): ResourceSettings<NpmLoginConfig> {
     return {
       id: 'npm-login',
-      primaryParameters: ['registry'],
+      primaryParameters: [],
       category: ResourceCategory.LANGUAGES_RUNTIMES,
       keywords: ['node', 'javascript', 'registry', 'npmrc', 'auth'],
       homepage: 'https://www.npmjs.com',

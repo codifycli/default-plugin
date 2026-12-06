@@ -94,7 +94,7 @@ export class RubyMineResource extends Resource<RubyMineConfig> {
   getSettings(): ResourceSettings<RubyMineConfig> {
     return {
       id: 'rubymine',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'ruby', 'rails'],
       homepage: 'https://www.jetbrains.com/ruby/',

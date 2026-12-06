@@ -94,7 +94,7 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
   getSettings(): ResourceSettings<IntellijIdeaConfig> {
     return {
       id: 'intellij-idea',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'java', 'kotlin'],
       homepage: 'https://www.jetbrains.com/idea/',

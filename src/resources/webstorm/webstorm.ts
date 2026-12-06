@@ -83,7 +83,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
   getSettings(): ResourceSettings<WebStormConfig> {
     return {
       id: 'webstorm',
-      primaryParameters: ['plugins'],
+      primaryParameters: [],
       category: ResourceCategory.EDITORS_IDES,
       keywords: ['jetbrains', 'ide', 'javascript', 'typescript'],
       homepage: 'https://www.jetbrains.com/webstorm/',
