@@ -75,7 +75,7 @@ export class XcodesResource extends Resource<XcodesConfig> {
       schema,
       parameterSettings: {
         xcodeVersions: { stateful: new XcodeVersionsParameter(), order: 1, primary: true, destroyItems: true },
-        selected: { stateful: new XcodesSelectedParameter(), order: 2 },
+        selected: { stateful: new XcodesSelectedParameter(), order: 2, primary: true },
         appleId: { type: 'string', setting: true, primary: true },
         appleIdPassword: { type: 'string', setting: true, isSensitive: true, primary: true },
         acceptLicense: { type: 'boolean', setting: true, default: true },

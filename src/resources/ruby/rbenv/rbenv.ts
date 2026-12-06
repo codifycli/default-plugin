@@ -67,7 +67,7 @@ export class RbenvResource extends Resource<RbenvConfig> {
       schema,
       parameterSettings: {
         rubyVersions: { stateful: new RubyVersionsParameter(), order: 1, primary: true, destroyItems: true },
-        global: { stateful: new RbenvGlobalParameter(), order: 2 },
+        global: { stateful: new RbenvGlobalParameter(), order: 2, primary: true },
         gems: { stateful: new GemsParameter(), order: 3, primary: true, destroyItems: true },
       },
       registry: {

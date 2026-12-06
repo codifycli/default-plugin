@@ -81,7 +81,7 @@ export class GoenvResource extends Resource<GoenvConfig> {
       schema,
       parameterSettings: {
         goVersions: { stateful: new GoVersionsParameter(), order: 1, primary: true, destroyItems: true },
-        global: { stateful: new GoenvGlobalParameter(), order: 2 },
+        global: { stateful: new GoenvGlobalParameter(), order: 2, primary: true },
         packages: { stateful: new GoPackagesParameter(), order: 3, primary: true, destroyItems: true },
       },
       registry: {

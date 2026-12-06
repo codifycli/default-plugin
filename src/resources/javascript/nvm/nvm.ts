@@ -47,7 +47,7 @@ export class NvmResource extends Resource<NvmConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        global: { stateful: new NvmGlobalParameter(), order: 2 },
+        global: { stateful: new NvmGlobalParameter(), order: 2, primary: true },
         nodeVersions: { stateful: new NvmNodeVersionsParameter(), order: 1, primary: true, destroyItems: true },
       },
       registry: {

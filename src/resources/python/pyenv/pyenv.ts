@@ -50,7 +50,7 @@ export class PyenvResource extends Resource<PyenvConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        global: { stateful: new PyenvGlobalParameter(), order: 2 },
+        global: { stateful: new PyenvGlobalParameter(), order: 2, primary: true },
         pythonVersions: { stateful: new PythonVersionsParameter(), order: 1, primary: true, destroyItems: true, },
       },
       registry: {

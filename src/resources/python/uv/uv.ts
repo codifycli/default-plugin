@@ -76,7 +76,7 @@ export class UvResource extends Resource<UvConfig> {
       schema,
       parameterSettings: {
         pythonVersions: { stateful: new UvPythonVersionsParameter(), order: 1, primary: true, destroyItems: true },
-        global: { stateful: new UvGlobalParameter(), order: 2 },
+        global: { stateful: new UvGlobalParameter(), order: 2, primary: true },
         tools: { stateful: new UvToolsParameter(), order: 3, primary: true, destroyItems: true },
       },
       dependencies: [...(Utils.isMacOS() ? ['homebrew'] : [])],

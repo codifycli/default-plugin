@@ -39,6 +39,9 @@ const NO_PRIMARY_PARAMETERS = new Set([
   'venv-project', 'vscode', 'vscode-extensions', 'webstorm', 'wrangler-auth',
 ]);
 
+/** The version a version manager uses by default (nvm's global, xcodes' selected) */
+const DEFAULT_VERSION_PARAMETERS = new Set(['global', 'selected']);
+
 describe('Primary parameters', () => {
   const settings = createResources().map((resource) => resource.getSettings());
 
@@ -64,6 +67,16 @@ describe('Primary parameters', () => {
     ({ id, parameterSettings, schema }) => {
       const asked = [...flagged(parameterSettings, 'primary'), ...(jsonSchema(schema).required ?? [])];
       expect(asked, id).toEqual(expect.arrayContaining(flagged(parameterSettings, 'destroyItems')));
+    },
+  );
+
+  // Version managers: the version used by default is asked with the versions to install
+  it.each(settings.filter(({ parameterSettings }) => flagged(parameterSettings, 'destroyItems').length > 0
+    && Object.keys(parameterSettings ?? {}).some((name) => DEFAULT_VERSION_PARAMETERS.has(name))))(
+    '$id asks for its default version on apply',
+    ({ id, parameterSettings }) => {
+      const defaults = Object.keys(parameterSettings ?? {}).filter((name) => DEFAULT_VERSION_PARAMETERS.has(name));
+      expect(flagged(parameterSettings, 'primary'), id).toEqual(expect.arrayContaining(defaults));
     },
   );
 });

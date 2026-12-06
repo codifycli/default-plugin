@@ -538,7 +538,7 @@ parameters of every resource that manages a list of packages or versions, so use
 ### Primary parameters
 
 Mark the optional parameters most people set with `primary: true` (the items people install with a package manager,
-the user name and email of git). Required parameters are always primary and can't be marked.
+the user name and email of git, the default version of a version manager: `global`, xcodes' `selected`). Required parameters are always primary and can't be marked.
 
 `codify apply <type>` asks for them when the resource is applied by name, never for resources in a config file, and the
 user can leave them empty. The dashboard's editor shows the required and primary parameters first and the others under
