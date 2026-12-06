@@ -9,7 +9,7 @@ This resource installs goenv, installs the Go versions you list, sets the global
 On macOS, goenv is installed with Homebrew. On Linux, Codify clones it from GitHub into `~/.goenv`. Either way, the lines that load goenv are added to your shell RC file.
 
 - `goVersions` are installed with `goenv install`. The `latest` keyword tracks the newest release, and each apply installs it when a newer one is out (older installs are kept). `lts` isn't supported.
-- `global` is set with `goenv global` and accepts `latest` too.
+- `global` sets the default Go version and accepts `latest` too. Codify uses `goenv use --global` with goenv 3 (what Homebrew installs) and `goenv global` with goenv 2.
 - `packages` are installed with `go install` using the global Go version. Use the full module path with a version, as `go install` expects.
 
 ```json
@@ -34,4 +34,5 @@ Removing a version or a package from its list uninstalls it on the next apply (p
 
 ## Notes
 
+- goenv 3 installs a few default tools (gopls, golangci-lint, staticcheck, delve) after each Go install. That comes from goenv's own `goenv tools` settings, not from `packages`; turn it off there if you don't want it.
 - Programs are installed into `GOBIN`, or `$GOPATH/bin` when `GOBIN` isn't set. Make sure that directory is on your PATH; the [path](https://codifycli.com/resources/path) resource can add it.
