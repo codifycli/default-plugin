@@ -1,5 +1,4 @@
 import { JSONSchema } from '@apidevtools/json-schema-ref-parser';
-import { createRequire } from 'node:module';
 import { Ajv } from 'ajv';
 import { findUndescribedFields, VerbosityLevel } from '@codifycli/plugin-core';
 import { SequentialPty } from '@codifycli/plugin-core';
@@ -11,6 +10,7 @@ import path from 'node:path';
 import * as url from 'node:url';
 
 import { CATEGORY_NAMES, loadGroups, symmetricAlternatives } from '../src/resources/groups.js';
+import { CORE_SCHEMAS, CORE_TYPES } from './core-schemas.js';
 
 const ajv = new Ajv({
   strict: true
@@ -151,14 +151,19 @@ await $.spawn('npm run rollup', { interactive: true }); // re-run rollup without
 
 console.log('Generated JSON Schemas for all resources')
 
-const require = createRequire(import.meta.url);
-const rawSchema = require('./raw-codify-schema.json');
+const clashes = mergedSchemas.filter((s) => CORE_TYPES.has(s.properties.type.const));
+if (clashes.length > 0) {
+  throw new Error(`Resources can't use the type of a core config block: ${clashes.map((s) => s.properties.type.const).join(', ')}`);
+}
 
 const codifySchema = {
-  ...rawSchema,
+  $schema: 'http://json-schema.org/draft-07/schema#',
+  $id: 'https://www.codifycli.com/codify-schema.json',
+  title: 'JSON schema for Codify configuration files',
+  type: 'array',
   items: {
     oneOf: [
-      ...rawSchema.items.oneOf,
+      ...CORE_SCHEMAS,
       ...mergedSchemas,
     ]
   }
