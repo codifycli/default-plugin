@@ -29,6 +29,7 @@ const schema = z
     agentsMd: z
       .string()
       .optional()
+      .meta({ title: 'AGENTS.md' })
       .describe(
         'Content for <directory>/AGENTS.md. Accepts inline text, an https:// URL, or a ' +
         'codify:// cloud URL (e.g. codify://documentId:fileId). Codex reads this file for ' +

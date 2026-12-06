@@ -71,6 +71,7 @@ const schema = z
       .number()
       .int()
       .optional()
+      .meta({ title: 'Usage reporting' })
       .describe('Usage reporting consent. Set -1 to opt out.'),
   })
   

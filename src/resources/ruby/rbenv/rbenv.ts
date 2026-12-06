@@ -74,6 +74,7 @@ export class RbenvResource extends Resource<RbenvConfig> {
       },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
+      promptOnApply: ['rubyVersions', 'gems'],
       importAndDestroy: { destroyItemParameters: ['rubyVersions', 'gems'] },
       parameterSettings: {
         rubyVersions: { stateful: new RubyVersionsParameter(), order: 1 },

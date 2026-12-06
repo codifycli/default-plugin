@@ -58,6 +58,7 @@ const schema = z
     globalClaudeMd: z
       .string()
       .optional()
+      .meta({ title: 'Global CLAUDE.md' })
       .describe(
         'Content for ~/.claude/CLAUDE.md. Accepts inline text, an https:// URL, or a ' +
         'codify:// cloud URL (e.g. codify://documentId:fileId). Claude Code reads this at ' +

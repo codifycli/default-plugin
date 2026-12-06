@@ -40,6 +40,7 @@ const schema = z
     fsWatcherEnabled: z
       .boolean()
       .optional()
+      .meta({ title: 'Watch for changes' })
       .describe('Watch the folder for changes instead of waiting for the next scan. Defaults to true.'),
     rescanIntervalS: z
       .number()

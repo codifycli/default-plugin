@@ -25,7 +25,7 @@ export const schema = z.object({
   prompt: z.string().optional().describe('Prefix shown in your shell prompt while the environment is active. Defaults to the directory name.'),
   upgradeDeps: z.boolean().optional().describe('Upgrade pip and setuptools in the new environment to their latest versions.'),
   cwd: z.string().optional().describe('The directory to run venv from, usually the project folder. envDir and requirements.txt are resolved from here.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it\'s created.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().meta({ title: 'Install requirements.txt' }).describe('Install requirements.txt from cwd into the environment when it\'s created.'),
 })
   .describe('Creates a Python virtual environment for a project with the venv module that ships with Python (python -m venv), and can install the project\'s requirements.txt into it.');
 

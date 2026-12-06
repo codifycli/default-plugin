@@ -29,6 +29,7 @@ const schema = z
     claudeMd: z
       .string()
       .optional()
+      .meta({ title: 'CLAUDE.md' })
       .describe(
         'Content for <directory>/.claude/CLAUDE.md. Accepts inline text, an https:// URL, ' +
         'or a codify:// cloud URL (e.g. codify://documentId:fileId).',

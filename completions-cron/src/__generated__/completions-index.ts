@@ -26,7 +26,7 @@ import mod21 from '../../../src/resources/jetbrains/clion/completions/clion.$.pl
 import mod22 from '../../../src/resources/javascript/pnpm/completions/pnpm.$.globalEnvNodeVersion.js';
 import mod23 from '../../../src/resources/javascript/nvm/completions/nvm.$.nodeVersions.js';
 import mod24 from '../../../src/resources/javascript/nvm/completions/nvm.$.global.js';
-import mod25 from '../../../src/resources/javascript/npm/completions/npm.$.install.js';
+import mod25 from '../../../src/resources/javascript/npm/completions/npm.$.globalInstall.js';
 import mod26 from '../../../src/resources/javascript/fast-node-manager/completions/fnm.$.nodeVersions.js';
 import mod27 from '../../../src/resources/javascript/fast-node-manager/completions/fnm.$.defaultVersion.js';
 import mod28 from '../../../src/resources/java/jenv/completions/jenv.$.global.js';
@@ -127,8 +127,8 @@ export const completionModules: CompletionModule[] = [
     ? { kind: 'fetch', resourceType: 'nvm', parameterPath: '$.global', fetch: mod24 }
     : { kind: 'mirror', resourceType: 'nvm', parameterPath: '$.global', mirrorParameter: (mod24 as any).mirrorParameter },
   typeof mod25 === 'function'
-    ? { kind: 'fetch', resourceType: 'npm', parameterPath: '$.install', fetch: mod25 }
-    : { kind: 'mirror', resourceType: 'npm', parameterPath: '$.install', mirrorParameter: (mod25 as any).mirrorParameter },
+    ? { kind: 'fetch', resourceType: 'npm', parameterPath: '$.globalInstall', fetch: mod25 }
+    : { kind: 'mirror', resourceType: 'npm', parameterPath: '$.globalInstall', mirrorParameter: (mod25 as any).mirrorParameter },
   typeof mod26 === 'function'
     ? { kind: 'fetch', resourceType: 'fnm', parameterPath: '$.nodeVersions', fetch: mod26 }
     : { kind: 'mirror', resourceType: 'fnm', parameterPath: '$.nodeVersions', mirrorParameter: (mod26 as any).mirrorParameter },

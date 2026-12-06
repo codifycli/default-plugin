@@ -526,6 +526,24 @@ Package managers that are never removed themselves (apt, dnf, yum, npm, pip) als
 them removes their packages instead, and the CLI doesn't offer to remove the package manager. Add the flag to every
 resource that manages a list of packages or versions, so users can always remove a single one.
 
+### promptOnApply for Package and Version Managers
+
+List the optional parameters `codify apply <type>` should ask for (the items people install with the tool):
+
+```typescript
+promptOnApply: ['formulae', 'casks'],
+```
+
+The CLI asks for them only when the resource is applied by name, never for resources in a config file, and the user can
+leave them empty. It suggests values from the parameter's completions, so prefer parameters that have a completions file.
+Every resource with `destroyItemParameters` lists the same parameters here.
+
+### Parameter Labels
+
+The CLI shows parameters with labels made from their names (`nodeVersions` => "Node versions", `sshKeyPath` =>
+"SSH key path", `backoffMs` => "Backoff (ms)"). When that reads wrong, set a title on the field:
+`.meta({ title: 'CLAUDE.md' })`. The dashboard's forms use the same title.
+
 ### "latest" / "lts" Keywords for Version-List Parameters
 
 When a resource manages a list of installed versions (nvm, fnm, pyenv, rbenv, goenv, asdf-plugin, xcodes), extend

@@ -18,7 +18,7 @@ export const schema = z.object({
   systemSitePackages: z.boolean().optional().describe('Let the environment use packages installed in the system Python. Defaults to false.'),
   symlinks: z.boolean().optional().describe('Link to the Python binaries instead of copying them. Defaults to true.'),
   cwd: z.string().optional().describe('The directory to run virtualenv from, usually the project folder. dest and requirements.txt are resolved from here.'),
-  automaticallyInstallRequirementsTxt: z.boolean().optional().describe('Install requirements.txt from cwd into the environment when it\'s created.'),
+  automaticallyInstallRequirementsTxt: z.boolean().optional().meta({ title: 'Install requirements.txt' }).describe('Install requirements.txt from cwd into the environment when it\'s created.'),
 })
   .describe('Creates a Python virtual environment for a project with virtualenv, and can install the project\'s requirements.txt into it.');
 
