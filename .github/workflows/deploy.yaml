@@ -71,7 +71,8 @@ jobs:
           esac
 
           url="https://plugins.codifycli.com/$name/$version/index.js"
-          status=$(curl -s -o /dev/null -w '%{http_code}' "$url")
+          # The query string keeps this request (a 404 for a new version) out of the cache the deploy's check reads
+          status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url?check=$GITHUB_RUN_ID")
           if [ "$status" = 200 ] && [ "$OVERWRITE" != true ]; then
             echo "::error::$name $version is already deployed ($url). Pick another version, or check \"Allow replacing\"."
             exit 1
