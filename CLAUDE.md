@@ -375,6 +375,8 @@ The `dist/schemas.json` file is used by the CLI for validation and documentation
 
 ## Deploy Process
 
+GitHub: Actions → Deploy (any branch, optional version), or comment `/deploy <version> [overwrite]` on a pull request (`deploy-comment.yaml` runs Deploy on the pull request's branch and replies with the run; write access and same-repo branches only).
+
 Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 - Production: `plugins/{name}/{version}/index.js`
 - Beta: `plugins/{name}/beta/index.js`
