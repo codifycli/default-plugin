@@ -104,7 +104,15 @@ run(`${SOURCE_ZSHRC}npx wrangler r2 object put plugins/${name}/${version}/index.
 const bundleUrl = `https://plugins.codifycli.com/${name}/${version}/index.js`;
 console.log(`Verifying ${bundleUrl}`);
 
-const bundleCheck = await fetch(bundleUrl);
+// A new object can take a few seconds to be served on the public domain (a 404 from a request made just before the
+// upload may still be cached), so retry for up to a minute. The query string skips cached responses.
+let bundleCheck = await fetch(`${bundleUrl}?verify=${Date.now()}`, { cache: 'no-store' });
+for (let attempt = 1; !bundleCheck.ok && attempt <= 12; attempt++) {
+  console.log(`Not reachable yet (HTTP ${bundleCheck.status}), retrying in 5s (${attempt}/12)`);
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+  bundleCheck = await fetch(`${bundleUrl}?verify=${Date.now()}`, { cache: 'no-store' });
+}
+
 if (!bundleCheck.ok) {
   throw new Error(`Uploaded bundle is not reachable at ${bundleUrl} (HTTP ${bundleCheck.status}). Aborting before the registry is updated.`);
 }
