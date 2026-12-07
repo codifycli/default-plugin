@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  binaryFor,
   buildCheckCommand,
   buildInstallCommand,
   buildNodeVersionSwitch,
@@ -173,5 +174,46 @@ describe('computeHash', () => {
     expect(computeHash('npm', [['package-lock.json', 'b']], {})).not.toBe(base);
     expect(computeHash('pnpm', [['package-lock.json', 'a']], {})).not.toBe(base);
     expect(computeHash('npm', [['package-lock.json', 'a']], { args: ['--omit=dev'] })).not.toBe(base);
+  });
+});
+
+describe('maven and gradle', () => {
+  it('detects Maven from pom.xml and Gradle from its build files', () => {
+    expect(detectPackageManagers(files(['pom.xml']))).toEqual(['maven']);
+    expect(detectPackageManagers(files(['build.gradle']))).toEqual(['gradle']);
+    expect(detectPackageManagers(files(['settings.gradle.kts', 'build.gradle.kts']))).toEqual(['gradle']);
+  });
+
+  it('picks Maven when a project has both a pom.xml and Gradle files', () => {
+    expect(detectPackageManagers(files(['pom.xml', 'build.gradle']))).toEqual(['maven']);
+  });
+
+  it('detects a JVM manager next to other ecosystems', () => {
+    expect(detectPackageManagers(files(['package.json', 'pnpm-lock.yaml', 'build.gradle.kts']))).toEqual(['pnpm', 'gradle']);
+  });
+
+  it('uses the project wrapper when there is one', () => {
+    const ctx = { options: {} };
+    expect(buildInstallCommand('maven', { ...ctx, files: files(['pom.xml', 'mvnw']) })).toBe('sh ./mvnw -B dependency:go-offline');
+    expect(buildInstallCommand('maven', { ...ctx, files: files(['pom.xml']) })).toBe('mvn -B dependency:go-offline');
+    expect(buildInstallCommand('gradle', { ...ctx, files: files(['build.gradle', 'gradlew']) })).toBe('sh ./gradlew --no-daemon dependencies');
+    expect(buildInstallCommand('gradle', { ...ctx, files: files(['build.gradle']) })).toBe('gradle --no-daemon dependencies');
+  });
+
+  it('only needs Java when the project has a wrapper', () => {
+    expect(binaryFor('maven', files(['pom.xml', 'mvnw']))).toBe('java');
+    expect(binaryFor('maven', files(['pom.xml']))).toBe('mvn');
+    expect(binaryFor('gradle', files(['build.gradle', 'gradlew']))).toBe('java');
+    expect(binaryFor('gradle', files(['build.gradle']))).toBe('gradle');
+    expect(binaryFor('npm', files(['package.json']))).toBe('npm');
+  });
+
+  it('checks Maven offline and uses the marker for Gradle', () => {
+    expect(buildCheckCommand('maven', {}, files(['pom.xml', 'mvnw']))).toBe('sh ./mvnw -o -q -B dependency:go-offline');
+    expect(buildCheckCommand('gradle', {}, files(['build.gradle']))).toBeUndefined();
+  });
+
+  it('rejects an explicit manager without its build file', () => {
+    expect(() => resolvePackageManagers('/p', files(['package.json']), ['gradle'])).toThrow(/gradle/);
   });
 });

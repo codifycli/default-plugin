@@ -1,14 +1,14 @@
-import { getPty, SpawnStatus } from '@codifycli/plugin-core';
+import { getPty, SpawnStatus, Utils } from '@codifycli/plugin-core';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { escapeSingleQuoted } from '../../utils/shell-escape.js';
 
-export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go'] as const;
+export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go', 'maven', 'gradle'] as const;
 export type PackageManagerId = typeof PACKAGE_MANAGER_IDS[number];
 
-type Ecosystem = 'go' | 'node' | 'python' | 'ruby';
+type Ecosystem = 'go' | 'jvm' | 'node' | 'python' | 'ruby';
 
 export interface InstallOptions {
   args?: string[];
@@ -34,8 +34,11 @@ interface ManagerContext {
   yarnBerry?: boolean;
 }
 
+const GRADLE_BUILD_FILES = ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'];
+
 interface PackageManagerDefinition {
-  binary: string;
+  /** The command that must be on PATH. Can depend on the project (ex: a Maven or Gradle wrapper only needs Java). */
+  binary: ((files: ProjectFiles) => string) | string;
   ecosystem: Ecosystem;
   /** Files hashed into the install marker. Missing files are skipped. Undefined = the manager has a native in-sync check. */
   hashedFiles?: string[];
@@ -113,7 +116,34 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     installHint: 'Add a "goenv" or "asdf" resource to install Go.',
     isUsable: (f) => f.names.has('go.mod'),
   },
+  maven: {
+    binary: (f) => (f.names.has('mvnw') ? 'java' : 'mvn'),
+    ecosystem: 'jvm',
+    installHint: 'Add a "jenv" resource to install Java, and Maven (ex: a "homebrew" or "apt" resource with "maven") if the project has no mvnw wrapper.',
+    isUsable: (f) => f.names.has('pom.xml'),
+  },
+  gradle: {
+    binary: (f) => (f.names.has('gradlew') ? 'java' : 'gradle'),
+    ecosystem: 'jvm',
+    hashedFiles: [...GRADLE_BUILD_FILES, 'gradle.properties'],
+    installHint: 'Add a "jenv" resource to install Java, and Gradle (ex: a "homebrew" or "apt" resource with "gradle") if the project has no gradlew wrapper.',
+    isUsable: (f) => GRADLE_BUILD_FILES.some((name) => f.names.has(name)),
+  },
 };
+
+export function binaryFor(manager: PackageManagerId, files: ProjectFiles): string {
+  const { binary } = PACKAGE_MANAGERS[manager];
+  return typeof binary === 'function' ? binary(files) : binary;
+}
+
+/** The project's Maven or Gradle wrapper when it has one (run with sh, so a missing executable bit doesn't matter). */
+function jvmCommand(manager: 'gradle' | 'maven', files: ProjectFiles): string {
+  if (manager === 'maven') {
+    return files.names.has('mvnw') ? 'sh ./mvnw' : 'mvn';
+  }
+
+  return files.names.has('gradlew') ? 'sh ./gradlew' : 'gradle';
+}
 
 const MARKER_FILE = '.codify-project-install.json';
 const VIRTUAL_ENV_CANDIDATES = ['.venv', 'venv', 'env'];
@@ -145,6 +175,12 @@ export function detectPackageManagers(files: ProjectFiles): PackageManagerId[] {
 
   if (files.names.has('Gemfile')) detected.push('bundler');
   if (files.names.has('go.mod')) detected.push('go');
+
+  if (files.names.has('pom.xml')) {
+    detected.push('maven');
+  } else if (PACKAGE_MANAGERS.gradle.isUsable(files)) {
+    detected.push('gradle');
+  }
 
   return detected;
 }
@@ -195,7 +231,7 @@ export function resolvePackageManagers(directory: string, files: ProjectFiles, e
 
   const unusable = explicit.filter((m) => !PACKAGE_MANAGERS[m].isUsable(files));
   if (unusable.length > 0) {
-    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod) were not found.`);
+    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod, pom.xml, build.gradle) were not found.`);
   }
 
   return [...new Set(explicit)];
@@ -263,6 +299,16 @@ export function buildInstallCommand(manager: PackageManagerId, ctx: Pick<Manager
     case 'go': {
       return 'go mod download' + extra;
     }
+
+    // Downloads the dependencies and plugins of every module.
+    case 'maven': {
+      return jvmCommand('maven', ctx.files) + ' -B dependency:go-offline' + extra;
+    }
+
+    // Downloads the Gradle version the wrapper pins and resolves the root project's dependencies.
+    case 'gradle': {
+      return jvmCommand('gradle', ctx.files) + ' --no-daemon dependencies' + extra;
+    }
   }
 }
 
@@ -270,7 +316,7 @@ export function buildInstallCommand(manager: PackageManagerId, ctx: Pick<Manager
  * Native "already in sync?" commands for managers that have a reliable, read-only check. Exit code 0 = in sync.
  * Managers without one use the lockfile-hash marker instead (see {@link PackageManagerDefinition.hashedFiles}).
  */
-export function buildCheckCommand(manager: PackageManagerId, options: InstallOptions): string | undefined {
+export function buildCheckCommand(manager: PackageManagerId, options: InstallOptions, files?: ProjectFiles): string | undefined {
   switch (manager) {
     case 'uv': {
       return 'uv sync --check' + (options.frozenLockfile ? ' --locked' : '') + joinArgs(options.args);
@@ -283,6 +329,11 @@ export function buildCheckCommand(manager: PackageManagerId, options: InstallOpt
     case 'go': {
       // Succeeds only if every module is already in the local module cache.
       return 'GOPROXY=off go mod download';
+    }
+
+    case 'maven': {
+      // Offline, this only succeeds if every dependency and plugin is already in ~/.m2.
+      return jvmCommand('maven', files ?? { names: new Set() }) + ' -o -q -B dependency:go-offline';
     }
 
     default: {
@@ -394,6 +445,11 @@ async function resolveMarkerDir(manager: PackageManagerId, ctx: ManagerContext, 
       return path.join(ctx.directory, 'node_modules');
     }
 
+    // Gradle's per-project cache folder: deleting it re-runs the install.
+    case 'gradle': {
+      return path.join(ctx.directory, '.gradle');
+    }
+
     case 'yarn': {
       // Yarn berry Plug'n'Play installs have no node_modules.
       const pnp = await exists(path.join(ctx.directory, '.pnp.cjs'));
@@ -471,7 +527,7 @@ async function buildContext(directory: string, files: ProjectFiles, manager: Pac
 async function isManagerInSync(manager: PackageManagerId, ctx: ManagerContext, interactive: boolean): Promise<boolean> {
   const $ = getPty();
 
-  const checkCommand = buildCheckCommand(manager, ctx.options);
+  const checkCommand = buildCheckCommand(manager, ctx.options, ctx.files);
   if (checkCommand) {
     const { status } = await $.spawnSafe(wrapCommand(checkCommand, ctx.directory, manager, ctx.files), { interactive, env: ctx.options.env });
     return status === SpawnStatus.SUCCESS;
@@ -524,10 +580,11 @@ export async function getDirectoryStatus(directory: string, options: InstallOpti
   return { exists: true, managers, stale };
 }
 
-/** True when the directory exists, has at least one package manager, and every one of them is up to date. */
+/** True when the directory exists and every package manager it uses is up to date (also when it uses none). */
 export async function isDirectoryInSync(directory: string, options: InstallOptions): Promise<boolean> {
   const status = await getDirectoryStatus(directory, options);
-  return status.exists && status.managers.length > 0 && status.stale.length === 0;
+  // A project without any supported manifest has nothing to install (ex: a cloned repo of docs or shell scripts).
+  return status.exists && status.stale.length === 0;
 }
 
 /** Installs dependencies for every out-of-date package manager in a directory. */
@@ -541,7 +598,8 @@ export async function installDirectory(directory: string, options: InstallOption
 
   const managers = resolvePackageManagers(directory, files, options.packageManagers);
   if (managers.length === 0) {
-    throw new Error(`project-install: no supported package manager files were found in ${directory}. Supported: ${PACKAGE_MANAGER_IDS.join(', ')}. Use "packageManagers" to choose one explicitly.`);
+    Utils.log(`project-install: nothing to install in ${directory} (no ${PACKAGE_MANAGER_IDS.join(', ')} project files).`);
+    return;
   }
 
   for (const manager of managers) {
@@ -551,9 +609,10 @@ export async function installDirectory(directory: string, options: InstallOption
     }
 
     const definition = PACKAGE_MANAGERS[manager];
-    const { status } = await $.spawnSafe(wrapCommand(`command -v ${definition.binary}`, directory, manager, files), { interactive: true, env: options.env });
+    const binary = binaryFor(manager, files);
+    const { status } = await $.spawnSafe(wrapCommand(`command -v ${binary}`, directory, manager, files), { interactive: true, env: options.env });
     if (status === SpawnStatus.ERROR) {
-      throw new Error(`project-install: "${definition.binary}" is required to install ${manager} dependencies in ${directory} but it was not found. ${definition.installHint}`);
+      throw new Error(`project-install: "${binary}" is required to install ${manager} dependencies in ${directory} but it was not found. ${definition.installHint}`);
     }
 
     await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });

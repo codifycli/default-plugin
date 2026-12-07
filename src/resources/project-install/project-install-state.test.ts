@@ -82,9 +82,11 @@ describe('project-install state tracking', () => {
     await expect(installDirectory(path.join(dir, 'missing'), {})).rejects.toThrow(/does not exist/);
   });
 
-  it('errors when nothing can be installed', async () => {
+  it('does nothing when the project has nothing to install', async () => {
     const empty = await fs.mkdtemp(path.join(os.tmpdir(), 'project-install-empty-'));
-    await expect(installDirectory(empty, {})).rejects.toThrow(/no supported package manager/);
+    await expect(installDirectory(empty, {})).resolves.toBeUndefined();
+    expect(await isDirectoryInSync(empty, {})).toBe(true);
+    expect(commands).toEqual([]);
     await fs.rm(empty, { recursive: true, force: true });
   });
 

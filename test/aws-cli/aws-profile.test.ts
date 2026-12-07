@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
+import os from 'node:os';
 
 describe('Aws profile tests', async () => {
   const pluginPath = path.resolve('./src/index.ts');
@@ -96,6 +97,79 @@ AKIA,zhKpjk
       validateDestroy: async () => {
         const { data: profiles } = await testSpawn('aws configure list-profiles')
         expect(profiles).to.not.include('codify3');
+      }
+    });
+  })
+
+  it('Can add, modify and destroy an SSO profile', { timeout: 300000 }, async () => {
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'aws-cli' },
+      {
+        type: 'aws-profile',
+        profile: 'codify-sso',
+        sso: {
+          startUrl: 'https://codify-test.awsapps.com/start',
+          region: 'us-east-1',
+          accountId: '111122223333',
+          roleName: 'ReadOnlyAccess',
+        },
+        region: 'eu-west-1',
+      }
+    ], {
+      validateApply: async () => {
+        const { data: profiles } = await testSpawn('aws configure list-profiles');
+        expect(profiles).to.include('codify-sso');
+
+        const { data: session } = await testSpawn('aws configure get sso_session --profile codify-sso');
+        expect(session).to.equal('codify-sso');
+        const { data: role } = await testSpawn('aws configure get sso_role_name --profile codify-sso');
+        expect(role).to.equal('ReadOnlyAccess');
+        const { data: region } = await testSpawn('aws configure get region --profile codify-sso');
+        expect(region).to.equal('eu-west-1');
+
+        const config = await fs.readFile(path.join(os.homedir(), '.aws', 'config'), 'utf8');
+        expect(config).to.include('[sso-session codify-sso]');
+        expect(config).to.include('sso_start_url = https://codify-test.awsapps.com/start');
+      },
+      testModify: {
+        modifiedConfigs: [{
+          type: 'aws-profile',
+          profile: 'codify-sso',
+          sso: {
+            startUrl: 'https://codify-test.awsapps.com/start',
+            region: 'us-east-1',
+            accountId: '111122223333',
+            roleName: 'AdministratorAccess',
+          },
+          region: 'eu-west-1',
+        }],
+        validateModify: async () => {
+          const { data: role } = await testSpawn('aws configure get sso_role_name --profile codify-sso');
+          expect(role).to.equal('AdministratorAccess');
+        },
+      },
+      validateDestroy: async () => {
+        const config = await fs.readFile(path.join(os.homedir(), '.aws', 'config'), 'utf8');
+        expect(config).to.not.include('codify-sso');
+      }
+    });
+  })
+
+  it('Destroying a profile keeps the other profiles', { timeout: 300000 }, async () => {
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'aws-profile', profile: 'codify-keep', region: 'us-east-1', awsAccessKeyId: 'keep', awsSecretAccessKey: 'keep' },
+    ], { skipUninstall: true });
+
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'aws-profile', profile: 'codify-remove', region: 'us-east-1', awsAccessKeyId: 'remove', awsSecretAccessKey: 'remove' },
+    ], {
+      validateDestroy: async () => {
+        const { data: profiles } = await testSpawn('aws configure list-profiles');
+        expect(profiles).to.include('codify-keep');
+        expect(profiles).to.not.include('codify-remove');
+
+        const { data: key } = await testSpawn('aws configure get aws_access_key_id --profile codify-keep');
+        expect(key).to.equal('keep');
       }
     });
   })
