@@ -2,8 +2,8 @@
 // Loads deploy secrets in a GitHub Actions job and copies them to Cloudflare Workers.
 //
 // The secrets come from the DEPLOY_SECRETS environment variable: a JSON object of KEY -> value, set by
-// codify-infrastructure/deploy-secrets/sync.mjs as the DEPLOY_SECRETS / DEPLOY_SECRETS_STAGING repository secrets.
-// The same file is copied into every repo that deploys; change it in codify-infrastructure/deploy-secrets first.
+// codify-infrastructure/scripts/deploy-secrets/sync.mjs as the DEPLOY_SECRETS / DEPLOY_SECRETS_STAGING repository secrets.
+// The same file is copied into every repo that deploys; change it in codify-infrastructure first.
 //
 // Keys: `NAME` is required, `NAME?` is optional (skipped when missing), `TARGET=SOURCE` reads SOURCE and uses it as
 // TARGET (e.g. CLOUDFLARE_API_TOKEN=CLOUDFLARE_DEPLOY_API_TOKEN).
@@ -32,14 +32,14 @@ function fail(message) {
 function loadSecrets() {
   const raw = process.env.DEPLOY_SECRETS;
   if (!raw) {
-    fail('DEPLOY_SECRETS is empty. Run codify-infrastructure/deploy-secrets/sync.mjs to set this repository\'s deploy secrets.');
+    fail('DEPLOY_SECRETS is empty. Run codify-infrastructure/scripts/deploy-secrets/sync.mjs to set this repository\'s deploy secrets.');
   }
 
   let secrets;
   try {
     secrets = JSON.parse(raw);
   } catch {
-    fail('DEPLOY_SECRETS is not valid JSON. Set it with codify-infrastructure/deploy-secrets/sync.mjs.');
+    fail('DEPLOY_SECRETS is not valid JSON. Set it with codify-infrastructure/scripts/deploy-secrets/sync.mjs.');
   }
 
   // GitHub only masks the whole DEPLOY_SECRETS value, not the values inside it
@@ -76,7 +76,7 @@ function select(secrets, specs) {
   }
 
   if (missing.length > 0) {
-    fail(`Missing deploy secrets: ${missing.join(', ')}. Add them to the deploy .env and run deploy-secrets/sync.mjs.`);
+    fail(`Missing deploy secrets: ${missing.join(', ')}. Add them to the deploy .env and run codify-infrastructure/scripts/deploy-secrets/sync.mjs.`);
   }
 
   return selected;

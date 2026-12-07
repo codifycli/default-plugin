@@ -3,7 +3,7 @@
 # registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
 # changed and the resources are uploaded as prerelease.
 #
-# Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/deploy-secrets/sync.mjs.
+# Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/scripts/deploy-secrets/sync.mjs.
 
 name: Deploy
 
