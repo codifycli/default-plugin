@@ -69,9 +69,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })
 
-    if (result.status === SpawnStatus.SUCCESS) {
-      Utils.log(`Installed formula: ${formulae.join(' ')}`);
-    } else {
+    if (result.status !== SpawnStatus.SUCCESS) {
       throw new Error(`Failed to install formula: ${formulae.join(' ')}. ${JSON.stringify(result.data, null, 2)}`)
     }
   }
@@ -87,9 +85,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })
 
-    if (result.status === SpawnStatus.SUCCESS) {
-      Utils.log(`Uninstalled formulae: ${formulae.join(' ')}`);
-    } else {
+    if (result.status !== SpawnStatus.SUCCESS) {
       throw new Error(`Failed to uninstall formulae: ${formulae}. ${JSON.stringify(result.data, null, 2)}`)
     }
   }

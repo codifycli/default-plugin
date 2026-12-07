@@ -86,8 +86,6 @@ export class AptResource extends Resource<AptConfig> {
 
     // Update package lists
     await $.spawn('apt-get update', { requiresRoot: true, interactive: true });
-
-    Utils.log('apt is already installed on this Debian-based system');
   }
 
   override async destroy(): Promise<void> {

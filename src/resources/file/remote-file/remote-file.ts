@@ -152,7 +152,6 @@ export class RemoteFileResource extends Resource<FileConfig> {
       await fs.writeFile(filePath, remote ?? '');
     }
 
-    Utils.log(`Finished updating file ${filePath}`);
   }
 
   private isRemoteCodifyFile(contents: string) {

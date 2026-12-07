@@ -85,7 +85,6 @@ export class DockerResource extends Resource<DockerConfig> {
       try {
         await $.spawn('hdiutil attach Docker.dmg', { cwd: tmpDir })
 
-        Utils.log('Running Docker installer. This may take a couple of minutes to complete...')
         await $.spawn(`/Volumes/Docker/Docker.app/Contents/MacOS/install ${plan.desiredConfig.acceptLicense ? '--accept-license' : ''} ${plan.desiredConfig.useCurrentUser ? `--user ${user}` : ''}`,
           { requiresRoot: true }
         )
@@ -163,7 +162,6 @@ export class DockerResource extends Resource<DockerConfig> {
   }
 
   private async installDockerDebian($: ReturnType<typeof getPty>): Promise<void> {
-    Utils.log('Installing Docker on Debian-based system...');
 
     // Update package index
     await $.spawn('apt-get update', { requiresRoot: true });
@@ -209,11 +207,9 @@ export class DockerResource extends Resource<DockerConfig> {
     await $.spawn('systemctl start docker', { requiresRoot: true });
     await $.spawn('systemctl enable docker', { requiresRoot: true });
 
-    Utils.log('Docker installed successfully on Debian-based system');
   }
 
   private async installDockerRedHat($: ReturnType<typeof getPty>): Promise<void> {
-    Utils.log('Installing Docker on RedHat-based system...');
 
     // Install prerequisites
     await $.spawn(
@@ -237,7 +233,6 @@ export class DockerResource extends Resource<DockerConfig> {
     await $.spawn('systemctl start docker', { requiresRoot: true });
     await $.spawn('systemctl enable docker', { requiresRoot: true });
 
-    Utils.log('Docker installed successfully on RedHat-based system');
   }
 
   private async getDebianDistro($: ReturnType<typeof getPty>): Promise<string> {
@@ -259,7 +254,6 @@ export class DockerResource extends Resource<DockerConfig> {
   }
 
   private async uninstallDockerDebian($: ReturnType<typeof getPty>): Promise<void> {
-    Utils.log('Uninstalling Docker from Debian-based system...');
 
     // Stop Docker service
     await $.spawnSafe('systemctl stop docker', { requiresRoot: true });
@@ -282,11 +276,9 @@ export class DockerResource extends Resource<DockerConfig> {
     // Clean up unused packages
     await $.spawnSafe('apt-get autoremove -y', { requiresRoot: true });
 
-    Utils.log('Docker uninstalled successfully from Debian-based system');
   }
 
   private async uninstallDockerRedHat($: ReturnType<typeof getPty>): Promise<void> {
-    Utils.log('Uninstalling Docker from RedHat-based system...');
 
     // Stop Docker service
     await $.spawnSafe('systemctl stop docker', { requiresRoot: true });
@@ -305,7 +297,6 @@ export class DockerResource extends Resource<DockerConfig> {
     await $.spawnSafe('rm -rf /var/lib/docker', { requiresRoot: true });
     await $.spawnSafe('rm -rf /var/lib/containerd', { requiresRoot: true });
 
-    Utils.log('Docker uninstalled successfully from RedHat-based system');
   }
 
 }

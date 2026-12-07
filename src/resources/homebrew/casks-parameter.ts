@@ -108,7 +108,6 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
       })
 
       if (result.status === SpawnStatus.SUCCESS) {
-        Utils.log(`Installed cask: ${cask}`);
         continue;
       }
 
@@ -140,9 +139,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })
 
-    if (result.status === SpawnStatus.SUCCESS) {
-      Utils.log(`Uninstalled casks: ${casks.join(' ')}`);
-    } else {
+    if (result.status !== SpawnStatus.SUCCESS) {
       throw new Error(`Failed to uninstall casks: ${casks}. ${JSON.stringify(result.data, null, 2)}`)
     }
   }
