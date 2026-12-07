@@ -1,4 +1,5 @@
-# Deploys the plugin from any branch: Actions > Deploy > Run workflow.
+# Deploys the plugin from any branch: Actions > Deploy > Run workflow, or a `/deploy <version> [overwrite]` comment on a
+# pull request (deploy-comment.yaml).
 # Builds on macOS (the registry's `requires` only exist in a macOS build), uploads the bundle to R2 and updates the
 # registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
 # changed and the resources are uploaded as prerelease.
