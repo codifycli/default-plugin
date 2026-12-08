@@ -57,6 +57,7 @@ import { AliasesResource } from './resources/shell/aliases/aliases-resource.js';
 import { EnvVarResource } from './resources/shell/env-var/env-var-resource.js';
 import { EnvVarsResource } from './resources/shell/env-vars/env-vars-resource.js';
 import { PathResource } from './resources/shell/path/path-resource.js';
+import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks-resource.js';
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
 import { SnapResource } from './resources/snap/snap.js';
@@ -103,6 +104,7 @@ export function createResources(): Resource<any>[] {
     new EnvVarsResource(),
     new SymlinkResource(),
     new SymlinksResource(),
+    new ShellTweaksResource(),
     new HomebrewResource(),
     new PyenvResource(),
     new UvResource(),
