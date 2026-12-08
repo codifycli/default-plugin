@@ -2,7 +2,8 @@
 # pull request (deploy-comment.yaml).
 # Builds on macOS (the registry's `requires` only exist in a macOS build), uploads the bundle to R2 and updates the
 # registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
-# changed and the resources are uploaded as prerelease.
+# changed and the resources are uploaded as prerelease. A production deploy from main also tags the commit <version>
+# (like the earlier tags, no "v") and drafts a GitHub release with the bundle attached (github_release input).
 #
 # Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/scripts/deploy-secrets/sync.mjs.
 
@@ -19,6 +20,14 @@ on:
         description: 'Allow replacing a version that is already deployed'
         type: boolean
         default: false
+      github_release:
+        description: 'Production deploys from main: tag <version> and draft a GitHub release with the bundle (draft), only tag (tag), or neither (none)'
+        type: choice
+        default: draft
+        options:
+          - draft
+          - tag
+          - none
 
 concurrency:
   group: deploy
@@ -31,6 +40,9 @@ jobs:
       contents: read
     env:
       DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      github_release: ${{ steps.version.outputs.github_release }}
 
     steps:
       - uses: actions/checkout@v4
@@ -45,6 +57,8 @@ jobs:
         env:
           INPUT_VERSION: ${{ inputs.version }}
           OVERWRITE: ${{ inputs.overwrite }}
+          GITHUB_RELEASE: ${{ inputs.github_release }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
           if [ -n "$INPUT_VERSION" ]; then
@@ -78,6 +92,21 @@ jobs:
             exit 1
           fi
 
+          # Only production deploys from main are tagged (and drafted on the releases page)
+          github_release=none
+          if [ "$channel" = production ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            github_release="${GITHUB_RELEASE:-draft}"
+          elif [ "${GITHUB_RELEASE:-none}" != none ]; then
+            echo "::notice::No tag or GitHub release: only production deploys from main get one (this run: $channel from $GITHUB_REF_NAME)."
+          fi
+          # Checked before the deploy, so the deploy doesn't succeed only to fail on the tag
+          if [ "$github_release" != none ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" --silent 2>/dev/null; then
+            echo "::error::The tag $version already exists. Deploy another version, or set GitHub release to none."
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "github_release=$github_release" >> "$GITHUB_OUTPUT"
+
           echo "Deploying $name **$version** ($channel) from \`$GITHUB_REF_NAME\` ($GITHUB_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - run: npm ci
@@ -87,3 +116,44 @@ jobs:
 
       - name: Deploy
         run: npm run deploy
+
+      - name: Keep the bundle for the GitHub release
+        if: ${{ steps.version.outputs.github_release == 'draft' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: bundle
+          path: dist/index.js
+          if-no-files-found: error
+          retention-days: 7
+
+  github-release:
+    name: ${{ needs.deploy.outputs.github_release == 'draft' && 'Tag and draft the release' || 'Tag' }} ${{ needs.deploy.outputs.version }}
+    needs: deploy
+    if: ${{ needs.deploy.outputs.github_release == 'tag' || needs.deploy.outputs.github_release == 'draft' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.deploy.outputs.version }}
+
+    steps:
+      - name: Download the bundle
+        if: ${{ needs.deploy.outputs.github_release == 'draft' }}
+        uses: actions/download-artifact@v4
+        with:
+          name: bundle
+          path: bundle
+
+      # Before the release: a draft release doesn't create its tag
+      - name: Create the tag
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
+          echo "Tagged \`$GITHUB_SHA\` as \`$TAG\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$TAG" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Draft the GitHub release
+        if: ${{ needs.deploy.outputs.github_release == 'draft' }}
+        run: |
+          url=$(gh release create "$TAG" bundle/index.js --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
+            --title "$TAG" --generate-notes)
+          echo "Drafted the release, publish it when the notes are ready: $url" >> "$GITHUB_STEP_SUMMARY"
