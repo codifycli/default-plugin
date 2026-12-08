@@ -624,7 +624,7 @@ Every resource should have a `defaultConfig` and `exampleConfigs`. These are sur
 
 **`defaultConfig`** — pre-fills the resource form with sensible starting values:
 - Use Syncthing's/asdf's/AWS's own documented defaults where applicable
-- For required fields with no sensible default (e.g. `deviceId`, `plugin`, `awsAccessKeyId`), use the placeholder string `'<Replace me here!'>`
+- For required fields with no sensible default (e.g. `deviceId`, `plugin`, `awsAccessKeyId`), use the placeholder string `'<Replace me here!>'`
 - For optional array fields that default to empty (e.g. `plugins`, `aliases`, `paths`), set them to `[]`
 - Omit fields that are purely user-specific (e.g. paths, names, credentials) — don't guess
 - If the resource declares `operatingSystems: [OS.Darwin]` or `operatingSystems: [OS.Linux]` (i.e. only one OS, not both), do NOT add `os` to `defaultConfig` (it's not on the typed config interface). Instead, add the correct `os` value only to the config entries inside `exampleConfigs`. Skip entirely when the resource supports both OS.
@@ -635,7 +635,7 @@ Every resource should have a `defaultConfig` and `exampleConfigs`. These are sur
 - `example2`: either a more advanced single-resource variant, OR a multi-resource example that shows the full end-to-end setup (e.g. install the tool + configure it)
 - Multi-resource examples (configs array with multiple types) are especially useful when the resource `dependsOn` another — show installing the dependency too
 - Every example needs a `title` (short, noun-phrase) and a `description` (one sentence explaining what it does and why)
-- Use realistic but obviously-placeholder values for sensitive fields (`'<Replace me here!'>`), not real credentials
+- Use realistic but obviously-placeholder values for sensitive fields (`'<Replace me here!>'`), not real credentials
 - Don't add step-numbering ("Step 1 of 3") in descriptions — it doesn't make sense when viewed from a single resource page
 - If the resource is OS-specific (only Darwin or only Linux), add the correct `os` value to each config entry in the example so the editor filters it correctly (e.g. `os: ['macOS']`)
 
@@ -824,6 +824,9 @@ The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, 
 other members it depends on or requires (the diagram on the group page).
 
 ## Adding a New Resource
+
+The `create-resource` skill (`.claude/skills/create-resource/SKILL.md`) walks through this in order, and the
+`add-examples` skill writes `defaultConfig` and `exampleConfigs`.
 
 1. Create directory: `src/resources/category/resource-name/` (one resource per folder)
 2. Define the Zod schema (with a `.describe()` on every field) in the resource file
