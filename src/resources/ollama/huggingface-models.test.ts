@@ -6,6 +6,7 @@ import {
   chooseGgufFile,
   detectRepoFormat,
   isHuggingfaceRepo,
+  llamaCppConvertCommand,
   modelNamesFromManifestPaths,
   normalizeModelName,
   parseRepoFileList,
@@ -217,5 +218,14 @@ describe('normalizeModelName', () => {
     expect(normalizeModelName('llama3.2:1b')).toBe('llama3.2:1b');
     expect(normalizeModelName('hf.co/a/b')).toBe('hf.co/a/b:latest');
     expect(normalizeModelName('hf.co/a/b:Q4_K_M')).toBe('hf.co/a/b:Q4_K_M');
+  });
+});
+
+describe('llamaCppConvertCommand', () => {
+  it('runs the converter with its requirements through uv', () => {
+    expect(llamaCppConvertCommand('/home/me/.cache/codify/llama.cpp', '/tmp/model', '/tmp/model-f16.gguf')).toBe(
+      'uv run --no-project --python 3.12 --with-requirements "/home/me/.cache/codify/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt" '
+      + 'python "/home/me/.cache/codify/llama.cpp/convert_hf_to_gguf.py" "/tmp/model" --outfile "/tmp/model-f16.gguf" --outtype f16'
+    );
   });
 });

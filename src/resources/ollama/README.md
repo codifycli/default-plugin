@@ -46,10 +46,10 @@ Removing a model from the list deletes it with `ollama rm` on the next apply. Mo
 Codify looks at the repo's files to work out what it holds:
 
 - **GGUF files** (common in repos named `...-GGUF`): it downloads the one matching `quantization` (`Q4_K_M` when not set) and imports it. When a repo has both GGUF and safetensors weights, the GGUF is used.
-- **A full fine-tune in safetensors**: it downloads the weights and converts them with `ollama create`. Set `quantization` (`q4_K_M` or `q8_0`) to shrink them while converting. Ollama only converts some architectures, among them Llama, Mistral, Gemma, Phi and Qwen. For others, look for a GGUF version of the model.
+- **A full fine-tune in safetensors**: it downloads the weights and converts them with `ollama create`. Set `quantization` (`q4_K_M` or `q8_0`) to shrink them while converting. Ollama converts only some architectures itself, among them Llama, Mistral, Gemma, Phi and Qwen. For the others, Codify converts the weights to GGUF with [llama.cpp](https://github.com/ggml-org/llama.cpp)'s converter, which needs [uv](https://codifycli.com/resources/uv) in your config. The first time, it downloads llama.cpp to `~/.cache/codify/llama.cpp` and PyTorch (a few GB) into uv's cache. A GGUF version of the model, when someone has published one, is a much smaller download.
 - **A LoRA adapter** (`adapter_config.json`): it downloads the adapter and the base model named in its config, and stacks them. Set `baseModel` to use an Ollama model (`llama3.2:1b`) or another repo as the base instead.
 
-The model is then available under `name`: `ollama run support-bot` to chat with it, or `http://localhost:11434/v1` for apps that speak the OpenAI API. Downloads go to `~/.cache/codify/huggingface` and are deleted once Ollama has its own copy.
+The model is then available under `name`: `ollama run support-bot` to chat with it, [open-webui](https://codifycli.com/resources/open-webui) to chat in the browser, or `http://localhost:11434/v1` for apps that speak the OpenAI API. Downloads go to `~/.cache/codify/huggingface` and are deleted once Ollama has its own copy.
 
 Changing `systemPrompt` or `contextLength` updates the model without downloading it again. Changing `repo`, `quantization` or `baseModel` imports it again. Codify remembers which repo each model came from in `~/.ollama/codify-huggingface-models.json`.
 
