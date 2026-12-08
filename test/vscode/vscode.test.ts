@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
+import { PluginProcess } from '@codifycli/plugin-test/dist/plugin-process';
+import { ResourceOperation } from '@codifycli/schemas';
 import * as path from 'node:path';
 import fs from 'node:fs/promises';
 import * as os from 'node:os';
@@ -116,6 +118,32 @@ describe('Vscode integration tests', async () => {
           expect(extensions).to.include('editorconfig.editorconfig');
         },
       },
+      // Destroyed below: destroying vscode-extensions removes its extensions (a modify), which PluginTester.uninstall
+      // doesn't accept
+      skipUninstall: true,
     });
+
+    const plugin = new PluginProcess(pluginPath);
+    try {
+      await plugin.initialize();
+      for (const state of [
+        { name: 'python', extensions: ['ms-python.python', 'charliermarsh.ruff'] },
+        { name: 'go', extensions: ['golang.go'] },
+      ]) {
+        const { name, ...parameters } = state;
+        const plan = await plugin.plan({ core: { type: 'vscode-extensions', name }, desired: undefined, isStateful: true, state: parameters });
+        expect(plan.operation, JSON.stringify(plan, null, 2)).toBe(ResourceOperation.MODIFY);
+        await plugin.apply({ planId: plan.planId });
+      }
+    } finally {
+      plugin.kill();
+    }
+
+    const extensions = await listExtensions();
+    expect(extensions).to.not.include('golang.go');
+    expect(extensions).to.not.include('charliermarsh.ruff');
+    expect(extensions).to.include('editorconfig.editorconfig');
+
+    await PluginTester.uninstall(pluginPath, [{ type: 'vscode' }]);
   });
 });
