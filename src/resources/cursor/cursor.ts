@@ -16,12 +16,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { findCursorApps } from './cursor-paths.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
+export const CURSOR_APPLICATION_NAME = 'Cursor.app';
 export const CURSOR_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 const CURSOR_LOCAL_BIN_EXPORT = `export PATH="${CURSOR_LOCAL_BIN}:$PATH"`;
 
@@ -144,9 +144,7 @@ export class CursorResource extends Resource<CursorConfig> {
 
     if (Utils.isMacOS()) {
       const directory = plan.currentConfig.directory ?? '/Applications';
-      for (const appPath of await findCursorApps(directory)) {
-        await $.spawn(`rm -rf "${appPath}"`);
-      }
+      await $.spawn(`rm -rf "${path.join(directory, CURSOR_APPLICATION_NAME)}"`);
     } else if (Utils.isLinux()) {
       const aptCheck = await $.spawnSafe('which apt-get');
       const dnfCheck = await $.spawnSafe('which dnf');
@@ -163,8 +161,12 @@ export class CursorResource extends Resource<CursorConfig> {
 
   private async isCursorInstalled(directory?: string | null): Promise<boolean> {
     if (Utils.isMacOS()) {
-      const apps = await findCursorApps(directory ?? '/Applications');
-      return apps.length > 0;
+      try {
+        const files = await fs.readdir(directory ?? '/Applications');
+        return files.includes(CURSOR_APPLICATION_NAME);
+      } catch {
+        return false;
+      }
     }
 
     if (Utils.isLinux()) {
