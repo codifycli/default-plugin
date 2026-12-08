@@ -28,4 +28,4 @@ Destroying the resource deletes the key from your GitHub account. The local key 
 ## Notes
 
 - This replaces the manual step of [wait-github-ssh-key](https://codifycli.com/resources/wait-github-ssh-key) when you use the GitHub CLI.
-- To sign commits with the key, also set `gpg.format ssh` and `user.signingkey` in your git config.
+- To sign commits with the key, also set `signingKey` on the [git](https://codifycli.com/resources/git) resource. Upload it under a different `title` than the authentication key: the title identifies the resource.
