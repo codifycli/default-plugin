@@ -2,10 +2,17 @@
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
 
 name: Test all (MacOS)
+run-name: Test all (MacOS)${{ inputs.tests && format(' - {0}', inputs.tests) || '' }}
 
 on:
 #  push:
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Only these tests (space or comma separated): resource types (nvm), folders or files under test/ (shell, test/python/uv.test.ts). Empty runs everything.'
+        type: string
+        required: false
+        default: ''
   schedule:
     - cron: '0 0 * * *'  # Every day at midnight UTC
 
@@ -19,7 +26,8 @@ jobs:
       matrix:
         os: [macos-latest]
 #        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
-        shard: ["1/5", "2/5", "3/5", "4/5", "5/5"]
+        # One job when only some tests run
+        shard: ${{ fromJSON(inputs.tests && '["1/1"]' || '["1/5","2/5","3/5","4/5","5/5"]') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -35,6 +43,20 @@ jobs:
 #      - name: Setup tmate session
 #        uses: mxschmitt/action-tmate@v3
 
+      - name: Select tests
+        id: select
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          if [ -n "$TESTS" ]; then
+            files=$(npx tsx scripts/select-tests.ts "$TESTS")
+            echo "Running:"
+            echo "$files"
+            echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          else
+            echo "files=./test" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run tests (macOS - zsh login shell)
         if: runner.os == 'macOS'
         shell: zsh {0}
@@ -49,5 +71,6 @@ jobs:
           export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/opt/curl/bin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin
           export CI=true
 
-          npm run test -- ./test --no-file-parallelism --disable-console-intercept --exclude ./test/homebrew --shard ${{ matrix.shard }}
+          # test/homebrew is left out of full runs, but runs when asked for
+          npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept ${{ !inputs.tests && '--exclude ./test/homebrew' || '' }} --shard ${{ matrix.shard }}
 
