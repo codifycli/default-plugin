@@ -2,10 +2,17 @@
 # For more information see: https://docs.github.com/en/actions/automating-builds-and-tests/building-and-testing-nodejs
 
 name: Test all (Linux)
+run-name: Test all (Linux)${{ inputs.tests && format(' - {0}', inputs.tests) || '' }}
 
 on:
 #  push:
   workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Only these tests (space or comma separated): resource types (nvm), folders or files under test/ (shell, test/python/uv.test.ts). Empty runs everything.'
+        type: string
+        required: false
+        default: ''
   schedule:
     - cron: '0 0 * * *'  # Every day at midnight UTC
 
@@ -18,7 +25,8 @@ jobs:
       matrix:
         os: [ubuntu-latest]
 #        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
-        shard: ["1/20", "2/20", "3/20", "4/20", "5/20", "6/20", "7/20", "8/20", "9/20", "10/20", "11/20", "12/20", "13/20", "14/20", "15/20", "16/20", "17/20", "18/20", "19/20", "20/20"]
+        # One job when only some tests run
+        shard: ${{ fromJSON(inputs.tests && '["1/1"]' || '["1/20","2/20","3/20","4/20","5/20","6/20","7/20","8/20","9/20","10/20","11/20","12/20","13/20","14/20","15/20","16/20","17/20","18/20","19/20","20/20"]') }}
 
     steps:
       - uses: actions/checkout@v4
@@ -37,7 +45,21 @@ jobs:
 #      - name: Setup tmate session
 #        uses: mxschmitt/action-tmate@v3
 
+      - name: Select tests
+        id: select
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          if [ -n "$TESTS" ]; then
+            files=$(npx tsx scripts/select-tests.ts "$TESTS")
+            echo "Running:"
+            echo "$files"
+            echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          else
+            echo "files=./test" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run tests (Linux)
         if: runner.os == 'Linux'
-        run: npm run test -- ./test --no-file-parallelism --disable-console-intercept  --shard ${{ matrix.shard }}
+        run: npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept --shard ${{ matrix.shard }}
 
