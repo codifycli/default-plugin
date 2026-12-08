@@ -1,0 +1,11 @@
+{
+  "id": "huggingface-cli",
+  "name": "Hugging Face CLI",
+  "homepage": "https://huggingface.co/docs/huggingface_hub/en/guides/cli",
+  "description": "Hugging Face is where most open AI models are published, including fine-tunes people train on top of models like Llama, Qwen and Gemma. Its command line tool, hf, downloads models and datasets from the Hub and uploads your own. Private repos and gated models (ones you accept terms for, like Llama) need you to sign in first.",
+  "howItFits": "huggingface-cli installs hf. huggingface-cli-auth signs it in to your Hugging Face account, which private and gated repos need. To run a model from Hugging Face on your machine, list it under huggingfaceModels on the ollama resource, which downloads it with hf.",
+  "resources": [
+    "huggingface-cli",
+    "huggingface-cli-auth"
+  ]
+}

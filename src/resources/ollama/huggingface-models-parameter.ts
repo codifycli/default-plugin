@@ -1,0 +1,350 @@
+import { getPty, Plan, SpawnStatus, StatefulParameter, z } from '@codifycli/plugin-core';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+import {
+  adapterBaseModel,
+  buildModelfile,
+  detectRepoFormat,
+  downloadFolderName,
+  ggufWeightFiles,
+  chooseGgufFile,
+  isHuggingfaceRepo,
+  normalizeModelName,
+  parseRepoFileList,
+  readModelfileSettings,
+  replaceModelfileSettings,
+  SAFETENSORS_EXCLUDES,
+} from './huggingface-models.js';
+import { ensureOllamaServerRunning, listInstalledModels } from './ollama-server.js';
+
+export const huggingfaceModelSchema = z.object({
+  repo: z.string()
+    .regex(/^[\w.-]+\/[\w.-]+$/)
+    .describe('Hugging Face repo to import, as "owner/name" (e.g. "bartowski/Llama-3.2-1B-Instruct-GGUF"). GGUF weights, full fine-tunes in safetensors and LoRA adapters are detected from the repo\'s files.'),
+  name: z.string()
+    .regex(/^[a-zA-Z0-9][\w.-]*(:[\w.-]+)?$/)
+    .describe('Name of the model in Ollama, used with `ollama run <name>` and in API requests (e.g. "support-bot").'),
+  quantization: z.string()
+    .regex(/^\w+$/)
+    .optional()
+    .describe('For GGUF repos, the file to import, by quantization (e.g. "Q4_K_M", the default, or "Q8_0"). For safetensors weights, what `ollama create --quantize` converts them to (e.g. "q4_K_M" or "q8_0"); left out, they are kept at full precision.'),
+  baseModel: z.string()
+    .regex(/^[\w./:-]+$/)
+    .optional()
+    .describe('For LoRA adapters, the model the adapter was trained on: an Ollama model (e.g. "llama3.2:1b") or a Hugging Face repo. Defaults to the base model named in the adapter\'s adapter_config.json.'),
+  systemPrompt: z.string()
+    .refine((value) => !value.includes('"""'), 'The system prompt can\'t contain """')
+    .optional()
+    .describe('System prompt baked into the model (Modelfile SYSTEM). Can\'t contain """.'),
+  contextLength: z.number()
+    .int()
+    .positive()
+    .optional()
+    .describe('Context window in tokens (Modelfile PARAMETER num_ctx), e.g. 8192. Longer contexts use more memory.'),
+});
+
+export type HuggingfaceModel = z.infer<typeof huggingfaceModelSchema>;
+
+type Source = Pick<HuggingfaceModel, 'repo' | 'quantization' | 'baseModel'>;
+
+/** Remembers which repo each model came from, so a changed repo or quantization is planned as a re-import. */
+const SOURCES_FILE = path.join(os.homedir(), '.ollama', 'codify-huggingface-models.json');
+
+/** Downloads are kept here until `ollama create` has copied them into Ollama, then deleted. */
+const DOWNLOADS_FOLDER = path.join(os.homedir(), '.cache', 'codify', 'huggingface');
+
+export class HuggingfaceModelsParameter extends StatefulParameter<any, HuggingfaceModel[]> {
+  override getSettings() {
+    return {
+      type: 'array' as const,
+      key: 'name',
+    };
+  }
+
+  async refresh(desired: HuggingfaceModel[] | null): Promise<HuggingfaceModel[] | null> {
+    const installed = await listInstalledModels();
+    if (installed === null) {
+      return null;
+    }
+
+    const installedNames = new Set(installed.map(normalizeModelName));
+    const sources = await readSources();
+    const desiredByName = new Map((desired ?? []).map((model) => [normalizeModelName(model.name), model]));
+    const names = new Set([...desiredByName.keys(), ...Object.keys(sources)]);
+
+    const result: HuggingfaceModel[] = [];
+    for (const name of names) {
+      if (!installedNames.has(name)) {
+        continue;
+      }
+
+      const wanted = desiredByName.get(name);
+      // Models created before Codify tracked them (or by hand) are taken to come from the configured repo.
+      const source: Source = sources[name] ?? {
+        repo: wanted?.repo ?? '',
+        quantization: wanted?.quantization,
+        baseModel: wanted?.baseModel,
+      };
+
+      // eslint-disable-next-line no-await-in-loop
+      const settings = await readModelSettings(name, wanted);
+      result.push(withoutUndefined({
+        name: wanted?.name ?? name.replace(/:latest$/, ''),
+        repo: source.repo,
+        quantization: source.quantization,
+        baseModel: source.baseModel,
+        // Only compare the settings the config sets: a GGUF can bring its own system prompt.
+        systemPrompt: !wanted || wanted.systemPrompt !== undefined ? settings.systemPrompt : undefined,
+        contextLength: !wanted || wanted.contextLength !== undefined ? settings.contextLength : undefined,
+      }));
+    }
+
+    return result;
+  }
+
+  async add(models: HuggingfaceModel[], _plan: Plan<any>): Promise<void> {
+    for (const model of models) {
+      // eslint-disable-next-line no-await-in-loop
+      await importModel(model);
+    }
+  }
+
+  async modify(newValue: HuggingfaceModel[], previousValue: HuggingfaceModel[], _plan: Plan<any>): Promise<void> {
+    const previousByName = new Map(previousValue.map((model) => [normalizeModelName(model.name), model]));
+    const newNames = new Set(newValue.map((model) => normalizeModelName(model.name)));
+
+    for (const model of previousValue) {
+      if (!newNames.has(normalizeModelName(model.name))) {
+        // eslint-disable-next-line no-await-in-loop
+        await removeModel(model);
+      }
+    }
+
+    for (const model of newValue) {
+      const previous = previousByName.get(normalizeModelName(model.name));
+      if (!previous || !isSameSource(model, previous)) {
+        // eslint-disable-next-line no-await-in-loop
+        await importModel(model);
+      } else if (previous.systemPrompt !== model.systemPrompt || previous.contextLength !== model.contextLength) {
+        // eslint-disable-next-line no-await-in-loop
+        await updateSettings(model);
+      }
+    }
+  }
+
+  async remove(models: HuggingfaceModel[], _plan: Plan<any>): Promise<void> {
+    for (const model of models) {
+      // eslint-disable-next-line no-await-in-loop
+      await removeModel(model);
+    }
+  }
+}
+
+function withoutUndefined<T extends object>(value: T): T {
+  return Object.fromEntries(Object.entries(value).filter(([, v]) => v !== undefined)) as T;
+}
+
+function isSameSource(a: Source, b: Source): boolean {
+  return a.repo === b.repo
+    && (a.quantization ?? '').toUpperCase() === (b.quantization ?? '').toUpperCase()
+    && (a.baseModel ?? '') === (b.baseModel ?? '');
+}
+
+async function readModelSettings(name: string, wanted: HuggingfaceModel | undefined): Promise<Pick<HuggingfaceModel, 'contextLength' | 'systemPrompt'>> {
+  const $ = getPty();
+  const { status, data } = await $.spawnSafe(`ollama show "${name}" --modelfile`);
+  if (status !== SpawnStatus.SUCCESS) {
+    // The server isn't running: assume the settings are as configured rather than planning a change.
+    return { systemPrompt: wanted?.systemPrompt, contextLength: wanted?.contextLength };
+  }
+
+  return readModelfileSettings(data);
+}
+
+/** Downloads a repo and creates the Ollama model from it. Creating over an existing model replaces it. */
+async function importModel(model: HuggingfaceModel): Promise<void> {
+  const $ = getPty();
+  await assertHfInstalled();
+  await ensureOllamaServerRunning();
+
+  const workDir = path.join(DOWNLOADS_FOLDER, downloadFolderName(model.repo));
+  await fs.rm(workDir, { recursive: true, force: true });
+  await fs.mkdir(workDir, { recursive: true });
+
+  try {
+    const files = await listRepoFiles(model.repo);
+    const format = detectRepoFormat(model.repo, files, model.quantization);
+
+    let from: string;
+    let adapter: string | undefined;
+    let quantize: string | undefined;
+
+    switch (format.kind) {
+      case 'gguf': {
+        from = await downloadGguf(model.repo, format.file, workDir);
+        break;
+      }
+
+      case 'safetensors': {
+        from = await downloadSafetensors(model.repo, workDir);
+        quantize = model.quantization;
+        break;
+      }
+
+      case 'adapter': {
+        const adapterDir = path.join(workDir, 'adapter');
+        adapter = format.adapterFile === 'gguf'
+          ? await downloadGguf(model.repo, chooseGgufFile(model.repo, files, model.quantization), adapterDir)
+          : await downloadSafetensors(model.repo, adapterDir);
+
+        const base = model.baseModel ?? await readAdapterBase(model.repo, adapterDir);
+        from = await prepareBaseModel(base, path.join(workDir, 'base'));
+        quantize = isHuggingfaceRepo(base) ? model.quantization : undefined;
+        break;
+      }
+    }
+
+    const modelfilePath = path.join(workDir, 'Modelfile');
+    await fs.writeFile(modelfilePath, buildModelfile(from, adapter, model));
+
+    const quantizeFlag = quantize ? ` --quantize ${quantize}` : '';
+    await $.spawn(`ollama create "${model.name}" -f "${modelfilePath}"${quantizeFlag}`, { interactive: true, cwd: workDir });
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true });
+  }
+
+  await writeSource(model);
+}
+
+/** Changes the system prompt or context length without downloading the weights again. */
+async function updateSettings(model: HuggingfaceModel): Promise<void> {
+  const $ = getPty();
+  await ensureOllamaServerRunning();
+
+  const { data } = await $.spawn(`ollama show "${model.name}" --modelfile`, { interactive: true });
+  const modelfile = replaceModelfileSettings(stripCommandEcho(data), model);
+
+  const workDir = path.join(DOWNLOADS_FOLDER, downloadFolderName(model.repo));
+  await fs.mkdir(workDir, { recursive: true });
+  const modelfilePath = path.join(workDir, 'Modelfile');
+  try {
+    await fs.writeFile(modelfilePath, modelfile);
+    await $.spawn(`ollama create "${model.name}" -f "${modelfilePath}"`, { interactive: true, cwd: workDir });
+  } finally {
+    await fs.rm(workDir, { recursive: true, force: true });
+  }
+}
+
+async function removeModel(model: HuggingfaceModel): Promise<void> {
+  const $ = getPty();
+  await ensureOllamaServerRunning();
+  await $.spawnSafe(`ollama rm "${model.name}"`, { interactive: true });
+  await deleteSource(model.name);
+}
+
+async function assertHfInstalled(): Promise<void> {
+  const $ = getPty();
+  const { status } = await $.spawnSafe('which hf', { interactive: true });
+  if (status !== SpawnStatus.SUCCESS) {
+    throw new Error('Importing models from Hugging Face needs the hf CLI. Add the huggingface-cli resource to your config.');
+  }
+}
+
+async function listRepoFiles(repo: string): Promise<string[]> {
+  const $ = getPty();
+  const { status, data } = await $.spawnSafe(`hf models ls "${repo}" -R --format quiet`, { interactive: true });
+  if (status !== SpawnStatus.SUCCESS) {
+    throw new Error(
+      `Could not list the files of ${repo} on Hugging Face. Check the repo name. Private and gated repos need a login: `
+      + `add the huggingface-cli-auth resource (and accept the model's terms on its Hugging Face page for gated models).\n${data}`
+    );
+  }
+
+  return parseRepoFileList(data);
+}
+
+async function downloadGguf(repo: string, file: string, dir: string): Promise<string> {
+  const $ = getPty();
+  await $.spawn(`hf download "${repo}" "${file}" --local-dir "${dir}"`, { interactive: true });
+  return path.join(dir, file);
+}
+
+async function downloadSafetensors(repo: string, dir: string): Promise<string> {
+  const $ = getPty();
+  const excludes = SAFETENSORS_EXCLUDES.map((pattern) => `--exclude "${pattern}"`).join(' ');
+  await $.spawn(`hf download "${repo}" --local-dir "${dir}" ${excludes}`, { interactive: true });
+  return dir;
+}
+
+async function readAdapterBase(repo: string, adapterDir: string): Promise<string> {
+  let base: string | undefined;
+  try {
+    base = adapterBaseModel(await fs.readFile(path.join(adapterDir, 'adapter_config.json'), 'utf8'));
+  } catch {
+    // Read below
+  }
+
+  if (!base) {
+    throw new Error(`${repo} is a LoRA adapter that doesn't name its base model. Set baseModel to the model it was trained on.`);
+  }
+
+  return base;
+}
+
+/** The FROM of an adapter's Modelfile: a downloaded Hugging Face repo, or an Ollama model (pulled if needed). */
+async function prepareBaseModel(base: string, dir: string): Promise<string> {
+  const $ = getPty();
+  if (!isHuggingfaceRepo(base)) {
+    await $.spawn(`ollama pull "${base}"`, { interactive: true });
+    return base;
+  }
+
+  const files = await listRepoFiles(base);
+  const format = detectRepoFormat(base, files);
+  if (format.kind === 'adapter') {
+    throw new Error(`The base model ${base} is itself an adapter. Set baseModel to the full model it was trained on.`);
+  }
+
+  if (format.kind === 'gguf') {
+    if (ggufWeightFiles(files).length === 0) {
+      throw new Error(`${base} has no GGUF file Ollama can import.`);
+    }
+
+    return downloadGguf(base, format.file, dir);
+  }
+
+  return downloadSafetensors(base, dir);
+}
+
+/** `$.spawn` output can start with the command line in some shells. Keep from the Modelfile's first line. */
+function stripCommandEcho(output: string): string {
+  const start = output.search(/^(#|FROM\s)/m);
+  return start > 0 ? output.slice(start) : output;
+}
+
+async function readSources(): Promise<Record<string, Source>> {
+  try {
+    return JSON.parse(await fs.readFile(SOURCES_FILE, 'utf8')) as Record<string, Source>;
+  } catch {
+    return {};
+  }
+}
+
+async function writeSource(model: HuggingfaceModel): Promise<void> {
+  const sources = await readSources();
+  sources[normalizeModelName(model.name)] = withoutUndefined({
+    repo: model.repo,
+    quantization: model.quantization,
+    baseModel: model.baseModel,
+  });
+  await fs.mkdir(path.dirname(SOURCES_FILE), { recursive: true });
+  await fs.writeFile(SOURCES_FILE, JSON.stringify(sources, null, 2));
+}
+
+async function deleteSource(name: string): Promise<void> {
+  const sources = await readSources();
+  delete sources[normalizeModelName(name)];
+  await fs.writeFile(SOURCES_FILE, JSON.stringify(sources, null, 2)).catch(() => {});
+}
