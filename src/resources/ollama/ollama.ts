@@ -12,7 +12,9 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
+import { HuggingfaceModelsParameter, huggingfaceModelSchema } from './huggingface-models-parameter.js';
 import { ModelsParameter } from './models-parameter.js';
+import { exampleHuggingfaceFinetune } from '../huggingface-cli/examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
 const schema = z
@@ -21,14 +23,19 @@ const schema = z
       .array(z.string())
       .describe('Models to pull (e.g. ["llama3.2", "qwen3:8b"]). https://ollama.com/library lists them all.')
       .optional(),
+    huggingfaceModels: z
+      .array(huggingfaceModelSchema)
+      .describe('Models to import from Hugging Face, such as fine-tunes: GGUF files, full fine-tunes in safetensors or LoRA adapters. Each is downloaded with the hf CLI (add huggingface-cli, and huggingface-cli-auth for private or gated repos) and created in Ollama under its name.')
+      .optional(),
   })
-  
-  .describe('Installs Ollama, which runs large language models like Llama, Mistral and Qwen on your machine, and pulls the models you list.');
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/ollama/README.md' })
+  .describe('Installs Ollama, which runs large language models like Llama, Mistral and Qwen on your machine, pulls the models you list and imports models and fine-tunes from Hugging Face.');
 
 export type OllamaConfig = z.infer<typeof schema>;
 
 const defaultConfig: Partial<OllamaConfig> = {
   models: [],
+  huggingfaceModels: [],
 }
 
 const exampleBasic: ExampleConfig = {
@@ -40,15 +47,6 @@ const exampleBasic: ExampleConfig = {
   }]
 }
 
-const exampleMultiModel: ExampleConfig = {
-  title: 'Install Ollama with multiple models',
-  description: 'Install Ollama and pull several models for local use, including a coding-focused and a general-purpose model.',
-  configs: [{
-    type: 'ollama',
-    models: ['llama3.2', 'mistral', 'qwen2.5-coder'],
-  }]
-}
-
 export class OllamaResource extends Resource<OllamaConfig> {
   getSettings(): ResourceSettings<OllamaConfig> {
     return {
@@ -56,18 +54,20 @@ export class OllamaResource extends Resource<OllamaConfig> {
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: ['homebrew'],
+      // The hf CLI and its login are needed before huggingfaceModels are imported.
+      dependencies: ['homebrew', 'huggingface-cli', 'huggingface-cli-auth'],
       parameterSettings: {
         models: { stateful: new ModelsParameter(), primary: true, destroyItems: true },
+        huggingfaceModels: { stateful: new HuggingfaceModelsParameter(), primary: true, destroyItems: true },
       },
       registry: {
         category: ResourceCategory.AI_TOOLS,
-        keywords: ['llm', 'local-models', 'llama'],
+        keywords: ['llm', 'local-models', 'llama', 'huggingface', 'fine-tune', 'gguf'],
         homepage: 'https://ollama.com',
         defaultConfig,
         exampleConfigs: {
           example1: exampleBasic,
-          example2: exampleMultiModel,
+          example2: exampleHuggingfaceFinetune,
         },
       },
     };
