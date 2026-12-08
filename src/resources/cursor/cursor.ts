@@ -191,7 +191,7 @@ export class CursorResource extends Resource<CursorConfig> {
         { requiresRoot: true },
       );
       await $.spawn(
-        'bash -c "echo \\"deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main\\" | tee /etc/apt/sources.list.d/cursor.list > /dev/null"',
+        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
         { requiresRoot: true },
       );
       await Utils.installViaPkgMgr('cursor');

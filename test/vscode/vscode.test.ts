@@ -105,10 +105,10 @@ describe('Vscode integration tests', async () => {
         await testSpawn(`"${codeBin}" --install-extension editorconfig.editorconfig --force`);
       },
       testModify: {
+        // Only the changed declaration: PluginTester expects every modified config to plan a modify. The go list and
+        // vscode stay installed, and validateModify checks that golang.go is still there.
         modifiedConfigs: [
-          { type: 'vscode' },
           { type: 'vscode-extensions', name: 'python', extensions: ['ms-python.python', 'charliermarsh.ruff'] },
-          { type: 'vscode-extensions', name: 'go', extensions: ['golang.go'] },
         ],
         validateModify: async () => {
           const extensions = await listExtensions();

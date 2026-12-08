@@ -106,7 +106,9 @@ describe('generated code runs', () => {
   let repo: string;
 
   beforeAll(() => {
-    home = fs.mkdtempSync(path.join(os.tmpdir(), 'shell-tweaks-'));
+    // realpath: on macOS the temp folder is behind a symlink (/var -> /private/var), and the shells only shorten the
+    // working directory to ~ when it starts with the real path of HOME
+    home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'shell-tweaks-')));
     repo = path.join(home, 'repo');
     fs.mkdirSync(repo);
     const git = (...args: string[]) => execFileSync('git', args, { cwd: repo, env: { ...process.env, HOME: home } });
@@ -133,6 +135,23 @@ describe('generated code runs', () => {
     return result.stdout;
   }
 
+  // Runs the lines in an interactive bash reading from stdin. bash prints each prompt to stderr, expanded, before it
+  // reads the next line. This works on every bash version (macOS still ships bash 3.2, which has no ${PS1@P}).
+  function runBash(block: string, lines: string[]): { prompts: string; stdout: string } {
+    fs.writeFileSync(path.join(home, '.bashrc'), `${block}\n`);
+    const result = spawnSync('bash', ['-i'], {
+      cwd: repo,
+      encoding: 'utf8',
+      env: { HOME: home, PATH: process.env.PATH, TERM: 'xterm-256color' },
+      input: [...lines, 'exit', ''].join('\n'),
+    });
+    const errors = result.stderr.split('\n')
+      .filter((l) => /^bash: /.test(l) && !/cannot set terminal process group|no job control|^bash: bind: warning/.test(l));
+    expect(errors).toEqual([]);
+    // Without readline's \x01 \x02 markers around the escape codes
+    return { prompts: result.stderr.replaceAll(/[\u0001\u0002]/g, ''), stdout: result.stdout };
+  }
+
   it.skipIf(!hasShell('zsh'))('zsh: shows the folder, the branch and the exit status', () => {
     const block = buildBlock(Shell.ZSH, ALL_ON);
     const output = run('zsh', block, [
@@ -151,28 +170,26 @@ describe('generated code runs', () => {
 
   it.skipIf(!hasShell('bash'))('bash: shows the folder, the branch and the exit status', () => {
     const block = buildBlock(Shell.BASH, ALL_ON);
-    const output = run('bash', block, [
+    const { prompts, stdout } = runBash(block, [
       'false',
-      '__codify_prompt',
-      'echo "PS1=${PS1@P}"',
       'echo "HISTSIZE=$HISTSIZE"',
       'echo "PC=$PROMPT_COMMAND"',
-    ].join('; '));
+    ]);
 
-    expect(output).toContain('~/repo');
-    expect(output).toContain('(feature-x*)');
-    // red after `false` (without readline's \x01 \x02 markers around the escape codes)
-    expect(output.replaceAll(/[\u0001\u0002]/g, '')).toContain('\u001B[31m❯');
-    expect(output).toContain('HISTSIZE=100000');
-    expect(output).toContain('PC=__codify_prompt; history -a; history -n');
+    expect(prompts).toContain('~/repo');
+    expect(prompts).toContain('(feature-x*)');
+    // red after `false`
+    expect(prompts).toContain('\u001B[31m❯');
+    expect(stdout).toContain('HISTSIZE=100000');
+    expect(stdout).toContain('PC=__codify_prompt; history -a; history -n');
   });
 
   it.skipIf(!hasShell('bash'))('bash: prints a branch name instead of running it', () => {
     const evil = path.join(home, 'evil');
     execFileSync('git', ['checkout', '-qb', '$(touch${IFS}evil)'], { cwd: repo, env: { ...process.env, HOME: home } });
     try {
-      const output = run('bash', buildBlock(Shell.BASH, { showGitBranch: true }), '__codify_prompt; echo "PS1=${PS1@P}"');
-      expect(output).toContain('($(touch${IFS}evil)*)');
+      const { prompts } = runBash(buildBlock(Shell.BASH, { showGitBranch: true }), ['true']);
+      expect(prompts).toContain('($(touch${IFS}evil)*)');
       expect(fs.existsSync(evil) || fs.existsSync(path.join(repo, 'evil'))).toBe(false);
     } finally {
       execFileSync('git', ['checkout', '-q', 'feature-x'], { cwd: repo, env: { ...process.env, HOME: home } });
