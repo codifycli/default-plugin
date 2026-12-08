@@ -28,6 +28,29 @@ describe('vscode-extensions plan', () => {
     expect(result.changeSet.operation).toBe(ResourceOperation.MODIFY);
   });
 
+  function destroyPlan(installed: string[]) {
+    return Plan.calculate({
+      desired: null,
+      currentArray: [{ extensions: installed }],
+      state: { directory: '/Applications', extensions: ['golang.go'] },
+      core: { type: 'vscode-extensions', name: 'go' },
+      settings,
+      isStateful: true,
+    });
+  }
+
+  it('is destroyed by removing its extensions, and is done once they are gone', () => {
+    const result = destroyPlan(['golang.go', 'ms-python.python']);
+    expect(result.changeSet.operation).toBe(ResourceOperation.MODIFY);
+    expect(result.changeSet.parameterChanges.find((c) => c.name === 'extensions')).toMatchObject({
+      operation: 'remove',
+      previousValue: ['golang.go'],
+    });
+
+    // VS Code is still installed after the destroy, with other extensions
+    expect(destroyPlan(['ms-python.python']).changeSet.operation).toBe(ResourceOperation.NOOP);
+  });
+
   it('is created when VS Code is not installed', () => {
     expect(plan({ extensions: ['ms-python.python'] }, null).changeSet.operation).toBe(ResourceOperation.CREATE);
   });

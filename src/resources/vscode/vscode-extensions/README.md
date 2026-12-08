@@ -26,7 +26,7 @@ Each extension is installed by ID with `code --install-extension`. Only the exte
 
 On macOS, set `directory` if VS Code isn't installed in `/Applications`.
 
-Destroying the resource uninstalls the extensions in its list.
+Destroying the resource uninstalls the extensions in its list. VS Code stays installed, along with every extension the list doesn't name.
 
 ## Notes
 

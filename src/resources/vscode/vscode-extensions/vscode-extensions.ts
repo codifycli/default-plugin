@@ -78,9 +78,11 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
       },
       parameterSettings: {
         directory: { type: 'directory', default: '/Applications', setting: true },
-        extensions: { stateful: new ExtensionsParameter(), order: 1 },
+        extensions: { stateful: new ExtensionsParameter(), order: 1, destroyItems: true },
       },
+      // VS Code stays installed, so the resource exists as long as it does: destroying it removes its extensions
       destroy: {
+        mode: 'itemsOnly',
         removeStatefulParametersFirst: true,
       },
       registry: {
