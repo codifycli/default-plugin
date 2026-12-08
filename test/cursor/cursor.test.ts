@@ -5,13 +5,15 @@ import fs from 'node:fs/promises';
 import * as os from 'node:os';
 import { Utils } from '@codifycli/plugin-core';
 
+import { findCursorApps, findCursorCliInApps } from '../../src/resources/cursor/cursor-paths.js';
+
 describe('Cursor integration tests', async () => {
   const pluginPath = path.resolve('./src/index.ts');
 
-  // On macOS the cursor binary is inside the app bundle and not on PATH until a new shell is opened.
-  // On Linux the binary location depends on install method; resolve lazily after install.
+  // On macOS the cursor binary is inside the app bundle (Cursor.app, or Grok Build.app since the rename) and not on
+  // PATH until a new shell is opened. On Linux the binary location depends on install method; resolve lazily after install.
   const getCursorBin = async () => Utils.isMacOS()
-    ? '/Applications/Cursor.app/Contents/Resources/app/bin/cursor'
+    ? (await findCursorCliInApps('/Applications'))!
     : (await testSpawn('which cursor').then((r) => r.data?.trim()).catch(() => null))
       ?? path.join(os.homedir(), '.local', 'bin', 'cursor');
 
@@ -32,8 +34,7 @@ describe('Cursor integration tests', async () => {
       skipUninstall: true,
       validateApply: async () => {
         if (Utils.isMacOS()) {
-          const lstat = await fs.lstat('/Applications/Cursor.app');
-          expect(lstat.isDirectory()).to.be.true;
+          expect(await findCursorApps('/Applications')).not.toHaveLength(0);
         } else {
           const bin = await getCursorBin();
           const lstat = await fs.lstat(bin);
@@ -42,7 +43,7 @@ describe('Cursor integration tests', async () => {
       },
       validateDestroy: async () => {
         if (Utils.isMacOS()) {
-          expect(async () => await fs.lstat('/Applications/Cursor.app')).to.throw;
+          expect(await findCursorApps('/Applications')).toHaveLength(0);
         }
       },
     });
