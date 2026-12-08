@@ -98,7 +98,8 @@ export class HuggingfaceModelsParameter extends StatefulParameter<any, Huggingfa
         quantization: source.quantization,
         baseModel: source.baseModel,
         // Only compare the settings the config sets: a GGUF can bring its own system prompt.
-        systemPrompt: !wanted || wanted.systemPrompt !== undefined ? settings.systemPrompt : undefined,
+        // An empty system prompt in the config means none.
+        systemPrompt: wanted?.systemPrompt !== undefined ? settings.systemPrompt ?? '' : (wanted ? undefined : settings.systemPrompt),
         contextLength: !wanted || wanted.contextLength !== undefined ? settings.contextLength : undefined,
       }));
     }
@@ -129,7 +130,7 @@ export class HuggingfaceModelsParameter extends StatefulParameter<any, Huggingfa
       if (!previous || !isSameSource(model, previous)) {
         // eslint-disable-next-line no-await-in-loop
         await importModel(model);
-      } else if (previous.systemPrompt !== model.systemPrompt || previous.contextLength !== model.contextLength) {
+      } else if ((previous.systemPrompt ?? '') !== (model.systemPrompt ?? '') || previous.contextLength !== model.contextLength) {
         // eslint-disable-next-line no-await-in-loop
         await updateSettings(model);
       }
