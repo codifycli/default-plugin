@@ -187,11 +187,13 @@ export class CursorResource extends Resource<CursorConfig> {
     const aptCheck = await $.spawnSafe('which apt-get');
     if (aptCheck.status === SpawnStatus.SUCCESS) {
       await $.spawn(
-        'bash -c "curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | tee /etc/apt/keyrings/cursor.gpg > /dev/null"',
+        'bash -c \'curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | tee /etc/apt/keyrings/cursor.gpg > /dev/null\'',
         { requiresRoot: true },
       );
+      // Single quotes outside, double quotes inside: root commands are wrapped in another `sh -c "..."` that escapes
+      // double quotes but not backslashes, so a nested \" ends that string early
       await $.spawn(
-        'bash -c "echo \\"deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main\\" | tee /etc/apt/sources.list.d/cursor.list > /dev/null"',
+        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
         { requiresRoot: true },
       );
       await Utils.installViaPkgMgr('cursor');

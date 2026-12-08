@@ -156,7 +156,9 @@ AKIA,zhKpjk
   })
 
   it('Destroying a profile keeps the other profiles', { timeout: 300000 }, async () => {
+    // The SSO test before this one uninstalls the AWS CLI
     await PluginTester.fullTest(pluginPath, [
+      { type: 'aws-cli' },
       { type: 'aws-profile', profile: 'codify-keep', region: 'us-east-1', awsAccessKeyId: 'keep', awsSecretAccessKey: 'keep' },
     ], { skipUninstall: true });
 

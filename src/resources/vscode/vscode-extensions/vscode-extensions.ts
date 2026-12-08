@@ -71,7 +71,11 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['vscode'],
-      allowMultiple: true,
+      // Every list goes into the same VS Code install, so each one matches it. The default matcher compares the
+      // required parameters, and `extensions` (the full list of installed extensions) never equals a declared list.
+      allowMultiple: {
+        matcher: () => true,
+      },
       parameterSettings: {
         directory: { type: 'directory', default: '/Applications', setting: true },
         extensions: { stateful: new ExtensionsParameter(), order: 1 },
