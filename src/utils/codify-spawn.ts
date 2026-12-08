@@ -1,5 +1,5 @@
 import { Ajv } from 'ajv';
-import { RunningCommands, SudoError, Utils } from '@codifycli/plugin-core';
+import { RunningCommands, StartupOutputFilter, startupMarker, SudoError, Utils } from '@codifycli/plugin-core';
 import {
   CommandRequestResponseData, CommandRequestResponseDataSchema,
   IpcMessageV2,
@@ -117,7 +117,9 @@ async function internalSpawn(
     // Ignore all stdin
     // If tty is requested then we'll need to sleep 1 to avoid race conditions. This is because if the terminal updates async after the tty message is
     // displayed then it'll disappear. By adding sleep 1 it'll allow ink.js to finish all the updates before the tty message is shown
-    const _process = spawn(`source ${shellRc}; ${ opts.requestsTTY ? 'sleep 1;' : '' }${cmd}`, [], {
+    // What the rc file prints (a greeting) comes before the marker and is dropped from the output
+    const startup = startupMarker();
+    const _process = spawn(`source ${shellRc}; ${startup.command} ${ opts.requestsTTY ? 'sleep 1;' : '' }${cmd}`, [], {
       ...opts,
       // Own process group, so stopping the command also stops what the shell started
       detached: true,
@@ -140,11 +142,16 @@ async function internalSpawn(
 
     // All command output goes to stdout (stderr included): the CLI decides what to show. The plugin's stderr is for
     // messages that are always shown (Utils.log)
+    const startupFilter = new StartupOutputFilter(startup.marker);
     stdout.on('data', (data) => {
-      output.push(data.toString());
-      process.stdout.write(data);
+      const commandOutput = startupFilter.push(data.toString());
+      if (commandOutput === '') return;
+
+      output.push(commandOutput);
+      process.stdout.write(commandOutput);
     })
 
+    // stderr is another pipe: what the rc file writes there can't be told apart by the marker, so it is kept
     stderr.on('data', (data) => {
       output.push(data.toString());
       process.stdout.write(data);
@@ -154,6 +161,13 @@ async function internalSpawn(
 
     _process.on('close', (code, signal) => {
       exited = true;
+      // The marker never came (the rc file exited the shell): keep everything
+      const heldBack = startupFilter.finish();
+      if (heldBack) {
+        output.push(heldBack);
+        process.stdout.write(heldBack);
+      }
+
       RunningCommands.finished(commandId, code ?? (signal ? 128 + (osConstants.signals[signal] ?? 0) : 1));
       resolve({
         status: code === 0 ? SpawnStatus.SUCCESS : SpawnStatus.ERROR,
