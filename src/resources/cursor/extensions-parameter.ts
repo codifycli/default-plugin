@@ -1,34 +1,27 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, Utils, getPty } from '@codifycli/plugin-core';
-import os from 'node:os';
 import path from 'node:path';
 
-import { CURSOR_APPLICATION_NAME, CURSOR_LOCAL_BIN, CursorConfig } from './cursor.js';
-
-function getCursorBinary(directory?: string | null): string {
-  if (Utils.isMacOS()) {
-    // On macOS the cursor binary lives inside the app bundle. Use the full path so it
-    // works immediately after install without requiring a new shell session.
-    return path.join(
-      directory ?? '/Applications',
-      CURSOR_APPLICATION_NAME,
-      'Contents', 'Resources', 'app', 'bin', 'cursor',
-    );
-  }
-  // On Linux, prefer the directory-scoped path (AppImage install), but fall back to
-  // the system PATH location (apt/dnf install puts it at /usr/bin/cursor).
-  return path.join(directory ?? CURSOR_LOCAL_BIN, 'cursor');
-}
+import { CURSOR_LOCAL_BIN, CursorConfig } from './cursor.js';
+import { findCursorCliInApps } from './cursor-paths.js';
 
 async function resolveCursorBinary(directory?: string | null): Promise<string> {
-  if (Utils.isMacOS()) return getCursorBinary(directory);
-  const candidate = getCursorBinary(directory);
   const $ = getPty();
-  const check = await $.spawnSafe(`test -x "${candidate}"`);
-  if (check.status === SpawnStatus.SUCCESS) return candidate;
-  // Fall back to whatever is on PATH (e.g. /usr/bin/cursor from apt install)
-  const which = await $.spawnSafe('which cursor');
-  if (which.status === SpawnStatus.SUCCESS) return which.data.trim();
-  return candidate;
+
+  if (Utils.isMacOS()) {
+    // Use the CLI inside the app bundle so it works right after install, without a new shell session.
+    const inBundle = await findCursorCliInApps(directory ?? '/Applications');
+    if (inBundle) return inBundle;
+  } else {
+    // AppImage installs put the binary in the install directory.
+    const candidate = path.join(directory ?? CURSOR_LOCAL_BIN, 'cursor');
+    const check = await $.spawnSafe(`test -x "${candidate}"`);
+    if (check.status === SpawnStatus.SUCCESS) return candidate;
+  }
+
+  // Fall back to the cursor command on PATH (Homebrew's link on macOS, /usr/bin/cursor from apt or dnf).
+  const which = await $.spawnSafe('which cursor', { interactive: true });
+  if (which.status === SpawnStatus.SUCCESS && which.data) return which.data.trim().split('\n').at(-1)!.trim();
+  return 'cursor';
 }
 
 export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[]> {
