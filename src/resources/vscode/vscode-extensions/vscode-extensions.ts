@@ -1,5 +1,9 @@
 import {
+  CreatePlan,
+  DestroyPlan,
   ExampleConfig,
+  ModifyPlan,
+  ParameterChange,
   Resource,
   ResourceSettings,
   SpawnStatus,
@@ -10,7 +14,7 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
-import { ExtensionsParameter, getCodeBinary } from '../extensions-parameter.js';
+import { getCodeBinary } from '../extensions-parameter.js';
 
 export const schema = z
   .object({
@@ -72,17 +76,15 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
       schema,
       dependencies: ['vscode'],
       allowMultiple: {
-        // Every declaration manages the same VS Code install (refresh only reports on the install in `directory`), so
-        // the refreshed install always belongs to the declaration being planned. Without a matcher, matching falls back
-        // to the required parameters (`extensions`), and the installed extensions never equal the declared subset.
+        // refresh only returns the extensions of the declaration being planned, so the result always belongs to it.
+        // Without a matcher, matching falls back to the required parameters (`extensions`) and compares whole lists.
         matcher: () => true,
       },
       parameterSettings: {
         directory: { type: 'directory', default: '/Applications', setting: true },
-        extensions: { stateful: new ExtensionsParameter(), order: 1 },
-      },
-      destroy: {
-        removeStatefulParametersFirst: true,
+        // A plain parameter (not a stateful one): the declaration only exists while one of its extensions is
+        // installed, so refresh needs the list to tell whether it exists (and a destroy can be confirmed)
+        extensions: { canModify: true, isElementEqual: (a: string, b: string) => a.toLowerCase() === b.toLowerCase() },
       },
       registry: {
         category: ResourceCategory.EDITORS_IDES,
@@ -98,18 +100,70 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   }
 
   override async refresh(parameters: Partial<VscodeExtensionsConfig>): Promise<Partial<VscodeExtensionsConfig> | null> {
-    // The resource exists as long as VS Code is installed. The extensions are refreshed by their stateful parameter.
-    return (await this.isCodeAvailable(parameters.directory)) ? {} : null;
+    if (!(await this.isCodeAvailable(parameters.directory))) {
+      return null;
+    }
+
+    const installed = await this.listInstalled(parameters.directory);
+    if (installed === null) {
+      return null;
+    }
+
+    // Only the extensions this declaration lists. It doesn't exist when none of them are installed.
+    const extensions = (parameters.extensions ?? [])
+      .filter((ext) => installed.some((i) => i.toLowerCase() === ext.toLowerCase()));
+    return extensions.length > 0 ? { extensions } : null;
   }
 
-  override async create(): Promise<void> {
-    if (!(await this.isCodeAvailable())) {
+  override async create(plan: CreatePlan<VscodeExtensionsConfig>): Promise<void> {
+    const { directory, extensions } = plan.desiredConfig;
+    if (!(await this.isCodeAvailable(directory))) {
       throw new Error('VS Code is not installed. Add a vscode resource to install it first.');
+    }
+
+    await this.install(extensions, directory);
+  }
+
+  override async modify(pc: ParameterChange<VscodeExtensionsConfig>, plan: ModifyPlan<VscodeExtensionsConfig>): Promise<void> {
+    if (pc.name !== 'extensions') {
+      return;
+    }
+
+    const previous: string[] = pc.previousValue ?? [];
+    const next: string[] = pc.newValue ?? [];
+    const has = (list: string[], ext: string) => list.some((e) => e.toLowerCase() === ext.toLowerCase());
+
+    await this.uninstall(previous.filter((ext) => !has(next, ext)), plan.desiredConfig.directory);
+    await this.install(next.filter((ext) => !has(previous, ext)), plan.desiredConfig.directory);
+  }
+
+  override async destroy(plan: DestroyPlan<VscodeExtensionsConfig>): Promise<void> {
+    // Uninstalls the listed extensions. VS Code itself is left installed.
+    await this.uninstall(plan.currentConfig.extensions ?? [], plan.currentConfig.directory);
+  }
+
+  private async listInstalled(directory?: string): Promise<string[] | null> {
+    const $ = getPty();
+    const { data, status } = await $.spawnSafe(`"${getCodeBinary(directory)}" --list-extensions`, { interactive: true });
+    if (status !== SpawnStatus.SUCCESS || data == null) {
+      return null;
+    }
+
+    return data.split('\n').map((l) => l.trim()).filter(Boolean);
+  }
+
+  private async install(extensions: string[], directory?: string): Promise<void> {
+    const $ = getPty();
+    for (const ext of extensions) {
+      await $.spawn(`"${getCodeBinary(directory)}" --install-extension ${ext} --force`, { interactive: true });
     }
   }
 
-  override async destroy(): Promise<void> {
-    // Nothing to do: the listed extensions are uninstalled by the stateful parameter. VS Code itself is left installed.
+  private async uninstall(extensions: string[], directory?: string): Promise<void> {
+    const $ = getPty();
+    for (const ext of extensions) {
+      await $.spawnSafe(`"${getCodeBinary(directory)}" --uninstall-extension ${ext}`, { interactive: true });
+    }
   }
 
   private async isCodeAvailable(directory?: string): Promise<boolean> {
