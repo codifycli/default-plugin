@@ -43,6 +43,29 @@ When `directory` doesn't exist yet, set `framework` to scaffold a new project th
 ]
 ```
 
+Workers don't have to serve a website. For a backend, pick one of the TypeScript starters without a framework:
+
+| `framework` | What you get |
+| --- | --- |
+| `worker` | A single `fetch` handler that answers HTTP requests |
+| `worker-api` | A REST API built with Hono and chanfana, with OpenAPI docs served at `/` |
+| `worker-cron` | A `scheduled` handler run by a Cron Trigger (every minute until you change `triggers.crons` in `wrangler.jsonc`) |
+| `worker-durable-object` | A Worker with a Durable Object, which keeps state between requests |
+| `worker-workflow` | A Workflow: steps that retry on failure and can run for minutes or days |
+
+```json
+[
+  { "type": "wrangler" },
+  { "type": "wrangler-auth" },
+  {
+    "type": "cloudflare-worker",
+    "workerName": "my-api",
+    "directory": "~/projects/my-api",
+    "framework": "worker-api"
+  }
+]
+```
+
 The site is served at `https://<workerName>.<your-subdomain>.workers.dev`. A new Cloudflare account picks its `workers.dev` subdomain during the first deploy.
 
 Destroying the resource deletes the Worker from Cloudflare with `wrangler delete`. The project folder stays.

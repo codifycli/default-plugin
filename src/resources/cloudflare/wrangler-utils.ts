@@ -25,9 +25,31 @@ export const C3_FRAMEWORKS = [
   'waku',
 ] as const;
 
+/** Plain Worker starters without a framework, mapped to their create-cloudflare --type ids. Scaffolded in TypeScript. */
+export const C3_WORKER_TYPES = {
+  worker: 'hello-world',
+  'worker-api': 'openapi',
+  'worker-cron': 'scheduled',
+  'worker-durable-object': 'hello-world-durable-object',
+  'worker-workflow': 'hello-world-workflows',
+} as const;
+export type WorkerTemplate = keyof typeof C3_WORKER_TYPES;
+
 /** `static` is not a C3 framework: it maps to the assets-only starter (plain HTML/CSS/JS, no build step). */
-export const SCAFFOLD_TEMPLATES = ['static', ...C3_FRAMEWORKS] as const;
+export const SCAFFOLD_TEMPLATES = [
+  'static',
+  'worker',
+  'worker-api',
+  'worker-cron',
+  'worker-durable-object',
+  'worker-workflow',
+  ...C3_FRAMEWORKS,
+] as const;
 export type ScaffoldTemplate = typeof SCAFFOLD_TEMPLATES[number];
+
+function isWorkerTemplate(template: ScaffoldTemplate): template is WorkerTemplate {
+  return template in C3_WORKER_TYPES;
+}
 
 export const WRANGLER_CONFIG_FILES = ['wrangler.json', 'wrangler.jsonc', 'wrangler.toml'] as const;
 
@@ -117,9 +139,14 @@ export function compareVersions(a: string, b: string): number {
 
 /** The create-cloudflare command that scaffolds `projectName` in the current directory. */
 export function buildScaffoldCommand(projectName: string, template: ScaffoldTemplate): string {
-  const templateFlags = template === 'static'
-    ? ['--type=hello-world-assets-only']
-    : [`--framework=${template}`, '--platform=workers'];
+  let templateFlags: string[];
+  if (template === 'static') {
+    templateFlags = ['--type=hello-world-assets-only'];
+  } else if (isWorkerTemplate(template)) {
+    templateFlags = [`--type=${C3_WORKER_TYPES[template]}`, '--lang=ts'];
+  } else {
+    templateFlags = [`--framework=${template}`, '--platform=workers'];
+  }
 
   return [
     'npm create cloudflare@latest --',
