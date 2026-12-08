@@ -15,6 +15,7 @@ import * as fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleAwsCliConfigs } from '../examples.js';
 import {
   configProfileHeader,
@@ -361,7 +362,7 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
   private async getAwsConfigureValueOrNull(key: string, profile: string): Promise<string | undefined> {
     const $ = getPty();
 
-    const { data, status } = await $.spawnSafe(`aws configure get ${key} --profile ${profile}`, { interactive: true });
+    const { data, status } = await $.spawnSafe(`aws configure get ${shellArg(key)} --profile ${shellArg(profile)}`, { interactive: true });
     if (status === SpawnStatus.ERROR) {
       return undefined;
     }
@@ -371,6 +372,6 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
 
   private async setAwsConfigureValue(key: string, value: number | string, profile: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`aws configure set ${key} ${value} --profile ${profile}`, { interactive: true });
+    await $.spawn(`aws configure set ${shellArg(key)} ${shellArg(value)} --profile ${shellArg(profile)}`, { interactive: true });
   }
 }

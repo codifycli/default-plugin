@@ -1,5 +1,6 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArgs } from '../../utils/shell-escape.js';
 import { YumConfig } from './yum.js';
 
 export type YumPackage = {
@@ -102,9 +103,9 @@ export class YumInstallParameter extends StatefulParameter<YumConfig, Array<YumP
       }
 
       return p.name;
-    }).join(' ');
+    });
 
-    await $.spawn(`yum install -y ${toInstall} --allowerasing`, { requiresRoot: true, interactive: true });
+    await $.spawn(`yum install -y ${shellArgs(toInstall)} --allowerasing`, { requiresRoot: true, interactive: true });
   }
 
   private async uninstall(packages: Array<YumPackage | string>): Promise<void> {
@@ -119,9 +120,9 @@ export class YumInstallParameter extends StatefulParameter<YumConfig, Array<YumP
       }
 
       return p.name;
-    }).join(' ');
+    });
 
-    await $.spawn(`yum remove -y ${toUninstall}`, { requiresRoot: true, interactive: true });
+    await $.spawn(`yum remove -y ${shellArgs(toUninstall)}`, { requiresRoot: true, interactive: true });
   }
 
   isSamePackage(a: YumPackage | string, b: YumPackage | string): boolean {

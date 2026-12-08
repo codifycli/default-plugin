@@ -3,6 +3,7 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export const schema = z.object({
   path: z.string().describe('Path to the private key to load (e.g. ~/.ssh/id_ed25519).'),
@@ -48,7 +49,7 @@ export class SshAddResource extends Resource<SshAddConfig> {
       return null;
     }
 
-    const { data: keyFingerprint, status: keygenStatus } = await $.spawnSafe(`ssh-keygen -lf ${sshPath}`);
+    const { data: keyFingerprint, status: keygenStatus } = await $.spawnSafe(`ssh-keygen -lf ${shellArg(sshPath)}`);
     if (keygenStatus === SpawnStatus.ERROR) {
       return null;
     }
@@ -88,11 +89,11 @@ export class SshAddResource extends Resource<SshAddConfig> {
         await FileUtils.addToStartupFile('eval "$(ssh-agent -s)" >/dev/null');
       }
 
-      await FileUtils.addToStartupFile('ssh-add ' + path + ' >/dev/null 2>&1');
+      await FileUtils.addToStartupFile(`ssh-add ${shellArg(path)} >/dev/null 2>&1`);
     }
 
     if (Utils.isMacOS()) {
-      await $.spawn(`/usr/bin/ssh-add ${appleUseKeychain && Utils.isMacOS() ? '--apple-use-keychain ' : ''}${path}`, {
+      await $.spawn(`/usr/bin/ssh-add ${appleUseKeychain && Utils.isMacOS() ? '--apple-use-keychain ' : ''}${shellArg(path)}`, {
         interactive: true,
         stdin: true
       });
@@ -103,12 +104,14 @@ export class SshAddResource extends Resource<SshAddConfig> {
     const { path } = plan.currentConfig;
 
     if (Utils.isLinux()) {
+      await FileUtils.removeLineFromStartupFile(`ssh-add ${shellArg(path)}`);
+      // Lines added by older versions, before the path was quoted
       await FileUtils.removeLineFromStartupFile('ssh-add ' + path);
     }
 
 
     const $ = getPty();
-    await $.spawnSafe(`/usr/bin/ssh-add -d ${path}`, { interactive: true });
+    await $.spawnSafe(`/usr/bin/ssh-add -d ${shellArg(path)}`, { interactive: true });
   }
 
   private async isKeyLoadedInKeychain(keyPath: string): Promise<boolean> {

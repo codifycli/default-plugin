@@ -54,3 +54,12 @@ export function shellArg(value: number | string): string {
 export function shellArgs(values: Array<number | string>): string {
   return values.map((v) => shellArg(v)).join(' ');
 }
+
+/** Paths that can be written unquoted into a shell startup file: no spaces, quotes or shell syntax. */
+export const SAFE_UNQUOTED_PATH_REGEX = /^[\w./~+@%,:=-]+$/;
+
+export function assertSafeUnquotedPath(value: string, description: string): void {
+  if (!SAFE_UNQUOTED_PATH_REGEX.test(value)) {
+    throw new Error(`Unsupported ${description} ${JSON.stringify(value)}: it is written into your shell startup file, so it may only contain letters, digits and . / ~ + @ % , : = _ -`);
+  }
+}

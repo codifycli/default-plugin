@@ -1,5 +1,6 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArgs } from '../../utils/shell-escape.js';
 import { DnfConfig } from './dnf.js';
 
 export type DnfPackage = {
@@ -102,9 +103,9 @@ export class DnfInstallParameter extends StatefulParameter<DnfConfig, Array<DnfP
       }
 
       return p.name;
-    }).join(' ');
+    });
 
-    await $.spawn(`dnf install -y ${toInstall} --allowerasing`, { requiresRoot: true, interactive: true });
+    await $.spawn(`dnf install -y ${shellArgs(toInstall)} --allowerasing`, { requiresRoot: true, interactive: true });
   }
 
   private async uninstall(packages: Array<DnfPackage | string>): Promise<void> {
@@ -119,9 +120,9 @@ export class DnfInstallParameter extends StatefulParameter<DnfConfig, Array<DnfP
       }
 
       return p.name;
-    }).join(' ');
+    });
 
-    await $.spawn(`dnf remove -y ${toUninstall}`, { requiresRoot: true, interactive: true });
+    await $.spawn(`dnf remove -y ${shellArgs(toUninstall)}`, { requiresRoot: true, interactive: true });
   }
 
   isSamePackage(a: DnfPackage | string, b: DnfPackage | string): boolean {

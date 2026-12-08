@@ -34,7 +34,8 @@ describe('spawned commands', () => {
       const source = fs.readFileSync(file, 'utf8');
       const commands = source.matchAll(/(?:spawn|spawnSafe|codifySpawn)\(\s*`([^`]*)`/g);
       for (const [, command] of commands) {
-        if (/["']\$\{(?!shellArg)/.test(command)) {
+        // Module constants (UPPER_CASE) are fine.
+        if (/["']\$\{(?!shellArg|[A-Z][\dA-Z_]*\})/.test(command)) {
           offenders.push(`${path.relative(SRC, file)}: ${command.trim().slice(0, 120)}`);
         }
       }

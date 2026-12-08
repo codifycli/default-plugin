@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleAwsCliConfigs } from '../examples.js';
 
 export const schema = z.object({})
@@ -110,14 +111,14 @@ softwareupdate --install-rosetta
 
     if (Utils.isLinux()) {
       // Remove symlinks from bin dir
-      await $.spawnSafe(`rm -f ${installLocation}`, { requiresRoot: true });
-      await $.spawnSafe(`rm -f ${installLocation}_completer`, { requiresRoot: true });
+      await $.spawnSafe(`rm -f ${shellArg(installLocation)}`, { requiresRoot: true });
+      await $.spawnSafe(`rm -f ${shellArg(`${installLocation}_completer`)}`, { requiresRoot: true });
 
       // Remove the install directory (always /usr/local/aws-cli for the standalone installer)
       await $.spawnSafe('rm -rf /usr/local/aws-cli', { requiresRoot: true });
     } else {
-      await $.spawnSafe(`rm ${installLocation}`, { requiresRoot: true });
-      await $.spawnSafe(`rm ${installLocation}_completer`, { requiresRoot: true });
+      await $.spawnSafe(`rm ${shellArg(installLocation)}`, { requiresRoot: true });
+      await $.spawnSafe(`rm ${shellArg(`${installLocation}_completer`)}`, { requiresRoot: true });
 
       // Remove the install directory (always /usr/local/aws-cli for the standalone installer)
       await $.spawnSafe('rm -rf /usr/local/aws-cli', { requiresRoot: true });

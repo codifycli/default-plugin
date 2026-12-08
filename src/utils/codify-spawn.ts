@@ -10,6 +10,8 @@ import { SpawnOptions, spawn } from 'node:child_process';
 import { constants as osConstants } from 'node:os';
 import stripAnsi from 'strip-ansi';
 
+import { shellArg } from './shell-escape.js';
+
 const ajv = new Ajv({
   strict: true,
 });
@@ -119,7 +121,7 @@ async function internalSpawn(
     // displayed then it'll disappear. By adding sleep 1 it'll allow ink.js to finish all the updates before the tty message is shown
     // What the rc file prints (a greeting) comes before the marker and is dropped from the output
     const startup = startupMarker();
-    const _process = spawn(`source ${shellRc}; ${startup.command} ${ opts.requestsTTY ? 'sleep 1;' : '' }${cmd}`, [], {
+    const _process = spawn(`source ${shellArg(shellRc)}; ${startup.command} ${ opts.requestsTTY ? 'sleep 1;' : '' }${cmd}`, [], {
       ...opts,
       // Own process group, so stopping the command also stops what the shell started
       detached: true,

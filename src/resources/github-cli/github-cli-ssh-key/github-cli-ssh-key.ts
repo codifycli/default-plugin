@@ -12,6 +12,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleGithubCliSshKeyBasic, exampleGithubCliSshKeyFull } from '../examples.js';
 import { ensureTokenScopes, stripAnsi } from '../gh-scopes.js';
 
@@ -68,7 +69,7 @@ async function listGithubSshKeys(
 ): Promise<GithubSshKey[] | null> {
   const $ = getPty();
   const { data, status } = await $.spawnSafe(
-    `gh api --paginate "${KEY_TYPE_API[keyType].endpoint}" --jq '.[] | @json'`,
+    `gh api --paginate ${shellArg(KEY_TYPE_API[keyType].endpoint)} --jq '.[] | @json'`,
     { interactive },
   );
   if (status === SpawnStatus.ERROR) return null;
@@ -143,7 +144,7 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
     await ensureTokenScopes(GITHUB_HOSTNAME, [KEY_TYPE_API[keyType].scope]);
 
     const { data, status } = await $.spawnSafe(
-      `gh ssh-key add "${this.resolveKeyFile(keyFile)}" --title "${title}" --type ${keyType}`,
+      `gh ssh-key add ${shellArg(this.resolveKeyFile(keyFile))} --title ${shellArg(title)} --type ${shellArg(keyType)}`,
       { interactive: true },
     );
 
@@ -167,7 +168,7 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
       ?? keys.find((k) => k.title === title);
     if (!found) return;
 
-    await $.spawn(`gh api --method DELETE "${api.endpoint}/${found.id}"`, { interactive: true });
+    await $.spawn(`gh api --method DELETE ${shellArg(`${api.endpoint}/${found.id}`)}`, { interactive: true });
   }
 
   private async readLocalKey(keyFile: string | undefined): Promise<string | null> {
