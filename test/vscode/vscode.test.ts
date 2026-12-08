@@ -105,10 +105,9 @@ describe('Vscode integration tests', async () => {
         await testSpawn(`"${codeBin}" --install-extension editorconfig.editorconfig --force`);
       },
       testModify: {
+        // Only the changed list: the tester expects every planned config to be a modify
         modifiedConfigs: [
-          { type: 'vscode' },
           { type: 'vscode-extensions', name: 'python', extensions: ['ms-python.python', 'charliermarsh.ruff'] },
-          { type: 'vscode-extensions', name: 'go', extensions: ['golang.go'] },
         ],
         validateModify: async () => {
           const extensions = await listExtensions();
