@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-parameter.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export const schema = z.object({
   version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
@@ -68,7 +69,7 @@ export class Pnpm extends Resource<PnpmConfig> {
     const specificVersion = plan.desiredConfig.version;
 
     specificVersion
-      ? await $.spawn(`curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=${specificVersion} sh -`, { interactive: true })
+      ? await $.spawn(`curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=${shellArg(specificVersion)} sh -`, { interactive: true })
       : await $.spawn('curl -fsSL https://get.pnpm.io/install.sh | sh -', { interactive: true })
   }
 

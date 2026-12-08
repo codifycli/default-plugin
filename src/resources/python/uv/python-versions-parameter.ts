@@ -1,6 +1,7 @@
 import { ParameterSetting, ArrayStatefulParameter, getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { UvConfig } from './uv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 /**
  * uv python list --only-installed output example:
@@ -36,12 +37,12 @@ export class UvPythonVersionsParameter extends ArrayStatefulParameter<UvConfig, 
 
   override async addItem(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`uv python install ${version}`, { interactive: true });
+    await $.spawn(`uv python install ${shellArg(version)}`, { interactive: true });
   }
 
   override async removeItem(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`uv python uninstall ${version}`, { interactive: true });
+    await $.spawn(`uv python uninstall ${shellArg(version)}`, { interactive: true });
   }
 }
 

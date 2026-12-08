@@ -18,6 +18,7 @@ import {
   SAFETENSORS_EXCLUDES,
 } from './huggingface-models.js';
 import { ensureOllamaServerRunning, listInstalledModels } from './ollama-server.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export const huggingfaceModelSchema = z.object({
   repo: z.string()
@@ -154,7 +155,7 @@ function isSameSource(a: Source, b: Source): boolean {
 
 async function readModelSettings(name: string, wanted: HuggingfaceModel | undefined): Promise<Pick<HuggingfaceModel, 'contextLength' | 'systemPrompt'>> {
   const $ = getPty();
-  const { status, data } = await $.spawnSafe(`ollama show "${name}" --modelfile`);
+  const { status, data } = await $.spawnSafe(`ollama show ${shellArg(name)} --modelfile`);
   if (status !== SpawnStatus.SUCCESS) {
     // The server isn't running: assume the settings are as configured rather than planning a change.
     return { systemPrompt: wanted?.systemPrompt, contextLength: wanted?.contextLength };
@@ -209,8 +210,8 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
     const modelfilePath = path.join(workDir, 'Modelfile');
     await fs.writeFile(modelfilePath, buildModelfile(from, adapter, model));
 
-    const quantizeFlag = quantize ? ` --quantize ${quantize}` : '';
-    await $.spawn(`ollama create "${model.name}" -f "${modelfilePath}"${quantizeFlag}`, { interactive: true, cwd: workDir });
+    const quantizeFlag = quantize ? ` --quantize ${shellArg(quantize)}` : '';
+    await $.spawn(`ollama create ${shellArg(model.name)} -f ${shellArg(modelfilePath)}${quantizeFlag}`, { interactive: true, cwd: workDir });
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
@@ -223,7 +224,7 @@ async function updateSettings(model: HuggingfaceModel): Promise<void> {
   const $ = getPty();
   await ensureOllamaServerRunning();
 
-  const { data } = await $.spawn(`ollama show "${model.name}" --modelfile`, { interactive: true });
+  const { data } = await $.spawn(`ollama show ${shellArg(model.name)} --modelfile`, { interactive: true });
   const modelfile = replaceModelfileSettings(stripCommandEcho(data), model);
 
   const workDir = path.join(DOWNLOADS_FOLDER, downloadFolderName(model.repo));
@@ -231,7 +232,7 @@ async function updateSettings(model: HuggingfaceModel): Promise<void> {
   const modelfilePath = path.join(workDir, 'Modelfile');
   try {
     await fs.writeFile(modelfilePath, modelfile);
-    await $.spawn(`ollama create "${model.name}" -f "${modelfilePath}"`, { interactive: true, cwd: workDir });
+    await $.spawn(`ollama create ${shellArg(model.name)} -f ${shellArg(modelfilePath)}`, { interactive: true, cwd: workDir });
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
@@ -240,7 +241,7 @@ async function updateSettings(model: HuggingfaceModel): Promise<void> {
 async function removeModel(model: HuggingfaceModel): Promise<void> {
   const $ = getPty();
   await ensureOllamaServerRunning();
-  await $.spawnSafe(`ollama rm "${model.name}"`, { interactive: true });
+  await $.spawnSafe(`ollama rm ${shellArg(model.name)}`, { interactive: true });
   await deleteSource(model.name);
 }
 
@@ -254,7 +255,7 @@ async function assertHfInstalled(): Promise<void> {
 
 async function listRepoFiles(repo: string): Promise<string[]> {
   const $ = getPty();
-  const { status, data } = await $.spawnSafe(`hf models ls "${repo}" -R --format quiet`, { interactive: true });
+  const { status, data } = await $.spawnSafe(`hf models ls ${shellArg(repo)} -R --format quiet`, { interactive: true });
   if (status !== SpawnStatus.SUCCESS) {
     throw new Error(
       `Could not list the files of ${repo} on Hugging Face. Check the repo name. Private and gated repos need a login: `
@@ -267,14 +268,14 @@ async function listRepoFiles(repo: string): Promise<string[]> {
 
 async function downloadGguf(repo: string, file: string, dir: string): Promise<string> {
   const $ = getPty();
-  await $.spawn(`hf download "${repo}" "${file}" --local-dir "${dir}"`, { interactive: true });
+  await $.spawn(`hf download ${shellArg(repo)} ${shellArg(file)} --local-dir ${shellArg(dir)}`, { interactive: true });
   return path.join(dir, file);
 }
 
 async function downloadSafetensors(repo: string, dir: string): Promise<string> {
   const $ = getPty();
   const excludes = SAFETENSORS_EXCLUDES.map((pattern) => `--exclude "${pattern}"`).join(' ');
-  await $.spawn(`hf download "${repo}" --local-dir "${dir}" ${excludes}`, { interactive: true });
+  await $.spawn(`hf download ${shellArg(repo)} --local-dir ${shellArg(dir)} ${excludes}`, { interactive: true });
   return dir;
 }
 
@@ -297,7 +298,7 @@ async function readAdapterBase(repo: string, adapterDir: string): Promise<string
 async function prepareBaseModel(base: string, dir: string): Promise<string> {
   const $ = getPty();
   if (!isHuggingfaceRepo(base)) {
-    await $.spawn(`ollama pull "${base}"`, { interactive: true });
+    await $.spawn(`ollama pull ${shellArg(base)}`, { interactive: true });
     return base;
   }
 

@@ -5,6 +5,8 @@ import semver from 'semver';
 import { FileUtils } from '../../../utils/file-utils.js';
 import { JenvConfig } from './jenv.js';
 import { nanoid } from 'nanoid';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export const JAVA_VERSION_INTEGER = /^\d+$/;
 
@@ -181,7 +183,7 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
 
     const $ = getPty();
     try {
-      await $.spawn(`jenv add ${location}`, { interactive: true });
+      await $.spawn(`jenv add ${shellArg(untildify(location))}`, { interactive: true });
     } catch (error: unknown) {
       if (error instanceof Error && error.message.includes('jenv: cannot rehash')) {
         await this.rehash();
@@ -207,7 +209,7 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
 
       const location = await this.getHomebrewInstallLocation(openjdkName);
       if (location) {
-        await $.spawn(`jenv remove ${location}`, { interactive: true })
+        await $.spawn(`jenv remove ${shellArg(location)}`, { interactive: true })
         await Utils.uninstallViaPkgMgr(openjdkName, undefined, PackageManager.BREW)
       }
 
@@ -218,13 +220,13 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
       const linuxMatch = param.match(/\/usr\/lib\/jvm\/(?:java-|temurin-)(\d+)/);
       if (linuxMatch) {
         const version = linuxMatch[1];
-        await $.spawn(`jenv remove ${param}`, { interactive: true })
+        await $.spawn(`jenv remove ${shellArg(untildify(param))}`, { interactive: true })
         await $.spawn(`apt-get remove -y openjdk-${version}-jdk`, { interactive: true, requiresRoot: true })
         return;
       }
     }
 
-    await $.spawn(`jenv remove ${param}`, { interactive: true });
+    await $.spawn(`jenv remove ${shellArg(untildify(param))}`, { interactive: true });
   }
 
   private async getHomebrewInstallLocation(openjdkName: string): Promise<null | string> {

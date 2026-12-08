@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { isStableVersion, newestVersion } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { RbenvConfig } from './rbenv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class RubyVersionsParameter extends VersionsParameter<RbenvConfig> {
   protected readonly supportedAliases = ['latest'] as const;
@@ -29,12 +30,12 @@ export class RubyVersionsParameter extends VersionsParameter<RbenvConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`rbenv install --skip-existing ${version}`, { interactive: true });
+    await $.spawn(`rbenv install --skip-existing ${shellArg(version)}`, { interactive: true });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`rbenv uninstall --force ${version}`, { interactive: true });
+    await $.spawn(`rbenv uninstall --force ${shellArg(version)}`, { interactive: true });
   }
 }
 

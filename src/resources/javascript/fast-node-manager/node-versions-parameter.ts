@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { matchVersionPrefix, newestVersion, parseNodeReleaseList, VersionAlias } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { FnmConfig } from './fast-node-manager.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class FnmNodeVersionsParameter extends VersionsParameter<FnmConfig> {
   protected readonly supportedAliases = ['latest', 'lts'] as const;
@@ -50,11 +51,11 @@ export class FnmNodeVersionsParameter extends VersionsParameter<FnmConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`fnm install ${version}`, { interactive: true });
+    await $.spawn(`fnm install ${shellArg(version)}`, { interactive: true });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`fnm uninstall ${version}`, { interactive: true });
+    await $.spawn(`fnm uninstall ${shellArg(version)}`, { interactive: true });
   }
 }

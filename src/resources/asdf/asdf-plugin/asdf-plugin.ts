@@ -12,6 +12,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { AsdfPluginVersionsParameter } from './version-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const schema = z
   .object({
@@ -127,12 +128,12 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
 
   async create(plan: CreatePlan<AsdfPluginConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`asdf plugin add ${plan.desiredConfig.plugin} ${plan.desiredConfig.gitUrl ?? ''}`, { interactive: true });
+    await $.spawn(`asdf plugin add ${shellArg(plan.desiredConfig.plugin)} ${plan.desiredConfig.gitUrl ? shellArg(plan.desiredConfig.gitUrl) : ''}`, { interactive: true });
   }
 
   async destroy(plan: DestroyPlan<AsdfPluginConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`asdf plugin remove ${plan.currentConfig.plugin} ${plan.currentConfig.gitUrl ?? ''}`, { interactive: true });
+    await $.spawn(`asdf plugin remove ${shellArg(plan.currentConfig.plugin)} ${plan.currentConfig.gitUrl ? shellArg(plan.currentConfig.gitUrl) : ''}`, { interactive: true });
   }
 }
 

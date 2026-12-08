@@ -1,6 +1,7 @@
 import { getPty, ParameterSetting, SpawnStatus, StatefulParameter } from '@codifycli/plugin-core';
 
 import { JenvConfig } from './jenv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class JenvGlobalParameter extends StatefulParameter<JenvConfig, string>{
 
@@ -23,12 +24,12 @@ export class JenvGlobalParameter extends StatefulParameter<JenvConfig, string>{
 
   override async add(valueToAdd: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`jenv global ${valueToAdd}`, { interactive: true })
+    await $.spawn(`jenv global ${shellArg(valueToAdd)}`, { interactive: true })
   }
 
   override async modify(newValue: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`jenv global ${newValue}`, { interactive: true })
+    await $.spawn(`jenv global ${shellArg(newValue)}`, { interactive: true })
   }
 
   override async remove(): Promise<void> {
