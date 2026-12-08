@@ -16,6 +16,7 @@ import * as path from 'node:path';
 
 import { TartCloneParameter } from './clone-parameter.js';
 import { TartLoginParameter } from './login-parameter.js';
+import { assertSafeDoubleQuotedShellValue } from '../../utils/shell-escape.js';
 
 const TART_DOWNLOAD_URL = 'https://github.com/cirruslabs/tart/releases/latest/download/tart.tar.gz';
 const TART_INSTALL_DIR = '/usr/local/tart';
@@ -169,6 +170,7 @@ export class TartResource extends Resource<TartConfig> {
 
       // Add TART_HOME to shell rc
        
+      assertSafeDoubleQuotedShellValue(tartHome, 'tartHome');
       await FileUtils.addToShellRc(`export TART_HOME="${tartHome}"`);
     }
 
@@ -184,7 +186,8 @@ export class TartResource extends Resource<TartConfig> {
       const { tartHome } = plan.desiredConfig;
       if (tartHome) {
         await fs.mkdir(tartHome, { recursive: true });
-        await FileUtils.addToShellRc(`export TART_HOME="${tartHome}"`);
+        assertSafeDoubleQuotedShellValue(tartHome, 'tartHome');
+      await FileUtils.addToShellRc(`export TART_HOME="${tartHome}"`);
       } else {
         await FileUtils.removeLineFromShellRc(/^export TART_HOME=.*/);
       }

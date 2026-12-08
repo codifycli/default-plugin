@@ -13,6 +13,7 @@ import {
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const mouseSchema = z.object({
   naturalScrolling: z.boolean().optional()
@@ -89,7 +90,7 @@ type DesktopConfig = NonNullable<MacosSettingsConfig['desktop']>;
 
 async function readBool(domain: string, key: string): Promise<boolean | null> {
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`defaults read "${domain}" "${key}"`);
+  const { data, status } = await $.spawnSafe(`defaults read ${shellArg(domain)} ${shellArg(key)}`);
   if (status === SpawnStatus.ERROR) return null;
   const val = data.trim();
   return val === '1' || val === 'true' || val === 'YES';
@@ -97,7 +98,7 @@ async function readBool(domain: string, key: string): Promise<boolean | null> {
 
 async function readInt(domain: string, key: string): Promise<number | null> {
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`defaults read "${domain}" "${key}"`);
+  const { data, status } = await $.spawnSafe(`defaults read ${shellArg(domain)} ${shellArg(key)}`);
   if (status === SpawnStatus.ERROR) return null;
   const val = parseInt(data.trim(), 10);
   return isNaN(val) ? null : val;
@@ -105,7 +106,7 @@ async function readInt(domain: string, key: string): Promise<number | null> {
 
 async function readFloat(domain: string, key: string): Promise<number | null> {
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`defaults read "${domain}" "${key}"`);
+  const { data, status } = await $.spawnSafe(`defaults read ${shellArg(domain)} ${shellArg(key)}`);
   if (status === SpawnStatus.ERROR) return null;
   const val = parseFloat(data.trim());
   return isNaN(val) ? null : val;
@@ -113,7 +114,7 @@ async function readFloat(domain: string, key: string): Promise<number | null> {
 
 async function readString(domain: string, key: string): Promise<string | null> {
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`defaults read "${domain}" "${key}"`);
+  const { data, status } = await $.spawnSafe(`defaults read ${shellArg(domain)} ${shellArg(key)}`);
   if (status === SpawnStatus.ERROR) return null;
   return data.trim() || null;
 }
@@ -175,7 +176,7 @@ class MouseSettingsParameter extends StatefulParameter<MacosSettingsConfig, Mous
       await $.spawn(`defaults write NSGlobalDomain com.apple.mouse.linear -bool ${!settings.acceleration}`);
     }
     if (settings.speed !== undefined) {
-      await $.spawn(`defaults write NSGlobalDomain com.apple.mouse.scaling -float ${settings.speed}`);
+      await $.spawn(`defaults write NSGlobalDomain com.apple.mouse.scaling -float ${shellArg(settings.speed)}`);
     }
     CodifyCliSender.sendApplyNote(ApplyNotes.RESTART_REQUIRED, 'macos-settings');
   }
@@ -236,10 +237,10 @@ class KeyboardSettingsParameter extends StatefulParameter<MacosSettingsConfig, K
   private async applyKeyboardSettings(settings: KeyboardConfig): Promise<void> {
     const $ = getPty();
     if (settings.keyRepeat !== undefined) {
-      await $.spawn(`defaults write NSGlobalDomain KeyRepeat -int ${settings.keyRepeat}`);
+      await $.spawn(`defaults write NSGlobalDomain KeyRepeat -int ${shellArg(settings.keyRepeat)}`);
     }
     if (settings.initialKeyRepeat !== undefined) {
-      await $.spawn(`defaults write NSGlobalDomain InitialKeyRepeat -int ${settings.initialKeyRepeat}`);
+      await $.spawn(`defaults write NSGlobalDomain InitialKeyRepeat -int ${shellArg(settings.initialKeyRepeat)}`);
     }
     if (settings.pressAndHold !== undefined) {
       await $.spawn(`defaults write NSGlobalDomain ApplePressAndHoldEnabled -bool ${settings.pressAndHold}`);
@@ -289,7 +290,7 @@ class TrackpadSettingsParameter extends StatefulParameter<MacosSettingsConfig, T
   private async applyTrackpadSettings(settings: TrackpadConfig): Promise<void> {
     const $ = getPty();
     if (settings.speed !== undefined) {
-      await $.spawn(`defaults write NSGlobalDomain com.apple.trackpad.scaling -float ${settings.speed}`);
+      await $.spawn(`defaults write NSGlobalDomain com.apple.trackpad.scaling -float ${shellArg(settings.speed)}`);
     }
     CodifyCliSender.sendApplyNote(ApplyNotes.RESTART_REQUIRED, 'macos-settings');
   }
@@ -358,7 +359,7 @@ class DockSettingsParameter extends StatefulParameter<MacosSettingsConfig, DockC
     };
     for (const [prop, key] of Object.entries(keyMap)) {
       if (prop in value) {
-        await $.spawnSafe(`defaults delete com.apple.dock "${key}"`);
+        await $.spawnSafe(`defaults delete com.apple.dock ${shellArg(key)}`);
       }
     }
     await $.spawnSafe('killall Dock');
@@ -367,25 +368,25 @@ class DockSettingsParameter extends StatefulParameter<MacosSettingsConfig, DockC
   private async applyDockSettings(settings: DockConfig): Promise<void> {
     const $ = getPty();
     if (settings.position !== undefined) {
-      await $.spawn(`defaults write com.apple.dock orientation -string "${settings.position}"`);
+      await $.spawn(`defaults write com.apple.dock orientation -string ${shellArg(settings.position)}`);
     }
     if (settings.iconSize !== undefined) {
-      await $.spawn(`defaults write com.apple.dock tilesize -int ${settings.iconSize}`);
+      await $.spawn(`defaults write com.apple.dock tilesize -int ${shellArg(settings.iconSize)}`);
     }
     if (settings.autohide !== undefined) {
       await $.spawn(`defaults write com.apple.dock autohide -bool ${settings.autohide}`);
     }
     if (settings.hoverDelay !== undefined) {
-      await $.spawn(`defaults write com.apple.dock "autohide-delay" -float ${settings.hoverDelay}`);
+      await $.spawn(`defaults write com.apple.dock "autohide-delay" -float ${shellArg(settings.hoverDelay)}`);
     }
     if (settings.animationSpeed !== undefined) {
-      await $.spawn(`defaults write com.apple.dock "autohide-time-modifier" -float ${settings.animationSpeed}`);
+      await $.spawn(`defaults write com.apple.dock "autohide-time-modifier" -float ${shellArg(settings.animationSpeed)}`);
     }
     if (settings.showRecents !== undefined) {
       await $.spawn(`defaults write com.apple.dock "show-recents" -bool ${settings.showRecents}`);
     }
     if (settings.minimizeEffect !== undefined) {
-      await $.spawn(`defaults write com.apple.dock mineffect -string "${settings.minimizeEffect}"`);
+      await $.spawn(`defaults write com.apple.dock mineffect -string ${shellArg(settings.minimizeEffect)}`);
     }
     await $.spawnSafe('killall Dock');
   }

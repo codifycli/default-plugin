@@ -2,6 +2,7 @@ import { getPty, ParameterSetting, Plan, SpawnStatus, StatefulParameter } from '
 
 import { XcodesConfig } from './xcodes-resource.js';
 import { LATEST_VERSION_KEYWORD, resolveInstalledVersion } from './xcodes-utils.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export class XcodesSelectedParameter extends StatefulParameter<XcodesConfig, string> {
   getSettings(): ParameterSetting {
@@ -31,7 +32,7 @@ export class XcodesSelectedParameter extends StatefulParameter<XcodesConfig, str
     const $ = getPty();
     const resolved = await resolveInstalledVersion(version);
     if (!resolved) throw new Error(`Unable to resolve xcode version "${version}" to select. Ensure it is listed in xcodeVersions.`);
-    await $.spawn(`xcodes select "${resolved}"`, { interactive: true, stdin: true });
+    await $.spawn(`xcodes select ${shellArg(resolved)}`, { interactive: true, stdin: true });
     await this.acceptLicenseIfNeeded(plan);
   }
 
@@ -39,7 +40,7 @@ export class XcodesSelectedParameter extends StatefulParameter<XcodesConfig, str
     const $ = getPty();
     const resolved = await resolveInstalledVersion(newVersion);
     if (!resolved) throw new Error(`Unable to resolve xcode version "${newVersion}" to select. Ensure it is listed in xcodeVersions.`);
-    await $.spawn(`xcodes select "${resolved}"`, { interactive: true, stdin: true });
+    await $.spawn(`xcodes select ${shellArg(resolved)}`, { interactive: true, stdin: true });
     await this.acceptLicenseIfNeeded(plan);
   }
 
