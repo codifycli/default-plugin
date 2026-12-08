@@ -38,3 +38,19 @@ export function escapeSingleQuoted(value: string): string {
 export function unescapeSingleQuoted(value: string): string {
   return value.replaceAll(String.raw`'\''`, "'");
 }
+
+/**
+ * Quotes a value as one shell argument ('it'\''s'), so the shell never reads anything in it as syntax: no `$(...)`,
+ * backticks, `;`, globbing or word splitting. Use it for every value that comes from a config, a template variable or
+ * the system when building a command for $.spawn / $.spawnSafe / codifySpawn.
+ *
+ * Single quotes also stop `~` and `$HOME` from expanding: expand paths in code first (untildify from plugin-core).
+ */
+export function shellArg(value: number | string): string {
+  return `'${escapeSingleQuoted(String(value))}'`;
+}
+
+/** shellArg for a list of values, joined with spaces */
+export function shellArgs(values: Array<number | string>): string {
+  return values.map((v) => shellArg(v)).join(' ');
+}

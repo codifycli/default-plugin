@@ -15,7 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
-import { escapeSingleQuoted } from '../../utils/shell-escape.js';
+import { shellArg } from '../../utils/shell-escape.js';
 import { exampleSshConfigs } from './examples.js';
 
 export const schema = z.object({
@@ -49,11 +49,6 @@ export function parseSshKeygenFingerprint(output: string): { bits: number; comme
   }
 
   return { bits: Number.parseInt(bits, 10), comment: comment === 'no comment' ? '' : comment, type: type.toLowerCase() };
-}
-
-/** Quotes a value as a single shell argument */
-function shellArg(value: string): string {
-  return `'${escapeSingleQuoted(value)}'`;
 }
 
 export class SshKeyResource extends Resource<SshKeyConfig> {
