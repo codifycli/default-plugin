@@ -1,0 +1,201 @@
+---
+name: create-template
+description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description, or publish one with the Codify and Codify_Documents MCP servers.
+---
+
+# Creating Codify templates
+
+A template is a Codify config with `variable` blocks (questions), published from a dashboard document with the
+Codify_Documents MCP server. These rules come from reworking the @codify templates. Follow them for every new
+template and every change to an existing one.
+
+## Purpose and scope
+
+1. **Install as little as possible.** Only what the template's purpose needs. Leave out adjacent tools (ripgrep, jq,
+   httpie for a Node setup) unless the template is about them. People want clean systems.
+2. **Optional extras are always a question.** Git, an editor, an AI agent, a browser and shell aliases are never
+   forced on the user.
+3. **One template, one job.** Single-purpose templates (supabase-self-hosted, macos-fast-dock) don't need the
+   category questions. Templates that set up a development environment do.
+4. **No secrets or credentials.** Templates are public: no `${{ secrets.* }}` or `${{ vars.* }}`. Logins happen in
+   the browser (wrangler-auth, the GitHub CLI's web login).
+5. **Never edit `@codify/kevins-preferred-macos-setup`** unless the user asks for it by name.
+
+## Questions (variables)
+
+6. **Ask about general categories, like `@codify/coding-starter`:** set up Git and GitHub? which languages, which
+   editor, which AI coding agent, which browser? add shell aliases? Plus anything specific to the template (Android,
+   an example repo, cloning the user's own project).
+7. **Every question has a recommended answer, and it is the default.**
+   - Enum: put "(recommended)" in the option text and make it the default: `"VS Code (recommended)"`.
+   - Boolean: put it in the label, default `true`: `"Set up Git and GitHub? (recommended)"`.
+   - `when` conditions and notices must use the exact option text, "(recommended)" included.
+8. **Every choice can be skipped.** Enums include `"None"`, booleans can be answered no.
+9. **Descriptions help people choose.** Say what each option is and how it differs ("Cursor is VS Code with AI
+   built in", "a large download"), and when to pick None.
+10. **Use the standard options** so templates stay consistent:
+    - Editor: `VS Code (recommended)`, `Cursor`, the matching JetBrains IDE (WebStorm, PyCharm, GoLand...), `None`
+    - AI agent: `Claude Code (recommended)`, `Codex`, `None`
+    - Browser: `Google Chrome (recommended)`, `Firefox`, `Brave`, `None`
+11. **Follow-up questions use `when`** so they only appear when the earlier answer needs them (a repo URL after "Clone
+    an existing project?").
+
+## Composing templates
+
+12. **Reuse shared templates instead of copying their resources:**
+    - `@codify/github`: Git identity, GitHub CLI login, SSH key upload, Git aliases, optional repo clone
+    - `@codify/browser`: pass `"variables": { "browser": "${{ browser }}" }`, gated with `"when": { "browser": { "not": "None" } }`
+    - `@codify/android-setup`, `@codify/nodejs` and others where they fit
+13. **Never pass a value from a question that may have been skipped** (gated off by `when`) into an included
+    template: the CLI fails to resolve it. Pass a literal (`"variables": { "cloneRepo": false }`) or a variable that
+    is always asked (`browser`).
+14. **Only pass variables the included template declares**, or the apply fails with "The template has no variable ...".
+15. **Gate an included template on its question** (`"when": { "setUpGit": true }`). A skipped template's questions
+    aren't asked.
+16. **Single-instance resources** (homebrew, snap, apt, npm, aliases, vscode, cursor) can appear more than once only
+    when their `when`/`os` conditions never apply together. Same-type blocks coming from included templates are
+    merged. The MCP validator ignores `when` and reports these as duplicates: validate those templates locally (see
+    Workflow).
+
+## Resources over actions
+
+17. **Use `action` rarely.** If a template needs something no resource does, open a PR on
+    `codifycli/default-plugin` that adds or extends a resource, so it is secure and tested (example: the
+    `cloudflare-worker` Worker starters for `@codify/cloudflare-worker`). Don't publish the template until the plugin
+    change is in production.
+18. **When an action can't be avoided**, give it a `condition` so it runs once, put it behind a question, and explain
+    it in a `//` comment. The template page lists it under "scripts".
+19. **Install a cloned project's dependencies with `project-install`**, never an action. It picks the package manager
+    from the lockfile.
+20. **Use version keywords** (`lts`, `latest`) instead of pinned versions, which go stale.
+
+## OS handling
+
+21. **Mark OS-specific blocks with `os`** (`"macOS"`, `"linux"`) and `distro` for apt (`"debian-based"`). On Linux,
+    templates that build native code install `curl` and `build-essential` with apt; macOS gets build tools with the
+    Xcode Command Line Tools.
+22. **The published OS list is worked out automatically.** `os`-filtered blocks don't narrow it. A macOS-only or
+    Linux-only resource without a filter does. When every block is filtered, the template gets the union. A
+    macOS-only template adds a `stage: "plan"` warning notice for Linux (see ios-development).
+
+## Notices
+
+23. **End with a success notice**: where things were installed and the exact command to get started. One per variant,
+    each with `when`. A little wit is fine.
+24. **A "Start Claude Code" / "Start Codex" notice** per AI agent option, gated on the agent question.
+25. **Use `"stage": "plan"` notices** for warnings before the apply: large downloads, browser logins, Apple ID
+    prompts, OS limits.
+26. **Notice text must read well whatever was picked.** No "Google Chrome (recommended) is installed".
+
+## Aliases
+
+27. **Short aliases for the stack** (`pd` for pnpm dev, `gor` for go run ., `wd` for wrangler dev), in an `aliases`
+    block behind `"Add shell aliases? (recommended)"`. Describe them in the question's description.
+28. **Check aliases for clashes** with `@codify/github`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
+    commands: Go's `gl` became `glint`, iOS's `pi` (the Pi agent's command) became `podi`.
+
+## Descriptions and docs
+
+29. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
+    not what it installs: "Get a Mac ready to build iPhone and iPad apps and test them on a simulator", not "Xcode,
+    SwiftLint, CocoaPods...". The resource list is shown elsewhere.
+30. **The long description is the header comment at the top of the config.** It explains the tool to someone who has
+    never heard of it, what the template does step by step, the questions it asks, and what happens after.
+31. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
+    steps). The dashboard renders comments as Markdown.
+32. **Write like a person** (use the humanizer skill): no em or en dashes, no marketing words, no "not X but Y".
+    Check every claim against the resource schemas.
+
+## Workflow
+
+33. **Research before writing.** `search_templates` for templates to include, `search_resources` with every query
+    at once, then one `get_resource_schema` call with every type. Never guess parameter names.
+34. **Validate.** Run `validate_codify_config` on the full config. When it can't check the template (single-instance
+    blocks gated by `when`, or plugin features not in production yet), build the plugin (`npm run build`) and
+    validate against `dist/schemas.json` with ajv, matching each block's `type` to its schema. Pattern and enum
+    failures on `${{ }}` placeholders are expected.
+35. **Publish:**
+    1. `update_document` (or `create_document` for a new template) with the full config.
+    2. `list_my_templates` for the next version.
+    3. `publish_template` with the display name, the short description, the category (from
+       `list_template_categories`) and the existing tags. Pass the category and tags every time.
+    4. Don't republish a template that has a README on its page unless you pass the README too.
+36. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
+    work until they are.
+37. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
+
+## Template skeleton
+
+```jsonc
+// ### <Display name>
+//
+// <What the tool is, for someone who has never heard of it.>
+// <What this template does, step by step, and which questions it asks.>
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub? (recommended)",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Skip it if Git is already set up.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "VS Code is free and set up for this stack. Cursor is VS Code with AI built in. Pick None if you already have an editor.",
+    "options": ["VS Code (recommended)", "Cursor", "None"],
+    "default": "VS Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "options": ["Google Chrome (recommended)", "Firefox", "Brave", "None"],
+    "default": "Google Chrome (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases? (recommended)",
+    "default": true
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### <The tools this template is about>
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": [], "when": { "editor": "VS Code (recommended)" } },
+  { "type": "cursor", "extensions": [], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": { "not": "None" } } },
+
+  // ### Shell aliases (optional)
+  { "type": "aliases", "aliases": [{ "alias": "ll", "value": "ls -lah" }], "when": { "shellAliases": true } },
+
+  // ### Next steps
+  { "type": "notice", "level": "success", "title": "...", "message": "Where it's installed and the command to start." },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]
+```
