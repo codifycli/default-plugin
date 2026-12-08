@@ -86,6 +86,19 @@ describe('buildScaffoldCommand', () => {
       .toBe("npm create cloudflare@latest -- 'my-site' --framework=astro --platform=workers --no-deploy --no-open");
   });
 
+  it('scaffolds plain Workers in TypeScript', () => {
+    expect(buildScaffoldCommand('my-api', 'worker'))
+      .toBe("npm create cloudflare@latest -- 'my-api' --type=hello-world --lang=ts --no-deploy --no-open");
+    expect(buildScaffoldCommand('my-api', 'worker-api'))
+      .toBe("npm create cloudflare@latest -- 'my-api' --type=openapi --lang=ts --no-deploy --no-open");
+    expect(buildScaffoldCommand('my-cron', 'worker-cron'))
+      .toBe("npm create cloudflare@latest -- 'my-cron' --type=scheduled --lang=ts --no-deploy --no-open");
+    expect(buildScaffoldCommand('my-do', 'worker-durable-object'))
+      .toBe("npm create cloudflare@latest -- 'my-do' --type=hello-world-durable-object --lang=ts --no-deploy --no-open");
+    expect(buildScaffoldCommand('my-flow', 'worker-workflow'))
+      .toBe("npm create cloudflare@latest -- 'my-flow' --type=hello-world-workflows --lang=ts --no-deploy --no-open");
+  });
+
   it('uses the assets-only starter for static sites', () => {
     expect(buildScaffoldCommand('my-site', 'static'))
       .toBe("npm create cloudflare@latest -- 'my-site' --type=hello-world-assets-only --no-deploy --no-open");

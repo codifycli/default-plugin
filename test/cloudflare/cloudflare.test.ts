@@ -56,4 +56,34 @@ describe('Cloudflare (wrangler) integration tests', async () => {
       await fs.rm(directory, { recursive: true, force: true });
     }
   });
+
+  it.skipIf(!apiToken || !accountId)('Can scaffold an API Worker, deploy it and delete it', { timeout: 600_000 }, async () => {
+    const workerName = `codify-test-api-${Date.now()}`;
+    const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-cloudflare-'));
+    const directory = path.join(parent, 'my-api');
+
+    const deploymentsList = `wrangler deployments list --name ${workerName} --json`;
+
+    try {
+      await PluginTester.fullTest(pluginPath, [
+        { type: 'nvm', nodeVersions: ['lts'], global: 'lts' },
+        { type: 'wrangler' },
+        { type: 'cloudflare-worker', workerName, directory, framework: 'worker-api', accountId },
+      ], {
+        validateApply: async () => {
+          const wranglerConfig = await fs.readFile(path.join(directory, 'wrangler.jsonc'), 'utf8');
+          expect(wranglerConfig).toContain('src/index.ts');
+
+          const result = await testSpawn(deploymentsList);
+          expect(result.status).toBe(SpawnStatus.SUCCESS);
+        },
+        validateDestroy: async () => {
+          const result = await testSpawn(deploymentsList);
+          expect(result.status).toBe(SpawnStatus.ERROR);
+        },
+      });
+    } finally {
+      await fs.rm(parent, { recursive: true, force: true });
+    }
+  });
 });

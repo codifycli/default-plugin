@@ -28,7 +28,7 @@ export const schema = z
     framework: z
       .enum(SCAFFOLD_TEMPLATES)
       .optional()
-      .describe('Scaffold a new project with create-cloudflare when the directory doesn\'t exist yet. Use "static" for plain HTML, CSS and JavaScript with no build step. Leave this out for existing projects.'),
+      .describe('Scaffold a new project with create-cloudflare when the directory doesn\'t exist yet. Use "static" for plain HTML, CSS and JavaScript with no build step. The worker starters have no framework and are written in TypeScript: "worker" (a fetch handler), "worker-api" (an OpenAPI REST API with Hono and chanfana), "worker-cron" (runs on a schedule), "worker-durable-object" (a Worker with a Durable Object) and "worker-workflow" (multi-step jobs that retry). Leave this out for existing projects.'),
     assets: z
       .string()
       .optional()
