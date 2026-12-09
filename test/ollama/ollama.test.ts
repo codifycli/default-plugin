@@ -74,8 +74,9 @@ describe('Ollama resource integration tests', async () => {
           expect(await testSpawn('ls ~/.cache/codify/huggingface/bartowski--SmolLM2-135M-Instruct-GGUF')).toMatchObject({ status: SpawnStatus.ERROR });
         },
         testModify: {
+          // Only the changed config: PluginTester expects every modify plan to be a modify, and huggingface-cli is
+          // unchanged (a noop). It's still uninstalled at the end, with the configs of the first apply.
           modifiedConfigs: [
-            { type: 'huggingface-cli' },
             {
               type: 'ollama',
               huggingfaceModels: [{
