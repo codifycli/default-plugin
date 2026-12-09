@@ -4,9 +4,18 @@ import { describe, expect, it } from 'vitest';
 import {
   activationLine,
   activationShell,
+  buildToolSpec,
+  currentGlobalSpecs,
+  formatSettingValue,
+  globalConfigPath,
   hasActivation,
-  parseGlobalTools,
+  hasMissingProjectTools,
+  isTrusted,
+  parseOutdatedKeywords,
   parseToolSpec,
+  readSettings,
+  readToolOptions,
+  TOOL_NAME_REGEX,
   TOOL_SPEC_REGEX,
   versionsOfTool,
 } from './mise-utils.js';
@@ -20,7 +29,7 @@ describe('parseToolSpec', () => {
   it('splits backend identifiers and scoped npm packages on the last @', () => {
     expect(parseToolSpec('npm:prettier@3')).toEqual({ tool: 'npm:prettier', version: '3' });
     expect(parseToolSpec('npm:@antfu/ni@0.21')).toEqual({ tool: 'npm:@antfu/ni', version: '0.21' });
-    expect(parseToolSpec('ubi:BurntSushi/ripgrep@latest')).toEqual({ tool: 'ubi:BurntSushi/ripgrep', version: 'latest' });
+    expect(parseToolSpec('github:BurntSushi/ripgrep@latest')).toEqual({ tool: 'github:BurntSushi/ripgrep', version: 'latest' });
   });
 
   it('rejects specs without a version', () => {
@@ -52,36 +61,152 @@ describe('versionsOfTool', () => {
   });
 });
 
-describe('parseGlobalTools', () => {
+const GLOBAL = '/home/u/.config/mise/config.toml';
+const entry = (requested: string, installed = true, source = GLOBAL) => ({
+  installed, requested_version: requested, source: { path: source, type: 'mise.toml' }, version: '1.0.0',
+});
+
+describe('currentGlobalSpecs', () => {
   // Trimmed output of `mise ls --global --json` (mise 2026.12)
-  const output = JSON.stringify({
-    jq: [
-      { installed: true, requested_version: '1.7', version: '1.7' },
-      { installed: true, requested_version: '1.7.1', version: '1.7.1' },
-    ],
-    node: [
-      { installed: true, requested_version: 'lts', version: '26.15.0' },
-    ],
-    'npm:prettier': [
-      { installed: true, requested_version: '3', version: '3.10.2' },
-    ],
-    python: [
-      { installed: false, requested_version: '3.12', version: '3.12.8' },
-    ],
-    ruby: [
-      { installed: true, version: '3.3.0' },
-    ],
+  const ls = JSON.stringify({
+    jq: [entry('1.7'), entry('1.7.1')],
+    node: [entry('lts')],
+    'npm:prettier': [entry('3')],
+    python: [entry('3.12', false)],
+    ruby: [{ installed: true, version: '3.3.0' }],
   });
 
   it('returns the requested versions, not the resolved ones', () => {
-    expect(parseGlobalTools(output)).toEqual(['jq@1.7', 'jq@1.7.1', 'node@lts', 'npm:prettier@3']);
+    expect(currentGlobalSpecs(ls, '{}')).toEqual(['jq@1.7', 'jq@1.7.1', 'node@lts', 'npm:prettier@3']);
+  });
+
+  it('leaves out latest and lts when a newer release is out, so the plan installs it', () => {
+    const outdated = JSON.stringify({
+      jq: { current: '1.7', latest: '1.8.2', requested: '1.7', source: { path: GLOBAL } },
+      node: { current: '22.11.0', latest: '24.1.0', requested: 'lts', source: { path: GLOBAL } },
+    });
+
+    expect(currentGlobalSpecs(ls, outdated)).toEqual(['jq@1.7', 'jq@1.7.1', 'npm:prettier@3']);
   });
 
   it('handles empty and invalid output', () => {
-    expect(parseGlobalTools('{}')).toEqual([]);
-    expect(parseGlobalTools('')).toEqual([]);
-    expect(parseGlobalTools('[]')).toEqual([]);
-    expect(parseGlobalTools('mise ERROR something')).toEqual([]);
+    expect(currentGlobalSpecs('{}', '{}')).toEqual([]);
+    expect(currentGlobalSpecs('', '')).toEqual([]);
+    expect(currentGlobalSpecs('[]', 'mise ERROR offline')).toEqual([]);
+  });
+});
+
+describe('parseOutdatedKeywords', () => {
+  it('only counts keywords from the given config files', () => {
+    const outdated = JSON.stringify({
+      go: { requested: 'latest', source: { path: '/work/app/mise.toml' } },
+      node: { requested: 'lts', source: { path: GLOBAL } },
+      python: { requested: '3.12', source: { path: GLOBAL } },
+    });
+
+    expect(parseOutdatedKeywords(outdated, [GLOBAL])).toEqual(['node@lts']);
+  });
+});
+
+describe('buildToolSpec', () => {
+  it('adds options in brackets', () => {
+    expect(buildToolSpec('node', 'lts')).toBe('node@lts');
+    expect(buildToolSpec('node', 'lts', {})).toBe('node@lts');
+    expect(buildToolSpec('github:BurntSushi/ripgrep', '14', { bin: 'rg' })).toBe('github:BurntSushi/ripgrep[bin=rg]@14');
+    expect(buildToolSpec('python', '3.12', { a: '1', b: 'x' })).toBe('python[a=1,b=x]@3.12');
+  });
+});
+
+describe('TOOL_NAME_REGEX', () => {
+  it('accepts tool names without a version', () => {
+    for (const tool of ['node', 'npm:prettier', 'npm:@antfu/ni', 'github:BurntSushi/ripgrep']) {
+      expect(TOOL_NAME_REGEX.test(tool), tool).toBe(true);
+    }
+
+    for (const tool of ['node@', 'no de', 'node;ls', '']) {
+      expect(TOOL_NAME_REGEX.test(tool), tool).toBe(false);
+    }
+  });
+});
+
+describe('readToolOptions', () => {
+  const toml = `[tools]
+"github:BurntSushi/ripgrep" = [{ version = "14", bin = "rg" }, { version = "15", bin = "rg" }]
+python = { version = "3.12", virtualenv = ".venv" }
+node = "lts"
+jq = ["1.7", "1.8"]
+`;
+
+  it('reads the keys next to version', () => {
+    expect(readToolOptions(toml, 'github:BurntSushi/ripgrep')).toEqual({ bin: 'rg' });
+    expect(readToolOptions(toml, 'python')).toEqual({ virtualenv: '.venv' });
+  });
+
+  it('returns no options for plain versions, missing tools and broken files', () => {
+    expect(readToolOptions(toml, 'node')).toEqual({});
+    expect(readToolOptions(toml, 'jq')).toEqual({});
+    expect(readToolOptions(toml, 'go')).toEqual({});
+    expect(readToolOptions('not = [toml', 'node')).toEqual({});
+  });
+});
+
+describe('readSettings', () => {
+  it('flattens nested settings to dotted names', () => {
+    const toml = `[tools]
+node = "lts"
+
+[settings]
+experimental = true
+jobs = 8
+idiomatic_version_file_enable_tools = ["node", "python"]
+
+[settings.python]
+uv_venv_auto = true
+`;
+
+    expect(readSettings(toml)).toEqual({
+      experimental: true,
+      idiomatic_version_file_enable_tools: ['node', 'python'],
+      jobs: 8,
+      'python.uv_venv_auto': true,
+    });
+    expect(readSettings('[tools]\nnode = "lts"')).toEqual({});
+    expect(readSettings('')).toEqual({});
+  });
+
+  it('formats values the way mise settings set takes them', () => {
+    expect(formatSettingValue(true)).toBe('true');
+    expect(formatSettingValue(8)).toBe('8');
+    expect(formatSettingValue(['node', 'python'])).toBe('node,python');
+  });
+});
+
+describe('globalConfigPath', () => {
+  it('follows MISE_CONFIG_DIR and XDG_CONFIG_HOME', () => {
+    expect(globalConfigPath({}, '/home/u')).toBe('/home/u/.config/mise/config.toml');
+    expect(globalConfigPath({ XDG_CONFIG_HOME: '/x' }, '/home/u')).toBe('/x/mise/config.toml');
+    expect(globalConfigPath({ MISE_CONFIG_DIR: '/m', XDG_CONFIG_HOME: '/x' }, '/home/u')).toBe('/m/config.toml');
+  });
+});
+
+describe('mise-install helpers', () => {
+  it('finds missing tools from the project config only', () => {
+    const missing = JSON.stringify({
+      go: [entry('latest', false, GLOBAL)],
+      node: [entry('20', false, '/work/app/mise.toml')],
+    });
+
+    expect(hasMissingProjectTools(missing, '/work/app')).toBe(true);
+    expect(hasMissingProjectTools(missing, '/work/other')).toBe(false);
+    expect(hasMissingProjectTools(missing, '/work/ap')).toBe(false);
+    expect(hasMissingProjectTools('{}', '/work/app')).toBe(false);
+  });
+
+  it('reads mise trust --show', () => {
+    expect(isTrusted('/work/app: trusted')).toBe(true);
+    expect(isTrusted('/work/app: untrusted')).toBe(false);
+    expect(isTrusted('/work/app: trusted\n/work/app/.config: untrusted')).toBe(false);
+    expect(isTrusted('mise No trusted config files found.')).toBe(false);
   });
 });
 

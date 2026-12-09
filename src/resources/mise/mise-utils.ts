@@ -1,11 +1,27 @@
 import { Shell } from '@codifycli/plugin-core';
+import os from 'node:os';
+import path from 'node:path';
+import { parse as parseToml } from 'smol-toml';
 
-/**
- * A tool written the way `mise use` takes it: `<tool>@<version>`. The tool can be a registry name (node), a backend
- * identifier (npm:prettier, ubi:BurntSushi/ripgrep) or a scoped npm package (npm:@antfu/ni), so the version starts
- * after the last @ that isn't the first character.
+/*
+ * Pure helpers shared by the mise resources. Everything that runs mise is in mise-cli.ts.
  */
-export const TOOL_SPEC_REGEX = /^[\w.:/+-]+[\w.:/@+-]*@[\w.:/+-]+$/;
+
+// A tool is a registry name (node), a backend identifier (npm:prettier, github:BurntSushi/ripgrep) or a scoped npm
+// package (npm:@antfu/ni). It can't end with @, so the version starts after the last @.
+const TOOL = String.raw`[\w.:/+-](?:[\w.:/@+-]*[\w.:/+-])?`;
+const VERSION = String.raw`[\w.:/+-]+`;
+
+export const TOOL_NAME_REGEX = new RegExp(`^${TOOL}$`);
+export const TOOL_VERSION_REGEX = new RegExp(`^${VERSION}$`);
+export const TOOL_SPEC_REGEX = new RegExp(`^${TOOL}@${VERSION}$`);
+
+// Tool options go inside brackets (github:BurntSushi/ripgrep[bin=rg]@14), so keys and values can't hold , = [ ]
+export const OPTION_KEY_REGEX = /^[\w.-]+$/;
+export const OPTION_VALUE_REGEX = /^[\w.:/+~-]+$/;
+
+/** Keywords that move to a newer release on their own: each plan installs the newest one when it isn't yet. */
+export const ROLLING_KEYWORDS = ['latest', 'lts'];
 
 export interface ToolSpec {
   tool: string;
@@ -21,50 +37,152 @@ export function parseToolSpec(spec: string): null | ToolSpec {
   return { tool: spec.slice(0, at), version: spec.slice(at + 1) };
 }
 
-/** Every version listed for a tool, in the order they appear, so `mise use` keeps all of them. */
+/** `tool[key=value,...]@version`, the form `mise use` takes. Options are written to the config with the version. */
+export function buildToolSpec(tool: string, version: string, options?: Record<string, string>): string {
+  const entries = Object.entries(options ?? {});
+  const bracket = entries.length > 0
+    ? `[${entries.map(([key, value]) => `${key}=${value}`).join(',')}]`
+    : '';
+
+  return `${tool}${bracket}@${version}`;
+}
+
+/** Every spec listed for a tool, in the order they appear, so `mise use` keeps all of them. */
 export function versionsOfTool(specs: string[], tool: string): string[] {
   return specs.filter((spec) => parseToolSpec(spec)?.tool === tool);
 }
 
-interface MiseLsEntry {
-  installed?: boolean;
-  requested_version?: string;
+export interface MiseLsEntry {
+  installed: boolean;
+  requested: string;
+  source?: string;
+  tool: string;
 }
 
-/**
- * Turns `mise ls --global --json` into the tool@version list written in the global config. The version is the one
- * requested in the config (lts, 22, latest), not the one it resolved to, so it compares equal to what the user wrote.
- * Requests that aren't installed are left out so the plan installs them.
- */
-export function parseGlobalTools(json: string): string[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(json);
-  } catch {
+/** Reads `mise ls --json`: one entry per requested version, in mise's order. */
+export function parseMiseLs(json: string): MiseLsEntry[] {
+  const parsed = parseJsonObject(json);
+  if (!parsed) {
     return [];
   }
 
-  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    return [];
-  }
-
-  const result: string[] = [];
-  for (const [tool, entries] of Object.entries(parsed as Record<string, unknown>)) {
+  const result: MiseLsEntry[] = [];
+  for (const [tool, entries] of Object.entries(parsed)) {
     if (!Array.isArray(entries)) {
       continue;
     }
 
-    for (const entry of entries as MiseLsEntry[]) {
-      if (entry?.installed && entry.requested_version) {
-        const spec = `${tool}@${entry.requested_version}`;
-        if (!result.includes(spec)) {
-          result.push(spec);
-        }
+    for (const entry of entries) {
+      if (entry?.requested_version) {
+        result.push({
+          installed: Boolean(entry.installed),
+          requested: String(entry.requested_version),
+          source: entry.source?.path,
+          tool,
+        });
       }
     }
   }
 
   return result;
+}
+
+/**
+ * Tools whose `latest` / `lts` request has a newer release than the one installed, from `mise outdated --json`.
+ * Only requests from the given config files count (outdated also reads the project config of the current folder).
+ */
+export function parseOutdatedKeywords(json: string, configPaths: string[]): string[] {
+  const parsed = parseJsonObject(json);
+  if (!parsed) {
+    return [];
+  }
+
+  return Object.entries(parsed)
+    .filter(([, entry]) => entry && ROLLING_KEYWORDS.includes(entry.requested)
+      && (!entry.source?.path || configPaths.includes(entry.source.path)))
+    .map(([tool, entry]) => `${tool}@${entry.requested}`);
+}
+
+/**
+ * The tool@version list of the global config, as requested (lts, 22), not as resolved. Requests that aren't installed,
+ * and keywords with a newer release out, are left out so the plan installs them.
+ */
+export function currentGlobalSpecs(lsJson: string, outdatedJson: string): string[] {
+  const entries = parseMiseLs(lsJson);
+  const configPaths = [...new Set(entries.map((e) => e.source).filter((s): s is string => Boolean(s)))];
+  const outdated = new Set(parseOutdatedKeywords(outdatedJson, configPaths));
+
+  const result: string[] = [];
+  for (const { installed, requested, tool } of entries) {
+    const spec = `${tool}@${requested}`;
+    if (installed && !outdated.has(spec) && !result.includes(spec)) {
+      result.push(spec);
+    }
+  }
+
+  return result;
+}
+
+/**
+ * The options of a tool in a mise config file: every key next to `version` in its table
+ * (`rg = { version = "14", bin = "rg" }`). Returns {} when the tool is a plain version string.
+ */
+export function readToolOptions(tomlText: string, tool: string): Record<string, string> {
+  let config: Record<string, unknown>;
+  try {
+    config = parseToml(tomlText) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+
+  const tools = config.tools as Record<string, unknown> | undefined;
+  const value = tools?.[tool];
+  const first = Array.isArray(value) ? value[0] : value;
+  if (!first || typeof first !== 'object') {
+    return {};
+  }
+
+  const options: Record<string, string> = {};
+  for (const [key, option] of Object.entries(first as Record<string, unknown>)) {
+    if (key !== 'version') {
+      options[key] = typeof option === 'string' ? option : JSON.stringify(option);
+    }
+  }
+
+  return options;
+}
+
+/** The global config `mise use -g` writes to. */
+export function globalConfigPath(env: NodeJS.ProcessEnv = process.env, home = os.homedir()): string {
+  const configDir = env.MISE_CONFIG_DIR
+    || path.join(env.XDG_CONFIG_HOME || path.join(home, '.config'), 'mise');
+
+  return path.join(configDir, 'config.toml');
+}
+
+/** Whether `mise ls --missing --json` run in a project lists tools from that project's own config files. */
+export function hasMissingProjectTools(missingJson: string, directory: string): boolean {
+  return parseMiseLs(missingJson).some((entry) => !entry.installed && entry.source && isInside(entry.source, directory));
+}
+
+/** `mise trust --show` prints `<path>: trusted` or `<path>: untrusted` for each config it found. */
+export function isTrusted(showOutput: string): boolean {
+  const states = showOutput.split('\n')
+    .map((line) => line.match(/:\s*(trusted|untrusted)\s*$/)?.[1])
+    .filter(Boolean);
+
+  return states.length > 0 && states.every((state) => state === 'trusted');
+}
+
+/** Config files mise reads in a project directory (https://mise.jdx.dev/configuration.html). */
+export const PROJECT_CONFIG_FILES = [
+  'mise.toml', '.mise.toml', 'mise.local.toml', '.mise.local.toml', '.tool-versions',
+  '.config/mise.toml', '.config/mise/config.toml', 'mise/config.toml', '.mise/config.toml',
+];
+
+function isInside(file: string, directory: string): boolean {
+  const relative = path.relative(path.resolve(directory), path.resolve(file));
+  return relative !== '' && !relative.startsWith('..') && !path.isAbsolute(relative);
 }
 
 /** mise can activate itself in bash, zsh and fish. Codify writes to bash or zsh startup files. */
@@ -89,4 +207,54 @@ export function hasActivation(rcContents: string): boolean {
   return rcContents
     .split('\n')
     .some((line) => !line.trim().startsWith('#') && /\bmise["']?\s+activate\b/.test(line));
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseJsonObject(json: string): null | Record<string, any> {
+  try {
+    const parsed = JSON.parse(json);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export type MiseSettingValue = boolean | number | string | string[];
+
+/**
+ * The [settings] of a mise config file as dotted keys: `[settings.python] uv_venv_auto = true` becomes
+ * `{ "python.uv_venv_auto": true }`, the names `mise settings set` takes.
+ */
+export function readSettings(tomlText: string): Record<string, MiseSettingValue> {
+  let config: Record<string, unknown>;
+  try {
+    config = parseToml(tomlText) as Record<string, unknown>;
+  } catch {
+    return {};
+  }
+
+  const result: Record<string, MiseSettingValue> = {};
+  const visit = (prefix: string, value: unknown) => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      for (const [key, nested] of Object.entries(value as Record<string, unknown>)) {
+        visit(prefix ? `${prefix}.${key}` : key, nested);
+      }
+
+      return;
+    }
+
+    if (Array.isArray(value)) {
+      result[prefix] = value.map(String);
+    } else if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {
+      result[prefix] = value;
+    }
+  };
+
+  visit('', config.settings);
+  return result;
+}
+
+/** How `mise settings set` takes a value: lists are comma separated. */
+export function formatSettingValue(value: MiseSettingValue): string {
+  return Array.isArray(value) ? value.join(',') : String(value);
 }
