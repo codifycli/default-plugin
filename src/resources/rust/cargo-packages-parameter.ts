@@ -1,6 +1,7 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
 import { RustConfig } from './rust-resource.js';
+import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 
 function packageName(pkg: string): string {
   const atIndex = pkg.lastIndexOf('@');
@@ -64,15 +65,15 @@ export class CargoPackagesParameter extends StatefulParameter<RustConfig, string
     for (const pkg of packages) {
       const name = packageName(pkg);
       const version = packageVersion(pkg);
-      const versionFlag = version ? ` --version ${version}` : '';
-      await $.spawn(`cargo install${versionFlag} ${name}`, { interactive: true });
+      const versionFlag = version ? ` --version ${shellArg(version)}` : '';
+      await $.spawn(`cargo install${versionFlag} ${shellArg(name)}`, { interactive: true });
     }
   }
 
   private async uninstall(packages: string[]): Promise<void> {
     if (packages.length === 0) return;
     const $ = getPty();
-    await $.spawn(`cargo uninstall ${packages.map(packageName).join(' ')}`, { interactive: true });
+    await $.spawn(`cargo uninstall ${shellArgs(packages.map(packageName))}`, { interactive: true });
   }
 
   isEqual(desired: string, current: string): boolean {

@@ -21,6 +21,7 @@ import { ExtensionsParameter } from './extensions-parameter.js';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export const CURSOR_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 const CURSOR_LOCAL_BIN_EXPORT = `export PATH="${CURSOR_LOCAL_BIN}:$PATH"`;
@@ -145,7 +146,7 @@ export class CursorResource extends Resource<CursorConfig> {
     if (Utils.isMacOS()) {
       const directory = plan.currentConfig.directory ?? '/Applications';
       for (const appPath of await findCursorApps(directory)) {
-        await $.spawn(`rm -rf "${appPath}"`);
+        await $.spawn(`rm -rf ${shellArg(appPath)}`);
       }
     } else if (Utils.isLinux()) {
       const aptCheck = await $.spawnSafe('which apt-get');
@@ -155,7 +156,7 @@ export class CursorResource extends Resource<CursorConfig> {
         await Utils.uninstallViaPkgMgr('cursor');
       } else {
         const directory = plan.currentConfig.directory ?? CURSOR_LOCAL_BIN;
-        await $.spawnSafe(`rm -f "${path.join(directory, 'cursor')}"`);
+        await $.spawnSafe(`rm -f ${shellArg(path.join(directory, 'cursor'))}`);
         await FileUtils.removeLineFromShellRc(CURSOR_LOCAL_BIN_EXPORT);
       }
     }
@@ -222,7 +223,7 @@ export class CursorResource extends Resource<CursorConfig> {
       await fs.mkdir(destDir, { recursive: true });
       const destPath = path.join(destDir, 'cursor');
       await fs.rename(tmpAppImage, destPath);
-      await $.spawn(`chmod +x "${destPath}"`);
+      await $.spawn(`chmod +x ${shellArg(destPath)}`);
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

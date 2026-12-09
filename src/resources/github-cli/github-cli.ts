@@ -14,6 +14,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export const schema = z
   .object({
@@ -133,7 +134,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
     await this.applyConfig(plan.desiredConfig);
     if (plan.desiredConfig.interactiveLogin) {
       // Keys are managed by the ssh-key and github-cli-ssh-key resources: don't let gh generate or upload one.
-      const protocolFlag = plan.desiredConfig.gitProtocol ? ` --git-protocol ${plan.desiredConfig.gitProtocol}` : '';
+      const protocolFlag = plan.desiredConfig.gitProtocol ? ` --git-protocol ${shellArg(plan.desiredConfig.gitProtocol)}` : '';
       await $.spawn(`gh auth login --web --skip-ssh-key${protocolFlag}`, { interactive: true, stdin: true });
     }
   }
@@ -142,7 +143,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
     const $ = getPty();
     const ghKey = CONFIG_KEY_MAP[pc.name as keyof GithubCliConfig];
     if (ghKey !== undefined && pc.newValue !== undefined) {
-      await $.spawn(`gh config set ${ghKey} "${pc.newValue}"`, { interactive: true });
+      await $.spawn(`gh config set ${ghKey} ${shellArg(String(pc.newValue))}`, { interactive: true });
     }
   }
 
@@ -155,7 +156,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
     for (const [key, ghKey] of Object.entries(CONFIG_KEY_MAP) as Array<[keyof GithubCliConfig, string]>) {
       const value = config[key];
       if (value !== undefined) {
-        await $.spawn(`gh config set ${ghKey} "${value}"`, { interactive: true });
+        await $.spawn(`gh config set ${ghKey} ${shellArg(String(value))}`, { interactive: true });
       }
     }
   }

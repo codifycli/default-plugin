@@ -10,6 +10,7 @@ import {
   ParameterChange, ModifyPlan
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const schema = z.object({
   sourceName: z
@@ -138,7 +139,7 @@ export class TartVmResource extends Resource<TartVmConfig> {
 
     try {
       // Get VM configuration using tart get
-      const { status: getStatus, data: getData } = await $.spawnSafe(`tart get ${parameters.localName} --format json`);
+      const { status: getStatus, data: getData } = await $.spawnSafe(`tart get ${shellArg(parameters.localName!)} --format json`);
 
       if (getStatus === SpawnStatus.SUCCESS) {
         // Parse the output to extract configuration
@@ -168,29 +169,29 @@ export class TartVmResource extends Resource<TartVmConfig> {
     }
 
     // Clone the VM
-    await $.spawn(`tart clone ${plan.desiredConfig.sourceName} ${vmName}`, { interactive: true });
+    await $.spawn(`tart clone ${shellArg(plan.desiredConfig.sourceName)} ${shellArg(vmName)}`, { interactive: true });
 
     // Set VM parameters if specified
     const setCommands: string[] = [];
 
     if (plan.desiredConfig.memory) {
-      setCommands.push(`--memory ${plan.desiredConfig.memory}`);
+      setCommands.push(`--memory ${shellArg(plan.desiredConfig.memory)}`);
     }
 
     if (plan.desiredConfig.cpu) {
-      setCommands.push(`--cpu ${plan.desiredConfig.cpu}`);
+      setCommands.push(`--cpu ${shellArg(plan.desiredConfig.cpu)}`);
     }
 
     if (plan.desiredConfig.display) {
-      setCommands.push(`--display ${plan.desiredConfig.display}`);
+      setCommands.push(`--display ${shellArg(plan.desiredConfig.display)}`);
     }
 
     if (plan.desiredConfig.diskSize) {
-      setCommands.push(`--disk-size ${plan.desiredConfig.diskSize}`);
+      setCommands.push(`--disk-size ${shellArg(plan.desiredConfig.diskSize)}`);
     }
 
     if (setCommands.length > 0) {
-      await $.spawn(`tart set ${vmName} ${setCommands.join(' ')}`, { interactive: true });
+      await $.spawn(`tart set ${shellArg(vmName)} ${setCommands.join(' ')}`, { interactive: true });
     }
   }
 
@@ -201,23 +202,23 @@ export class TartVmResource extends Resource<TartVmConfig> {
     const setCommands: string[] = [];
 
     if (plan.desiredConfig.memory) {
-      setCommands.push(`--memory ${plan.desiredConfig.memory}`);
+      setCommands.push(`--memory ${shellArg(plan.desiredConfig.memory)}`);
     }
 
     if (plan.desiredConfig.cpu) {
-      setCommands.push(`--cpu ${plan.desiredConfig.cpu}`);
+      setCommands.push(`--cpu ${shellArg(plan.desiredConfig.cpu)}`);
     }
 
     if (plan.desiredConfig.display) {
-      setCommands.push(`--display ${plan.desiredConfig.display}`);
+      setCommands.push(`--display ${shellArg(plan.desiredConfig.display)}`);
     }
 
     if (plan.desiredConfig.diskSize) {
-      setCommands.push(`--disk-size ${plan.desiredConfig.diskSize}`);
+      setCommands.push(`--disk-size ${shellArg(plan.desiredConfig.diskSize)}`);
     }
 
     if (setCommands.length > 0) {
-      await $.spawn(`tart set ${plan.desiredConfig.localName} ${setCommands.join(' ')}`, { interactive: true });
+      await $.spawn(`tart set ${shellArg(plan.desiredConfig.localName)} ${setCommands.join(' ')}`, { interactive: true });
     }
   }
 
@@ -232,6 +233,6 @@ export class TartVmResource extends Resource<TartVmConfig> {
     }
 
     // Delete the VM
-    await $.spawnSafe(`tart delete ${vmName}`, { interactive: true });
+    await $.spawnSafe(`tart delete ${shellArg(vmName)}`, { interactive: true });
   }
 }

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { CURSOR_LOCAL_BIN, CursorConfig } from './cursor.js';
 import { findCursorCliInApps } from './cursor-paths.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 async function resolveCursorBinary(directory?: string | null): Promise<string> {
   const $ = getPty();
@@ -14,7 +15,7 @@ async function resolveCursorBinary(directory?: string | null): Promise<string> {
   } else {
     // AppImage installs put the binary in the install directory.
     const candidate = path.join(directory ?? CURSOR_LOCAL_BIN, 'cursor');
-    const check = await $.spawnSafe(`test -x "${candidate}"`);
+    const check = await $.spawnSafe(`test -x ${shellArg(candidate)}`);
     if (check.status === SpawnStatus.SUCCESS) return candidate;
   }
 
@@ -37,7 +38,7 @@ export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[
   override async refresh(desired: string[] | null, config: Partial<CursorConfig>): Promise<string[] | null> {
     const $ = getPty();
     const cursor = await resolveCursorBinary(config.directory);
-    const result = await $.spawnSafe(`"${cursor}" --list-extensions`);
+    const result = await $.spawnSafe(`${shellArg(cursor)} --list-extensions`);
     if (result.status !== SpawnStatus.SUCCESS || result.data == null) {
       return null;
     }
@@ -48,7 +49,7 @@ export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[
     const $ = getPty();
     const cursor = await resolveCursorBinary(plan.desiredConfig?.directory);
     for (const ext of valueToAdd) {
-      await $.spawn(`"${cursor}" --install-extension ${ext}`, { interactive: true });
+      await $.spawn(`${shellArg(cursor)} --install-extension ${shellArg(ext)}`, { interactive: true });
     }
   }
 
@@ -63,7 +64,7 @@ export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[
     const $ = getPty();
     const cursor = await resolveCursorBinary(plan.desiredConfig?.directory ?? plan.currentConfig?.directory);
     for (const ext of valueToRemove) {
-      await $.spawnSafe(`"${cursor}" --uninstall-extension ${ext}`);
+      await $.spawnSafe(`${shellArg(cursor)} --uninstall-extension ${shellArg(ext)}`);
     }
   }
 }

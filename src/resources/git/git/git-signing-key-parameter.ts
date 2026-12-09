@@ -2,6 +2,7 @@ import { ParameterSetting, SpawnStatus, StatefulParameter, getPty } from '@codif
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { GitConfig } from './git-resource.js';
 
 /** The git config keys that make git sign every commit and tag with an SSH key. */
@@ -61,7 +62,8 @@ export class GitSigningKeyParameter extends StatefulParameter<GitConfig, string>
   private async apply(keyFile: string): Promise<void> {
     const $ = getPty();
     await $.spawn('git config --global gpg.format ssh');
-    await $.spawn(`git config --global user.signingkey "${expandHome(keyFile)}"`);
+    // Single quoted: a key path is data, never shell syntax.
+    await $.spawn(`git config --global user.signingkey ${shellArg(expandHome(keyFile))}`);
     await $.spawn('git config --global commit.gpgsign true');
     await $.spawn('git config --global tag.gpgsign true');
   }

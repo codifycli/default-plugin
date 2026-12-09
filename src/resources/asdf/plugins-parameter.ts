@@ -1,6 +1,7 @@
 import { ArrayStatefulParameter, getPty, Plan, SpawnStatus, StatefulParameter } from '@codifycli/plugin-core';
 
 import { AsdfConfig } from './asdf.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export class AsdfPluginsParameter extends ArrayStatefulParameter<AsdfConfig, string> {
   async refresh(desired: null | string[]): Promise<null | string[]> {
@@ -19,11 +20,11 @@ export class AsdfPluginsParameter extends ArrayStatefulParameter<AsdfConfig, str
 
   async addItem(item: string, plan: Plan<AsdfConfig>): Promise<void> {
     const pty = getPty();
-    await pty.spawn(`asdf plugin add ${item}`, { interactive: true });
+    await pty.spawn(`asdf plugin add ${shellArg(item)}`, { interactive: true });
   }
 
   async removeItem(item: string, plan: Plan<AsdfConfig>): Promise<void> {
     const pty = getPty();
-    await pty.spawn(`asdf plugin remove ${item}`, { interactive: true });
+    await pty.spawn(`asdf plugin remove ${shellArg(item)}`, { interactive: true });
   }
 }

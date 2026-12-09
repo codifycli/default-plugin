@@ -9,6 +9,8 @@ import {
   SpawnStatus,
   Utils,
   getPty,
+  resolvePathWithVariables,
+  untildify,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -20,6 +22,7 @@ import {
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
   macAppName: 'RustRover',
@@ -198,6 +201,6 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
     }
 
     await fs.mkdir(configDir, { recursive: true });
-    await $.spawn(`unzip -o "${settingsZip}" -d "${configDir}"`, { interactive: true });
+    await $.spawn(`unzip -o ${shellArg(resolvePathWithVariables(untildify(settingsZip)))} -d ${shellArg(configDir)}`, { interactive: true });
   }
 }

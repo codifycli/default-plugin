@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { GlobalVersionParameter } from '../../../utils/global-version-parameter.js';
 import { PyenvConfig } from './pyenv.js';
 import { PythonVersionsParameter } from './python-versions-parameter.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class PyenvGlobalParameter extends GlobalVersionParameter<PyenvConfig> {
   constructor() {
@@ -21,7 +22,7 @@ export class PyenvGlobalParameter extends GlobalVersionParameter<PyenvConfig> {
 
   protected async setGlobal(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pyenv global ${version}`, { interactive: true });
+    await $.spawn(`pyenv global ${shellArg(version)}`, { interactive: true });
   }
 
   override async remove(): Promise<void> {

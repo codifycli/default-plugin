@@ -1,6 +1,7 @@
 import { ArrayStatefulParameter, getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { UvConfig } from './uv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 /**
  * uv tool list output example:
@@ -27,12 +28,12 @@ export class UvToolsParameter extends ArrayStatefulParameter<UvConfig, string> {
 
   override async addItem(tool: string): Promise<void> {
     const $ = getPty();
-    await $.spawnSafe(`uv tool install ${tool}`, { interactive: true });
+    await $.spawnSafe(`uv tool install ${shellArg(tool)}`, { interactive: true });
   }
 
   override async removeItem(tool: string): Promise<void> {
     const $ = getPty();
-    await $.spawnSafe(`uv tool uninstall ${tool}`, { interactive: true });
+    await $.spawnSafe(`uv tool uninstall ${shellArg(tool)}`, { interactive: true });
   }
 }
 

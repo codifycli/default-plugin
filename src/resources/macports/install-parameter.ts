@@ -1,5 +1,6 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArg } from '../../utils/shell-escape.js';
 import { MacportsConfig } from './macports.js';
 
 export type PortPackage = {
@@ -68,14 +69,14 @@ export class MacportsInstallParameter extends StatefulParameter<MacportsConfig, 
     const $ = getPty();
     const toInstall = packages.map((p) => {
       if (typeof p === 'string') {
-        return p;
+        return shellArg(p);
       }
 
       if (p.version) {
-        return `${p.name} ${p.version}`;
+        return `${shellArg(p.name)} ${shellArg(p.version)}`;
       }
 
-      return p.name;
+      return shellArg(p.name);
     }).join(' ');
 
     await $.spawn(`port install ${toInstall}`, { requiresRoot: true, interactive: true });
@@ -85,10 +86,10 @@ export class MacportsInstallParameter extends StatefulParameter<MacportsConfig, 
     const $ = getPty();
     const toInstall = packages.map((p) => {
       if (typeof p === 'string') {
-        return p;
+        return shellArg(p);
       }
 
-      return p.name;
+      return shellArg(p.name);
     }).join(' ');
 
     await $.spawn(`port uninstall ${toInstall}`, { requiresRoot: true, interactive: true });

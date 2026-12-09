@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { SpawnStatus } from '../../utils/codify-spawn.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export const schema = z.object({
   acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
@@ -85,7 +86,7 @@ export class DockerResource extends Resource<DockerConfig> {
       try {
         await $.spawn('hdiutil attach Docker.dmg', { cwd: tmpDir })
 
-        await $.spawn(`/Volumes/Docker/Docker.app/Contents/MacOS/install ${plan.desiredConfig.acceptLicense ? '--accept-license' : ''} ${plan.desiredConfig.useCurrentUser ? `--user ${user}` : ''}`,
+        await $.spawn(`/Volumes/Docker/Docker.app/Contents/MacOS/install ${plan.desiredConfig.acceptLicense ? '--accept-license' : ''} ${plan.desiredConfig.useCurrentUser ? `--user ${shellArg(user)}` : ''}`,
           { requiresRoot: true }
         )
 
@@ -189,6 +190,11 @@ export class DockerResource extends Resource<DockerConfig> {
     // Set up the repository
     const archResult = await $.spawn('dpkg --print-architecture');
     const arch = archResult.data.trim();
+    // arch goes inside the bash -c '...' script below, so only allow a plain architecture name (amd64, arm64, ...)
+    if (!/^[\w-]+$/.test(arch)) {
+      throw new Error(`Unexpected architecture from dpkg --print-architecture: ${JSON.stringify(arch)}`);
+    }
+
     const distro = await this.getDebianDistro($);
 
     await $.spawn(

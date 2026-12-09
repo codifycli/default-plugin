@@ -3,6 +3,7 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { coerce, compare } from 'semver';
+import { shellArg } from '../../utils/shell-escape.js';
 
 interface XCodeToolsConfig extends StringIndexedObject {}
 
@@ -73,7 +74,7 @@ export class XcodeToolsResource extends Resource<XCodeToolsConfig> {
           return compare(coerce(currentVer)!, coerce(prevVer)!) > 0 ? current : prev;
         }) : xcodeToolsVersion.at(0)!;
 
-      await $.spawn(`softwareupdate -i "${latestVersion}" --verbose`, { requiresRoot: true, interactive: true });
+      await $.spawn(`softwareupdate -i ${shellArg(latestVersion)} --verbose`, { requiresRoot: true, interactive: true });
 
     } finally {
       await fs.rm('/tmp/.com.apple.dt.CommandLineTools.installondemand.in-progress', { force: true, recursive: true });

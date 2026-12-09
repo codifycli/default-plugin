@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { VersionsParameter } from '../../utils/versions-parameter.js';
 import { XcodesConfig } from './xcodes-resource.js';
 import { newestRelease, parseInstalledVersions } from './xcodes-utils.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export class XcodeVersionsParameter extends VersionsParameter<XcodesConfig> {
   protected readonly supportedAliases = ['latest'] as const;
@@ -35,7 +36,7 @@ export class XcodeVersionsParameter extends VersionsParameter<XcodesConfig> {
     if (appleId) env['XCODES_USERNAME'] = appleId;
     if (appleIdPassword) env['XCODES_PASSWORD'] = appleIdPassword;
 
-    await $.spawn(`xcodes install "${version}"`, {
+    await $.spawn(`xcodes install ${shellArg(version)}`, {
       interactive: true,
       stdin: true,
       ...(Object.keys(env).length > 0 ? { env } : {}),
@@ -44,6 +45,6 @@ export class XcodeVersionsParameter extends VersionsParameter<XcodesConfig> {
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`xcodes uninstall "${version}"`, { interactive: true });
+    await $.spawn(`xcodes uninstall ${shellArg(version)}`, { interactive: true });
   }
 }

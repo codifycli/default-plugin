@@ -17,6 +17,7 @@ import path from 'node:path';
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
+import { assertSafeDoubleQuotedShellValue, shellArg } from '../../utils/shell-escape.js';
 
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 const DOWNLOAD_URL = (platform: string) => `https://update.code.visualstudio.com/latest/${platform}/stable`;
@@ -26,6 +27,8 @@ function getVscodeBinDir(directory: string): string {
 }
 
 function getVscodePathExport(binDir: string): string {
+  // Written to the shell RC inside double quotes (kept as is so existing lines still match on destroy)
+  assertSafeDoubleQuotedShellValue(binDir, 'VS Code directory');
   return `export PATH="${binDir}:$PATH"`;
 }
 
@@ -131,8 +134,8 @@ export class VscodeResource extends Resource<VscodeConfig> {
       const binDir = getVscodeBinDir(directory!);
       await FileUtils.removeLineFromShellRc(getVscodePathExport(binDir));
 
-      const location = path.join(directory!, `"${VSCODE_APPLICATION_NAME}"`);
-      await $.spawn(`rm -rf ${location}`);
+      const location = path.join(directory!, VSCODE_APPLICATION_NAME);
+      await $.spawn(`rm -rf ${shellArg(location)}`);
     } else if (Utils.isLinux()) {
       if (Utils.isDebianBased()) {
         await $.spawnSafe('apt-get remove code -y', { requiresRoot: true });
@@ -142,8 +145,8 @@ export class VscodeResource extends Resource<VscodeConfig> {
         throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian, Mint) and RedHat-based (RHEL, CentOS) systems are supported.');
       }
 
-      await $.spawnSafe(`rm -rf ${path.join(os.homedir(), '.config/Code')}`);
-      await $.spawnSafe(`rm -rf ${path.join(os.homedir(), '.vscode')}`);
+      await $.spawnSafe(`rm -rf ${shellArg(path.join(os.homedir(), '.config/Code'))}`);
+      await $.spawnSafe(`rm -rf ${shellArg(path.join(os.homedir(), '.vscode'))}`);
     } else {
       throw new Error('Unsupported operating system');
     }
@@ -173,13 +176,13 @@ export class VscodeResource extends Resource<VscodeConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-'));
 
     try {
-      await $.spawn(`curl -H "user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36" -SL "${DOWNLOAD_URL('darwin-universal')}" -o vscode.zip`, { cwd: temporaryDir });
+      await $.spawn(`curl -H "user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36" -SL ${shellArg(DOWNLOAD_URL('darwin-universal'))} -o vscode.zip`, { cwd: temporaryDir });
       await $.spawn('unzip -q vscode.zip', { cwd: temporaryDir });
 
       const { directory } = plan.desiredConfig;
-      await $.spawn(`mv "${VSCODE_APPLICATION_NAME}" ${directory}`, { cwd: temporaryDir });
+      await $.spawn(`mv ${shellArg(VSCODE_APPLICATION_NAME)} ${shellArg(directory!)}`, { cwd: temporaryDir });
     } finally {
-      await $.spawn(`rm -rf ${temporaryDir}`);
+      await $.spawn(`rm -rf ${shellArg(temporaryDir)}`);
     }
 
     // Add the VS Code CLI bin dir to PATH in the shell RC so `code` is available in new terminals.
@@ -198,7 +201,7 @@ export class VscodeResource extends Resource<VscodeConfig> {
       const vscodeDebPath = path.join(tmpDir, 'vscode.deb');
 
       try {
-        await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused "${downloadLink}" -o "${vscodeDebPath}"`);
+        await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused ${shellArg(downloadLink)} -o ${shellArg(vscodeDebPath)}`);
         await $.spawn('apt-get update -y', { requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive' } });
         await $.spawn('debconf-set-selections <<< "code code/add-microsoft-repo boolean true"', { requiresRoot: true });
         await $.spawn('apt-get install ./vscode.deb -y --fix-missing', { cwd: tmpDir, requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' } });

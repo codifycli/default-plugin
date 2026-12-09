@@ -1,4 +1,5 @@
 import { getPty } from '@codifycli/plugin-core';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 /**
  * goenv comes in two flavours: 2.x (the bash scripts, cloned from GitHub on Linux) and 3.x (a rewrite in Go, what
@@ -15,22 +16,22 @@ export interface GoenvCommands {
 }
 
 const V2_COMMANDS: GoenvCommands = {
-  install: (version) => `goenv install --skip-existing --quiet ${version}`,
+  install: (version) => `goenv install --skip-existing --quiet ${shellArg(version)}`,
   listInstalled: 'goenv versions --bare',
   readGlobal: 'goenv global',
-  setGlobal: (version) => `goenv global ${version}`,
-  uninstall: (version) => `goenv uninstall --force ${version}`,
+  setGlobal: (version) => `goenv global ${shellArg(version)}`,
+  uninstall: (version) => `goenv uninstall --force ${shellArg(version)}`,
 };
 
 const V3_COMMANDS: GoenvCommands = {
   // --quiet skips the "set as global default?" prompt, --yes answers any other prompt
-  install: (version) => `goenv install --skip-existing --quiet --yes ${version}`,
+  install: (version) => `goenv install --skip-existing --quiet --yes ${shellArg(version)}`,
   listInstalled: 'goenv list --bare',
   // 3.x has no replacement that shows only the global version (`goenv current` includes local .go-version files), so
   // keep the legacy command and drop its deprecation warning (stderr)
   readGlobal: 'goenv global 2>/dev/null',
-  setGlobal: (version) => `goenv use ${version} --global --yes --quiet`,
-  uninstall: (version) => `goenv uninstall --yes ${version}`,
+  setGlobal: (version) => `goenv use ${shellArg(version)} --global --yes --quiet`,
+  uninstall: (version) => `goenv uninstall --yes ${shellArg(version)}`,
 };
 
 /** The major version from `goenv --version` ("goenv 3.2.3"), or null when it can't be read */

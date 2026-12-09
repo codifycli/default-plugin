@@ -1,6 +1,8 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
 import { PipSyncConfig } from './pip-sync.js';
+import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, string[]> {
   getSettings(): ParameterSetting {
@@ -18,7 +20,7 @@ export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, 
     
     const pty = getPty();
     const { status } = await pty.spawnSafe(
-      this.appendVirtualEnv(`pip-sync -n ${desired?.join(' ')}`, config.virtualEnv),
+      this.appendVirtualEnv(`pip-sync -n ${shellArgs(desired.map((f) => untildify(f)))}`, config.virtualEnv),
       { cwd: config.cwd ?? undefined }
     )
     return status === 'error' ? null : desired;
@@ -27,7 +29,7 @@ export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, 
   async add(valueToAdd: string[], plan: Plan<PipSyncConfig>): Promise<void> {
     const $ = getPty();
     await $.spawn(
-      this.appendVirtualEnv(`pip-sync ${valueToAdd.join(' ')}`, plan.desiredConfig?.virtualEnv),
+      this.appendVirtualEnv(`pip-sync ${shellArgs(valueToAdd.map((f) => untildify(f)))}`, plan.desiredConfig?.virtualEnv),
       { cwd: plan.desiredConfig?.cwd ?? undefined, interactive: true }
     )
   }
@@ -35,7 +37,7 @@ export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, 
   async modify(newValue: string[], _: string[], plan: Plan<PipSyncConfig>): Promise<void> {
     const $ = getPty();
     await $.spawn(
-      this.appendVirtualEnv(`pip-sync ${newValue.join(' ')}`, plan.desiredConfig?.virtualEnv),
+      this.appendVirtualEnv(`pip-sync ${shellArgs(newValue.map((f) => untildify(f)))}`, plan.desiredConfig?.virtualEnv),
       { cwd: plan.desiredConfig?.cwd ?? undefined, interactive: true }
     )
   }
@@ -43,7 +45,7 @@ export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, 
   async remove(valueToRemove: string[], plan: Plan<PipSyncConfig>): Promise<void> {
     const $ = getPty();
     await $.spawn(
-      this.appendVirtualEnv(`pip-sync ${valueToRemove.join(' ')}`, plan.currentConfig?.virtualEnv),
+      this.appendVirtualEnv(`pip-sync ${shellArgs(valueToRemove.map((f) => untildify(f)))}`, plan.currentConfig?.virtualEnv),
       { cwd: plan.currentConfig?.cwd ?? undefined, interactive: true }
     )
   }
@@ -53,6 +55,6 @@ export class RequirementFilesParameter extends StatefulParameter<PipSyncConfig, 
       return command;
     }
 
-    return `( set -e; source ${virtualEnv}/bin/activate; ${command} --python-executable ${virtualEnv}/bin/python; deactivate )`
+    return `( set -e; source ${shellArg(`${untildify(virtualEnv)}/bin/activate`)}; ${command} --python-executable ${shellArg(`${untildify(virtualEnv)}/bin/python`)}; deactivate )`
   }
 }

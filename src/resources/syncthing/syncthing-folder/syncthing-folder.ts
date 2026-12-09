@@ -12,6 +12,7 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { isDaemonRunning } from '../syncthing-utils.js';
 import { exampleSyncthingConfigs } from '../examples.js';
 
@@ -160,7 +161,7 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
     // Share with each specified device
     for (const deviceId of config.devices ?? []) {
       await $.spawn(
-        `syncthing cli config folders ${config.id} devices add --device-id ${deviceId}`,
+        `syncthing cli config folders ${shellArg(config.id)} devices add --device-id ${shellArg(deviceId)}`,
         { interactive: true }
       );
     }
@@ -182,7 +183,7 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
     const value = plan.desiredConfig[pc.name as keyof SyncthingFolderConfig];
 
     if (cliPath && value !== undefined) {
-      await $.spawn(`syncthing cli config folders ${id} ${cliPath} set ${value}`, {
+      await $.spawn(`syncthing cli config folders ${shellArg(id)} ${cliPath} set ${shellArg(String(value))}`, {
         interactive: true,
       });
     }
@@ -190,7 +191,7 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
 
   async destroy(plan: DestroyPlan<SyncthingFolderConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`syncthing cli config folders ${plan.currentConfig.id} delete`, {
+    await $.spawn(`syncthing cli config folders ${shellArg(plan.currentConfig.id)} delete`, {
       interactive: true,
     });
   }
@@ -200,7 +201,7 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
   private async fetchFolder(folderId: string): Promise<RawFolder | null> {
     const $ = getPty();
 
-    const { status, data } = await $.spawnSafe(`syncthing cli config folders ${folderId} dump-json`);
+    const { status, data } = await $.spawnSafe(`syncthing cli config folders ${shellArg(folderId)} dump-json`);
     if (status !== SpawnStatus.SUCCESS) {
       return null;
     }
@@ -224,14 +225,14 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
 
     for (const deviceId of toAdd) {
       await $.spawn(
-        `syncthing cli config folders ${folderId} devices add --device-id ${deviceId}`,
+        `syncthing cli config folders ${shellArg(folderId)} devices add --device-id ${shellArg(deviceId)}`,
         { interactive: true }
       );
     }
 
     for (const deviceId of toRemove) {
       await $.spawn(
-        `syncthing cli config folders ${folderId} devices ${deviceId} delete`,
+        `syncthing cli config folders ${shellArg(folderId)} devices ${shellArg(deviceId)} delete`,
         { interactive: true }
       );
     }
@@ -269,10 +270,10 @@ function folderOptionCliPath(key: keyof SyncthingFolderConfig): string | undefin
 function buildFolderAddArgs(config: Partial<SyncthingFolderConfig>): string {
   const parts: string[] = [];
 
-  if (config.id) parts.push(`--id ${config.id}`);
-  if (config.path) parts.push(`--path "${config.path}"`);
-  if (config.label) parts.push(`--label "${config.label}"`);
-  if (config.folderType) parts.push(`--type ${config.folderType}`);
+  if (config.id) parts.push(`--id ${shellArg(config.id)}`);
+  if (config.path) parts.push(`--path ${shellArg(config.path)}`);
+  if (config.label) parts.push(`--label ${shellArg(config.label)}`);
+  if (config.folderType) parts.push(`--type ${shellArg(config.folderType)}`);
   if (config.fsWatcherEnabled !== undefined)
     parts.push(config.fsWatcherEnabled ? '--fswatcher-enabled' : '--fswatcher-enabled=false');
   if (config.rescanIntervalS !== undefined)

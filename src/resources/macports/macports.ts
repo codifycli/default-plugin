@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { MacportsInstallParameter, PortPackage } from './install-parameter.js';
+import { shellArg } from '../../utils/shell-escape.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
 export const schema = z.object({
@@ -78,7 +79,7 @@ export class MacportsResource extends Resource<MacportsConfig> {
 
     await FileUtils.downloadFile(installerUrl, installerPath);
 
-    await $.spawn(`installer -pkg "${installerPath}" -target /;`, { requiresRoot: true })
+    await $.spawn(`installer -pkg ${shellArg(installerPath)} -target /;`, { requiresRoot: true })
 
     await FileUtils.addToShellRc('')
     await FileUtils.addToShellRc('export PATH=/opt/local/bin:/opt/local/sbin:$PATH')

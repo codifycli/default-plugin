@@ -13,6 +13,8 @@ import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export const schema = z.object({
   envDir: z.string().describe('Directory to create the environment in (e.g. .venv). Relative paths start from cwd.'),
@@ -134,14 +136,14 @@ export class VenvProject extends Resource<VenvProjectConfig> {
       (desired.clear ? '--clear ' : '') +
       (desired.upgrade ? '--upgrade ' : '') +
       (desired.withoutPip ? '--without-pip ' : '') +
-      (desired.prompt ? `--prompt ${desired.prompt} ` : '') +
+      (desired.prompt ? `--prompt ${shellArg(desired.prompt)} ` : '') +
       (desired.upgradeDeps ? '--upgrade-deps ' : '') +
-      desired.envDir;
+      shellArg(untildify(desired.envDir));
 
     await $.spawn(command, { cwd: desired.cwd ?? undefined, interactive: true });
 
     if (desired.automaticallyInstallRequirementsTxt) {
-      await $.spawn(`source ${desired.envDir}/bin/activate; pip install -r requirements.txt`, { cwd: desired.cwd, interactive: true });
+      await $.spawn(`source ${shellArg(`${untildify(desired.envDir)}/bin/activate`)}; pip install -r requirements.txt`, { cwd: desired.cwd, interactive: true });
     }
   }
 

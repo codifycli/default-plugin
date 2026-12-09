@@ -1,6 +1,7 @@
 import { ArrayStatefulParameter, getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { AndroidCliConfig } from './android-cli.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class AndroidEmulatorsParameter extends ArrayStatefulParameter<AndroidCliConfig, string> {
   async refresh(_desired: string[] | null): Promise<string[] | null> {
@@ -17,11 +18,11 @@ export class AndroidEmulatorsParameter extends ArrayStatefulParameter<AndroidCli
 
   async addItem(item: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`android emulator create "${item}"`, { interactive: true });
+    await $.spawn(`android emulator create ${shellArg(item)}`, { interactive: true });
   }
 
   async removeItem(item: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`android emulator remove "${item}"`, { interactive: true });
+    await $.spawn(`android emulator remove ${shellArg(item)}`, { interactive: true });
   }
 }
