@@ -104,10 +104,10 @@ export const schema = z.object({
   keyboard: keyboardSchema,
   interface: interfaceSchema,
   dock: dockSchema,
-}).meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/linux/linux-settings/README.md' })
-  .describe('Sets common Linux desktop preferences on GNOME (Ubuntu, Fedora, Debian, Pop!_OS): light or dark appearance (dark mode), mouse, touchpad, keyboard repeat, top bar clock and the Ubuntu Dock, with gsettings.');
+}).meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/gnome/gnome-settings/README.md' })
+  .describe('Sets common GNOME desktop preferences on Linux (Ubuntu, Fedora, Debian, Pop!_OS): light or dark appearance (dark mode), mouse, touchpad, keyboard repeat, top bar clock and the Ubuntu Dock, with gsettings.');
 
-export type LinuxSettingsConfig = z.infer<typeof schema>;
+export type GnomeSettingsConfig = z.infer<typeof schema>;
 type GroupKeys<T> = { [K in keyof T]-?: GSettingKey<NonNullable<T[K]>> };
 
 // ---- gsettings access ----
@@ -116,7 +116,7 @@ async function ensureGsettings(): Promise<void> {
   const $ = getPty();
   const { status } = await $.spawnSafe('command -v gsettings');
   if (status === SpawnStatus.ERROR) {
-    throw new Error('linux-settings needs the GNOME desktop: gsettings was not found.');
+    throw new Error('gsettings was not found. gnome-settings only works on the GNOME desktop.');
   }
 }
 
@@ -150,13 +150,13 @@ function warnIfNotGnome(): void {
   warnedAboutDesktop = true;
   const desktop = process.env.XDG_CURRENT_DESKTOP;
   if (isGnomeDesktop(desktop) === false) {
-    Utils.log(`linux-settings writes GNOME settings, but the current desktop is ${desktop}. They may have no effect here.`);
+    Utils.log(`The current desktop is ${desktop}, not GNOME, so these GNOME settings may have no effect here.`);
   }
 }
 
 // ---- One parameter per group of settings (mouse, touchpad, ...) ----
 
-class GSettingsGroupParameter<T extends Record<string, unknown>> extends StatefulParameter<LinuxSettingsConfig, T> {
+class GSettingsGroupParameter<T extends Record<string, unknown>> extends StatefulParameter<GnomeSettingsConfig, T> {
   constructor(
     private readonly keys: GroupKeys<T>,
     private readonly requiredSchema?: { schema: string; missing: string },
@@ -166,7 +166,7 @@ class GSettingsGroupParameter<T extends Record<string, unknown>> extends Statefu
 
   override getSettings() { return { isEqual }; }
 
-  async refresh(desired: T | null, _config: Partial<LinuxSettingsConfig>): Promise<T | null> {
+  async refresh(desired: T | null, _config: Partial<GnomeSettingsConfig>): Promise<T | null> {
     if (!desired) return null;
     const result: Record<string, unknown> = {};
 
@@ -182,15 +182,15 @@ class GSettingsGroupParameter<T extends Record<string, unknown>> extends Statefu
     return Object.keys(result).length > 0 ? result as T : null;
   }
 
-  async add(value: T, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async add(value: T, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     await this.apply(value);
   }
 
-  async modify(newValue: T, _previousValue: T, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async modify(newValue: T, _previousValue: T, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     await this.apply(newValue);
   }
 
-  async remove(value: T, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async remove(value: T, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     for (const name of Object.keys(value)) {
       const setting = this.keys[name as keyof T];
       if (setting) await resetKey(setting.schema, setting.key);
@@ -215,7 +215,7 @@ class GSettingsGroupParameter<T extends Record<string, unknown>> extends Statefu
 
 // ---- Appearance ----
 
-type Appearance = NonNullable<LinuxSettingsConfig['appearance']>;
+type Appearance = NonNullable<GnomeSettingsConfig['appearance']>;
 
 const THEME_DIRS = [
   '/usr/share/themes',
@@ -227,21 +227,21 @@ function themeExists(name: string): boolean {
   return THEME_DIRS.some((dir) => existsSync(path.join(dir, name)));
 }
 
-class AppearanceParameter extends StatefulParameter<LinuxSettingsConfig, Appearance> {
-  async refresh(desired: Appearance | null, _config: Partial<LinuxSettingsConfig>): Promise<Appearance | null> {
+class AppearanceParameter extends StatefulParameter<GnomeSettingsConfig, Appearance> {
+  async refresh(desired: Appearance | null, _config: Partial<GnomeSettingsConfig>): Promise<Appearance | null> {
     if (!desired) return null;
     return appearanceFromColorScheme(await readKey(COLOR_SCHEME.schema, COLOR_SCHEME.key)) ?? null;
   }
 
-  async add(value: Appearance, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async add(value: Appearance, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     await this.apply(value);
   }
 
-  async modify(newValue: Appearance, _previousValue: Appearance, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async modify(newValue: Appearance, _previousValue: Appearance, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     await this.apply(newValue);
   }
 
-  async remove(_value: Appearance, _plan: Plan<LinuxSettingsConfig>): Promise<void> {
+  async remove(_value: Appearance, _plan: Plan<GnomeSettingsConfig>): Promise<void> {
     await this.apply('light');
   }
 
@@ -264,7 +264,7 @@ class AppearanceParameter extends StatefulParameter<LinuxSettingsConfig, Appeara
 
 // ---- Resource ----
 
-const defaultConfig: Partial<LinuxSettingsConfig> = {
+const defaultConfig: Partial<GnomeSettingsConfig> = {
   mouse: {},
   keyboard: {},
   touchpad: {},
@@ -274,7 +274,7 @@ const exampleCommonPrefs: ExampleConfig = {
   title: 'Dark mode and a faster keyboard on GNOME',
   description: 'Turn on dark mode, speed up key repeat, enable tap to click and show the battery percentage on a new Ubuntu or Fedora install.',
   configs: [{
-    type: 'linux-settings',
+    type: 'gnome-settings',
     os: ['linux'],
     appearance: 'dark',
     keyboard: {
@@ -296,7 +296,7 @@ const exampleUbuntuDock: ExampleConfig = {
   title: 'Ubuntu Dock at the bottom',
   description: 'Move the Ubuntu Dock to the bottom with smaller icons that hide when a window overlaps them, and turn off mouse acceleration.',
   configs: [{
-    type: 'linux-settings',
+    type: 'gnome-settings',
     os: ['linux'],
     dock: {
       position: 'bottom',
@@ -310,10 +310,10 @@ const exampleUbuntuDock: ExampleConfig = {
   }],
 };
 
-export class LinuxSettingsResource extends Resource<LinuxSettingsConfig> {
-  getSettings(): ResourceSettings<LinuxSettingsConfig> {
+export class GnomeSettingsResource extends Resource<GnomeSettingsConfig> {
+  getSettings(): ResourceSettings<GnomeSettingsConfig> {
     return {
-      id: 'linux-settings',
+      id: 'gnome-settings',
       operatingSystems: [OS.Linux],
       schema,
       parameterSettings: {
@@ -335,7 +335,7 @@ export class LinuxSettingsResource extends Resource<LinuxSettingsConfig> {
       },
       registry: {
         category: ResourceCategory.MACOS_SYSTEM,
-        keywords: ['gnome', 'gsettings', 'ubuntu', 'fedora', 'dark-mode', 'theme', 'dock', 'touchpad', 'preferences'],
+        keywords: ['linux', 'gsettings', 'ubuntu', 'fedora', 'dark-mode', 'theme', 'dock', 'touchpad', 'preferences'],
         defaultConfig,
         exampleConfigs: {
           example1: exampleCommonPrefs,
@@ -345,7 +345,7 @@ export class LinuxSettingsResource extends Resource<LinuxSettingsConfig> {
     };
   }
 
-  override async refresh(_parameters: Partial<LinuxSettingsConfig>): Promise<Partial<LinuxSettingsConfig> | null> {
+  override async refresh(_parameters: Partial<GnomeSettingsConfig>): Promise<Partial<GnomeSettingsConfig> | null> {
     return {};
   }
 

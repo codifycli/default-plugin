@@ -6,12 +6,12 @@ import { Utils } from '@codifycli/plugin-core';
 // gsettings only saves inside a desktop session, so this needs a GNOME desktop (not a headless runner)
 const hasGnomeSession = /gnome|ubuntu/i.test(process.env.XDG_CURRENT_DESKTOP ?? '');
 
-describe('linux-settings resource integration tests', { skip: !Utils.isLinux() || !hasGnomeSession }, async () => {
+describe('gnome-settings resource integration tests', { skip: !Utils.isLinux() || !hasGnomeSession }, async () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Can switch between dark and light appearance', { timeout: 300000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
-      { type: 'linux-settings', appearance: 'dark' },
+      { type: 'gnome-settings', appearance: 'dark' },
     ], {
       skipUninstall: true,
       validateApply: async () => {
@@ -19,7 +19,7 @@ describe('linux-settings resource integration tests', { skip: !Utils.isLinux() |
         expect(data.trim()).toBe('\'prefer-dark\'');
       },
       testModify: {
-        modifiedConfigs: [{ type: 'linux-settings', appearance: 'light' }],
+        modifiedConfigs: [{ type: 'gnome-settings', appearance: 'light' }],
         validateModify: async () => {
           const { data } = await testSpawn('gsettings get org.gnome.desktop.interface color-scheme');
           expect(data.trim()).toBe('\'default\'');
@@ -34,7 +34,7 @@ describe('linux-settings resource integration tests', { skip: !Utils.isLinux() |
   it('Can configure the keyboard, touchpad and mouse', { timeout: 300000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
       {
-        type: 'linux-settings',
+        type: 'gnome-settings',
         keyboard: { repeatDelay: 250, repeatInterval: 20 },
         touchpad: { tapToClick: true },
         mouse: { acceleration: false },
@@ -56,7 +56,7 @@ describe('linux-settings resource integration tests', { skip: !Utils.isLinux() |
       },
       testModify: {
         modifiedConfigs: [{
-          type: 'linux-settings',
+          type: 'gnome-settings',
           keyboard: { repeatDelay: 400, repeatInterval: 30 },
           touchpad: { tapToClick: false },
           mouse: { acceleration: true },
@@ -77,7 +77,7 @@ describe('linux-settings resource integration tests', { skip: !Utils.isLinux() |
 
   it('Can configure the top bar clock', { timeout: 300000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
-      { type: 'linux-settings', interface: { clockFormat: '24h', showSeconds: true } },
+      { type: 'gnome-settings', interface: { clockFormat: '24h', showSeconds: true } },
     ], {
       skipUninstall: true,
       validateApply: async () => {
@@ -88,7 +88,7 @@ describe('linux-settings resource integration tests', { skip: !Utils.isLinux() |
         expect(seconds.trim()).toBe('true');
       },
       testModify: {
-        modifiedConfigs: [{ type: 'linux-settings', interface: { clockFormat: '12h', showSeconds: false } }],
+        modifiedConfigs: [{ type: 'gnome-settings', interface: { clockFormat: '12h', showSeconds: false } }],
         validateModify: async () => {
           const { data: format } = await testSpawn('gsettings get org.gnome.desktop.interface clock-format');
           expect(format.trim()).toBe('\'12h\'');
