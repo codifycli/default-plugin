@@ -11,6 +11,7 @@ describe('mise resource integration tests', () => {
       {
         type: 'mise',
         tools: ['node@20', 'jq@1.7.1'],
+        settings: { experimental: true },
       },
     ], {
       validateApply: async () => {
@@ -26,6 +27,9 @@ describe('mise resource integration tests', () => {
 
         const { data: config } = await testSpawn('cat ~/.config/mise/config.toml');
         expect(config).toContain('node = "20"');
+
+        const { data: experimental } = await testSpawn('mise settings get experimental');
+        expect(experimental.trim()).toBe('true');
       },
       testModify: {
         // Changing the version of a tool adds the new one before removing the old one: node@20 must not take
@@ -33,6 +37,7 @@ describe('mise resource integration tests', () => {
         modifiedConfigs: [{
           type: 'mise',
           tools: ['node@22', 'jq@1.7.1', 'jq@1.8.0'],
+          settings: { experimental: true, jobs: 2 },
         }],
         validateModify: async () => {
           expect(await testSpawn('node --version')).toMatchObject({
@@ -44,6 +49,9 @@ describe('mise resource integration tests', () => {
           expect(config).toContain('node = "22"');
           expect(config).not.toContain('"20"');
           expect(config).toMatch(/jq = \["1\.7\.1", "1\.8\.0"\]/);
+
+          const { data: jobs } = await testSpawn('mise settings get jobs');
+          expect(jobs.trim()).toBe('2');
         },
       },
       validateDestroy: async () => {
