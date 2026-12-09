@@ -9,7 +9,7 @@ export const exampleHuggingfaceFinetune: ExampleConfig = {
     {
       type: 'ollama',
       huggingfaceModels: [{
-        repo: '<Replace me here!>',
+        repo: 'your-username/your-finetune',
         name: 'my-finetune',
         systemPrompt: 'You are a helpful support assistant for our product.',
         contextLength: 8192,
