@@ -69,6 +69,7 @@ import { AliasResource } from './resources/shell/alias/alias-resource.js';
 import { AliasesResource } from './resources/shell/aliases/aliases-resource.js';
 import { EnvVarResource } from './resources/shell/env-var/env-var-resource.js';
 import { EnvVarsResource } from './resources/shell/env-vars/env-vars-resource.js';
+import { OhMyZshResource } from './resources/shell/oh-my-zsh/oh-my-zsh.js';
 import { PathResource } from './resources/shell/path/path-resource.js';
 import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks-resource.js';
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
@@ -113,6 +114,7 @@ export function createResources(): Resource<any>[] {
     new IosSimulatorResource(),
     new XcodesResource(),
     new PathResource(),
+    new OhMyZshResource(),
     new AliasResource(),
     new AliasesResource(),
     new EnvVarResource(),
