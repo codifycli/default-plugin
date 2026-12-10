@@ -32,6 +32,7 @@ import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { MacosSettingsResource } from './resources/macos/macos-settings/macos-settings-resource.js';
+import { GnomeSettingsResource } from './resources/gnome/gnome-settings/gnome-settings-resource.js';
 import { MacportsResource } from './resources/macports/macports.js';
 import { ClaudeCodeResource } from './resources/claude-code/claude-code.js';
 import { OpenClawResource } from './resources/openclaw/openclaw.js';
@@ -161,6 +162,7 @@ export function createResources(): Resource<any>[] {
     new PipSync(),
     new MacportsResource(),
     new MacosSettingsResource(),
+    new GnomeSettingsResource(),
     new Npm(),
     new NpmLoginResource(),
     new DockerResource(),

@@ -9,11 +9,20 @@ import {
   ResourceSettings,
   SpawnStatus,
   StatefulParameter,
+  Utils,
   getPty,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import { shellArg } from '../../../utils/shell-escape.js';
+
+import {
+  APPEARANCE_MODES,
+  AppearanceMode,
+  appearanceAppleScriptCommand,
+  appearanceDefaultsCommands,
+  appearanceFromDefaults,
+} from './appearance.js';
 
 const mouseSchema = z.object({
   naturalScrolling: z.boolean().optional()
@@ -71,13 +80,17 @@ const desktopSchema = z.object({
 }).optional()
   .describe('Desktop settings.');
 
+const appearanceSchema = z.enum(APPEARANCE_MODES).optional()
+  .describe('Light or dark appearance for the whole system. "auto" switches between them with the time of day, like Auto in System Settings > Appearance.');
+
 export const schema = z.object({
+  appearance: appearanceSchema,
   mouse: mouseSchema,
   keyboard: keyboardSchema,
   trackpad: trackpadSchema,
   dock: dockSchema,
   desktop: desktopSchema,
-}).describe('Sets common macOS preferences for the mouse, keyboard, trackpad, Dock and desktop with the built-in defaults command.');
+}).describe('Sets common macOS preferences: light, dark or auto appearance (dark mode), and settings for the mouse, keyboard, trackpad, Dock and desktop with the built-in defaults command.');
 
 export type MacosSettingsConfig = z.infer<typeof schema>;
 type MouseConfig = NonNullable<MacosSettingsConfig['mouse']>;
@@ -117,6 +130,51 @@ async function readString(domain: string, key: string): Promise<string | null> {
   const { data, status } = await $.spawnSafe(`defaults read ${shellArg(domain)} ${shellArg(key)}`);
   if (status === SpawnStatus.ERROR) return null;
   return data.trim() || null;
+}
+
+// ---- Appearance ----
+
+class AppearanceParameter extends StatefulParameter<MacosSettingsConfig, AppearanceMode> {
+  async refresh(desired: AppearanceMode | null, _config: Partial<MacosSettingsConfig>): Promise<AppearanceMode | null> {
+    if (!desired) return null;
+
+    const interfaceStyle = await readString('NSGlobalDomain', 'AppleInterfaceStyle');
+    const switchesAutomatically = await readBool('NSGlobalDomain', 'AppleInterfaceStyleSwitchesAutomatically');
+    return appearanceFromDefaults(interfaceStyle, switchesAutomatically);
+  }
+
+  async add(value: AppearanceMode, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    await this.applyAppearance(value);
+  }
+
+  async modify(newValue: AppearanceMode, _previousValue: AppearanceMode, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    await this.applyAppearance(newValue);
+  }
+
+  async remove(_value: AppearanceMode, _plan: Plan<MacosSettingsConfig>): Promise<void> {
+    // Light is the macOS default
+    await this.applyAppearance('light');
+  }
+
+  private async applyAppearance(mode: AppearanceMode): Promise<void> {
+    const $ = getPty();
+    // `defaults delete` fails when the key isn't set, which is fine
+    for (const command of appearanceDefaultsCommands(mode)) {
+      await (command.startsWith('defaults delete') ? $.spawnSafe(command) : $.spawn(command));
+    }
+
+    if (mode === 'auto') {
+      // Running apps pick up "Auto" at the next switch or after logging out
+      CodifyCliSender.sendApplyNote(ApplyNotes.RESTART_REQUIRED, 'macos-settings');
+      return;
+    }
+
+    const { status } = await $.spawnSafe(appearanceAppleScriptCommand(mode));
+    if (status === SpawnStatus.ERROR) {
+      Utils.log(`Saved the ${mode} appearance. It applies after you log out and back in (allow your terminal to control System Events to switch right away).`);
+      CodifyCliSender.sendApplyNote(ApplyNotes.RESTART_REQUIRED, 'macos-settings');
+    }
+  }
 }
 
 // ---- Mouse ----
@@ -453,10 +511,11 @@ const defaultConfig: Partial<MacosSettingsConfig> = {
 
 const exampleCommonPrefs: ExampleConfig = {
   title: 'Common macOS preferences',
-  description: 'Configure natural scrolling, fast key repeat, and a minimal Dock for a consistent setup on any new Mac.',
+  description: 'Turn on dark mode and configure natural scrolling, fast key repeat, and a minimal Dock for a consistent setup on any new Mac.',
   configs: [{
     type: 'macos-settings',
     os: ['macOS'],
+    appearance: 'dark',
     mouse: {
       naturalScrolling: true,
     },
@@ -497,18 +556,19 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
       operatingSystems: [OS.Darwin],
       schema,
       parameterSettings: {
-        mouse:    { stateful: new MouseSettingsParameter(),    order: 1, primary: true },
-        keyboard: { stateful: new KeyboardSettingsParameter(), order: 2, primary: true },
-        trackpad: { stateful: new TrackpadSettingsParameter(), order: 3, primary: true },
-        dock:     { stateful: new DockSettingsParameter(),     order: 4, primary: true },
-        desktop:  { stateful: new DesktopSettingsParameter(),  order: 5, primary: true },
+        appearance: { stateful: new AppearanceParameter(),       order: 6, primary: true },
+        mouse:      { stateful: new MouseSettingsParameter(),    order: 1, primary: true },
+        keyboard:   { stateful: new KeyboardSettingsParameter(), order: 2, primary: true },
+        trackpad:   { stateful: new TrackpadSettingsParameter(), order: 3, primary: true },
+        dock:       { stateful: new DockSettingsParameter(),     order: 4, primary: true },
+        desktop:    { stateful: new DesktopSettingsParameter(),  order: 5, primary: true },
       },
       destroy: {
         mode: 'never',
       },
       registry: {
         category: ResourceCategory.MACOS_SYSTEM,
-        keywords: ['defaults', 'dock', 'finder', 'desktop', 'preferences'],
+        keywords: ['defaults', 'dock', 'finder', 'desktop', 'preferences', 'dark-mode', 'light-mode', 'theme'],
         defaultConfig,
         exampleConfigs: {
           example1: exampleCommonPrefs,
