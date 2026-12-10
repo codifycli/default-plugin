@@ -91,7 +91,5 @@ export function waitForUserPrompt({ title, message, link }: WaitForUserConfig): 
     chalk.bold(title || 'Waiting for you'),
     message,
     ...(link ? ['', chalk.underline(link)] : []),
-    '',
-    'Press any key once you\'re done.',
   ].join('\n');
 }
