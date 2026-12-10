@@ -15,6 +15,7 @@ import { FileResource } from './resources/file/file.js';
 import { RemoteFileResource } from './resources/file/remote-file/remote-file.js';
 import { GithubCliResource } from './resources/github-cli/github-cli.js';
 import { GithubCliAuthResource } from './resources/github-cli/github-cli-auth/github-cli-auth.js';
+import { OpenWebuiResource } from './resources/open-webui/open-webui.js';
 import { HuggingfaceCliResource } from './resources/huggingface-cli/huggingface-cli.js';
 import { HuggingfaceCliAuthResource } from './resources/huggingface-cli/huggingface-cli-auth/huggingface-cli-auth.js';
 import { GithubCliAliasResource } from './resources/github-cli/github-cli-alias/github-cli-alias.js';
@@ -180,6 +181,7 @@ export function createResources(): Resource<any>[] {
     new HuggingfaceCliResource(),
     new HuggingfaceCliAuthResource(),
     new OllamaResource(),
+    new OpenWebuiResource(),
     new SyncthingResource(),
     new SyncthingDeviceResource(),
     new SyncthingFolderResource(),

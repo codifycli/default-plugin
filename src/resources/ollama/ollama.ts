@@ -54,8 +54,8 @@ export class OllamaResource extends Resource<OllamaConfig> {
       requires: requiresOnMacOS('homebrew'),
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      // The hf CLI and its login are needed before huggingfaceModels are imported.
-      dependencies: ['homebrew', 'huggingface-cli', 'huggingface-cli-auth'],
+      // The hf CLI and its login are needed before huggingfaceModels are imported, uv for the llama.cpp conversion.
+      dependencies: ['homebrew', 'huggingface-cli', 'huggingface-cli-auth', 'uv'],
       parameterSettings: {
         models: { stateful: new ModelsParameter(), primary: true, destroyItems: true },
         huggingfaceModels: { stateful: new HuggingfaceModelsParameter(), primary: true, destroyItems: true },
