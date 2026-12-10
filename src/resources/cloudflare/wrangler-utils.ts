@@ -244,6 +244,19 @@ export function needsOpenNext(files: ProjectFiles): boolean {
   return isNextProject(files) && !hasWranglerConfig(files);
 }
 
+const OPENNEXT_CONFIG_FILES = ['open-next.config.ts', 'open-next.config.js', 'open-next.config.mjs'];
+
+/**
+ * A Next.js app already set up for OpenNext (by an earlier apply or by hand). It has to be built with the OpenNext
+ * build: a plain `next build` doesn't produce the .open-next/worker.js that its wrangler config deploys.
+ */
+export function isOpenNextProject(files: ProjectFiles): boolean {
+  const pkg = files.packageJson as { dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown> } | undefined;
+  const hasAdapter = Boolean(pkg?.dependencies?.['@opennextjs/cloudflare'] ?? pkg?.devDependencies?.['@opennextjs/cloudflare']);
+  return isNextProject(files) && hasWranglerConfig(files)
+    && (hasAdapter || OPENNEXT_CONFIG_FILES.some((f) => files.names.has(f)));
+}
+
 /**
  * Sets the Worker name (the first "name" key, the top-level one) in a wrangler.jsonc or wrangler.json file, and in
  * the service bindings that point at the Worker itself (OpenNext adds one named WORKER_SELF_REFERENCE).
