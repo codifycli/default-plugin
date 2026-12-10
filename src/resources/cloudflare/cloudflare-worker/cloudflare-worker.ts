@@ -1,4 +1,5 @@
-import { CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import chalk from 'chalk';
+import { CodifyCliSender, CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
 import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
@@ -263,23 +264,43 @@ async function nameOpenNextWorker(name: string, directory: string): Promise<void
 
 /**
  * Runs a deploy attached to the terminal (on a new account wrangler asks to register the workers.dev subdomain). When
- * Cloudflare refuses because the account's email isn't verified, it asks the user to click the link Cloudflare sent,
- * waits for Enter and tries once more.
+ * Cloudflare refuses because the account's email isn't verified, the CLI shows a prompt saying it's waiting for the
+ * user to click the link Cloudflare sent, and the deploy is tried again after each key press until it goes through.
  */
 async function deployWaitingForEmail(command: string, directory: string, env?: Record<string, string>): Promise<void> {
   const $ = getPty();
   const options = { cwd: directory, interactive: true, stdin: true, env };
-  try {
-    await $.spawn(command, options);
-  } catch (error) {
-    if (!isUnverifiedEmailError(String((error as Error)?.message ?? error))) {
-      throw error;
+  let attempt = 0;
+
+  for (;;) {
+    try {
+      // eslint-disable-next-line no-await-in-loop
+      await $.spawn(command, options);
+      return;
+    } catch (error) {
+      if (!isUnverifiedEmailError(String((error as Error)?.message ?? error))) {
+        throw error;
+      }
     }
 
-    Utils.log('Cloudflare only deploys once your email address is verified. Open the email Cloudflare sent when you signed up and click the link (resend it from My Profile on dash.cloudflare.com if it\'s missing).');
-    await $.spawn('printf "Press Enter once your email is verified... " && read -r _', { stdin: true });
-    await $.spawn(command, options);
+    // eslint-disable-next-line no-await-in-loop
+    await CodifyCliSender.requestPressKeyToContinuePrompt(verifyEmailPrompt(attempt));
+    attempt++;
   }
+}
+
+export function verifyEmailPrompt(attempt: number): string {
+  const retry = attempt > 0
+    ? chalk.redBright('Cloudflare still says your email isn\'t verified. Check that you clicked the link, then try again.\n\n')
+    : '';
+
+  return `${retry}${chalk.bold('Waiting for you to verify your email address with Cloudflare')}
+Cloudflare won't deploy Workers until your email address is verified. Open the email Cloudflare sent when you signed
+up and click the link in it. If you can't find it, resend it from ${chalk.underline('https://dash.cloudflare.com/profile')}.
+
+Press any key once it's verified and Codify will deploy again.
+
+More information: ${chalk.underline('https://developers.cloudflare.com/fundamentals/setup/account/verify-email-address/')}`;
 }
 
 function accountEnv(accountId?: string): Record<string, string> | undefined {

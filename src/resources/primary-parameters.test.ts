@@ -36,7 +36,7 @@ const NO_PRIMARY_PARAMETERS = new Set([
   'git-repository', 'github-cli', 'github-cli-alias', 'github-cli-auth', 'github-cli-ssh-key', 'github-pages', 'goland', 'huggingface-cli-auth',
   'intellij-idea', 'mise-tool', 'netlify-site', 'npm-login', 'phpstorm', 'pip', 'pip-sync', 'pnpm', 'project-install', 'project-installs',
   'pycharm', 'remote-file', 'rider', 'rubymine', 'rustrover', 'ssh-add', 'syncthing', 'tart-vm', 'terraform',
-  'venv-project', 'vercel-project', 'vscode', 'vscode-extensions', 'webstorm', 'wrangler-auth',
+  'venv-project', 'vercel-project', 'vscode', 'vscode-extensions', 'wait-for-user', 'webstorm', 'wrangler-auth',
 ]);
 
 /** The version a version manager uses by default (nvm's global, xcodes' selected) */

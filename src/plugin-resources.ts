@@ -72,6 +72,7 @@ import { NetlifyResource } from './resources/netlify/netlify.js';
 import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-auth.js';
 import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
 import { ActionResource } from './resources/scripting/action.js';
+import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
 import { AliasResource } from './resources/shell/alias/alias-resource.js';
 import { AliasesResource } from './resources/shell/aliases/aliases-resource.js';
 import { EnvVarResource } from './resources/shell/env-var/env-var-resource.js';
@@ -170,6 +171,7 @@ export function createResources(): Resource<any>[] {
     new SshConfigFileResource(),
     new SshAddResource(),
     new ActionResource(),
+    new WaitForUserResource(),
     new FileResource(),
     new RemoteFileResource(),
     new EnvFileResource(),
