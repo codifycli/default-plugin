@@ -153,7 +153,7 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
     if (Utils.isMacOS()) {
       await fs.mkdir(path.dirname(LAUNCH_AGENT_PATH), { recursive: true });
       await fs.writeFile(LAUNCH_AGENT_PATH, buildLaunchAgentPlist(options));
-      await $.spawnSafe(`launchctl bootout gui/$(id -u)/${LAUNCH_AGENT_LABEL}`);
+      await this.bootoutLaunchAgent();
       await $.spawn(`launchctl bootstrap gui/$(id -u) ${shellArg(LAUNCH_AGENT_PATH)}`);
     } else if (await hasSystemd() && (await $.spawnSafe(`${SYSTEMCTL} show-environment`)).status === SpawnStatus.SUCCESS) {
       await fs.mkdir(path.dirname(SYSTEMD_UNIT_PATH), { recursive: true });
@@ -190,10 +190,27 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
     throw new Error(`Open WebUI didn't start on port ${port} within ${STARTUP_TIMEOUT_MS / 60_000} minutes. The end of ${LOG_FILE}:\n${log.split('\n').slice(-30).join('\n')}`);
   }
 
+  /*
+   * launchctl bootout returns before launchd has finished stopping the server. A bootstrap right after it fails with
+   * "Bootstrap failed: 5: Input/output error", so wait until launchd no longer knows the agent.
+   */
+  private async bootoutLaunchAgent(): Promise<void> {
+    const $ = getPty();
+    const target = `gui/$(id -u)/${LAUNCH_AGENT_LABEL}`;
+    await $.spawnSafe(`launchctl bootout ${target}`);
+
+    const deadline = Date.now() + 30_000;
+    // eslint-disable-next-line no-await-in-loop
+    while (Date.now() < deadline && (await $.spawnSafe(`launchctl print ${target} > /dev/null 2>&1`)).status === SpawnStatus.SUCCESS) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+
   private async stopService(): Promise<void> {
     const $ = getPty();
     if (Utils.isMacOS()) {
-      await $.spawnSafe(`launchctl bootout gui/$(id -u)/${LAUNCH_AGENT_LABEL}`);
+      await this.bootoutLaunchAgent();
       return;
     }
 

@@ -116,8 +116,9 @@ export class MiseResource extends Resource<MiseConfig> {
 
     // Codify installs the binary in ~/.local/bin. One elsewhere came from a package manager (Homebrew, apt), which
     // keeps track of it, so it is left for that package manager to remove.
-    const { data } = await $.spawnSafe('which mise', { interactive: true });
-    const binary = data.trim();
+    // In a fresh sh: zsh's `which` prints the mise() shell function that `mise activate` defines instead of a path
+    const { data } = await $.spawnSafe('sh -c \'command -v mise\'', { interactive: true });
+    const binary = data.trim().split('\n').at(-1)?.trim() ?? '';
     if (binary.startsWith(os.homedir())) {
       await fs.rm(binary, { force: true });
     } else if (binary) {
