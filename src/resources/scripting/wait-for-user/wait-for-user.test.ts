@@ -7,12 +7,12 @@ const strip = (text: string) => text.replaceAll(/\u001B\[\d+m/g, '');
 describe('wait-for-user', () => {
   it('shows the title, message and link', () => {
     expect(strip(waitForUserPrompt({ title: 'Verify your email', message: 'Click the link.', link: 'https://example.com' })))
-      .toBe('Verify your email\nClick the link.\n\nhttps://example.com\n\nPress any key once you\'re done.');
+      .toBe('Verify your email\nClick the link.\n\nhttps://example.com');
   });
 
   it('falls back to a default title and leaves out a missing link', () => {
     expect(strip(waitForUserPrompt({ message: 'Click the link.' })))
-      .toBe('Waiting for you\nClick the link.\n\nPress any key once you\'re done.');
+      .toBe('Waiting for you\nClick the link.');
   });
 
   it('needs a message and takes no command', () => {

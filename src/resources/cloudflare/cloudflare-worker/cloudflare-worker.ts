@@ -297,8 +297,7 @@ export function verifyEmailPrompt(attempt: number): string {
   return `${retry}${chalk.bold('Waiting for you to verify your email address with Cloudflare')}
 Cloudflare won't deploy Workers until your email address is verified. Open the email Cloudflare sent when you signed
 up and click the link in it. If you can't find it, resend it from ${chalk.underline('https://dash.cloudflare.com/profile')}.
-
-Press any key once it's verified and Codify will deploy again.
+Codify deploys again once you've verified it and pressed a key.
 
 More information: ${chalk.underline('https://developers.cloudflare.com/fundamentals/setup/account/verify-email-address/')}`;
 }
