@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   activationLine,
   activationShell,
+  binaryCandidates,
   buildToolSpec,
   currentGlobalSpecs,
   formatSettingValue,
@@ -12,6 +13,7 @@ import {
   hasMissingProjectTools,
   isTrusted,
   parseOutdatedKeywords,
+  parsePathOutput,
   parseToolSpec,
   readSettings,
   readToolOptions,
@@ -227,5 +229,26 @@ describe('activation', () => {
     expect(hasActivation('eval "$(~/.local/bin/mise activate bash --shims)"')).toBe(true);
     expect(hasActivation('# eval "$(mise activate zsh)"\nexport B=2')).toBe(false);
     expect(hasActivation('alias m=mise')).toBe(false);
+  });
+});
+
+describe('binaryCandidates', () => {
+  it('lists the binary in every PATH folder, in order, once', () => {
+    expect(binaryCandidates('mise', '/Users/u/.local/bin:/opt/homebrew/bin:/usr/bin:/opt/homebrew/bin', '/Users/u'))
+      .toEqual(['/Users/u/.local/bin/mise', '/opt/homebrew/bin/mise', '/usr/bin/mise']);
+  });
+
+  it('expands ~ and skips empty and relative entries', () => {
+    expect(binaryCandidates('mise', '~/.local/bin::.:bin:/usr/bin', '/home/u'))
+      .toEqual(['/home/u/.local/bin/mise', '/usr/bin/mise']);
+    expect(binaryCandidates('mise', '', '/home/u')).toEqual([]);
+  });
+});
+
+describe('parsePathOutput', () => {
+  it('takes the last line, after anything the shell RC printed', () => {
+    expect(parsePathOutput('/a:/b\n')).toBe('/a:/b');
+    expect(parsePathOutput('Welcome back!\n\n/a:/b\n')).toBe('/a:/b');
+    expect(parsePathOutput('')).toBe('');
   });
 });
