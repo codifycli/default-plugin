@@ -86,4 +86,39 @@ describe('Cloudflare (wrangler) integration tests', async () => {
       await fs.rm(parent, { recursive: true, force: true });
     }
   });
+
+  it.skipIf(!apiToken || !accountId)('Can deploy a Next.js app with OpenNext and delete it', { timeout: 900_000 }, async () => {
+    const workerName = `codify-test-next-${Date.now()}`;
+    const parent = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-cloudflare-'));
+    const directory = path.join(parent, 'my-next-app');
+
+    const deploymentsList = `wrangler deployments list --name ${workerName} --json`;
+
+    try {
+      // A plain Next.js app, without anything Cloudflare specific.
+      const created = await testSpawn(`npx --yes create-next-app@latest ${directory} --ts --app --eslint --no-tailwind --no-src-dir --import-alias '@/*' --use-npm --yes`);
+      expect(created.status).toBe(SpawnStatus.SUCCESS);
+
+      await PluginTester.fullTest(pluginPath, [
+        { type: 'nvm', nodeVersions: ['lts'], global: 'lts' },
+        { type: 'wrangler' },
+        { type: 'cloudflare-worker', workerName, directory, accountId },
+      ], {
+        validateApply: async () => {
+          const wranglerConfig = await fs.readFile(path.join(directory, 'wrangler.jsonc'), 'utf8');
+          expect(wranglerConfig).toContain(`"name": "${workerName}"`);
+          expect(wranglerConfig).toContain('.open-next/worker.js');
+
+          const result = await testSpawn(deploymentsList);
+          expect(result.status).toBe(SpawnStatus.SUCCESS);
+        },
+        validateDestroy: async () => {
+          const result = await testSpawn(deploymentsList);
+          expect(result.status).toBe(SpawnStatus.ERROR);
+        },
+      });
+    } finally {
+      await fs.rm(parent, { recursive: true, force: true });
+    }
+  });
 });
