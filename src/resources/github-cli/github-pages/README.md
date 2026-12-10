@@ -29,7 +29,7 @@ The project's own git history isn't touched: only the build output goes to `gh-p
 ]
 ```
 
-The site is published once. After that Pages is on and the resource is applied. To publish changes, rebuild and push the output to `gh-pages` again, or set up a GitHub Actions workflow that does it on every push.
+The site is published once. After that Pages is on and the resource is applied. Set `redeploy` to `true` to build and publish again on every apply, or set up a GitHub Actions workflow that publishes on every push.
 
 ## Destroying
 

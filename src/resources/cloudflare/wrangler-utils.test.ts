@@ -5,6 +5,7 @@ import {
   hasNextConfig,
   isNextProject,
   isOpenNextProject,
+  isUnverifiedEmailError,
   openNextPreinstallCommand,
   needsOpenNext,
   setWranglerName,
@@ -211,5 +212,18 @@ describe('isOpenNextProject', () => {
     })).toBe(false);
     expect(isOpenNextProject({ names: new Set(['package.json', 'wrangler.jsonc']), packageJson: next })).toBe(false);
     expect(isOpenNextProject({ names: new Set(['package.json', 'wrangler.jsonc', 'open-next.config.ts']), packageJson: {} })).toBe(false);
+  });
+});
+
+describe('isUnverifiedEmailError', () => {
+  it('spots the unverified email refusal', () => {
+    expect(isUnverifiedEmailError('✘ [ERROR] A request to the Cloudflare API failed. Please verify your email address before continuing. [code: 10034]')).toBe(true);
+    expect(isUnverifiedEmailError('Your e-mail address is not verified')).toBe(true);
+    expect(isUnverifiedEmailError('Unverified email')).toBe(true);
+  });
+
+  it('ignores other errors', () => {
+    expect(isUnverifiedEmailError('The entry-point file at ".open-next/worker.js" was not found.')).toBe(false);
+    expect(isUnverifiedEmailError('Authentication error [code: 10000]')).toBe(false);
   });
 });

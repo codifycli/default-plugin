@@ -33,7 +33,7 @@ The deploy runs the build on your machine the same way Netlify's servers would: 
 ]
 ```
 
-The deploy happens once. After that the site exists and the resource is applied. Run `netlify deploy --prod --site <siteName>` in the folder to ship changes, or connect the repository in the Netlify dashboard to deploy every push.
+The deploy happens once. After that the site exists and the resource is applied. Run `netlify deploy --prod --site <siteName>` in the folder to ship changes, set `redeploy` to `true` to build and deploy again on every apply, or connect the repository in the Netlify dashboard to deploy every push.
 
 ## Destroying
 

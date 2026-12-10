@@ -1,8 +1,10 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 
+import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { quote } from '../../project-install/package-managers.js';
 import { exampleDeployToVercel, exampleVercelTeam } from '../examples.js';
 import { VERCEL_PROJECT_NAME_REGEX, deleteProjectCommand, deployCommands, inspectProjectCommand } from '../vercel-utils.js';
@@ -20,9 +22,11 @@ export const schema = z
       .string()
       .optional()
       .describe('Slug of the Vercel team to deploy to. Leave it out to use your personal account.'),
+
+    redeploy: redeploySchema,
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/vercel/vercel-project/README.md' })
-  .describe('Deploys a website or app (Next.js, Astro, React and others) to Vercel on a free vercel.app URL. It\'s deployed once, when the project doesn\'t exist yet; ship later changes with vercel deploy --prod.');
+  .describe('Deploys a website or app (Next.js, Astro, React and others) to Vercel on a free vercel.app URL. It\'s deployed when the project doesn\'t exist yet, and on every apply with redeploy.');
 
 export type VercelProjectConfig = z.infer<typeof schema>;
 
@@ -42,6 +46,7 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
         // Only the project on Vercel is tracked. The folder is where the first deploy comes from.
         directory: { type: 'directory', setting: true },
         team: { type: 'string', setting: true },
+        redeploy: { type: 'boolean', canModify: true },
       },
       allowMultiple: {
         identifyingParameters: ['projectName'],
@@ -63,7 +68,10 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
     };
   }
 
-  async refresh(parameters: Partial<VercelProjectConfig>): Promise<Partial<VercelProjectConfig> | null> {
+  async refresh(
+    parameters: Partial<VercelProjectConfig>,
+    context: RefreshContext<VercelProjectConfig>,
+  ): Promise<Partial<VercelProjectConfig> | null> {
     const { projectName, team } = parameters;
     if (!projectName) {
       return null;
@@ -72,7 +80,7 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
     // Run outside the project so a .vercel link there doesn't change which account is asked.
     const $ = getPty();
     const { status } = await $.spawnSafe(`(cd ${quote(os.homedir())} && ${inspectProjectCommand(projectName, team)})`);
-    return status === SpawnStatus.SUCCESS ? { projectName } : null;
+    return withRedeploy(status === SpawnStatus.SUCCESS ? { projectName } : null, parameters.redeploy, context.commandType);
   }
 
   async create(plan: CreatePlan<VercelProjectConfig>): Promise<void> {
@@ -87,9 +95,19 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
     // The project may already exist when the lookup during the plan failed (offline, not logged in yet). The link
     // and deploy that follow report any real problem.
     await $.spawnSafe(commands.create, { cwd: directory, interactive: true, stdin: true });
-    await $.spawn(commands.link, { cwd: directory, interactive: true, stdin: true });
-    // Vercel builds the project on its servers, so nothing is built locally.
-    await $.spawn(commands.deploy, { cwd: directory, interactive: true, stdin: true });
+    await deploy(projectName, directory, team);
+  }
+
+  // Only redeploy can change: the project exists, so this deploys the folder to it again.
+  async modify(pc: ParameterChange<VercelProjectConfig>, plan: ModifyPlan<VercelProjectConfig>): Promise<void> {
+    if (pc.name === 'redeploy' && pc.newValue) {
+      const { projectName, directory, team } = plan.desiredConfig;
+      if (!await isDirectory(directory)) {
+        throw new Error(`vercel-project "${projectName}": ${directory} doesn't exist, so there is nothing to deploy again.`);
+      }
+
+      await deploy(projectName, directory, team);
+    }
   }
 
   async destroy(plan: DestroyPlan<VercelProjectConfig>): Promise<void> {
@@ -98,6 +116,14 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
     // Deletes the project and its deployments on Vercel. The local folder stays.
     await $.spawn(deleteProjectCommand(projectName, team), { cwd: os.homedir(), interactive: true });
   }
+}
+
+/** Links the folder to the project (writes .vercel) and deploys it. Vercel builds it on its servers. */
+async function deploy(projectName: string, directory: string, team?: string): Promise<void> {
+  const $ = getPty();
+  const commands = deployCommands(projectName, team);
+  await $.spawn(commands.link, { cwd: directory, interactive: true, stdin: true });
+  await $.spawn(commands.deploy, { cwd: directory, interactive: true, stdin: true });
 }
 
 async function isDirectory(p: string): Promise<boolean> {
