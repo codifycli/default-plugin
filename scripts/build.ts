@@ -52,7 +52,9 @@ const plugin = fork(
     // Use default true to test plugins in secure mode (un-able to request sudo directly)
     detached: true,
     env: { ...process.env },
-    execArgv: ['--import', 'tsx/esm'],
+    // As on macOS, whatever OS builds (scripts/as-macos.mjs): the registry shows `requires` and dependencies as they are
+    // on macOS, so deploys can run on Linux
+    execArgv: ['--import', 'tsx/esm', '--import', './scripts/as-macos.mjs'],
   },
 )
 
@@ -91,7 +93,7 @@ const alternatives = symmetricAlternatives(Object.fromEntries(metadataList.map((
 for (const metadata of metadataList) {
   const type = metadata.type as string;
   metadata.group = groups.find((group) => group.resources.includes(type))?.id ?? null;
-  // On macOS builds this lists homebrew / xcode-tools (requiresOnMacOS). Deploy from macOS.
+  // homebrew / xcode-tools (requiresOnMacOS): the plugin process sees macOS on any OS (scripts/as-macos.mjs)
   const definition = resourceDefinitions.find((definition: ResourceDefinition) => definition.type === type);
   metadata.requires = definition?.requires ?? [];
   // Editors show the primary parameters (and the required ones) first, the rest under "More options"
