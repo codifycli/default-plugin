@@ -35,7 +35,7 @@ Taking a tool out of the list runs `mise unuse --global tool@version`. That remo
 
 `codify destroy mise` asks which tools to remove, or whether to remove mise itself. Removing mise deletes `~/.local/bin/mise`, deletes every installed tool version along with mise's state and cache, and takes the activation line out of your shell RC file.
 
-Your config in `~/.config/mise` is kept, so reinstalling mise brings the same tools and settings back. If a package manager installed mise (Homebrew, apt, dnf), Codify leaves the binary alone and tells you; remove it with `brew uninstall mise` or the like.
+Your config in `~/.config/mise` is kept, so reinstalling mise brings the same tools and settings back. If a package manager installed mise (Homebrew, apt, dnf), the destroy stops before changing anything and asks you to remove it with that package manager first, for example `brew uninstall mise`.
 
 ## Notes
 
