@@ -100,6 +100,8 @@ import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
 import { WebStormResource } from './resources/webstorm/webstorm.js';
 import { IosSimulatorResource } from './resources/ios/ios-simulator/ios-simulator.js';
+import { DeveloperIdCertificateResource } from './resources/apple-notarization/developer-id-certificate/developer-id-certificate.js';
+import { NotarytoolProfileResource } from './resources/apple-notarization/notarytool-profile/notarytool-profile.js';
 import { XcodeToolsResource } from './resources/xcode-tools/xcode-tools.js';
 import { XcodesResource } from './resources/xcodes/xcodes-resource.js';
 import { YumResource } from './resources/yum/yum.js';
@@ -121,6 +123,8 @@ export function createResources(): Resource<any>[] {
   return [
     new GitResource(),
     new XcodeToolsResource(),
+    new DeveloperIdCertificateResource(),
+    new NotarytoolProfileResource(),
     new IosSimulatorResource(),
     new XcodesResource(),
     new PathResource(),
