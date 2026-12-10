@@ -1,0 +1,12 @@
+{
+  "id": "mise",
+  "name": "mise",
+  "homepage": "https://mise.jdx.dev",
+  "description": "mise (short for mise-en-place) is a version manager for programming languages and developer tools. It installs Node.js, Python, Ruby, Go, Java, Terraform and hundreds of other tools, and switches to the versions a project asks for when you cd into it. It started as a faster rewrite of asdf and reads the same .tool-versions files, so one binary can stand in for nvm, pyenv, rbenv and asdf.",
+  "howItFits": "Start with mise itself: it installs mise, turns it on in your shell, and can set global tool versions and mise settings. Use mise-tool instead for a tool that needs options (such as the binary name of a tool from GitHub releases) or its own entry. mise-install comes last: it installs the versions a project pins in its mise.toml or .tool-versions file, usually after the project is cloned.",
+  "resources": [
+    "mise",
+    "mise-tool",
+    "mise-install"
+  ]
+}

@@ -17,6 +17,7 @@ import path from 'node:path';
 
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { activationLine, activationShell, hasActivation, TOOL_SPEC_REGEX } from './mise-utils.js';
+import { MiseSettingsParameter } from './settings-parameter.js';
 import { MiseToolsParameter } from './tools-parameter.js';
 
 const LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
@@ -28,11 +29,18 @@ const schema = z.object({
         .regex(TOOL_SPEC_REGEX, 'Write each tool as tool@version, e.g. node@lts or python@3.12')
         .describe('A tool and its version, written as tool@version (e.g. "node@lts", "python@3.12", "npm:prettier@3").')
     )
-    .describe('Tools to install and make your global default, written like `mise use -g` takes them (e.g. ["node@lts", "python@3.12", "go@latest"]). They are saved in ~/.config/mise/config.toml with the version as you wrote it, so "22" follows the newest 22.x release and "lts" the current LTS. List a tool twice to keep two versions. Every version needs an @version.')
+    .describe('Tools to install and make your global default, written like `mise use -g` takes them (e.g. ["node@lts", "python@3.12", "go@latest"]). They are saved in ~/.config/mise/config.toml with the version as you wrote it, so "22" means the newest 22.x release. "latest" and "lts" are kept current: each apply installs the newest release when it isn\'t yet. List a tool twice to keep two versions. For tool options, use mise-tool instead, and list each tool in only one place.')
+    .optional(),
+  settings: z
+    .record(
+      z.string().describe('Setting name, with dots for nested settings (e.g. "python.uv_venv_auto").'),
+      z.union([z.boolean(), z.number(), z.string(), z.array(z.string())]).describe('Setting value.')
+    )
+    .describe('mise settings to set in ~/.config/mise/config.toml with `mise settings set` (e.g. { "experimental": true, "jobs": 8, "python.uv_venv_auto": true }). mise checks each name and type. Settings you don\'t list are left as they are. All settings: https://mise.jdx.dev/configuration/settings.html')
     .optional(),
 })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/mise/README.md' })
-  .describe('Installs mise (mise-en-place), the polyglot version manager and asdf replacement for Node.js, Python, Ruby, Go, Java, Terraform and hundreds of other tools, activates it in your shell and sets the global tool versions.');
+  .describe('Installs mise (mise-en-place), the polyglot version manager and asdf replacement for Node.js, Python, Ruby, Go, Java, Terraform and hundreds of other tools, activates it in your shell and sets the global tool versions and mise settings.');
 
 export type MiseConfig = z.infer<typeof schema>;
 
@@ -50,11 +58,12 @@ const exampleLanguages: ExampleConfig = {
 }
 
 const exampleCliTools: ExampleConfig = {
-  title: 'Languages and command line tools with mise',
-  description: 'Use mise for runtimes and for command line tools from its registry and from npm, so one tool keeps all of them up to date.',
+  title: 'Runtimes, command line tools and settings with mise',
+  description: 'Use mise for runtimes and for command line tools from its registry and from npm, and let it create a Python virtual environment with uv in each project.',
   configs: [{
     type: 'mise',
-    tools: ['node@22', 'python@3.13', 'python@3.12', 'terraform@1.9', 'jq@latest', 'npm:prettier@3'],
+    tools: ['node@22', 'python@3.13', 'python@3.12', 'uv@latest', 'jq@latest', 'npm:prettier@3'],
+    settings: { 'python.uv_venv_auto': true },
   }]
 }
 
@@ -66,7 +75,9 @@ export class MiseResource extends Resource<MiseConfig> {
       requires: requiresOnMacOS('homebrew'),
       schema,
       parameterSettings: {
-        tools: { stateful: new MiseToolsParameter(), primary: true, destroyItems: true },
+        tools: { stateful: new MiseToolsParameter(), order: 2, primary: true, destroyItems: true },
+        // Before tools: settings such as python.compile change how tools install
+        settings: { stateful: new MiseSettingsParameter(), order: 1 },
       },
       registry: {
         category: ResourceCategory.LANGUAGES_RUNTIMES,
