@@ -5,10 +5,10 @@ import path from 'node:path';
 
 import { escapeSingleQuoted } from '../../utils/shell-escape.js';
 
-export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go', 'maven', 'gradle'] as const;
+export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go', 'maven', 'gradle', 'vcpkg', 'conan'] as const;
 export type PackageManagerId = typeof PACKAGE_MANAGER_IDS[number];
 
-type Ecosystem = 'go' | 'jvm' | 'node' | 'python' | 'ruby';
+type Ecosystem = 'cpp' | 'go' | 'jvm' | 'node' | 'python' | 'ruby';
 
 export interface InstallOptions {
   args?: string[];
@@ -35,6 +35,7 @@ interface ManagerContext {
 }
 
 const GRADLE_BUILD_FILES = ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'];
+const CONANFILES = ['conanfile.txt', 'conanfile.py'];
 
 interface PackageManagerDefinition {
   /** The command that must be on PATH. Can depend on the project (ex: a Maven or Gradle wrapper only needs Java). */
@@ -129,6 +130,20 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     installHint: 'Add a "jenv" resource to install Java, and Gradle (ex: a "homebrew" or "apt" resource with "gradle") if the project has no gradlew wrapper.',
     isUsable: (f) => GRADLE_BUILD_FILES.some((name) => f.names.has(name)),
   },
+  vcpkg: {
+    binary: 'vcpkg',
+    ecosystem: 'cpp',
+    hashedFiles: ['vcpkg.json', 'vcpkg-configuration.json'],
+    installHint: 'Add a "vcpkg" resource to install vcpkg.',
+    isUsable: (f) => f.names.has('vcpkg.json'),
+  },
+  conan: {
+    binary: 'conan',
+    ecosystem: 'cpp',
+    hashedFiles: [...CONANFILES, 'conan.lock'],
+    installHint: 'Add a "conan" resource to install Conan.',
+    isUsable: (f) => CONANFILES.some((name) => f.names.has(name)),
+  },
 };
 
 export function binaryFor(manager: PackageManagerId, files: ProjectFiles): string {
@@ -182,6 +197,12 @@ export function detectPackageManagers(files: ProjectFiles): PackageManagerId[] {
     detected.push('gradle');
   }
 
+  if (PACKAGE_MANAGERS.vcpkg.isUsable(files)) {
+    detected.push('vcpkg');
+  } else if (PACKAGE_MANAGERS.conan.isUsable(files)) {
+    detected.push('conan');
+  }
+
   return detected;
 }
 
@@ -231,7 +252,7 @@ export function resolvePackageManagers(directory: string, files: ProjectFiles, e
 
   const unusable = explicit.filter((m) => !PACKAGE_MANAGERS[m].isUsable(files));
   if (unusable.length > 0) {
-    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod, pom.xml, build.gradle) were not found.`);
+    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod, pom.xml, build.gradle, vcpkg.json, conanfile.txt) were not found.`);
   }
 
   return [...new Set(explicit)];
@@ -308,6 +329,16 @@ export function buildInstallCommand(manager: PackageManagerId, ctx: Pick<Manager
     // Downloads the Gradle version the wrapper pins and resolves the root project's dependencies.
     case 'gradle': {
       return jvmCommand('gradle', ctx.files) + ' --no-daemon dependencies' + extra;
+    }
+
+    // Manifest mode: builds the libraries vcpkg.json lists into ./vcpkg_installed.
+    case 'vcpkg': {
+      return 'vcpkg install' + extra;
+    }
+
+    // Conan reads conan.lock when there is one. --build=missing builds what has no prebuilt binary for this machine.
+    case 'conan': {
+      return 'conan install . --build=missing' + extra;
     }
   }
 }
@@ -448,6 +479,15 @@ async function resolveMarkerDir(manager: PackageManagerId, ctx: ManagerContext, 
     // Gradle's per-project cache folder: deleting it re-runs the install.
     case 'gradle': {
       return path.join(ctx.directory, '.gradle');
+    }
+
+    case 'vcpkg': {
+      return path.join(ctx.directory, 'vcpkg_installed');
+    }
+
+    // Where cmake_layout() puts Conan's generated files, and the folder people delete to start a build over.
+    case 'conan': {
+      return path.join(ctx.directory, 'build');
     }
 
     case 'yarn': {

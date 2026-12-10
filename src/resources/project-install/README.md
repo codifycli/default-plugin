@@ -2,7 +2,7 @@
 
 Most projects list their dependencies in a file such as `package.json`, `requirements.txt` or `Gemfile`, and a package manager installs them. A freshly cloned project won't run until that install is done.
 
-This resource runs the install with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install`, `go mod download`, or the Maven and Gradle dependency downloads. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
+This resource runs the install with the right package manager: `npm install`, `pnpm install`, `yarn`, `bun install`, `uv sync`, `poetry install`, `pipenv install`, `pip install -r requirements.txt`, `bundle install`, `go mod download`, the Maven and Gradle dependency downloads, or `vcpkg install` and `conan install` for C and C++ projects. Part of the [Project dependencies group](https://codifycli.com/resources/groups/project-install).
 
 ## How it works
 
@@ -33,6 +33,8 @@ After a successful install, Codify records the state of the project's manifests 
 Codify applies the tools a project needs first when they're in the same config: Node.js installers, pnpm, uv, pyenv, rbenv, jenv and so on.
 
 Maven and Gradle projects use their wrapper (`mvnw`, `gradlew`) when they have one, so only Java needs to be installed. Maven runs `dependency:go-offline`, and the next apply checks offline whether everything is in `~/.m2`. Gradle downloads the Gradle version the wrapper pins and the root project's dependencies, and installs again when a build file changes. Your IDE fetches the rest when it imports the project.
+
+C and C++ projects with a `vcpkg.json` run `vcpkg install`, which builds the libraries it lists into `vcpkg_installed`. Projects with a `conanfile.txt` or `conanfile.py` run `conan install . --build=missing`, and Codify keeps its marker in `build`, where Conan's CMake layout writes its files. If a project has both, vcpkg wins unless you set `packageManagers`. Install vcpkg or Conan first with the [vcpkg](https://codifycli.com/resources/vcpkg) or [conan](https://codifycli.com/resources/conan) resource.
 
 Destroying the resource does nothing. Delete `node_modules` or the virtual environment yourself if you want them gone.
 
