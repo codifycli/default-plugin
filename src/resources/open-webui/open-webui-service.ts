@@ -29,6 +29,10 @@ export function serviceEnvironment(options: Pick<ServiceOptions, 'dataDir'>): Re
   };
 }
 
+/*
+ * Both service files run Open WebUI in its data folder: `open-webui serve` writes its secret key
+ * (.webui_secret_key) to the working directory, and launchd starts agents in `/`, which is read only on macOS.
+ */
 export function buildLaunchAgentPlist(options: ServiceOptions): string {
   const args = serveArgs(options).map((arg) => `    <string>${escapeXml(arg)}</string>`).join('\n');
   const env = Object.entries(serviceEnvironment(options))
@@ -49,6 +53,8 @@ ${args}
   <dict>
 ${env}
   </dict>
+  <key>WorkingDirectory</key>
+  <string>${escapeXml(options.dataDir)}</string>
   <key>RunAtLoad</key>
   <true/>
   <key>KeepAlive</key>
@@ -73,6 +79,7 @@ After=network-online.target
 
 [Service]
 ExecStart=${serveArgs(options).join(' ')}
+WorkingDirectory=${options.dataDir}
 ${env}
 Restart=on-failure
 StandardOutput=append:${options.logFile}

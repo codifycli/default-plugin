@@ -20,8 +20,8 @@ describe('conan tests', async () => {
         expect((await testSpawn('conan remote list')).data).toContain('https://conan.example.com/one');
       },
       testModify: {
+        // Only the resource that changes: the modify phase rejects noop plans.
         modifiedConfigs: [
-          { type: 'gcc' },
           { type: 'conan', remotes: [{ name: 'codify-test', url: 'https://conan.example.com/two' }] },
         ],
         validateModify: async () => {

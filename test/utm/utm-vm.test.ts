@@ -90,7 +90,8 @@ describe('UTM VM tests', { skip: !Utils.isMacOS() }, async () => {
   });
 
   // Downloads and installs macOS (15 GB, 20 to 60 minutes). Run it on purpose with UTM_MACOS_TEST=1.
-  it.skipIf(!process.env.UTM_MACOS_TEST)('Can install a macOS VM', { timeout: 7_200_000 }, async () => {
+  // skip goes in the options: it.skipIf() is overridden by the describe's `skip: false`, which vitest merges in.
+  it('Can install a macOS VM', { timeout: 7_200_000, skip: !process.env.UTM_MACOS_TEST }, async () => {
     await PluginTester.fullTest(pluginPath, [
       { type: 'utm' },
       { type: 'utm-vm', vmName: 'codify-test-macos', guestOs: 'macOS', memory: 8192, diskSize: 80 },

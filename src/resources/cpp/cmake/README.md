@@ -27,4 +27,5 @@ Turning `ninja` off later uninstalls Ninja and keeps CMake.
 ## Notes
 
 - Linux distributions ship the CMake that was current when they were released (3.22 on Ubuntu 22.04, 3.28 on 24.04). If a project needs a newer one, install it with a [uv](https://codifycli.com/resources/uv) resource (`"tools": ["cmake"]`) instead, which gets the latest release from PyPI.
+- Codify checks the `cmake` and Ninja packages, not the commands on PATH. A CMake from pip or the cmake.org installer doesn't count, and Codify installs the package next to it. Turning `ninja` off only removes the Ninja package.
 - CMake needs a compiler to build anything. Add a [gcc](https://codifycli.com/resources/gcc) or [llvm](https://codifycli.com/resources/llvm) resource.

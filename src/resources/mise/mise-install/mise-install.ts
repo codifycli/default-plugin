@@ -110,7 +110,9 @@ export class MiseInstallResource extends Resource<MiseInstallConfig> {
       return null;
     }
 
-    const missing = await $.spawnSafe('mise ls --missing --json', { cwd: directory });
+    // The pty merges stderr into the output, and mise warns about the missing tools there ("mise WARN  missing:
+    // jq@1.8.0") before the JSON. Keep only stdout so the JSON parses.
+    const missing = await $.spawnSafe('mise ls --missing --json 2>/dev/null', { cwd: directory });
     if (missing.status === SpawnStatus.ERROR || hasMissingProjectTools(missing.data, directory)) {
       return null;
     }

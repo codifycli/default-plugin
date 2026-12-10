@@ -21,9 +21,8 @@ describe('vcpkg tests', async () => {
         expect((await testSpawn('vcpkg list')).data).toContain('fmt:');
       },
       testModify: {
+        // Only the resource that changes: the modify phase rejects noop plans.
         modifiedConfigs: [
-          { type: 'gcc' },
-          { type: 'cmake', ninja: true },
           { type: 'vcpkg', packages: ['fmt', 'nlohmann-json'] },
         ],
         validateModify: async () => {

@@ -9,8 +9,8 @@ describe('mise-tool resource integration tests', () => {
   it('Installs a tool with options and changes its versions', { timeout: 600_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
       { type: 'mise' },
-      { type: 'mise-tool', tool: 'github:BurntSushi/ripgrep', versions: ['14'], options: { bin: 'rg' } },
-      { type: 'mise-tool', tool: 'node', versions: ['lts'] },
+      { type: 'mise-tool', name: 'ripgrep', tool: 'github:BurntSushi/ripgrep', versions: ['14'], options: { bin: 'rg' } },
+      { type: 'mise-tool', name: 'node', tool: 'node', versions: ['lts'] },
     ], {
       validateApply: async () => {
         expect(await testSpawn('rg --version')).toMatchObject({
@@ -25,10 +25,9 @@ describe('mise-tool resource integration tests', () => {
       },
       testModify: {
         // A second version, put first so it becomes the default. The options stay on both.
+        // Only the resources that change: the modify phase rejects noop plans. The others are still uninstalled at the end.
         modifiedConfigs: [
-          { type: 'mise' },
-          { type: 'mise-tool', tool: 'github:BurntSushi/ripgrep', versions: ['15', '14'], options: { bin: 'rg' } },
-          { type: 'mise-tool', tool: 'node', versions: ['lts'] },
+          { type: 'mise-tool', name: 'ripgrep', tool: 'github:BurntSushi/ripgrep', versions: ['15', '14'], options: { bin: 'rg' } },
         ],
         validateModify: async () => {
           expect(await testSpawn('rg --version')).toMatchObject({

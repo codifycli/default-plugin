@@ -11,10 +11,12 @@ import {
   ohMyZshDirs,
   parseZshrc,
   removeOhMyZsh,
+  P10K_WIZARD_GUARD,
   removePlugin,
   setPlugins,
   setTheme,
   setUpdateMode,
+  syncP10kWizardGuard,
 } from './zshrc.js';
 
 // Trimmed down version of the .zshrc the official installer writes
@@ -159,7 +161,43 @@ describe('editing', () => {
   });
 });
 
+describe('syncP10kWizardGuard', () => {
+  it('keeps the powerlevel10k wizard out of Codify\'s shells, before the source line', () => {
+    const content = addBlock('', ohMyZshBlock({ theme: 'powerlevel10k/powerlevel10k' }));
+    const result = syncP10kWizardGuard(content);
+
+    expect(result).toBe(`# Oh My Zsh (managed by Codify)
+export ZSH="$HOME/.oh-my-zsh"
+ZSH_THEME="powerlevel10k/powerlevel10k"
+plugins=()
+${P10K_WIZARD_GUARD}
+source $ZSH/oh-my-zsh.sh
+# End of Oh My Zsh
+`);
+    expect(syncP10kWizardGuard(result)).toBe(result);
+  });
+
+  it('adds it to the installer\'s .zshrc and removes it when the theme changes', () => {
+    const p10k = syncP10kWizardGuard(setTheme(INSTALLER_ZSHRC, 'p10k/powerlevel10k'));
+    expect(p10k).toContain(`${P10K_WIZARD_GUARD}\nsource $ZSH/oh-my-zsh.sh`);
+
+    expect(syncP10kWizardGuard(setTheme(p10k, 'robbyrussell'))).toBe(INSTALLER_ZSHRC);
+  });
+
+  it('leaves other themes alone', () => {
+    expect(syncP10kWizardGuard(INSTALLER_ZSHRC)).toBe(INSTALLER_ZSHRC);
+  });
+});
+
 describe('removeOhMyZsh', () => {
+  it('removes the powerlevel10k wizard line', () => {
+    const content = syncP10kWizardGuard(addBlock('alias ll="ls -la"\n', ohMyZshBlock({ theme: 'powerlevel10k/powerlevel10k' })));
+    expect(removeOhMyZsh(content)).toBe('alias ll="ls -la"\n');
+
+    const installer = syncP10kWizardGuard(setTheme(INSTALLER_ZSHRC, 'powerlevel10k/powerlevel10k'));
+    expect(removeOhMyZsh(installer)).not.toContain('POWERLEVEL9K');
+  });
+
   it('removes the block Codify wrote and keeps the rest', () => {
     const content = addBlock('export PATH="$HOME/bin:$PATH"\nalias ll="ls -la"\n', ohMyZshBlock({ theme: 'agnoster' }));
     const withPlugins = addPlugin(content, 'git');

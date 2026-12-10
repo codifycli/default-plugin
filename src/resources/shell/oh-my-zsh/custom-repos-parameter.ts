@@ -2,7 +2,7 @@ import { ArrayStatefulParameter, getPty, Plan, SpawnStatus, StatefulParameterSet
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { escapeSingleQuoted } from '../../../utils/shell-escape.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 import type { OhMyZshConfig } from './oh-my-zsh.js';
 import { addPlugin, removePlugin } from './zshrc.js';
 import { editZshrc, readOhMyZsh } from './zshrc-file.js';
@@ -57,7 +57,7 @@ async function originUrl(dir: string): Promise<null | string> {
   }
 
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`git -C '${escapeSingleQuoted(dir)}' remote get-url origin`);
+  const { data, status } = await $.spawnSafe(`git -C ${shellArg(dir)} remote get-url origin`);
   return status === SpawnStatus.SUCCESS && data.trim() ? data.trim() : null;
 }
 
@@ -96,7 +96,7 @@ export class CustomReposParameter extends ArrayStatefulParameter<OhMyZshConfig, 
 
     await fs.rm(dir, { force: true, recursive: true });
     await fs.mkdir(path.dirname(dir), { recursive: true });
-    await $.spawn(`git clone --depth=1 '${escapeSingleQuoted(item.url)}' '${escapeSingleQuoted(dir)}'`);
+    await $.spawn(`git clone --depth=1 ${shellArg(item.url)} ${shellArg(dir)}`);
 
     await this.enable(item);
   }

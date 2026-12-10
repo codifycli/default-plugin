@@ -25,6 +25,7 @@ If you set up Oh My Zsh earlier with the official installer, Codify edits the `Z
 - `plugins` lists plugins that ship with Oh My Zsh. Removing one from the list turns it off on the next apply.
 - `customPlugins` clones each repository into `$ZSH_CUSTOM/plugins/<name>` and turns the plugin on. Codify adds them at the end of `plugins=(...)`, after the built-in ones, which is where plugins like zsh-syntax-highlighting need to be. Changing the URL of one clones the new repository in its place.
 - `customThemes` clones each repository into `$ZSH_CUSTOM/themes/<name>`. Select it with `theme`, written as `<name>/<theme file>`, for example `powerlevel10k/powerlevel10k`.
+- With a powerlevel10k theme, Codify also adds `[[ $TERM_PROGRAM == codify ]] && POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true` before the `source` line. powerlevel10k opens its configuration wizard in the first shell that starts without `~/.p10k.zsh`, and the shells Codify runs commands in can't answer it. Your own terminals still get the wizard. The line goes away when you switch to another theme.
 - `updateMode` writes `zstyle ':omz:update' mode auto`, `reminder` or `disabled`.
 
 A typical setup with powerlevel10k, autosuggestions and syntax highlighting:

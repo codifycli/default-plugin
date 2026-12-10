@@ -409,10 +409,17 @@ async function runAppleScript(script: string, options: { throws?: boolean } = {}
   const file = path.join(temporaryDir, 'script.applescript');
   try {
     await fs.writeFile(file, script, 'utf8');
-    const $ = getPty();
-    return options.throws === false
-      ? await $.spawnSafe(`osascript ${shellArg(file)}`)
-      : await $.spawn(`osascript ${shellArg(file)}`);
+    const result = await getPty().spawnSafe(`osascript ${shellArg(file)}`);
+    if (result.status !== SpawnStatus.SUCCESS && options.throws !== false) {
+      // -1743: Automation access denied. -1712: no answer, usually because the "wants to control UTM" prompt is waiting
+      if (/\((-1743|-1712)\)/.test(result.data)) {
+        throw new Error(`UTM didn't answer: allow your terminal to control UTM in System Settings > Privacy & Security > Automation, then apply again.\n${result.data.trim()}`);
+      }
+
+      throw new Error(`osascript failed: ${result.data.trim()}`);
+    }
+
+    return result;
   } finally {
     await fs.rm(temporaryDir, { recursive: true, force: true });
   }

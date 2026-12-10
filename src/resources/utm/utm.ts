@@ -13,6 +13,7 @@ import fs from 'node:fs/promises';
 import { requiresOnMacOS } from '../../utils/requires.js';
 
 export const UTM_APP_PATH = '/Applications/UTM.app';
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 
 const schema = z
   .object({})
@@ -81,6 +82,10 @@ export class UtmResource extends Resource<UtmConfig> {
   async create(): Promise<void> {
     // The cask also links utmctl into Homebrew's bin folder
     await Utils.installViaPkgMgr('utm', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
+
+    // Register the app with Launch Services right away. Until then utmctl (and AppleScript asking for "UTM" by name)
+    // can't find it, which breaks a utm-vm applied right after.
+    await getPty().spawnSafe(`${LSREGISTER} -f "${UTM_APP_PATH}"`);
   }
 
   async destroy(): Promise<void> {

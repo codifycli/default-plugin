@@ -7,7 +7,6 @@ import {
   ParameterChange,
   Resource,
   ResourceSettings,
-  SpawnStatus,
   Utils,
   z,
 } from '@codifycli/plugin-core';
@@ -86,16 +85,16 @@ export class LlvmResource extends Resource<LlvmConfig> {
   }
 
   override async refresh(parameters: Partial<LlvmConfig>): Promise<Partial<LlvmConfig> | null> {
+    // Ask the package manager, not PATH: a clang from somewhere else (a CI image, a manual install) can't be removed
+    // with it, so destroy would never converge.
     const pm = await detectSystemPackageManager();
-    if (pm !== 'brew') {
-      const $ = getPty();
-      const { status } = await $.spawnSafe('command -v clang && command -v clang++');
-      // overrideAppleClang means nothing on Linux: echo it so it never shows up as a change.
-      return status === SpawnStatus.SUCCESS ? { overrideAppleClang: parameters.overrideAppleClang ?? false } : null;
-    }
-
     if (!(await arePackagesInstalled(pm, llvmBasePackages(pm)))) {
       return null;
+    }
+
+    if (pm !== 'brew') {
+      // overrideAppleClang means nothing on Linux: echo it so it never shows up as a change.
+      return { overrideAppleClang: parameters.overrideAppleClang ?? false };
     }
 
     const shellRc = await fs.readFile(Utils.getPrimaryShellRc(), 'utf8').catch(() => '');

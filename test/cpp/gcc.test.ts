@@ -8,7 +8,8 @@ const pluginPath = path.resolve('./src/index.ts');
 // GCC is part of most Linux images, so these tests only check the extra versions there and leave the default one.
 describe('gcc tests', async () => {
   it('Can install GCC and compile a C++ program', { timeout: 900_000 }, async () => {
-    const gxx = Utils.isMacOS() ? 'ls $(brew --prefix)/bin/g++-*' : 'g++ --version';
+    // The macOS runners already have gcc@13, gcc@14 and gcc@15, so look for the g++ of the gcc formula only.
+    const gxx = Utils.isMacOS() ? 'ls "$(brew --prefix gcc)"/bin/g++-*' : 'g++ --version';
 
     await PluginTester.fullTest(pluginPath, [{ type: 'gcc' }], {
       skipUninstall: Utils.isLinux(),
@@ -26,6 +27,12 @@ describe('gcc tests', async () => {
   });
 
   it('Can add and remove extra GCC versions', { timeout: 1_800_000 }, async () => {
+    // The GitHub runners come with GCC 13 (and 14 and 15) installed, which would make adding 13 a no-op. Remove it
+    // first so the modify step really installs it.
+    await (Utils.isMacOS()
+      ? testSpawn('brew uninstall --ignore-dependencies gcc@13')
+      : testSpawn('env DEBIAN_FRONTEND=noninteractive apt-get remove -y g++-13', { requiresRoot: true }));
+
     await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: ['12'] }], {
       skipUninstall: Utils.isLinux(),
       validateApply: async () => {

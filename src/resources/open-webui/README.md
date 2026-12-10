@@ -23,7 +23,7 @@ It listens on `127.0.0.1` only, so other machines on your network can't reach it
 ]
 ```
 
-The first start takes a minute or two while Open WebUI sets itself up. The first account you create on the page becomes the admin. Chats, users and settings are kept in `~/.open-webui`, and the log is in `~/.open-webui/open-webui.log`.
+Codify waits until the page answers, which takes a minute or two on the first start while Open WebUI sets itself up and downloads a small model it uses to search your documents. If it doesn't start within 10 minutes, the apply fails and shows the end of the log. Open WebUI runs in `~/.open-webui` and keeps its secret key there. The first account you create on the page becomes the admin. Chats, users and settings are kept in `~/.open-webui`, and the log is in `~/.open-webui/open-webui.log`.
 
 ## Destroying
 

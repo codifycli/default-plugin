@@ -145,6 +145,8 @@ describe('other scripts', () => {
     const script = buildImportScript('/tmp/x/Debian.utm', 'Debian');
     expect(script).toContain('import new virtual machine from (POSIX file "/tmp/x/Debian.utm")');
     expect(script).toContain('set name of config to "Debian"');
+    // UTM copies the whole bundle before it answers
+    expect(script.startsWith('with timeout of 3600 seconds')).toBe(true);
   });
 
   it('waits for the macOS install', () => {
@@ -157,8 +159,35 @@ describe('other scripts', () => {
   it('reads the VM state or reports it missing', () => {
     const script = buildReadScript('Ubuntu');
     expect(script).toContain('if not (exists virtual machine named "Ubuntu") then return "missing=true"');
-    expect(script).toContain('if s is started then set st to "started"');
+    expect(script).toContain('if s is started then set statusName to "started"');
     expect(script).toContain('POSIX path of (file of vm)');
+  });
+});
+
+describe('every script', () => {
+  const scripts = {
+    create: buildCreateScript({ name: 'a', backend: 'qemu', architecture: 'aarch64', guestOs: 'linux', cpuCores: 2, diskSizeMiB: 1024 }),
+    delete: buildDeleteScript('a'),
+    import: buildImportScript('/tmp/a.utm', 'a'),
+    install: buildInstallMacOSScript('a'),
+    read: buildReadScript('a'),
+    start: buildStartScript('a'),
+    stop: buildStopScript('a'),
+    update: buildUpdateScript('a', { memory: 1024, cpuCores: 1, diskSizeMiB: 2048 }),
+  };
+
+  it('addresses UTM by its path, so its dictionary loads right after it is installed', () => {
+    for (const [name, script] of Object.entries(scripts)) {
+      expect(script, name).toContain('tell application "/Applications/UTM.app"');
+      expect(script, name).not.toContain('tell application "UTM"');
+    }
+  });
+
+  it('uses no variable named like an ordinal suffix (1st, 2nd, 3rd, 4th), which AppleScript does not compile', () => {
+    for (const [name, script] of Object.entries(scripts)) {
+      expect(script, name).not.toMatch(/\bset (st|nd|rd|th) to\b/);
+      expect(script, name).not.toMatch(/\bset \w+ to (st|nd|rd|th)\b/);
+    }
   });
 });
 

@@ -4,6 +4,8 @@
  * schema.
  */
 
+import { UTM_APP_PATH } from '../utm.js';
+
 export type GuestOs = 'linux' | 'macOS';
 export type Backend = 'apple' | 'qemu';
 
@@ -19,6 +21,13 @@ function integer(value: number, label: string): string {
 
   return String(value);
 }
+
+/**
+ * Opens a tell block. UTM is addressed by its path, not its name: right after Homebrew installs it, Launch Services
+ * may not know "UTM" yet, and AppleScript then compiles without UTM's dictionary ("make new virtual machine" fails
+ * with "Expected end of line but found class name").
+ */
+export const TELL_UTM = `tell application ${appleScriptString(UTM_APP_PATH)}`;
 
 function vmSpecifier(name: string): string {
   return `virtual machine named ${appleScriptString(name)}`;
@@ -86,7 +95,7 @@ export function buildCreateScript(options: CreateVmOptions): string {
   }
 
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  make new virtual machine with properties {backend:${backend}, configuration:{${configuration.join(', ')}}}`,
     'end tell',
   ].join('\n');
@@ -99,7 +108,7 @@ export function buildCreateScript(options: CreateVmOptions): string {
 export function buildInstallMacOSScript(name: string): string {
   return [
     'with timeout of 86400 seconds',
-    '  tell application "UTM"',
+    `  ${TELL_UTM}`,
     `    set vm to ${vmSpecifier(name)}`,
     '    install vm',
     '    set lastLogged to -1',
@@ -118,15 +127,20 @@ export function buildInstallMacOSScript(name: string): string {
   ].join('\n');
 }
 
-/** Imports a .utm bundle (UTM copies it into its own storage) and renames the copy. */
+/**
+ * Imports a .utm bundle (UTM copies it into its own storage) and renames the copy. Copying a large VM takes longer than
+ * AppleScript's default timeout of 2 minutes.
+ */
 export function buildImportScript(bundlePath: string, name: string): string {
   return [
-    'tell application "UTM"',
-    `  set vm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
-    '  set config to configuration of vm',
-    `  set name of config to ${appleScriptString(name)}`,
-    '  update configuration of vm with config',
-    'end tell',
+    'with timeout of 3600 seconds',
+    `  ${TELL_UTM}`,
+    `    set vm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
+    '    set config to configuration of vm',
+    `    set name of config to ${appleScriptString(name)}`,
+    '    update configuration of vm with config',
+    '  end tell',
+    'end timeout',
   ].join('\n');
 }
 
@@ -136,7 +150,7 @@ export function buildImportScript(bundlePath: string, name: string): string {
  */
 export function buildReadScript(name: string): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  if not (exists ${vmSpecifier(name)}) then return "missing=true"`,
     `  set vm to ${vmSpecifier(name)}`,
     '  set config to configuration of vm',
@@ -146,10 +160,11 @@ export function buildReadScript(name: string): string {
     '  if b is apple then set bt to "apple"',
     '  if b is qemu then set bt to "qemu"',
     '  set s to status of vm',
-    '  set st to "stopped"',
-    ...['starting', 'started', 'pausing', 'paused', 'resuming', 'stopping'].map((status) => `  if s is ${status} then set st to "${status}"`),
+    // Not "st": AppleScript reserves it (and "nd", "rd", "th") as an ordinal suffix ("1st")
+    '  set statusName to "stopped"',
+    ...['starting', 'started', 'pausing', 'paused', 'resuming', 'stopping'].map((status) => `  if s is ${status} then set statusName to "${status}"`),
     '  set out to "backend=" & bt & linefeed',
-    '  set out to out & "status=" & st & linefeed',
+    '  set out to out & "status=" & statusName & linefeed',
     '  set out to out & "memory=" & (memory of config) & linefeed',
     '  set out to out & "cpuCores=" & (cpu cores of config) & linefeed',
     '  set out to out & "file=" & (POSIX path of (file of vm))',
@@ -168,7 +183,7 @@ export interface UpdateVmOptions {
 /** Changes the hardware of a stopped VM. */
 export function buildUpdateScript(name: string, options: UpdateVmOptions): string {
   const lines = [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set vm to ${vmSpecifier(name)}`,
     '  set config to configuration of vm',
   ];
@@ -235,7 +250,7 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
   }
 
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set vm to ${vmSpecifier(name)}`,
     `  ${start}`,
     'end tell',
@@ -248,7 +263,7 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
  */
 export function buildStopScript(name: string, { force = false, timeoutSeconds = 120 } = {}): string {
   const lines = [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set vm to ${vmSpecifier(name)}`,
     '  if status of vm is stopped then return',
   ];
@@ -279,7 +294,7 @@ export function buildStopScript(name: string, { force = false, timeoutSeconds = 
 /** Deletes the VM and all of its data. */
 export function buildDeleteScript(name: string): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  if exists ${vmSpecifier(name)} then delete ${vmSpecifier(name)}`,
     'end tell',
   ].join('\n');

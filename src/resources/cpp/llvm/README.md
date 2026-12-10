@@ -35,6 +35,7 @@ Versioned installs on macOS (`llvm@18`) aren't added to PATH. They live in `$(br
 
 ## Notes
 
+- Codify checks the packages in the table, not `clang` on PATH. A Clang you installed another way (a tarball from llvm.org, a CI image) doesn't count, and Codify installs the packages next to it.
 - Ubuntu's own repositories have a few LLVM versions. For the newest ones, add the [apt.llvm.org](https://apt.llvm.org) repository first.
 - Apple's Clang and Homebrew's Clang aren't the same: Apple's builds against the macOS SDK out of the box, while Homebrew's is newer and supports more of the latest C++ standard. Keep `overrideAppleClang` off unless a project needs the newer one.
 - For GCC, add a [gcc](https://codifycli.com/resources/gcc) resource.
