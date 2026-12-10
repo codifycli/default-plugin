@@ -8,6 +8,7 @@ import {
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
+  buildReloadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
@@ -16,6 +17,7 @@ import {
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
+  isNotAuthorizedError,
   isUrl,
   parseVmState,
   vmBundleName,
@@ -45,7 +47,7 @@ describe('buildCreateScript', () => {
       isoPath: '/Users/me/Downloads/ubuntu.iso',
     });
 
-    expect(script).toContain('make new virtual machine with properties {backend:apple, configuration:{name:"Ubuntu", memory:8192, cpu cores:4, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/ubuntu.iso")}, {guest size:65536}}, displays:{{dynamic resolution:true}}}}');
+    expect(script).toContain('make new virtual machine with properties {backend:apple, configuration:{name:"Ubuntu", memory:8192, cpu cores:4, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/ubuntu.iso")}, {guest size:65536}}, displays:{{dynamic resolution:true}}, serial ports:{}}}');
     expect(script).not.toContain('architecture');
     expect(script).not.toContain('os:macOS');
   });
@@ -55,7 +57,7 @@ describe('buildCreateScript', () => {
       name: 'Intel Debian', guestOs: 'linux', backend: 'qemu', architecture: 'x86_64', diskSizeMiB: 32_768,
     });
 
-    expect(script).toContain('{backend:qemu, configuration:{name:"Intel Debian", architecture:"x86_64", drives:{{guest size:32768}}, displays:{{dynamic resolution:true}}}}');
+    expect(script).toContain('{backend:qemu, configuration:{name:"Intel Debian", architecture:"x86_64", drives:{{guest size:32768}}, displays:{{dynamic resolution:true}}, serial ports:{}}}');
   });
 
   it('creates a macOS VM from an IPSW, or from the latest one when none is given', () => {
@@ -252,5 +254,28 @@ describe('storage on another disk', () => {
   it('names the bundle after the VM, without path separators', () => {
     expect(vmBundleName('Ubuntu')).toBe('Ubuntu.utm');
     expect(vmBundleName('a/b:c')).toBe('a-b-c.utm');
+  });
+});
+
+describe('Linux VMs and permissions', () => {
+  it('gives Linux VMs a display and no serial port, like the UTM wizard', () => {
+    for (const backend of ['apple', 'qemu'] as const) {
+      const script = buildCreateScript({ name: 'U', guestOs: 'linux', backend, architecture: 'aarch64', diskSizeMiB: 1024 });
+      expect(script).toContain('displays:{{dynamic resolution:true}}');
+      expect(script).toContain('serial ports:{}');
+    }
+
+    expect(buildCreateScript({ name: 'M', guestOs: 'macOS', backend: 'apple', diskSizeMiB: 1024 })).not.toContain('serial ports');
+  });
+
+  it('reloads the configuration with the raw event, so older UTM versions still compile it', () => {
+    const script = buildReloadScript('Ubuntu');
+    expect(script).toContain('«event UTMcReLd» vm');
+    expect(script).toContain('return "unsupported"');
+  });
+
+  it('recognizes the Automation privacy error', () => {
+    expect(isNotAuthorizedError('script.applescript: execution error: Not authorized to send Apple events to UTM. (-1743)')).toBe(true);
+    expect(isNotAuthorizedError('execution error: UTM got an error: Can’t get virtual machine "x". (-1728)')).toBe(false);
   });
 });

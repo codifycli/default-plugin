@@ -37,7 +37,7 @@ With `macosAccount`, Codify starts the VM right after the install and UTM create
 
 ### Linux from an ISO
 
-This is the default. Codify downloads `iso` to `~/Downloads` (once: the file is reused next time), creates the VM with the ISO in its virtual CD drive and a display, and starts it if `running` is true. You then go through the distribution's installer in the VM window, like on a real computer. Pick an ISO built for your Mac's CPU: `arm64`/`aarch64` on Apple silicon, `amd64` on Intel.
+This is the default. Codify downloads `iso` to `~/Downloads` (once: the file is reused next time), creates the VM with the ISO in its virtual CD drive and a display, and starts it if `running` is true. UTM's scripting makes Linux VMs without a keyboard or mouse and with a serial console, so Codify sets them up like UTM's own wizard: no serial port, and for Apple Virtualization VMs a keyboard, mouse and sound, written to the VM's `config.plist`. You then go through the distribution's installer in the VM window, like on a real computer. Pick an ISO built for your Mac's CPU: `arm64`/`aarch64` on Apple silicon, `amd64` on Intel.
 
 To run an x86 distribution on Apple silicon, set `"backend": "qemu"` and `"architecture": "x86_64"`. QEMU emulates the CPU, so expect it to be several times slower.
 
@@ -93,7 +93,7 @@ Destroying the resource turns the VM off and deletes it with all of its data, al
 
 ## Notes
 
-- The first time Codify talks to UTM, macOS asks whether your terminal may control UTM. Click OK; without it every command fails. You can change it later in System Settings > Privacy & Security > Automation.
+- Codify drives UTM with AppleScript, so the first time it does (usually during the plan), macOS asks whether your terminal may control UTM. Click OK. macOS asks once per terminal app, and there's no way around it: UTM's `utmctl` goes through the same permission. If you clicked Don't Allow, macOS doesn't ask again: Codify opens System Settings > Privacy & Security > Automation, where you turn on UTM under your terminal. During an apply it waits for you to do that and tries again; during a plan it stops and asks you to apply again.
 - Codify opens UTM when it reads or changes a VM, so the UTM window may appear during a plan.
 - UTM's own gallery at [getutm.app/gallery](https://getutm.app/gallery/) lists more ready-made VMs and installers.
 - For VMs on CI machines, look at [tart-vm](https://codifycli.com/resources/tart-vm).

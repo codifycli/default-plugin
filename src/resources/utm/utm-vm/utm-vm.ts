@@ -1,4 +1,5 @@
 import {
+  CodifyCliSender,
   CreatePlan,
   DestroyPlan,
   ExampleConfig,
@@ -20,6 +21,7 @@ import path from 'node:path';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { UTM_APP_PATH } from '../utm.js';
 import {
+  APPLE_LINUX_DEVICE_EDITS,
   MacOSAccount,
   buildCreateScript,
   buildDeleteScript,
@@ -27,6 +29,7 @@ import {
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
+  buildReloadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
@@ -35,6 +38,7 @@ import {
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
+  isNotAuthorizedError,
   isUrl,
   parseVmState,
   vmBundleName,
@@ -244,11 +248,8 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       return null;
     }
 
-    const { data, status } = await runAppleScript(buildReadScript(parameters.vmName), { throws: false });
-    if (status !== SpawnStatus.SUCCESS) {
-      return null;
-    }
-
+    // Fails rather than returning null: a VM that couldn't be read would otherwise be planned (and created) again
+    const { data } = await runAppleScript(buildReadScript(parameters.vmName), { canAsk: false });
     const state = parseVmState(data);
     if (!state) {
       return null;
@@ -351,6 +352,10 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       ipswPath,
     }));
 
+    if (guestOs === 'linux' && backend === 'apple') {
+      await addInputDevices(config.vmName);
+    }
+
     // The new disk is sparse and nearly empty, so moving it now is quick. The install then fills it on the other disk.
     if (storage) {
       await moveToStorage(config.vmName, storage);
@@ -429,18 +434,67 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
-/** Runs an AppleScript from a temporary file, so nothing in it is read by the shell. */
-async function runAppleScript(script: string, options: { throws?: boolean } = {}) {
+/**
+ * Runs an AppleScript from a temporary file, so nothing in it is read by the shell. Throws when it fails.
+ *
+ * macOS asks once whether the terminal may control UTM (Privacy & Security > Automation). When that was refused,
+ * Codify opens the setting and, during an apply (`canAsk`), waits for the user to turn it on and tries again.
+ */
+async function runAppleScript(script: string, { canAsk = true } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    const result = await runOsascript(script);
+    if (result.status === SpawnStatus.SUCCESS) {
+      return result;
+    }
+
+    if (!isNotAuthorizedError(result.data)) {
+      throw new Error(`osascript failed while controlling UTM:\n${result.data.trim()}`);
+    }
+
+    await getPty().spawnSafe(`open ${shellArg(AUTOMATION_SETTINGS_URL)}`);
+    if (!canAsk || attempt > 3) {
+      throw new Error(NOT_AUTHORIZED_MESSAGE);
+    }
+
+    await CodifyCliSender.requestPressKeyToContinuePrompt(`${NOT_AUTHORIZED_PROMPT}\n\nPress any key once it's on and Codify tries again.`);
+  }
+}
+
+const AUTOMATION_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation';
+const NOT_AUTHORIZED_PROMPT = 'macOS doesn\'t allow your terminal to control UTM, which Codify needs to manage VMs. '
+  + 'In System Settings > Privacy & Security > Automation (opened for you), find your terminal app and turn on UTM under it.';
+const NOT_AUTHORIZED_MESSAGE = `${NOT_AUTHORIZED_PROMPT} Then apply again.`;
+
+async function runOsascript(script: string) {
   const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));
   const file = path.join(temporaryDir, 'script.applescript');
   try {
     await fs.writeFile(file, script, 'utf8');
-    const $ = getPty();
-    return options.throws === false
-      ? await $.spawnSafe(`osascript ${shellArg(file)}`)
-      : await $.spawn(`osascript ${shellArg(file)}`);
+    return await getPty().spawnSafe(`osascript ${shellArg(file)}`);
   } finally {
     await fs.rm(temporaryDir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Turns on the keyboard, mouse and sound of a new Apple Virtualization Linux VM: UTM's scripting can't, so Codify
+ * edits the VM's config.plist and has UTM read it again.
+ */
+async function addInputDevices(name: string): Promise<void> {
+  const { data } = await runAppleScript(buildReadScript(name));
+  const file = parseVmState(data)?.file;
+  if (!file) {
+    throw new Error(`Unable to find the files of the "${name}" VM.`);
+  }
+
+  const plist = path.join(file, 'config.plist');
+  for (const [key, type, value] of APPLE_LINUX_DEVICE_EDITS) {
+    await getPty().spawn(`plutil -replace ${key} ${type} ${value} ${shellArg(plist)}`);
+  }
+
+  const { data: reload } = await runAppleScript(buildReloadScript(name));
+  if (!reload.includes('reloaded')) {
+    Utils.log(`This UTM version can't reload a VM's settings. If "${name}" ignores the keyboard and mouse, turn them on in UTM: right click the VM > Edit > Input, or update UTM.`);
   }
 }
 
