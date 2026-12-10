@@ -4,18 +4,21 @@ import {
   appleScriptString,
   buildCreateScript,
   buildDeleteScript,
+  buildExportScript,
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
+  buildWaitForVmScript,
   defaultArchitecture,
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
   parseVmState,
+  vmBundleName,
 } from './applescript.js';
 
 describe('appleScriptString', () => {
@@ -229,5 +232,25 @@ describe('helpers', () => {
     expect(isUrl('https://example.com/x.iso')).toBe(true);
     expect(isUrl('HTTP://example.com/x.iso')).toBe(true);
     expect(isUrl('~/Downloads/x.iso')).toBe(false);
+  });
+});
+
+describe('storage on another disk', () => {
+  it('exports the VM to the bundle path, with a long timeout', () => {
+    const script = buildExportScript('Ubuntu "x"', '/Volumes/External/VMs/Ubuntu.utm');
+    expect(script).toContain('with timeout of 86400 seconds');
+    expect(script).toContain(String.raw`export virtual machine named "Ubuntu \"x\"" to (POSIX file "/Volumes/External/VMs/Ubuntu.utm")`);
+  });
+
+  it('waits for UTM to list the opened VM, then fails', () => {
+    const script = buildWaitForVmScript('Ubuntu', 30);
+    expect(script).toContain('repeat 30 times');
+    expect(script).toContain('if exists virtual machine named "Ubuntu" then return');
+    expect(script.trim().split('\n').at(-1)).toMatch(/^error "UTM didn't add the \\"Ubuntu\\" virtual machine/);
+  });
+
+  it('names the bundle after the VM, without path separators', () => {
+    expect(vmBundleName('Ubuntu')).toBe('Ubuntu.utm');
+    expect(vmBundleName('a/b:c')).toBe('a-b-c.utm');
   });
 });
