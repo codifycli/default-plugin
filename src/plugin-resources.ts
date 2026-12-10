@@ -6,6 +6,7 @@ import { AsdfInstallResource } from './resources/asdf/asdf-install/asdf-install.
 import { AsdfPluginResource } from './resources/asdf/asdf-plugin/asdf-plugin.js';
 import { AwsCliResource } from './resources/aws-cli/cli/aws-cli.js';
 import { AwsProfileResource } from './resources/aws-cli/profile/aws-profile.js';
+import { Ec2InstanceResource } from './resources/aws-cli/ec2-instance/ec2-instance.js';
 import { CmakeResource } from './resources/cpp/cmake/cmake.js';
 import { ConanResource } from './resources/cpp/conan/conan.js';
 import { GccResource } from './resources/cpp/gcc/gcc.js';
@@ -81,6 +82,8 @@ import { SshConfigFileResource } from './resources/ssh/ssh-config/ssh-config.js'
 import { SshKeyResource } from './resources/ssh/ssh-key.js';
 import { TartResource } from './resources/tart/tart.js';
 import { TartVmResource } from './resources/tart/tart-vm/tart-vm.js';
+import { UtmResource } from './resources/utm/utm.js';
+import { UtmVmResource } from './resources/utm/utm-vm/utm-vm.js';
 import { TerraformResource } from './resources/terraform/terraform.js';
 import { CursorResource } from './resources/cursor/cursor.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
@@ -123,6 +126,7 @@ export function createResources(): Resource<any>[] {
     new GitLfsResource(),
     new AwsCliResource(),
     new AwsProfileResource(),
+    new Ec2InstanceResource(),
     new TerraformResource(),
     new NvmResource(),
     new FnmResource(),
@@ -178,6 +182,8 @@ export function createResources(): Resource<any>[] {
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),
+    new UtmResource(),
+    new UtmVmResource(),
     new ClaudeCodeResource(),
     new ClaudeCodeProjectResource(),
     new CodexResource(),

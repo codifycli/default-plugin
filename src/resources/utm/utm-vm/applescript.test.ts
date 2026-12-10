@@ -1,0 +1,233 @@
+import { describe, expect, it } from 'vitest';
+
+import {
+  appleScriptString,
+  buildCreateScript,
+  buildDeleteScript,
+  buildImportScript,
+  buildInstallMacOSScript,
+  buildReadScript,
+  buildStartScript,
+  buildStopScript,
+  buildUpdateScript,
+  defaultArchitecture,
+  diskImageSizeMiB,
+  fileNameFromUrl,
+  isDiskImageName,
+  isUrl,
+  parseVmState,
+} from './applescript.js';
+
+describe('appleScriptString', () => {
+  it('quotes and escapes backslashes and double quotes', () => {
+    expect(appleScriptString('Ubuntu')).toBe('"Ubuntu"');
+    expect(appleScriptString('a "b" \\ c')).toBe(String.raw`"a \"b\" \\ c"`);
+  });
+
+  it('keeps an injected command inside the string', () => {
+    const quoted = appleScriptString('x" & (do shell script "rm -rf ~") & "');
+    expect(quoted).toBe(String.raw`"x\" & (do shell script \"rm -rf ~\") & \""`);
+  });
+});
+
+describe('buildCreateScript', () => {
+  it('creates an Apple Virtualization Linux VM with the ISO, a disk and a display', () => {
+    const script = buildCreateScript({
+      name: 'Ubuntu',
+      guestOs: 'linux',
+      backend: 'apple',
+      memory: 8192,
+      cpuCores: 4,
+      diskSizeMiB: 65_536,
+      isoPath: '/Users/me/Downloads/ubuntu.iso',
+    });
+
+    expect(script).toContain('make new virtual machine with properties {backend:apple, configuration:{name:"Ubuntu", memory:8192, cpu cores:4, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/ubuntu.iso")}, {guest size:65536}}, displays:{{dynamic resolution:true}}}}');
+    expect(script).not.toContain('architecture');
+    expect(script).not.toContain('os:macOS');
+  });
+
+  it('creates a QEMU VM with its architecture', () => {
+    const script = buildCreateScript({
+      name: 'Intel Debian', guestOs: 'linux', backend: 'qemu', architecture: 'x86_64', diskSizeMiB: 32_768,
+    });
+
+    expect(script).toContain('{backend:qemu, configuration:{name:"Intel Debian", architecture:"x86_64", drives:{{guest size:32768}}, displays:{{dynamic resolution:true}}}}');
+  });
+
+  it('creates a macOS VM from an IPSW, or from the latest one when none is given', () => {
+    const withIpsw = buildCreateScript({
+      name: 'macOS', guestOs: 'macOS', backend: 'apple', diskSizeMiB: 131_072, ipswPath: '/tmp/restore.ipsw',
+    });
+    expect(withIpsw).toContain('configuration:{name:"macOS", os:macOS, macRecoveryIpsw:(POSIX file "/tmp/restore.ipsw"), drives:{{guest size:131072}}}');
+
+    const latest = buildCreateScript({ name: 'macOS', guestOs: 'macOS', backend: 'apple', diskSizeMiB: 131_072 });
+    expect(latest).toContain('os:macOS, drives:');
+    expect(latest).not.toContain('macRecoveryIpsw');
+    expect(latest).not.toContain('displays');
+  });
+
+  it('ignores an ISO for macOS guests', () => {
+    const script = buildCreateScript({
+      name: 'macOS', guestOs: 'macOS', backend: 'apple', diskSizeMiB: 131_072, isoPath: '/tmp/x.iso',
+    });
+    expect(script).not.toContain('x.iso');
+  });
+
+  it('rejects impossible combinations', () => {
+    expect(() => buildCreateScript({ name: 'a', guestOs: 'macOS', backend: 'qemu', architecture: 'aarch64', diskSizeMiB: 1 }))
+      .toThrow(/apple backend/);
+    expect(() => buildCreateScript({ name: 'a', guestOs: 'linux', backend: 'qemu', diskSizeMiB: 1 }))
+      .toThrow(/architecture/);
+    expect(() => buildCreateScript({ name: 'a', guestOs: 'linux', backend: 'apple', diskSizeMiB: 1.5 }))
+      .toThrow(/whole number/);
+  });
+});
+
+describe('buildUpdateScript', () => {
+  it('sets memory and CPU cores', () => {
+    const script = buildUpdateScript('Ubuntu', { memory: 4096, cpuCores: 2 });
+    expect(script).toContain('set vm to virtual machine named "Ubuntu"');
+    expect(script).toContain('set memory of config to 4096');
+    expect(script).toContain('set cpu cores of config to 2');
+    expect(script).not.toContain('drives');
+    expect(script.trim().split('\n').at(-2)).toBe('  update configuration of vm with config');
+  });
+
+  it('replaces the primary drive record with its id and the new size', () => {
+    const script = buildUpdateScript('Ubuntu', { diskSizeMiB: 102_400 });
+    expect(script).toContain('set item i of ds to {id:(id of d), guest size:102400}');
+    expect(script).toContain('if not (removable of d) and sourcePath does not end with ".fd" then');
+    expect(script).toContain('set drives of config to ds');
+    expect(script).not.toContain('set memory');
+  });
+});
+
+describe('buildStartScript', () => {
+  it('starts a VM', () => {
+    expect(buildStartScript('Ubuntu')).toContain('  start vm\n');
+  });
+
+  it('provisions a macOS account on the first start', () => {
+    const script = buildStartScript('macOS', {
+      username: 'admin', password: 'p"w', fullName: 'Ad Min', autoLogin: true, remoteLogin: true,
+    });
+    expect(script).toContain(String.raw`start vm provisioning {username:"admin", full name:"Ad Min", password:"p\"w", automatic login:true, remote login:true}`);
+  });
+
+  it('defaults the provisioning flags to false', () => {
+    expect(buildStartScript('macOS', { username: 'admin', password: 'pw' }))
+      .toContain('provisioning {username:"admin", password:"pw", automatic login:false, remote login:false}');
+  });
+});
+
+describe('buildStopScript', () => {
+  it('asks the guest to shut down, then forces it after the timeout', () => {
+    const script = buildStopScript('Ubuntu', { timeoutSeconds: 60 });
+    expect(script).toContain('stop vm by request');
+    expect(script).toContain('repeat 12 times');
+    expect(script).toContain('if status of vm is not stopped then stop vm by force');
+  });
+
+  it('forces the stop', () => {
+    const script = buildStopScript('Ubuntu', { force: true });
+    expect(script).toContain('stop vm by force');
+    expect(script).not.toContain('by request');
+  });
+});
+
+describe('other scripts', () => {
+  it('deletes only an existing VM', () => {
+    expect(buildDeleteScript('Ubuntu')).toContain('if exists virtual machine named "Ubuntu" then delete virtual machine named "Ubuntu"');
+  });
+
+  it('imports and renames a bundle', () => {
+    const script = buildImportScript('/tmp/x/Debian.utm', 'Debian');
+    expect(script).toContain('import new virtual machine from (POSIX file "/tmp/x/Debian.utm")');
+    expect(script).toContain('set name of config to "Debian"');
+  });
+
+  it('waits for the macOS install', () => {
+    const script = buildInstallMacOSScript('macOS');
+    expect(script).toContain('install vm');
+    expect(script).toContain('set p to query install vm');
+    expect(script).toContain('with timeout of 86400 seconds');
+  });
+
+  it('reads the VM state or reports it missing', () => {
+    const script = buildReadScript('Ubuntu');
+    expect(script).toContain('if not (exists virtual machine named "Ubuntu") then return "missing=true"');
+    expect(script).toContain('if s is started then set st to "started"');
+    expect(script).toContain('POSIX path of (file of vm)');
+  });
+});
+
+describe('parseVmState', () => {
+  it('parses the read script output', () => {
+    expect(parseVmState('backend=qemu\nstatus=started\nmemory=8192\ncpuCores=4\nfile=/Users/me/Library/Containers/com.utmapp.UTM/Data/Documents/Ubuntu.utm/\n'))
+      .toEqual({
+        backend: 'qemu',
+        status: 'started',
+        memory: 8192,
+        cpuCores: 4,
+        file: '/Users/me/Library/Containers/com.utmapp.UTM/Data/Documents/Ubuntu.utm/',
+      });
+  });
+
+  it('treats 0 CPU cores (the host default) as unset', () => {
+    expect(parseVmState('backend=apple\r\nstatus=stopped\r\nmemory=4096\r\ncpuCores=0\r\nfile=/x.utm')?.cpuCores).toBeUndefined();
+  });
+
+  it('returns null for a missing VM or unexpected output', () => {
+    expect(parseVmState('missing=true')).toBeNull();
+    expect(parseVmState('execution error: UTM got an error (-1728)')).toBeNull();
+  });
+});
+
+describe('diskImageSizeMiB', () => {
+  it('reads the virtual size from a QCOW2 header', () => {
+    const header = new Uint8Array(32);
+    const view = new DataView(header.buffer);
+    view.setUint32(0, 0x51_46_49_FB);
+    view.setBigUint64(24, 64n * 1024n * 1024n * 1024n);
+    // A sparse image is much smaller on disk than its virtual size
+    expect(diskImageSizeMiB('disk.qcow2', header, 2_000_000)).toBe(65_536);
+  });
+
+  it('uses the file size of a raw image', () => {
+    expect(diskImageSizeMiB('disk.img', new Uint8Array(32), 128 * 1024 * 1024 * 1024)).toBe(131_072);
+  });
+
+  it('returns null for unknown formats', () => {
+    expect(diskImageSizeMiB('efi_vars.fd', new Uint8Array(32), 67_108_864)).toBeNull();
+  });
+
+  it('knows which files are disk images', () => {
+    expect(isDiskImageName('ABC.qcow2')).toBe(true);
+    expect(isDiskImageName('disk.img')).toBe(true);
+    expect(isDiskImageName('efi_vars.fd')).toBe(false);
+    expect(isDiskImageName('vmstate')).toBe(false);
+  });
+});
+
+describe('helpers', () => {
+  it('picks the default QEMU architecture', () => {
+    expect(defaultArchitecture(true)).toBe('aarch64');
+    expect(defaultArchitecture(false)).toBe('x86_64');
+  });
+
+  it('names downloads after the URL, with a safe fallback', () => {
+    expect(fileNameFromUrl('https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-desktop-arm64.iso', 'linux.iso'))
+      .toBe('ubuntu-26.04.1-desktop-arm64.iso');
+    expect(fileNameFromUrl('https://example.com/download?id=1', 'linux.iso')).toBe('download');
+    expect(fileNameFromUrl('https://example.com/', 'linux.iso')).toBe('linux.iso');
+    expect(fileNameFromUrl('https://example.com/a%20b%3B.iso', 'linux.iso')).toBe('linux.iso');
+    expect(fileNameFromUrl('not a url', 'linux.iso')).toBe('linux.iso');
+  });
+
+  it('recognizes URLs', () => {
+    expect(isUrl('https://example.com/x.iso')).toBe(true);
+    expect(isUrl('HTTP://example.com/x.iso')).toBe(true);
+    expect(isUrl('~/Downloads/x.iso')).toBe(false);
+  });
+});
