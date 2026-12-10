@@ -272,3 +272,11 @@ export function setWranglerName(config: string, name: string): string {
     .replace(/"name"\s*:\s*"[^"]*"/, `"name": ${JSON.stringify(name)}`)
     .replaceAll(new RegExp(`"service"\\s*:\\s*"${escaped}"`, 'g'), `"service": ${JSON.stringify(name)}`);
 }
+
+/**
+ * Cloudflare refuses to deploy for an account whose email address isn't verified yet. New accounts get the
+ * verification link by email when they sign up.
+ */
+export function isUnverifiedEmailError(output: string): boolean {
+  return /verify (?:your )?e-?mail|e-?mail (?:address )?(?:is )?(?:not |un)verified|unverified e-?mail/i.test(output);
+}

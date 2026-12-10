@@ -32,7 +32,7 @@ Vercel detects the framework and builds the site on its servers, so nothing is b
 ]
 ```
 
-The deploy happens once. After that, the project exists and the resource is applied, so run `vercel deploy --prod` in the folder to ship changes. Connecting the GitHub repository in the Vercel dashboard deploys every push instead.
+The deploy happens once. After that, the project exists and the resource is applied, so run `vercel deploy --prod` in the folder to ship changes. Set `redeploy` to `true` to deploy again on every apply, or connect the GitHub repository in the Vercel dashboard to deploy every push.
 
 Set `team` to a team slug to deploy to a team instead of your personal account.
 
