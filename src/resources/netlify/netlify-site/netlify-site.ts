@@ -1,8 +1,10 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 
+import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { quote } from '../../project-install/package-managers.js';
 import { exampleDeployToNetlify, exampleNetlifyTeam } from '../examples.js';
 import { NETLIFY_SITE_NAME_REGEX, createSiteCommand, deleteSiteCommand, deployCommand, getSiteCommand } from '../netlify-utils.js';
@@ -24,9 +26,11 @@ export const schema = z
       .string()
       .optional()
       .describe('Slug of the Netlify team to create the site in. Only needed when your account belongs to more than one team.'),
+
+    redeploy: redeploySchema,
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/netlify/netlify-site/README.md' })
-  .describe('Builds a website and deploys it to Netlify on a free netlify.app URL. It\'s deployed once, when the site doesn\'t exist yet; ship later changes with netlify deploy --prod.');
+  .describe('Builds a website and deploys it to Netlify on a free netlify.app URL. It\'s deployed when the site doesn\'t exist yet, and on every apply with redeploy.');
 
 export type NetlifySiteConfig = z.infer<typeof schema>;
 
@@ -47,6 +51,7 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
         directory: { type: 'directory', setting: true },
         publishDirectory: { type: 'string', setting: true },
         team: { type: 'string', setting: true },
+        redeploy: { type: 'boolean', canModify: true },
       },
       allowMultiple: {
         identifyingParameters: ['siteName'],
@@ -68,7 +73,10 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
     };
   }
 
-  async refresh(parameters: Partial<NetlifySiteConfig>): Promise<Partial<NetlifySiteConfig> | null> {
+  async refresh(
+    parameters: Partial<NetlifySiteConfig>,
+    context: RefreshContext<NetlifySiteConfig>,
+  ): Promise<Partial<NetlifySiteConfig> | null> {
     const { siteName } = parameters;
     if (!siteName) {
       return null;
@@ -78,7 +86,7 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
     // deploy is planned in all of those cases and reports any real problem.
     const $ = getPty();
     const { status } = await $.spawnSafe(`(cd ${quote(os.homedir())} && ${getSiteCommand(siteName)})`);
-    return status === SpawnStatus.SUCCESS ? { siteName } : null;
+    return withRedeploy(status === SpawnStatus.SUCCESS ? { siteName } : null, parameters.redeploy, context.commandType);
   }
 
   async create(plan: CreatePlan<NetlifySiteConfig>): Promise<void> {
@@ -95,6 +103,18 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
 
     // Runs the build the same way Netlify's servers do (framework detection, netlify.toml), then uploads the result.
     await $.spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+  }
+
+  // Only redeploy can change: the site exists, so this builds and deploys the folder again.
+  async modify(pc: ParameterChange<NetlifySiteConfig>, plan: ModifyPlan<NetlifySiteConfig>): Promise<void> {
+    if (pc.name === 'redeploy' && pc.newValue) {
+      const { siteName, directory, publishDirectory } = plan.desiredConfig;
+      if (!await isDirectory(directory)) {
+        throw new Error(`netlify-site "${siteName}": ${directory} doesn't exist, so there is nothing to deploy again.`);
+      }
+
+      await getPty().spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+    }
   }
 
   async destroy(plan: DestroyPlan<NetlifySiteConfig>): Promise<void> {

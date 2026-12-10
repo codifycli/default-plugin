@@ -1,9 +1,11 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { ProjectFiles, quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
 import { exampleDeployExistingSite, exampleDeployNewSite } from '../examples.js';
 import {
@@ -17,6 +19,7 @@ import {
   defaultBuildCommand,
   hasWranglerConfig,
   interpretDeploymentsList,
+  isUnverifiedEmailError,
   hasNextConfig,
   isOpenNextProject,
   needsOpenNext,
@@ -50,9 +53,10 @@ export const schema = z
       .string()
       .optional()
       .describe('Cloudflare account ID to deploy to. Only needed when your login can access more than one account.'),
+    redeploy: redeploySchema,
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/cloudflare/cloudflare-worker/README.md' })
-  .describe('Deploys a site or app to Cloudflare Workers on a free workers.dev URL. It\'s deployed once, when no Worker with this name exists; ship later changes with wrangler deploy. A new account picks its workers.dev subdomain during the first deploy.');
+  .describe('Deploys a site or app to Cloudflare Workers on a free workers.dev URL. It\'s deployed when no Worker with this name exists, and on every apply with redeploy. A new account picks its workers.dev subdomain during the first deploy.');
 
 export type CloudflareWorkerConfig = z.infer<typeof schema>;
 
@@ -75,6 +79,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
         assets: { type: 'string', setting: true },
         buildCommand: { type: 'string', setting: true },
         accountId: { type: 'string', setting: true },
+        redeploy: { type: 'boolean', canModify: true },
       },
       allowMultiple: {
         identifyingParameters: ['workerName'],
@@ -95,7 +100,10 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
     };
   }
 
-  async refresh(parameters: Partial<CloudflareWorkerConfig>): Promise<Partial<CloudflareWorkerConfig> | null> {
+  async refresh(
+    parameters: Partial<CloudflareWorkerConfig>,
+    context: RefreshContext<CloudflareWorkerConfig>,
+  ): Promise<Partial<CloudflareWorkerConfig> | null> {
     const $ = getPty();
     const { workerName: name, directory, accountId } = parameters;
     if (!name) {
@@ -117,13 +125,12 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
 
     // 'unknown' is usually "not logged in yet" or "wrangler not installed yet" during the first plan. Deploying is
     // the right call then too: the deploy reports any real problem.
-    return lookup === 'exists' ? { workerName: name } : null;
+    return withRedeploy(lookup === 'exists' ? { workerName: name } : null, parameters.redeploy, context.commandType);
   }
 
   async create(plan: CreatePlan<CloudflareWorkerConfig>): Promise<void> {
-    const { workerName: name, directory, framework, assets, buildCommand, accountId } = plan.desiredConfig;
+    const { workerName: name, directory, framework } = plan.desiredConfig;
     const $ = getPty();
-    const env = accountEnv(accountId);
 
     if (!await isDirectory(directory)) {
       if (!framework) {
@@ -139,6 +146,26 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
         stdin: true,
       });
     }
+
+    await this.deploy(plan.desiredConfig);
+  }
+
+  // Only redeploy can change: the Worker exists, so this deploys it again with the latest changes.
+  async modify(pc: ParameterChange<CloudflareWorkerConfig>, plan: ModifyPlan<CloudflareWorkerConfig>): Promise<void> {
+    if (pc.name === 'redeploy' && pc.newValue) {
+      const { workerName: name, directory } = plan.desiredConfig;
+      if (!await isDirectory(directory)) {
+        throw new Error(`cloudflare-worker "${name}": ${directory} doesn't exist, so there is nothing to deploy again.`);
+      }
+
+      await this.deploy(plan.desiredConfig);
+    }
+  }
+
+  private async deploy(config: CloudflareWorkerConfig): Promise<void> {
+    const { workerName: name, directory, assets, buildCommand, accountId } = config;
+    const $ = getPty();
+    const env = accountEnv(accountId);
 
     let files = await readProjectFiles(directory);
     if (!files) {
@@ -157,7 +184,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
         await $.spawn(wrapCommand(build, directory, 'npm', files), { interactive: true, env });
       }
 
-      await $.spawn(OPENNEXT_DEPLOY_COMMAND, { cwd: directory, interactive: true, stdin: true, env });
+      await deployWaitingForEmail(OPENNEXT_DEPLOY_COMMAND, directory, env);
       return;
     }
 
@@ -172,12 +199,12 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
 
     // Attached to the terminal: on a new account wrangler asks to register the workers.dev subdomain, and it may ask
     // to confirm the config it generates for projects that don't have one.
-    await $.spawn(buildDeployCommand({
+    await deployWaitingForEmail(buildDeployCommand({
       assets,
       compatibilityDate: assets && !hasWranglerConfig(files) ? today() : undefined,
       name,
       wranglerBinary,
-    }), { cwd: directory, interactive: true, stdin: true, env });
+    }), directory, env);
   }
 
   async destroy(plan: DestroyPlan<CloudflareWorkerConfig>): Promise<void> {
@@ -231,6 +258,27 @@ async function nameOpenNextWorker(name: string, directory: string): Promise<void
 
       return;
     }
+  }
+}
+
+/**
+ * Runs a deploy attached to the terminal (on a new account wrangler asks to register the workers.dev subdomain). When
+ * Cloudflare refuses because the account's email isn't verified, it asks the user to click the link Cloudflare sent,
+ * waits for Enter and tries once more.
+ */
+async function deployWaitingForEmail(command: string, directory: string, env?: Record<string, string>): Promise<void> {
+  const $ = getPty();
+  const options = { cwd: directory, interactive: true, stdin: true, env };
+  try {
+    await $.spawn(command, options);
+  } catch (error) {
+    if (!isUnverifiedEmailError(String((error as Error)?.message ?? error))) {
+      throw error;
+    }
+
+    Utils.log('Cloudflare only deploys once your email address is verified. Open the email Cloudflare sent when you signed up and click the link (resend it from My Profile on dash.cloudflare.com if it\'s missing).');
+    await $.spawn('printf "Press Enter once your email is verified... " && read -r _', { stdin: true });
+    await $.spawn(command, options);
   }
 }
 
