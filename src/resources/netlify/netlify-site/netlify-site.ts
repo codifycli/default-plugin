@@ -45,7 +45,7 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
       id: 'netlify-site',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: ['netlify', 'netlify-auth', 'git-repository', 'git-repositories', 'project-install', 'project-installs'],
+      dependencies: ['netlify', 'netlify-auth', 'git-repository', 'git-repositories', 'web-app', 'project-install', 'project-installs'],
       parameterSettings: {
         // Only the site on Netlify is tracked. The rest describes how to deploy it the first time.
         directory: { type: 'directory', setting: true },
