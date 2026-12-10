@@ -6,6 +6,7 @@ import { AsdfInstallResource } from './resources/asdf/asdf-install/asdf-install.
 import { AsdfPluginResource } from './resources/asdf/asdf-plugin/asdf-plugin.js';
 import { AwsCliResource } from './resources/aws-cli/cli/aws-cli.js';
 import { AwsProfileResource } from './resources/aws-cli/profile/aws-profile.js';
+import { Ec2InstanceResource } from './resources/aws-cli/ec2-instance/ec2-instance.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
@@ -118,6 +119,7 @@ export function createResources(): Resource<any>[] {
     new GitLfsResource(),
     new AwsCliResource(),
     new AwsProfileResource(),
+    new Ec2InstanceResource(),
     new TerraformResource(),
     new NvmResource(),
     new FnmResource(),
