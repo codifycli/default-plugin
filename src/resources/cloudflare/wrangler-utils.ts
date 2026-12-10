@@ -207,7 +207,7 @@ export const OPENNEXT_MIGRATE_COMMAND = 'npx --yes @opennextjs/cloudflare@latest
 export const OPENNEXT_BUILD_COMMAND = 'npx opennextjs-cloudflare build';
 export const OPENNEXT_DEPLOY_COMMAND = 'npx opennextjs-cloudflare deploy';
 
-const NEXT_CONFIG_FILES = ['next.config.js', 'next.config.mjs', 'next.config.cjs', 'next.config.ts', 'next.config.mts'];
+export const NEXT_CONFIG_FILES = ['next.config.js', 'next.config.mjs', 'next.config.cjs', 'next.config.ts', 'next.config.mts'];
 
 export function hasNextConfig(files: ProjectFiles): boolean {
   return NEXT_CONFIG_FILES.some((f) => files.names.has(f));
@@ -271,6 +271,15 @@ export function setWranglerName(config: string, name: string): string {
   return config
     .replace(/"name"\s*:\s*"[^"]*"/, `"name": ${JSON.stringify(name)}`)
     .replaceAll(new RegExp(`"service"\\s*:\\s*"${escaped}"`, 'g'), `"service": ${JSON.stringify(name)}`);
+}
+
+/**
+ * Turns off Next.js Cache Components (`cacheComponents: true`, which create-next-app 16.5 turns on) and
+ * `partialPrefetching`, which Next.js only allows with it. On Cloudflare Workers the OpenNext build of such an app
+ * hangs on every request, so the site answers 500. Returns the config unchanged when neither is on.
+ */
+export function disableCacheComponents(config: string): string {
+  return config.replaceAll(/\b(cacheComponents|partialPrefetching)(\s*:\s*)true\b/g, '$1$2false');
 }
 
 /**

@@ -5,6 +5,7 @@ import {
   hasNextConfig,
   isNextProject,
   isOpenNextProject,
+  disableCacheComponents,
   isUnverifiedEmailError,
   openNextPreinstallCommand,
   needsOpenNext,
@@ -226,5 +227,28 @@ describe('isUnverifiedEmailError', () => {
   it('ignores other errors', () => {
     expect(isUnverifiedEmailError('The entry-point file at ".open-next/worker.js" was not found.')).toBe(false);
     expect(isUnverifiedEmailError('Authentication error [code: 10000]')).toBe(false);
+  });
+});
+
+describe('disableCacheComponents', () => {
+  it('turns off cacheComponents and partialPrefetching as create-next-app 16.5 writes them', () => {
+    const config = `const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: true,
+  partialPrefetching: true,
+  turbopack: {},
+};`;
+    expect(disableCacheComponents(config)).toBe(`const nextConfig: NextConfig = {
+  /* config options here */
+  cacheComponents: false,
+  partialPrefetching: false,
+  turbopack: {},
+};`);
+  });
+
+  it('leaves other configs alone', () => {
+    const config = 'module.exports = { reactStrictMode: true, cacheComponents: false }';
+    expect(disableCacheComponents(config)).toBe(config);
+    expect(disableCacheComponents('const a = { myCacheComponents: true }')).toBe('const a = { myCacheComponents: true }');
   });
 });
