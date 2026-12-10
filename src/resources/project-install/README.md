@@ -40,5 +40,6 @@ Destroying the resource does nothing. Delete `node_modules` or the virtual envir
 
 ## Notes
 
+- pnpm 11 and newer stop the install when a dependency has an install script you haven't approved (`ERR_PNPM_IGNORED_BUILDS`). Codify doesn't approve them for you, since approving runs that package's code. The error names the packages and the `pnpm approve-builds` command that allows them.
 - On macOS, native dependencies need a compiler, so Codify adds the Xcode Command Line Tools to the plan when they're missing.
 - To install several projects with the same options, use [project-installs](https://codifycli.com/resources/project-installs).

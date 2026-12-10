@@ -10,6 +10,7 @@ import {
   ProjectFiles,
   resolvePackageManagers,
   wrapCommand,
+  explainIgnoredBuilds,
 } from './package-managers.js';
 
 function files(names: string[], extra: Partial<ProjectFiles> = {}): ProjectFiles {
@@ -250,5 +251,27 @@ describe('vcpkg and conan', () => {
   it('rejects a manager without its manifest', () => {
     expect(() => resolvePackageManagers('/p', files(['CMakeLists.txt']), ['vcpkg'])).toThrow(/vcpkg/);
     expect(() => resolvePackageManagers('/p', files(['vcpkg.json']), ['conan'])).toThrow(/conan/);
+  });
+});
+
+describe('explainIgnoredBuilds', () => {
+  const output = [
+    'Lockfile is up to date, resolution step is skipped',
+    '[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: esbuild@0.28.2, workerd@1.20261207.1, @parcel/watcher@2.5.1.',
+    'Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.',
+  ].join('\n');
+
+  it('names the packages and the command that approves them', () => {
+    const message = explainIgnoredBuilds(output, '/Users/me/projects/site');
+    expect(message).toContain('esbuild, workerd, @parcel/watcher');
+    expect(message).toContain("cd '/Users/me/projects/site' && pnpm approve-builds esbuild workerd @parcel/watcher");
+  });
+
+  it('ignores other failures', () => {
+    expect(explainIgnoredBuilds('ERR_PNPM_FETCH_404 Not found', '/tmp/site')).toBeUndefined();
+  });
+
+  it('still explains the error when the package list is missing', () => {
+    expect(explainIgnoredBuilds('[ERR_PNPM_IGNORED_BUILDS]', '/tmp/site')).toContain("pnpm approve-builds`");
   });
 });

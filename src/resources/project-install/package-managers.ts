@@ -627,6 +627,29 @@ export async function isDirectoryInSync(directory: string, options: InstallOptio
   return status.exists && status.stale.length === 0;
 }
 
+/**
+ * pnpm 10 and newer only run the install scripts of approved packages, and pnpm 11 and newer fail the install when a
+ * dependency's script isn't approved. Approving runs that package's code on the machine, so Codify leaves the decision
+ * to the user and says how. Undefined when the output isn't that error.
+ */
+export function explainIgnoredBuilds(output: string, directory: string): string | undefined {
+  if (!output.includes('ERR_PNPM_IGNORED_BUILDS')) {
+    return undefined;
+  }
+
+  const list = output.match(/Ignored build scripts:\s*([^\n]+)/)?.[1] ?? '';
+  const packages = list.split(',')
+    .map((entry) => entry.trim().replace(/\.$/, ''))
+    .map((entry) => entry.replace(/^(@?[^@\s]+)@.*$/, '$1'))
+    .filter(Boolean);
+
+  const named = packages.length > 0 ? packages.join(', ') : 'some dependencies';
+  const command = `cd ${quote(directory)} && pnpm approve-builds${packages.length > 0 ? ` ${packages.join(' ')}` : ''}`;
+  return `project-install: pnpm stopped because the install scripts of ${named} aren't approved in ${directory}. `
+    + `pnpm 11 and newer only run the scripts of packages you allow. If you trust them, approve them with \`${command}\` `
+    + '(pnpm saves it in pnpm-workspace.yaml) and apply again.';
+}
+
 /** Installs dependencies for every out-of-date package manager in a directory. */
 export async function installDirectory(directory: string, options: InstallOptions): Promise<void> {
   const $ = getPty();
@@ -655,7 +678,16 @@ export async function installDirectory(directory: string, options: InstallOption
       throw new Error(`project-install: "${binary}" is required to install ${manager} dependencies in ${directory} but it was not found. ${definition.installHint}`);
     }
 
-    await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });
+    try {
+      await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });
+    } catch (error) {
+      const explanation = manager === 'pnpm' ? explainIgnoredBuilds(String((error as Error)?.message ?? error), directory) : undefined;
+      if (explanation) {
+        throw new Error(explanation);
+      }
+
+      throw error;
+    }
 
     if (definition.hashedFiles) {
       // The install can create files that are hashed (ex: npm install writes package-lock.json when there is none).
