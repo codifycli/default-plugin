@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { announceSite } from '../../../utils/deploy-url.js';
 import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 import { defaultBuildCommand } from '../../cloudflare/wrangler-utils.js';
@@ -184,7 +185,7 @@ async function publish(config: GithubPagesConfig): Promise<void> {
     await $.spawn(`gh api -X PUT ${pagesEndpoint} ${source}`, { interactive: true });
   }
 
-  Utils.log(`GitHub Pages is on for ${repository}. The site appears at ${pagesUrl(repository)} after GitHub's first build, usually within a minute.`);
+  announceSite('github-pages', pagesUrl(repository), 'once GitHub finishes building it, usually within a minute');
 }
 
 async function isDirectory(p: string): Promise<boolean> {

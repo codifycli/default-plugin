@@ -4,6 +4,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 
+import { announceSite, vercelSiteUrl } from '../../../utils/deploy-url.js';
 import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { quote } from '../../project-install/package-managers.js';
 import { exampleDeployToVercel, exampleVercelTeam } from '../examples.js';
@@ -123,7 +124,8 @@ async function deploy(projectName: string, directory: string, team?: string): Pr
   const $ = getPty();
   const commands = deployCommands(projectName, team);
   await $.spawn(commands.link, { cwd: directory, interactive: true, stdin: true });
-  await $.spawn(commands.deploy, { cwd: directory, interactive: true, stdin: true });
+  const { data } = await $.spawn(commands.deploy, { cwd: directory, interactive: true, stdin: true });
+  announceSite('vercel-project', vercelSiteUrl(data));
 }
 
 async function isDirectory(p: string): Promise<boolean> {

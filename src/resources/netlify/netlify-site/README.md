@@ -35,6 +35,8 @@ The deploy runs the build on your machine the same way Netlify's servers would: 
 
 The deploy happens once. After that the site exists and the resource is applied. Run `netlify deploy --prod --site <siteName>` in the folder to ship changes, set `redeploy` to `true` to build and deploy again on every apply, or connect the repository in the Netlify dashboard to deploy every push.
 
+After a deploy, the summary at the end of the apply lists the site's address, `https://<siteName>.netlify.app`.
+
 ## Destroying
 
 Destroying the resource deletes the site and all of its deploys on Netlify, and the address stops working. Your local folder stays.

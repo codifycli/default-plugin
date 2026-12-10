@@ -6,6 +6,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { announceSite, cloudflareSiteUrl } from '../../../utils/deploy-url.js';
 import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { ProjectFiles, quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
 import { exampleDeployExistingSite, exampleDeployNewSite } from '../examples.js';
@@ -185,7 +186,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
         await $.spawn(wrapCommand(build, directory, 'npm', files), { interactive: true, env });
       }
 
-      await deployWaitingForEmail(OPENNEXT_DEPLOY_COMMAND, directory, env);
+      announceSite('cloudflare-worker', cloudflareSiteUrl(await deployWaitingForEmail(OPENNEXT_DEPLOY_COMMAND, directory, env)));
       return;
     }
 
@@ -200,12 +201,13 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
 
     // Attached to the terminal: on a new account wrangler asks to register the workers.dev subdomain, and it may ask
     // to confirm the config it generates for projects that don't have one.
-    await deployWaitingForEmail(buildDeployCommand({
+    const output = await deployWaitingForEmail(buildDeployCommand({
       assets,
       compatibilityDate: assets && !hasWranglerConfig(files) ? today() : undefined,
       name,
       wranglerBinary,
     }), directory, env);
+    announceSite('cloudflare-worker', cloudflareSiteUrl(output));
   }
 
   async destroy(plan: DestroyPlan<CloudflareWorkerConfig>): Promise<void> {
@@ -267,7 +269,7 @@ async function nameOpenNextWorker(name: string, directory: string): Promise<void
  * Cloudflare refuses because the account's email isn't verified, the CLI shows a prompt saying it's waiting for the
  * user to click the link Cloudflare sent, and the deploy is tried again after each key press until it goes through.
  */
-async function deployWaitingForEmail(command: string, directory: string, env?: Record<string, string>): Promise<void> {
+async function deployWaitingForEmail(command: string, directory: string, env?: Record<string, string>): Promise<string> {
   const $ = getPty();
   const options = { cwd: directory, interactive: true, stdin: true, env };
   let attempt = 0;
@@ -275,8 +277,8 @@ async function deployWaitingForEmail(command: string, directory: string, env?: R
   for (;;) {
     try {
       // eslint-disable-next-line no-await-in-loop
-      await $.spawn(command, options);
-      return;
+      const { data } = await $.spawn(command, options);
+      return data;
     } catch (error) {
       if (!isUnverifiedEmailError(String((error as Error)?.message ?? error))) {
         throw error;

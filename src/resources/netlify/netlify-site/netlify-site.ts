@@ -4,6 +4,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 
+import { announceSite, netlifySiteUrl } from '../../../utils/deploy-url.js';
 import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
 import { quote } from '../../project-install/package-managers.js';
 import { exampleDeployToNetlify, exampleNetlifyTeam } from '../examples.js';
@@ -102,7 +103,8 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
     }
 
     // Runs the build the same way Netlify's servers do (framework detection, netlify.toml), then uploads the result.
-    await $.spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+    const deploy = await $.spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+    announceSite('netlify-site', netlifySiteUrl(deploy.data));
   }
 
   // Only redeploy can change: the site exists, so this builds and deploys the folder again.
@@ -113,7 +115,8 @@ export class NetlifySiteResource extends Resource<NetlifySiteConfig> {
         throw new Error(`netlify-site "${siteName}": ${directory} doesn't exist, so there is nothing to deploy again.`);
       }
 
-      await getPty().spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+      const { data } = await getPty().spawn(deployCommand(siteName, publishDirectory), { cwd: directory, interactive: true, stdin: true });
+      announceSite('netlify-site', netlifySiteUrl(data));
     }
   }
 
