@@ -53,7 +53,7 @@ export class GithubPagesResource extends Resource<GithubPagesConfig> {
       schema,
       // Commits and pushes with git.
       requires: requiresOnMacOS('xcode-tools'),
-      dependencies: ['github-cli', 'github-cli-auth', 'git', 'git-repository', 'git-repositories', 'project-install', 'project-installs'],
+      dependencies: ['github-cli', 'github-cli-auth', 'git', 'git-repository', 'git-repositories', 'web-app', 'project-install', 'project-installs'],
       parameterSettings: {
         // Only Pages being on for the repository is tracked. The rest describes how to publish it the first time.
         directory: { type: 'directory', setting: true },

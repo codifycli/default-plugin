@@ -112,6 +112,7 @@ import { GoLandResource } from './resources/jetbrains/goland/goland.js';
 import { RiderResource } from './resources/jetbrains/rider/rider.js';
 import { RubyMineResource } from './resources/jetbrains/rubymine/rubymine.js';
 import { ProjectInstallResource } from './resources/project-install/project-install.js';
+import { WebAppResource } from './resources/web-app/web-app.js';
 import { ProjectInstallsResource } from './resources/project-install/project-installs/project-installs.js';
 import {AndroidStudioResource} from "./resources/android/android-studios/android-studio.js";
 
@@ -223,6 +224,7 @@ export function createResources(): Resource<any>[] {
     new GithubCliSshKeyResource(),
     new GithubPagesResource(),
     new ProjectInstallResource(),
+    new WebAppResource(),
     new ProjectInstallsResource(),
     new WranglerResource(),
     new WranglerAuthResource(),

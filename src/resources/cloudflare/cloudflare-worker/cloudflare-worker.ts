@@ -72,7 +72,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
       id: 'cloudflare-worker',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: ['wrangler', 'wrangler-auth', 'git-repository', 'git-repositories', 'project-install', 'project-installs'],
+      dependencies: ['wrangler', 'wrangler-auth', 'git-repository', 'git-repositories', 'web-app', 'project-install', 'project-installs'],
       parameterSettings: {
         // Only the Worker on Cloudflare is tracked. The rest describes how to deploy it the first time.
         directory: { type: 'directory', setting: true },

@@ -41,7 +41,7 @@ export class VercelProjectResource extends Resource<VercelProjectConfig> {
       id: 'vercel-project',
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: ['vercel', 'vercel-auth', 'git-repository', 'git-repositories', 'project-install', 'project-installs'],
+      dependencies: ['vercel', 'vercel-auth', 'git-repository', 'git-repositories', 'web-app', 'project-install', 'project-installs'],
       parameterSettings: {
         // Only the project on Vercel is tracked. The folder is where the first deploy comes from.
         directory: { type: 'directory', setting: true },
