@@ -16,6 +16,11 @@ describe('mise resource integration tests', () => {
     ], {
       validateApply: async () => {
         expect(await testSpawn('mise --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+        // The release binary from mise.run, on macOS too (not Homebrew's build)
+        expect(await testSpawn('which mise')).toMatchObject({
+          status: SpawnStatus.SUCCESS,
+          data: expect.stringContaining('/.local/bin/mise'),
+        });
         expect(await testSpawn('node --version')).toMatchObject({
           status: SpawnStatus.SUCCESS,
           data: expect.stringContaining('v20.'),

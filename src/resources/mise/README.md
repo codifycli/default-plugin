@@ -6,7 +6,7 @@ This resource installs mise, turns it on in your shell, and sets the tool versio
 
 ## How it works
 
-On macOS, mise is installed with Homebrew. On Linux, Codify runs the official installer from `mise.run`, which puts the binary in `~/.local/bin/mise`, and adds `~/.local/bin` to `PATH` in your shell RC file.
+On macOS and Linux, Codify runs the official installer from `mise.run`, which puts the release binary in `~/.local/bin/mise`, and adds `~/.local/bin` to `PATH` in your shell RC file. It doesn't use Homebrew: mise's docs warn that the Homebrew build can be noticeably slower and larger than the release binary. `mise self-update` keeps it current.
 
 Codify then adds `eval "$(mise activate zsh)"` (or `bash`) to your shell RC file. That line is what puts the right tool versions on your `PATH` in every new terminal. If your RC file already has a `mise activate` line, Codify leaves it alone.
 
@@ -33,13 +33,13 @@ Taking a tool out of the list runs `mise unuse --global tool@version`. That remo
 
 ## Destroying
 
-`codify destroy mise` asks which tools to remove, or whether to remove mise itself. Removing mise uninstalls it (with Homebrew, or by deleting `~/.local/bin/mise`), deletes every installed tool version along with mise's state and cache, and takes the activation line out of your shell RC file.
+`codify destroy mise` asks which tools to remove, or whether to remove mise itself. Removing mise deletes `~/.local/bin/mise`, deletes every installed tool version along with mise's state and cache, and takes the activation line out of your shell RC file.
 
-Your config in `~/.config/mise` is kept, so reinstalling mise brings the same tools and settings back. If mise was installed by some other package manager (apt, dnf), Codify leaves the binary alone and tells you.
+Your config in `~/.config/mise` is kept, so reinstalling mise brings the same tools and settings back. If a package manager installed mise (Homebrew, apt, dnf), Codify leaves the binary alone and tells you; remove it with `brew uninstall mise` or the like.
 
 ## Notes
 
-- On macOS, mise is installed with Homebrew. Codify adds a `homebrew` resource to the plan if your config doesn't have one.
+- If mise is already installed, from Homebrew or anywhere else, Codify uses that install and doesn't add a second one. To move to the release binary, run `brew uninstall mise` and apply again.
 - For a tool that needs options, such as the binary name of a `github:` tool, use [mise-tool](https://codifycli.com/resources/mise-tool). Keep each tool in one place: listing the same tool in `tools` and in a `mise-tool` makes them overwrite each other's versions.
 - Project versions go in a `mise.toml` or `.tool-versions` file in the project. [mise-install](https://codifycli.com/resources/mise-install) installs them.
 - Some tools build from source (Ruby, and Python on some systems), so the first install can take a few minutes and may need build dependencies.

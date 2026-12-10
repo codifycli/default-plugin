@@ -3,7 +3,6 @@ import {
   ExampleConfig,
   FileUtils,
   getPty,
-  PackageManager,
   Resource,
   ResourceSettings,
   SpawnStatus,
@@ -15,7 +14,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { activationLine, activationShell, hasActivation, TOOL_SPEC_REGEX } from './mise-utils.js';
 import { MiseSettingsParameter } from './settings-parameter.js';
 import { MiseToolsParameter } from './tools-parameter.js';
@@ -72,7 +70,6 @@ export class MiseResource extends Resource<MiseConfig> {
     return {
       id: 'mise',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnMacOS('homebrew'),
       schema,
       parameterSettings: {
         tools: { stateful: new MiseToolsParameter(), order: 2, primary: true, destroyItems: true },
@@ -100,39 +97,31 @@ export class MiseResource extends Resource<MiseConfig> {
     return status === SpawnStatus.SUCCESS ? {} : null;
   }
 
+  // The official release binary on both OSes: mise's docs warn that the Homebrew formula's build can be noticeably
+  // slower and larger. The installer asks nothing and puts the binary in ~/.local/bin/mise (macOS ships curl, tar and
+  // shasum, which is all it needs).
   async create(plan: CreatePlan<MiseConfig>): Promise<void> {
-    if (Utils.isMacOS()) {
-      await Utils.installViaPkgMgr('mise', undefined, PackageManager.BREW);
-    } else {
-      const $ = getPty();
-      if ((await $.spawnSafe('which curl')).status === SpawnStatus.ERROR) {
-        await Utils.installViaPkgMgr('curl');
-      }
-
-      // The official installer puts the binary in ~/.local/bin/mise and asks nothing
-      await $.spawn('curl -fsSL https://mise.run | sh');
-      await FileUtils.addPathToShellRc(LOCAL_BIN, true);
+    const $ = getPty();
+    if ((await $.spawnSafe('which curl')).status === SpawnStatus.ERROR) {
+      await Utils.installViaPkgMgr('curl');
     }
 
+    await $.spawn('curl -fsSL https://mise.run | sh');
+    await FileUtils.addPathToShellRc(LOCAL_BIN, true);
     await addActivation();
   }
 
   async destroy(): Promise<void> {
     const $ = getPty();
 
-    const isBrewInstall = Utils.isMacOS()
-      && (await $.spawnSafe('brew list mise', { env: { HOMEBREW_NO_AUTO_UPDATE: '1' } })).status === SpawnStatus.SUCCESS;
-
-    if (isBrewInstall) {
-      await Utils.uninstallViaPkgMgr('mise', undefined, PackageManager.BREW);
-    } else {
-      const { data } = await $.spawnSafe('which mise', { interactive: true });
-      const binary = data.trim();
-      if (binary.startsWith(os.homedir())) {
-        await fs.rm(binary, { force: true });
-      } else if (binary) {
-        Utils.log(`Leaving ${binary} in place because Codify didn't install it. Uninstall it with the package manager that did.`);
-      }
+    // Codify installs the binary in ~/.local/bin. One elsewhere came from a package manager (Homebrew, apt), which
+    // keeps track of it, so it is left for that package manager to remove.
+    const { data } = await $.spawnSafe('which mise', { interactive: true });
+    const binary = data.trim();
+    if (binary.startsWith(os.homedir())) {
+      await fs.rm(binary, { force: true });
+    } else if (binary) {
+      Utils.log(`Leaving ${binary} in place because a package manager installed it. Remove it with that package manager (e.g. brew uninstall mise).`);
     }
 
     // Installed tool versions, state and caches. `mise implode` would also delete the shared /usr/local/share/mise.
