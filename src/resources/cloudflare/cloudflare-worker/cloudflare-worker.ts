@@ -18,6 +18,7 @@ import {
   hasWranglerConfig,
   interpretDeploymentsList,
   hasNextConfig,
+  isOpenNextProject,
   needsOpenNext,
   openNextPreinstallCommand,
   setWranglerName,
@@ -145,8 +146,12 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
     }
 
     if (needsOpenNext(files)) {
-      await setUpOpenNext(name, directory, files, env);
+      await setUpOpenNext(directory, files, env);
       files = (await readProjectFiles(directory)) ?? files;
+    }
+
+    if (isOpenNextProject(files)) {
+      await nameOpenNextWorker(name, directory);
       const build = buildCommand ?? OPENNEXT_BUILD_COMMAND;
       if (build) {
         await $.spawn(wrapCommand(build, directory, 'npm', files), { interactive: true, env });
@@ -194,7 +199,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
  * migrate command adds wrangler.jsonc and open-next.config.ts, installs @opennextjs/cloudflare and wrangler, and adds
  * deploy scripts to package.json.
  */
-async function setUpOpenNext(name: string, directory: string, files: ProjectFiles, env?: Record<string, string>): Promise<void> {
+async function setUpOpenNext(directory: string, files: ProjectFiles, env?: Record<string, string>): Promise<void> {
   const $ = getPty();
   Utils.log(`${directory} is a Next.js app, so Codify sets it up for Cloudflare with the OpenNext adapter (npx @opennextjs/cloudflare migrate). It adds wrangler.jsonc and open-next.config.ts and changes package.json.`);
 
@@ -207,12 +212,23 @@ async function setUpOpenNext(name: string, directory: string, files: ProjectFile
 
   // migrate only asks a question (whether to create one) when the app has no next.config file.
   await $.spawn(OPENNEXT_MIGRATE_COMMAND, { cwd: directory, interactive: true, stdin: !hasNextConfig(files), env });
+}
 
-  // migrate names the Worker after package.json. Use the name from the config instead.
+/**
+ * opennextjs-cloudflare deploy takes the Worker name from the wrangler config (migrate names it after package.json),
+ * so the name from the Codify config is written there. Other projects get it with wrangler deploy --name instead.
+ */
+async function nameOpenNextWorker(name: string, directory: string): Promise<void> {
   for (const file of ['wrangler.jsonc', 'wrangler.json']) {
     const configPath = path.join(directory, file);
     if (await fileExists(configPath)) {
-      await fs.writeFile(configPath, setWranglerName(await fs.readFile(configPath, 'utf8'), name));
+      const config = await fs.readFile(configPath, 'utf8');
+      const renamed = setWranglerName(config, name);
+      if (renamed !== config) {
+        Utils.log(`Setting the Worker name in ${configPath} to ${name}.`);
+        await fs.writeFile(configPath, renamed);
+      }
+
       return;
     }
   }

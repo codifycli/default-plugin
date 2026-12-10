@@ -53,6 +53,8 @@ Next.js apps run code on the server, so uploading the build output isn't enough.
 
 In a pnpm project, Codify first installs `@opennextjs/cloudflare` with `--allow-build=esbuild --allow-build=workerd`. pnpm 10 and newer only run the install scripts of packages you approved, and pnpm 11 and newer fail the install otherwise. pnpm saves the approval in `pnpm-workspace.yaml`.
 
+An app that's already set up for OpenNext (it has a Wrangler config and `@opennextjs/cloudflare` or `open-next.config.ts`, from an earlier apply or set up by hand) skips the migration and goes straight to steps 2 and 3. Codify sets the Worker's `name` in `wrangler.jsonc` to `workerName`, because `opennextjs-cloudflare deploy` takes the name from there.
+
 The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
 
 ```json

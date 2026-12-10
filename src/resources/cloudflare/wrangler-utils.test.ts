@@ -4,6 +4,7 @@ import { ProjectFiles } from '../project-install/package-managers.js';
 import {
   hasNextConfig,
   isNextProject,
+  isOpenNextProject,
   openNextPreinstallCommand,
   needsOpenNext,
   setWranglerName,
@@ -188,5 +189,27 @@ describe('OpenNext with pnpm', () => {
   it('finds the next.config file', () => {
     expect(hasNextConfig(pnpmProject)).toBe(true);
     expect(hasNextConfig(npmProject)).toBe(false);
+  });
+});
+
+describe('isOpenNextProject', () => {
+  const next = { dependencies: { next: '16.5.1' } };
+
+  it('is a Next.js app with a wrangler config and the adapter or its config', () => {
+    expect(isOpenNextProject({ names: new Set(['package.json', 'wrangler.jsonc', 'open-next.config.ts']), packageJson: next })).toBe(true);
+    expect(isOpenNextProject({
+      names: new Set(['package.json', 'wrangler.jsonc']),
+      packageJson: { dependencies: { next: '16.5.1', '@opennextjs/cloudflare': '^1.20.20' } },
+    })).toBe(true);
+  });
+
+  it('needs the wrangler config, the adapter and Next.js', () => {
+    // A failed migrate can leave the dependency without a wrangler config: migrate runs again then.
+    expect(isOpenNextProject({
+      names: new Set(['package.json']),
+      packageJson: { dependencies: { next: '16.5.1', '@opennextjs/cloudflare': '^1.20.20' } },
+    })).toBe(false);
+    expect(isOpenNextProject({ names: new Set(['package.json', 'wrangler.jsonc']), packageJson: next })).toBe(false);
+    expect(isOpenNextProject({ names: new Set(['package.json', 'wrangler.jsonc', 'open-next.config.ts']), packageJson: {} })).toBe(false);
   });
 });
