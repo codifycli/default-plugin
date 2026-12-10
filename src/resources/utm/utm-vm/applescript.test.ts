@@ -17,7 +17,6 @@ import {
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
-  isNotAuthorizedError,
   isUrl,
   parseVmState,
   vmBundleName,
@@ -257,7 +256,7 @@ describe('storage on another disk', () => {
   });
 });
 
-describe('Linux VMs and permissions', () => {
+describe('Linux VMs', () => {
   it('gives Linux VMs a display and no serial port, like the UTM wizard', () => {
     for (const backend of ['apple', 'qemu'] as const) {
       const script = buildCreateScript({ name: 'U', guestOs: 'linux', backend, architecture: 'aarch64', diskSizeMiB: 1024 });
@@ -272,10 +271,5 @@ describe('Linux VMs and permissions', () => {
     const script = buildReloadScript('Ubuntu');
     expect(script).toContain('«event UTMcReLd» vm');
     expect(script).toContain('return "unsupported"');
-  });
-
-  it('recognizes the Automation privacy error', () => {
-    expect(isNotAuthorizedError('script.applescript: execution error: Not authorized to send Apple events to UTM. (-1743)')).toBe(true);
-    expect(isNotAuthorizedError('execution error: UTM got an error: Can’t get virtual machine "x". (-1728)')).toBe(false);
   });
 });

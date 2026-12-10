@@ -39,7 +39,7 @@ The available settings are:
 - `dock`: `position`, `iconSize`, `autohide`, `hoverDelay`, `animationSpeed`, `showRecents`, `minimizeEffect`
 - `desktop`: `showIcons`, `clickToShowDesktop`
 
-Light and dark switch right away through System Events. The first time, macOS asks whether your terminal may control System Events. If you say no, the setting is still saved and shows up after you log out and back in. `auto` always waits for the next switch or a new login.
+Light and dark switch right away through System Events. The first time, macOS asks whether your terminal may control System Events. That dialog opens outside the terminal, so Codify prints a note pointing at it and waits until you answer. If you say no, the setting is still saved and shows up after you log out and back in. `auto` always waits for the next switch or a new login.
 
 Codify restarts the Dock after changing a Dock setting, and Finder after changing `showIcons`. Keyboard and mouse settings apply to apps opened afterwards, and some only take effect after you log out and back in.
 

@@ -1,5 +1,4 @@
 import {
-  CodifyCliSender,
   CreatePlan,
   DestroyPlan,
   ExampleConfig,
@@ -18,6 +17,12 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import {
+  AutomationTarget,
+  ensureAutomationPermission,
+  forgetAutomationPermission,
+  isNotAuthorizedError,
+} from '../../../utils/automation-permission.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { UTM_APP_PATH } from '../utm.js';
 import {
@@ -38,7 +43,6 @@ import {
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
-  isNotAuthorizedError,
   isUrl,
   parseVmState,
   vmBundleName,
@@ -434,36 +438,31 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
+export const UTM_AUTOMATION: AutomationTarget = { appName: 'UTM', bundleId: 'com.utmapp.UTM', probe: 'count virtual machines' };
+
 /**
  * Runs an AppleScript from a temporary file, so nothing in it is read by the shell. Throws when it fails.
  *
- * macOS asks once whether the terminal may control UTM (Privacy & Security > Automation). When that was refused,
- * Codify opens the setting and, during an apply (`canAsk`), waits for the user to turn it on and tries again.
+ * The first one checks that macOS lets the terminal control UTM, and waits for the user to answer its dialog. During
+ * an apply (`canAsk`) Codify can also wait for them to turn it on in System Settings after a refusal.
  */
 async function runAppleScript(script: string, { canAsk = true } = {}) {
   for (let attempt = 1; ; attempt++) {
+    await ensureAutomationPermission(UTM_AUTOMATION, { onDenied: canAsk ? 'ask' : 'throw' });
     const result = await runOsascript(script);
     if (result.status === SpawnStatus.SUCCESS) {
       return result;
     }
 
-    if (!isNotAuthorizedError(result.data)) {
-      throw new Error(`osascript failed while controlling UTM:\n${result.data.trim()}`);
+    // Turned off since the check: check (and ask) again, once
+    if (isNotAuthorizedError(result.data) && attempt === 1) {
+      forgetAutomationPermission(UTM_AUTOMATION);
+      continue;
     }
 
-    await getPty().spawnSafe(`open ${shellArg(AUTOMATION_SETTINGS_URL)}`);
-    if (!canAsk || attempt > 3) {
-      throw new Error(NOT_AUTHORIZED_MESSAGE);
-    }
-
-    await CodifyCliSender.requestPressKeyToContinuePrompt(`${NOT_AUTHORIZED_PROMPT}\n\nPress any key once it's on and Codify tries again.`);
+    throw new Error(`osascript failed while controlling UTM:\n${result.data.trim()}`);
   }
 }
-
-const AUTOMATION_SETTINGS_URL = 'x-apple.systempreferences:com.apple.preference.security?Privacy_Automation';
-const NOT_AUTHORIZED_PROMPT = 'macOS doesn\'t allow your terminal to control UTM, which Codify needs to manage VMs. '
-  + 'In System Settings > Privacy & Security > Automation (opened for you), find your terminal app and turn on UTM under it.';
-const NOT_AUTHORIZED_MESSAGE = `${NOT_AUTHORIZED_PROMPT} Then apply again.`;
 
 async function runOsascript(script: string) {
   const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));

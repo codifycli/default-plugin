@@ -93,7 +93,7 @@ Destroying the resource turns the VM off and deletes it with all of its data, al
 
 ## Notes
 
-- Codify drives UTM with AppleScript, so the first time it does (usually during the plan), macOS asks whether your terminal may control UTM. Click OK. macOS asks once per terminal app, and there's no way around it: UTM's `utmctl` goes through the same permission. If you clicked Don't Allow, macOS doesn't ask again: Codify opens System Settings > Privacy & Security > Automation, where you turn on UTM under your terminal. During an apply it waits for you to do that and tries again; during a plan it stops and asks you to apply again.
+- Codify drives UTM with AppleScript, so the first time it does (usually during the plan), macOS asks whether your terminal may control UTM. The dialog opens outside the terminal, sometimes behind other windows, so Codify prints a note telling you to look for it and waits for your answer, then confirms it. Click Allow. macOS asks once per terminal app, and there's no way around it: UTM's `utmctl` goes through the same permission. If you clicked Don't Allow, macOS doesn't ask again: Codify opens System Settings > Privacy & Security > Automation, where you turn on UTM under your terminal. During an apply it waits for you to do that and tries again; during a plan it stops and asks you to apply again.
 - Codify opens UTM when it reads or changes a VM, so the UTM window may appear during a plan.
 - UTM's own gallery at [getutm.app/gallery](https://getutm.app/gallery/) lists more ready-made VMs and installers.
 - For VMs on CI machines, look at [tart-vm](https://codifycli.com/resources/tart-vm).

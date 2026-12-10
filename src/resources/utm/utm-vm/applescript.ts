@@ -160,11 +160,6 @@ export const APPLE_LINUX_DEVICE_EDITS: ReadonlyArray<readonly [key: string, type
   ['Virtualization.AudioInput', '-bool', 'false'],
 ];
 
-/** True when osascript failed because macOS didn't allow the terminal to control UTM (Automation privacy setting). */
-export function isNotAuthorizedError(output: string): boolean {
-  return /\(-1743\)|not authori[sz]ed to send apple events/i.test(output);
-}
-
 /** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
 export function buildExportScript(name: string, bundlePath: string): string {
   return [
