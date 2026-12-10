@@ -35,6 +35,8 @@ describe('vcpkg tests', async () => {
 
     await PluginTester.uninstall(pluginPath, [{ type: 'vcpkg', packages: ['fmt', 'nlohmann-json'] }]);
     expect(fs.existsSync(path.join(os.homedir(), 'vcpkg'))).toBe(false);
-    expect(await testSpawn('vcpkg version')).toMatchObject({ status: SpawnStatus.ERROR });
+    // The GitHub runner images ship their own vcpkg, so check that Codify's is gone from the shell instead
+    expect((await testSpawn('command -v vcpkg || true')).data).not.toContain(path.join(os.homedir(), 'vcpkg'));
+    expect((await testSpawn('echo $VCPKG_ROOT')).data.trim()).not.toBe(path.join(os.homedir(), 'vcpkg'));
   });
 });

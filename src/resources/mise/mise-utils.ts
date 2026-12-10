@@ -210,9 +210,20 @@ export function hasActivation(rcContents: string): boolean {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-function parseJsonObject(json: string): null | Record<string, any> {
+/**
+ * Commands run in a shell whose rc file activates mise, and mise's hook prints warnings ("mise WARN  missing:
+ * jq@1.8.0") to the terminal when the shell starts in a project. Those lines end up in the output around the JSON, so
+ * parse from the first line that opens an object to the last closing brace.
+ */
+function parseJsonObject(output: string): null | Record<string, any> {
+  const start = output.search(/^\{/m);
+  const end = output.lastIndexOf('}');
+  if (start === -1 || end < start) {
+    return null;
+  }
+
   try {
-    const parsed = JSON.parse(json);
+    const parsed = JSON.parse(output.slice(start, end + 1));
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;

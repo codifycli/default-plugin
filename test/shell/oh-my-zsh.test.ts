@@ -68,8 +68,10 @@ describe('Oh My Zsh resource integration tests', () => {
         }],
         validateModify: async () => {
           const zshrc = await fs.readFile(ZSHRC, 'utf8');
-          // Built-in plugins before the custom ones, custom ones in the order they were added
-          expect(zshrc).toContain('plugins=(git z zsh-autosuggestions zsh-syntax-highlighting)');
+          // Built-in plugins before the custom ones, custom ones in the order they were added. docker stays: the test
+          // plans without state, so a plugin left out of the config is one Codify doesn't manage (only `codify apply`
+          // with state turns off a plugin removed from the config).
+          expect(zshrc).toContain('plugins=(git docker z zsh-autosuggestions zsh-syntax-highlighting)');
           expect(zshrc).toContain('ZSH_THEME="powerlevel10k/powerlevel10k"');
           expect(zshrc).toContain('zstyle \':omz:update\' mode reminder');
           expect(await exists(path.join(OMZ_DIR, 'custom/plugins/zsh-syntax-highlighting/.git'))).toBe(true);

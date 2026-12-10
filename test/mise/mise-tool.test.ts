@@ -12,6 +12,8 @@ describe('mise-tool resource integration tests', () => {
       { type: 'mise-tool', name: 'ripgrep', tool: 'github:BurntSushi/ripgrep', versions: ['14'], options: { bin: 'rg' } },
       { type: 'mise-tool', name: 'node', tool: 'node', versions: ['lts'] },
     ], {
+      // Uninstalled below: the tools have to go before mise, and fullTest would uninstall the modified config last
+      skipUninstall: true,
       validateApply: async () => {
         expect(await testSpawn('rg --version')).toMatchObject({
           status: SpawnStatus.SUCCESS,
@@ -39,10 +41,14 @@ describe('mise-tool resource integration tests', () => {
           expect(config).toContain('{ version = "15", bin = "rg" }, { version = "14", bin = "rg" }');
         },
       },
-      validateDestroy: async () => {
-        expect(await testSpawn('mise --version')).toMatchObject({ status: SpawnStatus.ERROR });
-      },
     });
+
+    await PluginTester.uninstall(pluginPath, [
+      { type: 'mise-tool', name: 'ripgrep', tool: 'github:BurntSushi/ripgrep', versions: ['15', '14'], options: { bin: 'rg' } },
+      { type: 'mise-tool', name: 'node', tool: 'node', versions: ['lts'] },
+      { type: 'mise' },
+    ]);
+    expect(await testSpawn('mise --version')).toMatchObject({ status: SpawnStatus.ERROR });
   });
 
   afterAll(async () => {
