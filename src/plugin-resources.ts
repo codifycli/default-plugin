@@ -33,6 +33,7 @@ import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { MacosSettingsResource } from './resources/macos/macos-settings/macos-settings-resource.js';
+import { GnomeSettingsResource } from './resources/gnome/gnome-settings/gnome-settings-resource.js';
 import { MacportsResource } from './resources/macports/macports.js';
 import { ClaudeCodeResource } from './resources/claude-code/claude-code.js';
 import { OpenClawResource } from './resources/openclaw/openclaw.js';
@@ -46,6 +47,9 @@ import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
 import { UvResource } from './resources/python/uv/uv.js';
+import { MiseResource } from './resources/mise/mise.js';
+import { MiseInstallResource } from './resources/mise/mise-install/mise-install.js';
+import { MiseToolResource } from './resources/mise/mise-tool/mise-tool.js';
 import { VenvProject } from './resources/python/venv/venv-project.js';
 import { Virtualenv } from './resources/python/virtualenv/virtualenv.js';
 import { VirtualenvProject } from './resources/python/virtualenv/virtualenv-project/virtualenv-project.js';
@@ -139,6 +143,9 @@ export function createResources(): Resource<any>[] {
     new AsdfResource(),
     new AsdfPluginResource(),
     new AsdfInstallResource(),
+    new MiseResource(),
+    new MiseToolResource(),
+    new MiseInstallResource(),
     new SshKeyResource(),
     new SshConfigFileResource(),
     new SshAddResource(),
@@ -156,6 +163,7 @@ export function createResources(): Resource<any>[] {
     new PipSync(),
     new MacportsResource(),
     new MacosSettingsResource(),
+    new GnomeSettingsResource(),
     new Npm(),
     new NpmLoginResource(),
     new DockerResource(),

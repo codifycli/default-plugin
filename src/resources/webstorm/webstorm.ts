@@ -10,6 +10,8 @@ import {
   Utils,
   PackageManager,
   getPty,
+  resolvePathWithVariables,
+  untildify,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -18,6 +20,7 @@ import path from 'node:path';
 
 import { MACOS_APP_PATH, MACOS_BINARY, PluginsParameter, findConfigDir, getOrCreateConfigDir } from './plugins-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 const schema = z
   .object({
@@ -180,7 +183,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
     await Utils.installViaPkgMgr('webstorm', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
     // Create a CLI launcher symlink so `webstorm` works from the terminal
     await $.spawnSafe(
-      `ln -sf "${MACOS_BINARY}" /usr/local/bin/webstorm`,
+      `ln -sf ${shellArg(MACOS_BINARY)} /usr/local/bin/webstorm`,
       { requiresRoot: true }
     );
   }
@@ -243,7 +246,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
     }
 
     await fs.mkdir(configDir, { recursive: true });
-    await $.spawn(`unzip -o "${settingsZip}" -d "${configDir}"`, { interactive: true });
+    await $.spawn(`unzip -o ${shellArg(resolvePathWithVariables(untildify(settingsZip)))} -d ${shellArg(configDir)}`, { interactive: true });
   }
 }
 

@@ -16,6 +16,7 @@ import semver from 'semver';
 
 import { HashicorpReleaseInfo, HashicorpReleasesAPIResponse, TerraformVersionInfo } from './terraform-types.js';
 import { codifySpawn } from '../../utils/codify-spawn.js';
+import { assertSafeUnquotedPath, shellArg } from '../../utils/shell-escape.js';
 
 export const schema = z.object({
   directory: z.string().optional().describe('Directory to install the terraform binary into. Defaults to /usr/local/bin.'),
@@ -150,16 +151,17 @@ ${JSON.stringify(releaseInfo, null, 2)}
     }
 
     // Download and unzip the terraform binary
-    await $.spawn(`curl -fsSL ${downloadUrl} -o terraform.zip`, { cwd: temporaryDir });
+    await $.spawn(`curl -fsSL ${shellArg(downloadUrl)} -o terraform.zip`, { cwd: temporaryDir });
     await $.spawn('unzip -q terraform.zip', { cwd: temporaryDir });
 
     // Ensure that /usr/local/bin exists. If not then create it
     await (directory === '/usr/local/bin' ? this.createBinDirectoryIfNotExists() : this.createDirectoryIfNotExists(directory));
 
-    await $.spawn(`mv ./terraform ${directory}`, { cwd: temporaryDir, requiresRoot: true })
-    await $.spawn(`rm -rf ${temporaryDir}`)
+    await $.spawn(`mv ./terraform ${shellArg(directory)}`, { cwd: temporaryDir, requiresRoot: true })
+    await $.spawn(`rm -rf ${shellArg(temporaryDir)}`)
 
     if (!(await Utils.isDirectoryOnPath(directory))) {
+      assertSafeUnquotedPath(directory, 'terraform directory');
       await FileUtils.addToShellRc(`export PATH=$PATH:${directory}`);
     }
   }
@@ -178,7 +180,7 @@ ${JSON.stringify(releaseInfo, null, 2)}
       return;
     }
 
-    await $.spawn(`rm ${installLocation}`, { requiresRoot: true });
+    await $.spawn(`rm ${shellArg(installLocation)}`, { requiresRoot: true });
     const directory = installLocation.slice(0, Math.max(0, installLocation.lastIndexOf('/')));
     await FileUtils.removeLineFromShellRc(`export PATH=$PATH:${directory}`);
   }

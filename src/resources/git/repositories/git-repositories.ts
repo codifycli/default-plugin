@@ -12,6 +12,7 @@ import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleSshConfigs } from '../../ssh/examples.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
@@ -111,7 +112,7 @@ export class GitRepositoriesResource extends Resource<GitRepositoriesConfig> {
       return null;
     }
 
-    const { data } = await $.spawnSafe(`find "${parameters.parentDirectory}" -maxdepth 2 -type d -name .git`, { cwd: parameters.parentDirectory });
+    const { data } = await $.spawnSafe(`find ${shellArg(parameters.parentDirectory!)} -maxdepth 2 -type d -name .git`, { cwd: parameters.parentDirectory });
 
     const gitDirs = data?.split(/\n/)?.filter(Boolean) ?? [];
     if (gitDirs.length === 0) {
@@ -149,7 +150,7 @@ export class GitRepositoriesResource extends Resource<GitRepositoriesConfig> {
       if (autoVerifySSH) {
         await this.autoVerifySSHForFirstAttempt(repository);
       }
-      await $.spawn(`git clone ${repository}`, { cwd: resolvedParent });
+      await $.spawn(`git clone ${shellArg(repository)}`, { cwd: resolvedParent });
     }
   }
 
@@ -187,7 +188,7 @@ export class GitRepositoriesResource extends Resource<GitRepositoriesConfig> {
         if (plan.desiredConfig.autoVerifySSH) {
           await this.autoVerifySSHForFirstAttempt(repository);
         }
-        await $.spawn(`git clone ${repository}`, { cwd: resolvedParent });
+        await $.spawn(`git clone ${shellArg(repository)}`, { cwd: resolvedParent });
       }
     }
   }
@@ -219,13 +220,13 @@ export class GitRepositoriesResource extends Resource<GitRepositoriesConfig> {
     await $.spawnSafe('touch ~/.ssh/known_hosts')
 
     const baseUrl = groups!.url!
-    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${baseUrl}`)
+    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${shellArg(baseUrl)}`)
 
     if (!this.isBlank(existingKey)) {
       return;
     }
 
-    await $.spawn(`ssh-keyscan ${baseUrl} >> ~/.ssh/known_hosts `)
+    await $.spawn(`ssh-keyscan ${shellArg(baseUrl)} >> ~/.ssh/known_hosts `)
   }
 
   isBlank(str: string): boolean {

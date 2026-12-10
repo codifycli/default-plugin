@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { modelNamesFromManifestPaths } from './huggingface-models.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 /**
  * Parses the output of `ollama list` into model names (with tag).
@@ -85,7 +86,7 @@ export async function ensureOllamaServerRunning(): Promise<void> {
     Utils.log('systemd is not running, so Ollama is started with `ollama serve` in the background. It stops when the machine (or WSL) restarts.');
     const logFile = path.join(os.homedir(), '.ollama', 'serve.log');
     await fs.mkdir(path.dirname(logFile), { recursive: true });
-    await $.spawn(`setsid nohup ollama serve > "${logFile}" 2>&1 < /dev/null &`, { interactive: true });
+    await $.spawn(`setsid nohup ollama serve > ${shellArg(logFile)} 2>&1 < /dev/null &`, { interactive: true });
   }
 
   for (let attempt = 0; attempt < 30; attempt++) {

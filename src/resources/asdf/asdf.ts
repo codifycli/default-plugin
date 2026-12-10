@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { AsdfPluginsParameter } from './plugins-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 const schema = z.object({
   plugins: z
@@ -113,8 +114,8 @@ export class AsdfResource extends Resource<AsdfConfig> {
       const arch = (await Utils.isArmArch()) ? 'arm64' : 'amd64';
 
       // Download and extract asdf
-      await $.spawn(`curl -Lo ${tmpDir}/asdf.tar.gz "https://github.com/asdf-vm/asdf/releases/download/${latestVersion}/asdf-${latestVersion}-linux-${arch}.tar.gz"`, { cwd: tmpDir });
-      await $.spawn(`tar -xzf ${tmpDir}/asdf.tar.gz -C ${asdfDir}`, { cwd: tmpDir });
+      await $.spawn(`curl -Lo ${shellArg(path.join(tmpDir, 'asdf.tar.gz'))} ${shellArg(`https://github.com/asdf-vm/asdf/releases/download/${latestVersion}/asdf-${latestVersion}-linux-${arch}.tar.gz`)}`, { cwd: tmpDir });
+      await $.spawn(`tar -xzf ${shellArg(path.join(tmpDir, 'asdf.tar.gz'))} -C ${shellArg(asdfDir)}`, { cwd: tmpDir });
       await fs.chmod(path.join(asdfDir, 'asdf'), 0o755);
 
       await fs.rm(tmpDir, { recursive: true, force: true });

@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { GlobalVersionParameter } from '../../../utils/global-version-parameter.js';
 import { FnmConfig } from './fast-node-manager.js';
 import { FnmNodeVersionsParameter } from './node-versions-parameter.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class FnmDefaultVersionParameter extends GlobalVersionParameter<FnmConfig> {
   constructor() {
@@ -28,7 +29,7 @@ export class FnmDefaultVersionParameter extends GlobalVersionParameter<FnmConfig
 
   protected async setGlobal(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`fnm default ${version}`, { interactive: true });
+    await $.spawn(`fnm default ${shellArg(version)}`, { interactive: true });
   }
 
   override async remove(valueToRemove: string): Promise<void> {

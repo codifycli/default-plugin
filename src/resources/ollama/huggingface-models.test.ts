@@ -224,8 +224,8 @@ describe('normalizeModelName', () => {
 describe('llamaCppConvertCommand', () => {
   it('runs the converter with its requirements through uv', () => {
     expect(llamaCppConvertCommand('/home/me/.cache/codify/llama.cpp', '/tmp/model', '/tmp/model-f16.gguf')).toBe(
-      'uv run --no-project --python 3.12 --with-requirements "/home/me/.cache/codify/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt" '
-      + 'python "/home/me/.cache/codify/llama.cpp/convert_hf_to_gguf.py" "/tmp/model" --outfile "/tmp/model-f16.gguf" --outtype f16'
+      "uv run --no-project --python 3.12 --with-requirements '/home/me/.cache/codify/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt' "
+      + "python '/home/me/.cache/codify/llama.cpp/convert_hf_to_gguf.py' '/tmp/model' --outfile '/tmp/model-f16.gguf' --outtype f16"
     );
   });
 });

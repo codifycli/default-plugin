@@ -1,5 +1,7 @@
 import path from 'node:path';
 
+import { shellArg } from '../../utils/shell-escape.js';
+
 /**
  * Pure helpers for importing Hugging Face models into Ollama. Everything that talks to the system lives in
  * huggingface-models-parameter.ts so these can be unit tested.
@@ -296,5 +298,5 @@ export const LLAMA_CPP_TARBALL_URL = 'https://github.com/ggml-org/llama.cpp/arch
 export function llamaCppConvertCommand(llamaCppDir: string, modelDir: string, outFile: string): string {
   const requirements = path.join(llamaCppDir, 'requirements', 'requirements-convert_hf_to_gguf.txt');
   const script = path.join(llamaCppDir, 'convert_hf_to_gguf.py');
-  return `uv run --no-project --python 3.12 --with-requirements "${requirements}" python "${script}" "${modelDir}" --outfile "${outFile}" --outtype f16`;
+  return `uv run --no-project --python 3.12 --with-requirements ${shellArg(requirements)} python ${shellArg(script)} ${shellArg(modelDir)} --outfile ${shellArg(outFile)} --outtype f16`;
 }

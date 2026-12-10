@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import * as path from 'node:path';
-import { Utils } from '@codifycli/plugin-core';
+import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 
 describe('macos-settings resource integration tests', { skip: !Utils.isMacOS() }, async () => {
   const pluginPath = path.resolve('./src/index.ts');
@@ -149,6 +149,37 @@ describe('macos-settings resource integration tests', { skip: !Utils.isMacOS() }
           const { data: createDesktop } = await testSpawn('defaults read com.apple.finder CreateDesktop');
           expect(createDesktop.trim()).toBe('1');
         },
+      },
+    });
+  });
+
+  it('Can switch between light, dark and auto appearance', { timeout: 300000 }, async () => {
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'macos-settings', appearance: 'dark' },
+    ], {
+      skipUninstall: true,
+      validateApply: async () => {
+        const { data } = await testSpawn('defaults read NSGlobalDomain AppleInterfaceStyle');
+        expect(data.trim()).toBe('Dark');
+      },
+      testModify: {
+        modifiedConfigs: [{ type: 'macos-settings', appearance: 'auto' }],
+        validateModify: async () => {
+          const { data } = await testSpawn('defaults read NSGlobalDomain AppleInterfaceStyleSwitchesAutomatically');
+          expect(data.trim()).toBe('1');
+        },
+      },
+    });
+
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'macos-settings', appearance: 'light' },
+    ], {
+      skipUninstall: true,
+      validateApply: async () => {
+        const { status } = await testSpawn('defaults read NSGlobalDomain AppleInterfaceStyle');
+        expect(status).toBe(SpawnStatus.ERROR);
+        const { status: autoStatus } = await testSpawn('defaults read NSGlobalDomain AppleInterfaceStyleSwitchesAutomatically');
+        expect(autoStatus).toBe(SpawnStatus.ERROR);
       },
     });
   });

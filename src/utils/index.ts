@@ -7,6 +7,7 @@ import { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 
 import { SpawnStatus, codifySpawn } from './codify-spawn.js';
+import { shellArg } from './shell-escape.js';
 import { SpotlightKind, SpotlightUtils } from './spotlight-search.js';
 
 export const Utils = {
@@ -65,7 +66,7 @@ export const Utils = {
   },
 
   async findInstallLocation(name: string): Promise<null | string> {
-    const query = await codifySpawn(`which ${name}`, { throws: false });
+    const query = await codifySpawn(`which ${shellArg(name)}`, { throws: false });
     if (query.status === SpawnStatus.ERROR) {
       return null;
     }

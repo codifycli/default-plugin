@@ -3,6 +3,7 @@ import { ArrayStatefulParameter, getPty, Plan } from '@codifycli/plugin-core';
 import { normalizeModelName } from './huggingface-models.js';
 import { OllamaConfig } from './ollama.js';
 import { ensureOllamaServerRunning, listInstalledModels } from './ollama-server.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export class ModelsParameter extends ArrayStatefulParameter<OllamaConfig, string> {
 
@@ -21,12 +22,12 @@ export class ModelsParameter extends ArrayStatefulParameter<OllamaConfig, string
   async addItem(item: string, _plan: Plan<OllamaConfig>): Promise<void> {
     const $ = getPty();
     await ensureOllamaServerRunning();
-    await $.spawn(`ollama pull ${item}`, { interactive: true });
+    await $.spawn(`ollama pull ${shellArg(item)}`, { interactive: true });
   }
 
   async removeItem(item: string, _plan: Plan<OllamaConfig>): Promise<void> {
     const $ = getPty();
     await ensureOllamaServerRunning();
-    await $.spawn(`ollama rm ${item}`, { interactive: true });
+    await $.spawn(`ollama rm ${shellArg(item)}`, { interactive: true });
   }
 }

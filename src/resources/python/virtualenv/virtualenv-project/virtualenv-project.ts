@@ -10,6 +10,8 @@ import path from 'node:path';
 
 import { FileUtils } from '../../../../utils/file-utils.js';
 import { requiresOnMacOS } from '../../../../utils/requires.js';
+import { shellArg } from '../../../../utils/shell-escape.js';
+import { untildify } from '../../../../utils/untildify.js';
 
 export const schema = z.object({
   dest: z.string().describe('Directory to create the environment in (e.g. .venv). Relative paths start from cwd.'),
@@ -113,16 +115,16 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
     const desired = plan.desiredConfig;
 
     const command = 'virtualenv ' +
-      (desired.python ? `-p ${desired.python} ` : '-p $(which python3) ') +
+      (desired.python ? `-p ${shellArg(untildify(desired.python))} ` : '-p $(which python3) ') +
       (desired.noVcsIgnore ? `--no-vcs-ignore=${desired.noVcsIgnore} ` : '') +
       (desired.systemSitePackages ? `--system-site-packages=${desired.systemSitePackages} ` : '') +
       (desired.symlinks ? `--symlinks=${desired.symlinks} ` : '') +
-      desired.dest;
+      shellArg(untildify(desired.dest));
 
     await $.spawn(command, { cwd: desired.cwd ?? undefined, interactive: true });
 
     if (desired.automaticallyInstallRequirementsTxt) {
-      await $.spawn(`source ${desired.dest}/bin/activate; pip install -r requirements.txt`, { cwd: desired.cwd, interactive: true });
+      await $.spawn(`source ${shellArg(`${untildify(desired.dest)}/bin/activate`)}; pip install -r requirements.txt`, { cwd: desired.cwd, interactive: true });
     }
   }
 

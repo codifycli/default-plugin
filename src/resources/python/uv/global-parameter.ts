@@ -1,6 +1,7 @@
 import { getPty, ParameterSetting, SpawnStatus, StatefulParameter } from '@codifycli/plugin-core';
 
 import { UvConfig } from './uv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 /**
  * Manages the global default Python version exposed on PATH via uv.
@@ -41,13 +42,13 @@ export class UvGlobalParameter extends StatefulParameter<UvConfig, string> {
 
   override async add(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawnSafe(`uv python install ${version} --default`, { interactive: true });
+    await $.spawnSafe(`uv python install ${shellArg(version)} --default`, { interactive: true });
     await $.spawnSafe('uv python update-shell', { interactive: true })
   }
 
   override async modify(newVersion: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`uv python install ${newVersion} --default`, { interactive: true });
+    await $.spawn(`uv python install ${shellArg(newVersion)} --default`, { interactive: true });
   }
 
   override async remove(_version: string): Promise<void> {

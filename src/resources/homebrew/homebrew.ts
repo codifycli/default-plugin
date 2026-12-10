@@ -15,6 +15,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { nanoid } from 'nanoid';
 
+import { shellArg, assertSafeUnquotedPath } from '../../utils/shell-escape.js';
 import { untildify } from '../../utils/untildify.js';
 import { CasksParameter } from './casks-parameter.js'
 import { FormulaeParameter } from './formulae-parameter.js';
@@ -150,7 +151,7 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
           },
         })
     } else {
-      await $.spawn(`rm -rf ${homebrewDirectory}`, { requiresRoot: true });
+      await $.spawn(`rm -rf ${shellArg(homebrewDirectory)}`, { requiresRoot: true });
     }
 
     // Delete eval from .zshrc
@@ -178,7 +179,8 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
         interactive: true
       })
 
-    // Update shell startup scripts
+    // Update shell startup scripts. The directory sits unquoted inside $(...) in the startup file.
+    assertSafeUnquotedPath(absoluteDir, 'Homebrew directory');
     await FileUtils.addToShellRc(`eval "$(${absoluteDir}/bin/brew shellenv)"`);
   }
 

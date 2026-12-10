@@ -34,7 +34,7 @@ function flagged(parameterSettings: unknown, flag: 'destroyItems' | 'primary'): 
 const NO_PRIMARY_PARAMETERS = new Set([
   'action', 'android-studio', 'clion', 'cloudflare-worker', 'cursor', 'docker', 'file', 'git-repositories',
   'git-repository', 'github-cli', 'github-cli-alias', 'github-cli-auth', 'github-cli-ssh-key', 'goland', 'huggingface-cli-auth',
-  'intellij-idea', 'npm-login', 'phpstorm', 'pip', 'pip-sync', 'pnpm', 'project-install', 'project-installs',
+  'intellij-idea', 'mise-tool', 'npm-login', 'phpstorm', 'pip', 'pip-sync', 'pnpm', 'project-install', 'project-installs',
   'pycharm', 'remote-file', 'rider', 'rubymine', 'rustrover', 'ssh-add', 'syncthing', 'tart-vm', 'terraform',
   'venv-project', 'vscode', 'vscode-extensions', 'webstorm', 'wrangler-auth',
 ]);

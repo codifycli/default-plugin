@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleGithubCliAuthBasic, exampleGithubCliAuthEnterprise } from '../examples.js';
 import { ensureTokenScopes, getTokenScopes, missingScopes } from '../gh-scopes.js';
 
@@ -96,7 +97,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
     const $ = getPty();
     const hostname = params.hostname ?? 'github.com';
 
-    const { status } = await $.spawnSafe(`gh auth status --hostname "${hostname}"`);
+    const { status } = await $.spawnSafe(`gh auth status --hostname ${shellArg(hostname)}`);
     if (status === SpawnStatus.ERROR) return null;
 
     const result: Partial<GithubCliAuthConfig> = { hostname };
@@ -106,7 +107,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
     }
 
     const { data: tokenData, status: tokenStatus } = await $.spawnSafe(
-      `gh auth token --hostname "${hostname}"`
+      `gh auth token --hostname ${shellArg(hostname)}`
     );
     if (tokenStatus === SpawnStatus.ERROR) return result;
 
@@ -140,14 +141,14 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
     const $ = getPty();
     const hostname = plan.currentConfig.hostname ?? 'github.com';
 
-    const { data: statusData } = await $.spawnSafe(`gh auth status --hostname "${hostname}"`, { interactive: true });
+    const { data: statusData } = await $.spawnSafe(`gh auth status --hostname ${shellArg(hostname)}`, { interactive: true });
     const userMatch = statusData.match(/Logged in to \S+ account (\S+)/);
     const username = userMatch?.[1];
 
     if (username) {
-      await $.spawnSafe(`gh auth logout --hostname "${hostname}" --user "${username}"`, { interactive: true });
+      await $.spawnSafe(`gh auth logout --hostname ${shellArg(hostname)} --user ${shellArg(username)}`, { interactive: true });
     } else {
-      await $.spawnSafe(`gh auth logout --hostname "${hostname}"`, { interactive: true });
+      await $.spawnSafe(`gh auth logout --hostname ${shellArg(hostname)}`, { interactive: true });
     }
   }
 
@@ -169,7 +170,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
     const $ = getPty();
 
     if (!token) {
-      const scopesFlag = scopes && scopes.length > 0 ? ` --scopes "${scopes.join(',')}"` : '';
+      const scopesFlag = scopes && scopes.length > 0 ? ` --scopes ${shellArg(scopes.join(','))}` : '';
 
       // Reuse the protocol set with the github-cli resource (gh config) so the login doesn't ask for it again.
       const { data: protocol, status: protocolStatus } = await $.spawnSafe('gh config get git_protocol', { interactive: true });
@@ -181,7 +182,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
       // --skip-ssh-key: with the ssh protocol gh offers to generate ~/.ssh/id_ed25519 and upload it. Keys are managed by
       // the ssh-key and github-cli-ssh-key resources instead, and a key generated here makes ssh-key ask to overwrite it.
       await $.spawn(
-        `gh auth login --hostname "${hostname}" --web --skip-ssh-key${protocolFlag}${scopesFlag}`,
+        `gh auth login --hostname ${shellArg(hostname)} --web --skip-ssh-key${protocolFlag}${scopesFlag}`,
         { interactive: true, stdin: true },
       );
       return;
@@ -190,7 +191,7 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
     const tmpFile = path.join(os.tmpdir(), `.gh-token-${Date.now()}`);
     await fs.writeFile(tmpFile, token.trim(), { mode: 0o600 });
     try {
-      await $.spawn(`gh auth login --with-token --hostname "${hostname}" < "${tmpFile}"`, {
+      await $.spawn(`gh auth login --with-token --hostname ${shellArg(hostname)} < ${shellArg(tmpFile)}`, {
         interactive: true,
       });
     } finally {

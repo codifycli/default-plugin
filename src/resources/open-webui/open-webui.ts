@@ -16,6 +16,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 import { hasSystemd } from '../ollama/ollama-server.js';
 import {
   buildLaunchAgentPlist,
@@ -69,7 +70,7 @@ const exampleFinetune: ExampleConfig = {
   configs: [
     { type: 'huggingface-cli' },
     { type: 'huggingface-cli-auth' },
-    { type: 'ollama', huggingfaceModels: [{ repo: '<Replace me here!>', name: 'my-finetune' }] },
+    { type: 'ollama', huggingfaceModels: [{ repo: 'your-username/your-finetune', name: 'my-finetune' }] },
     { type: 'open-webui', port: 3000 },
   ],
 };
@@ -144,7 +145,7 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
       await fs.mkdir(path.dirname(LAUNCH_AGENT_PATH), { recursive: true });
       await fs.writeFile(LAUNCH_AGENT_PATH, buildLaunchAgentPlist(options));
       await $.spawnSafe(`launchctl bootout gui/$(id -u)/${LAUNCH_AGENT_LABEL}`);
-      await $.spawn(`launchctl bootstrap gui/$(id -u) "${LAUNCH_AGENT_PATH}"`);
+      await $.spawn(`launchctl bootstrap gui/$(id -u) ${shellArg(LAUNCH_AGENT_PATH)}`);
     } else if (await hasSystemd() && (await $.spawnSafe('systemctl --user show-environment')).status === SpawnStatus.SUCCESS) {
       await fs.mkdir(path.dirname(SYSTEMD_UNIT_PATH), { recursive: true });
       await fs.writeFile(SYSTEMD_UNIT_PATH, buildSystemdUnit(options));
@@ -152,8 +153,8 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
       await $.spawn(`systemctl --user enable --now ${SYSTEMD_UNIT_NAME}`);
     } else {
       // WSL without systemd: run it in the background until the next restart.
-      const env = Object.entries(serviceEnvironment(options)).map(([key, value]) => `${key}="${value}"`).join(' ');
-      await $.spawn(`${env} setsid nohup ${serveArgs(options).join(' ')} >> "${LOG_FILE}" 2>&1 < /dev/null &`);
+      const env = Object.entries(serviceEnvironment(options)).map(([key, value]) => `${key}=${shellArg(value)}`).join(' ');
+      await $.spawn(`${env} setsid nohup ${shellArgs(serveArgs(options))} >> ${shellArg(LOG_FILE)} 2>&1 < /dev/null &`);
       Utils.log('systemd is not running, so Open WebUI was started in the background. Start it again after a restart with `open-webui serve`.');
     }
 

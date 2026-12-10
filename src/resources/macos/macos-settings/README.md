@@ -2,7 +2,7 @@
 
 macOS keeps most of its preferences in the `defaults` system: tracking speed, key repeat, Dock size and position, and many more. Changing them by hand on every new Mac takes a while.
 
-This resource sets common preferences for the mouse, keyboard, trackpad, Dock and desktop, so a new Mac feels like your old one. macOS only.
+This resource sets light, dark or auto appearance and common preferences for the mouse, keyboard, trackpad, Dock and desktop, so a new Mac feels like your old one. macOS only.
 
 ## How it works
 
@@ -13,6 +13,7 @@ Declare only the settings you care about. Everything else keeps its current valu
   {
     "type": "macos-settings",
     "os": ["macOS"],
+    "appearance": "dark",
     "keyboard": {
       "keyRepeat": 2,
       "initialKeyRepeat": 15,
@@ -31,15 +32,18 @@ Declare only the settings you care about. Everything else keeps its current valu
 
 The available settings are:
 
+- `appearance`: `light`, `dark` or `auto` (follows the time of day)
 - `mouse`: `naturalScrolling`, `acceleration`, `speed`
 - `keyboard`: `keyRepeat`, `initialKeyRepeat`, `pressAndHold`, `fnKeysAsStandardKeys`, `keyboardNavigation`
 - `trackpad`: `speed`
 - `dock`: `position`, `iconSize`, `autohide`, `hoverDelay`, `animationSpeed`, `showRecents`, `minimizeEffect`
 - `desktop`: `showIcons`, `clickToShowDesktop`
 
+Light and dark switch right away through System Events. The first time, macOS asks whether your terminal may control System Events. If you say no, the setting is still saved and shows up after you log out and back in. `auto` always waits for the next switch or a new login.
+
 Codify restarts the Dock after changing a Dock setting, and Finder after changing `showIcons`. Keyboard and mouse settings apply to apps opened afterwards, and some only take effect after you log out and back in.
 
-Destroying the resource deletes the declared keys, which puts those settings back to the macOS defaults.
+Destroying the resource deletes the declared keys (and switches `appearance` back to light), which puts those settings back to the macOS defaults.
 
 ## Notes
 

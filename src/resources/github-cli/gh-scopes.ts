@@ -1,5 +1,7 @@
 import { SpawnStatus, getPty } from '@codifycli/plugin-core';
 
+import { shellArg } from '../../utils/shell-escape.js';
+
 /**
  * OAuth scopes that include other scopes. Having the key grants every scope in the value.
  * https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/scopes-for-oauth-apps
@@ -97,7 +99,7 @@ export function missingScopes(current: string[], required: string[]): string[] {
 /** The token scopes of the active account on `hostname`, or null if they can't be determined. */
 export async function getTokenScopes(hostname: string): Promise<string[] | null> {
   const $ = getPty();
-  const { data, status } = await $.spawnSafe(`gh auth status --hostname "${hostname}"`, { interactive: true });
+  const { data, status } = await $.spawnSafe(`gh auth status --hostname ${shellArg(hostname)}`, { interactive: true });
   if (status === SpawnStatus.ERROR) {
     return null;
   }
@@ -125,7 +127,7 @@ export async function ensureTokenScopes(hostname: string, required: string[]): P
 
   const $ = getPty();
   await $.spawn(
-    `gh auth refresh --hostname "${hostname}" --scopes "${missing.join(',')}"`,
+    `gh auth refresh --hostname ${shellArg(hostname)} --scopes ${shellArg(missing.join(','))}`,
     { interactive: true, stdin: true },
   );
 }

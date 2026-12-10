@@ -12,6 +12,7 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { isDaemonRunning } from '../syncthing-utils.js';
 import { exampleSyncthingConfigs } from '../examples.js';
 
@@ -157,7 +158,7 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
 
     const cliPath = deviceOptionCliPath(pc.name as keyof SyncthingDeviceConfig);
     if (cliPath && value !== undefined) {
-      await $.spawn(`syncthing cli config devices ${deviceId} ${cliPath} set ${value}`, {
+      await $.spawn(`syncthing cli config devices ${shellArg(deviceId)} ${cliPath} set ${shellArg(String(value))}`, {
         interactive: true,
       });
     }
@@ -165,7 +166,7 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
 
   async destroy(plan: DestroyPlan<SyncthingDeviceConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`syncthing cli config devices ${plan.currentConfig.deviceId} delete`, {
+    await $.spawn(`syncthing cli config devices ${shellArg(plan.currentConfig.deviceId)} delete`, {
       interactive: true,
     });
   }
@@ -190,7 +191,7 @@ export class SyncthingDeviceResource extends Resource<SyncthingDeviceConfig> {
     }
 
     // Fetch the full device configuration
-    const { status, data } = await $.spawnSafe(`syncthing cli config devices ${deviceId} dump-json`);
+    const { status, data } = await $.spawnSafe(`syncthing cli config devices ${shellArg(deviceId)} dump-json`);
     if (status !== SpawnStatus.SUCCESS) {
       return null;
     }
@@ -233,13 +234,13 @@ function deviceOptionCliPath(key: keyof SyncthingDeviceConfig): string | undefin
 function buildDeviceAddArgs(config: Partial<SyncthingDeviceConfig>): string {
   const parts: string[] = [];
 
-  if (config.deviceId) parts.push(`--device-id ${config.deviceId}`);
-  if (config.deviceName) parts.push(`--name "${config.deviceName}"`);
-  if (config.addresses?.length) parts.push(`--addresses ${config.addresses.join(',')}`);
+  if (config.deviceId) parts.push(`--device-id ${shellArg(config.deviceId)}`);
+  if (config.deviceName) parts.push(`--name ${shellArg(config.deviceName)}`);
+  if (config.addresses?.length) parts.push(`--addresses ${shellArg(config.addresses.join(','))}`);
   if (config.autoAcceptFolders !== undefined)
     parts.push(`--auto-accept-folders=${config.autoAcceptFolders}`);
   if (config.paused !== undefined) parts.push(`--paused=${config.paused}`);
-  if (config.compression) parts.push(`--compression ${config.compression}`);
+  if (config.compression) parts.push(`--compression ${shellArg(config.compression)}`);
   if (config.maxSendKbps !== undefined) parts.push(`--max-send-kbps ${config.maxSendKbps}`);
   if (config.maxRecvKbps !== undefined) parts.push(`--max-recv-kbps ${config.maxRecvKbps}`);
 

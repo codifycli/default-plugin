@@ -6,6 +6,8 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { globalVersionSchema, versionsArraySchema } from '../../../utils/version-aliases.js';
 import { NvmGlobalParameter } from './global-parameter.js';
 import { NvmNodeVersionsParameter } from './node-versions-parameter.js';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export const schema = z.object({
   nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install (e.g. ["lts", "20"]). A partial version like 20 matches any 20.x release.').optional(),
@@ -107,7 +109,7 @@ export class NvmResource extends Resource<NvmConfig> {
     // eslint-disable-next-line no-template-curly-in-string
     const { data: nvmDir } = await $.spawn('echo "${NVM_DIR:-~/.nvm}"', { interactive: true });
     await $.spawn('nvm unload', { interactive: true });
-    await $.spawn(`rm -rf ${nvmDir.trim()}`, { cwd: os.homedir() });
+    await $.spawn(`rm -rf ${shellArg(untildify(nvmDir.trim()))}`, { cwd: os.homedir() });
 
     await FileUtils.removeLineFromStartupFile('export NVM_DIR="$HOME/.nvm"')
     await FileUtils.removeLineFromStartupFile('[ -s "$NVM_DIR/nvm.sh" ] && \\. "$NVM_DIR/nvm.sh"  # This loads nvm')

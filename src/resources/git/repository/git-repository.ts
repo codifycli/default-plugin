@@ -10,6 +10,7 @@ import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleSshConfigs } from '../../ssh/examples.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
@@ -146,11 +147,11 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
     if (parentDirectory) {
       const resolvedParent = path.resolve(parentDirectory);
       await FileUtils.createDirIfNotExists(resolvedParent);
-      await $.spawn(`git clone ${repository}`, { cwd: resolvedParent });
+      await $.spawn(`git clone ${shellArg(repository!)}`, { cwd: resolvedParent });
     } else {
       const resolvedDir = path.resolve(directory!);
       await FileUtils.createDirIfNotExists(path.dirname(resolvedDir));
-      await $.spawn(`git clone ${repository} ${resolvedDir}`);
+      await $.spawn(`git clone ${shellArg(repository!)} ${shellArg(resolvedDir)}`);
     }
   }
 
@@ -189,13 +190,13 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
     await $.spawnSafe('touch ~/.ssh/known_hosts')
 
     const baseUrl = groups!.url!
-    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${baseUrl}`)
+    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${shellArg(baseUrl)}`)
 
     if (!this.isBlank(existingKey)) {
       return;
     }
 
-    await $.spawn(`ssh-keyscan ${baseUrl} >> ~/.ssh/known_hosts `)
+    await $.spawn(`ssh-keyscan ${shellArg(baseUrl)} >> ~/.ssh/known_hosts `)
   }
 
   isBlank(str: string): boolean {

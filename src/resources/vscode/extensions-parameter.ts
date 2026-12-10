@@ -1,6 +1,7 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, Utils, getPty } from '@codifycli/plugin-core';
 import { StringIndexedObject } from '@codifycli/schemas';
 import path from 'node:path';
+import { shellArg } from '../../utils/shell-escape.js';
 
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 
@@ -38,7 +39,7 @@ export class ExtensionsParameter extends StatefulParameter<ExtensionsConfig, str
   override async refresh(desired: string[] | null, config: Partial<ExtensionsConfig>): Promise<string[] | null> {
     const $ = getPty();
     const code = getCodeBinary(config.directory);
-    const result = await $.spawnSafe(`"${code}" --list-extensions`);
+    const result = await $.spawnSafe(`${shellArg(code)} --list-extensions`);
     if (result.status !== SpawnStatus.SUCCESS || result.data == null) {
       return null;
     }
@@ -49,7 +50,7 @@ export class ExtensionsParameter extends StatefulParameter<ExtensionsConfig, str
     const $ = getPty();
     const code = getCodeBinary(plan.desiredConfig?.directory);
     for (const ext of valueToAdd) {
-      await $.spawn(`"${code}" --install-extension ${ext} --force`, { interactive: true });
+      await $.spawn(`${shellArg(code)} --install-extension ${shellArg(ext)} --force`, { interactive: true });
     }
   }
 
@@ -64,7 +65,7 @@ export class ExtensionsParameter extends StatefulParameter<ExtensionsConfig, str
     const $ = getPty();
     const code = getCodeBinary(plan.desiredConfig?.directory ?? plan.currentConfig?.directory);
     for (const ext of valueToRemove) {
-      await $.spawnSafe(`"${code}" --uninstall-extension ${ext}`);
+      await $.spawnSafe(`${shellArg(code)} --uninstall-extension ${shellArg(ext)}`);
     }
   }
 }
