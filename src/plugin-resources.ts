@@ -75,6 +75,7 @@ import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
 import { SnapResource } from './resources/snap/snap.js';
+import { SublimeTextResource } from './resources/sublime-text/sublime-text.js';
 import { SyncthingResource } from './resources/syncthing/syncthing.js';
 import { SyncthingDeviceResource } from './resources/syncthing/syncthing-device/syncthing-device.js';
 import { SyncthingFolderResource } from './resources/syncthing/syncthing-folder/syncthing-folder.js';
@@ -137,6 +138,7 @@ export function createResources(): Resource<any>[] {
     new PgcliResource(),
     new CursorResource(),
     new VscodeResource(),
+    new SublimeTextResource(),
     new VscodeExtensionsResource(),
     new WebStormResource(),
     new PyCharmResource(),
