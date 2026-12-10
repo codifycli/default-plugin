@@ -49,7 +49,12 @@ import { CodexResource } from './resources/codex/codex.js';
 import { CodexProjectResource } from './resources/codex/codex-project/codex-project.js';
 import { CodexAppResource } from './resources/codex/codex-app/codex-app.js';
 import { OllamaResource } from './resources/ollama/ollama.js';
-import { PgcliResource } from './resources/pgcli/pgcli.js';
+import { PgcliResource } from './resources/postgres/pgcli/pgcli.js';
+import { PostgresResource } from './resources/postgres/postgres.js';
+import { MysqlResource } from './resources/mysql/mysql.js';
+import { MariadbResource } from './resources/mariadb/mariadb.js';
+import { RedisResource } from './resources/redis/redis.js';
+import { ValkeyResource } from './resources/valkey/valkey.js';
 import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
@@ -145,6 +150,11 @@ export function createResources(): Resource<any>[] {
     new JenvResource(),
     new GoenvResource(),
     new PgcliResource(),
+    new PostgresResource(),
+    new MysqlResource(),
+    new MariadbResource(),
+    new RedisResource(),
+    new ValkeyResource(),
     new CursorResource(),
     new VscodeResource(),
     new SublimeTextResource(),
