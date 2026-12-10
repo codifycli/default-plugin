@@ -1,0 +1,366 @@
+/**
+ * AppleScript builders for UTM's scripting interface (https://docs.getutm.app/scripting/reference/). They are pure so
+ * they can be unit tested: every value from a config goes through appleScriptString() or is an integer checked by the
+ * schema.
+ */
+
+export type GuestOs = 'linux' | 'macOS';
+export type Backend = 'apple' | 'qemu';
+
+/** A double quoted AppleScript string literal. */
+export function appleScriptString(value: string): string {
+  return `"${value.replaceAll('\\', '\\\\').replaceAll('"', String.raw`\"`)}"`;
+}
+
+function integer(value: number, label: string): string {
+  if (!Number.isInteger(value) || value < 0) {
+    throw new Error(`${label} must be a positive whole number, got ${value}`);
+  }
+
+  return String(value);
+}
+
+function vmSpecifier(name: string): string {
+  return `virtual machine named ${appleScriptString(name)}`;
+}
+
+export interface CreateVmOptions {
+  architecture?: string;
+  backend: Backend;
+  cpuCores?: number;
+  /** Primary disk size in MiB */
+  diskSizeMiB: number;
+  guestOs: GuestOs;
+  /** Absolute path of an installer ISO, attached as a removable drive (Linux) */
+  isoPath?: string;
+  /** Absolute path of a macOS IPSW restore image. Omitted: UTM downloads the latest one this Mac supports */
+  ipswPath?: string;
+  /** Memory in MiB */
+  memory?: number;
+  name: string;
+}
+
+/** Creates the VM. Prints nothing. */
+export function buildCreateScript(options: CreateVmOptions): string {
+  const { backend, guestOs, name } = options;
+  if (guestOs === 'macOS' && backend !== 'apple') {
+    throw new Error('macOS guests need the apple backend (Apple Virtualization)');
+  }
+
+  if (backend === 'qemu' && !options.architecture) {
+    throw new Error('QEMU virtual machines need an architecture');
+  }
+
+  const configuration: string[] = [`name:${appleScriptString(name)}`];
+  if (backend === 'qemu') {
+    configuration.push(`architecture:${appleScriptString(options.architecture!)}`);
+  }
+
+  if (guestOs === 'macOS') {
+    configuration.push('os:macOS');
+    if (options.ipswPath) {
+      configuration.push(`macRecoveryIpsw:(POSIX file ${appleScriptString(options.ipswPath)})`);
+    }
+  }
+
+  if (options.memory !== undefined) {
+    configuration.push(`memory:${integer(options.memory, 'memory')}`);
+  }
+
+  if (options.cpuCores !== undefined) {
+    configuration.push(`cpu cores:${integer(options.cpuCores, 'cpuCores')}`);
+  }
+
+  const drives: string[] = [];
+  if (options.isoPath && guestOs === 'linux') {
+    drives.push(`{removable:true, source:(POSIX file ${appleScriptString(options.isoPath)})}`);
+  }
+
+  drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
+  configuration.push(`drives:{${drives.join(', ')}}`);
+
+  // Scripted Linux VMs start headless (serial console only). Give them a window like the UTM wizard does; macOS
+  // guests already get one.
+  if (guestOs === 'linux') {
+    configuration.push('displays:{{dynamic resolution:true}}');
+  }
+
+  return [
+    'tell application "UTM"',
+    `  make new virtual machine with properties {backend:${backend}, configuration:{${configuration.join(', ')}}}`,
+    'end tell',
+  ].join('\n');
+}
+
+/**
+ * Installs macOS on a VM created with guestOs macOS and waits for it to finish. Logs the progress every 30 seconds.
+ * The IPSW download (when none was given) and the install take 15 to 60 minutes.
+ */
+export function buildInstallMacOSScript(name: string): string {
+  return [
+    'with timeout of 86400 seconds',
+    '  tell application "UTM"',
+    `    set vm to ${vmSpecifier(name)}`,
+    '    install vm',
+    '    set lastLogged to -1',
+    '    repeat',
+    '      set p to query install vm',
+    '      if not installing of p then exit repeat',
+    '      set percent to round ((progress of p) * 100)',
+    '      if percent is not lastLogged then',
+    '        log "Installing macOS: " & percent & "%"',
+    '        set lastLogged to percent',
+    '      end if',
+    '      delay 30',
+    '    end repeat',
+    '  end tell',
+    'end timeout',
+  ].join('\n');
+}
+
+/** Imports a .utm bundle (UTM copies it into its own storage) and renames the copy. */
+export function buildImportScript(bundlePath: string, name: string): string {
+  return [
+    'tell application "UTM"',
+    `  set vm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
+    '  set config to configuration of vm',
+    `  set name of config to ${appleScriptString(name)}`,
+    '  update configuration of vm with config',
+    'end tell',
+  ].join('\n');
+}
+
+/**
+ * Prints the VM's state as key=value lines (see parseVmState), or `missing=true` when UTM has no VM with that name.
+ * UTM's scripting doesn't report a drive's virtual size: read it from the disk images in the bundle (`file`).
+ */
+export function buildReadScript(name: string): string {
+  return [
+    'tell application "UTM"',
+    `  if not (exists ${vmSpecifier(name)}) then return "missing=true"`,
+    `  set vm to ${vmSpecifier(name)}`,
+    '  set config to configuration of vm',
+    // Enumerations are compared rather than coerced to text, which can give raw codes outside of UTM's dictionary
+    '  set b to backend of vm',
+    '  set bt to "unavailable"',
+    '  if b is apple then set bt to "apple"',
+    '  if b is qemu then set bt to "qemu"',
+    '  set s to status of vm',
+    '  set st to "stopped"',
+    ...['starting', 'started', 'pausing', 'paused', 'resuming', 'stopping'].map((status) => `  if s is ${status} then set st to "${status}"`),
+    '  set out to "backend=" & bt & linefeed',
+    '  set out to out & "status=" & st & linefeed',
+    '  set out to out & "memory=" & (memory of config) & linefeed',
+    '  set out to out & "cpuCores=" & (cpu cores of config) & linefeed',
+    '  set out to out & "file=" & (POSIX path of (file of vm))',
+    '  return out',
+    'end tell',
+  ].join('\n');
+}
+
+export interface UpdateVmOptions {
+  cpuCores?: number;
+  /** Grows the primary disk, in MiB. Disks can't shrink */
+  diskSizeMiB?: number;
+  memory?: number;
+}
+
+/** Changes the hardware of a stopped VM. */
+export function buildUpdateScript(name: string, options: UpdateVmOptions): string {
+  const lines = [
+    'tell application "UTM"',
+    `  set vm to ${vmSpecifier(name)}`,
+    '  set config to configuration of vm',
+  ];
+
+  if (options.memory !== undefined) {
+    lines.push(`  set memory of config to ${integer(options.memory, 'memory')}`);
+  }
+
+  if (options.cpuCores !== undefined) {
+    lines.push(`  set cpu cores of config to ${integer(options.cpuCores, 'cpuCores')}`);
+  }
+
+  if (options.diskSizeMiB !== undefined) {
+    // Existing drive records have no guest size: replace the primary drive's record with its id and the new size.
+    // UTM grows QCOW2 images (QEMU) and refuses to shrink them.
+    const size = integer(options.diskSizeMiB, 'diskSize');
+    lines.push(
+      '  set ds to drives of config',
+      '  repeat with i from 1 to count of ds',
+      '    set d to item i of ds',
+      '    set sourcePath to ""',
+      '    try',
+      '      set sourcePath to POSIX path of (source of d)',
+      '    end try',
+      '    if not (removable of d) and sourcePath does not end with ".fd" then',
+      `      set item i of ds to {id:(id of d), guest size:${size}}`,
+      '      exit repeat',
+      '    end if',
+      '  end repeat',
+      '  set drives of config to ds',
+    );
+  }
+
+  lines.push('  update configuration of vm with config', 'end tell');
+  return lines.join('\n');
+}
+
+export interface MacOSAccount {
+  autoLogin?: boolean;
+  fullName?: string;
+  password: string;
+  remoteLogin?: boolean;
+  username: string;
+}
+
+/**
+ * Starts the VM. With an account, the first start after installing macOS creates that account and skips Setup
+ * Assistant (UTM's guest provisioning, macOS 27 or later on the host and the guest).
+ */
+export function buildStartScript(name: string, account?: MacOSAccount): string {
+  let start = 'start vm';
+  if (account) {
+    const fields = [
+      `username:${appleScriptString(account.username)}`,
+      `password:${appleScriptString(account.password)}`,
+      `automatic login:${account.autoLogin ?? false}`,
+      `remote login:${account.remoteLogin ?? false}`,
+    ];
+    if (account.fullName) {
+      fields.splice(1, 0, `full name:${appleScriptString(account.fullName)}`);
+    }
+
+    start += ` provisioning {${fields.join(', ')}}`;
+  }
+
+  return [
+    'tell application "UTM"',
+    `  set vm to ${vmSpecifier(name)}`,
+    `  ${start}`,
+    'end tell',
+  ].join('\n');
+}
+
+/**
+ * Asks the guest to shut down and waits up to `timeoutSeconds` for it, then stops it by force. `force` skips the
+ * request (used before deleting).
+ */
+export function buildStopScript(name: string, { force = false, timeoutSeconds = 120 } = {}): string {
+  const lines = [
+    'tell application "UTM"',
+    `  set vm to ${vmSpecifier(name)}`,
+    '  if status of vm is stopped then return',
+  ];
+
+  if (force) {
+    lines.push('  stop vm by force');
+  } else {
+    lines.push(
+      '  stop vm by request',
+      `  repeat ${integer(Math.ceil(timeoutSeconds / 5), 'timeoutSeconds')} times`,
+      '    if status of vm is stopped then exit repeat',
+      '    delay 5',
+      '  end repeat',
+      '  if status of vm is not stopped then stop vm by force',
+    );
+  }
+
+  lines.push(
+    '  repeat 60 times',
+    '    if status of vm is stopped then exit repeat',
+    '    delay 1',
+    '  end repeat',
+    'end tell',
+  );
+  return lines.join('\n');
+}
+
+/** Deletes the VM and all of its data. */
+export function buildDeleteScript(name: string): string {
+  return [
+    'tell application "UTM"',
+    `  if exists ${vmSpecifier(name)} then delete ${vmSpecifier(name)}`,
+    'end tell',
+  ].join('\n');
+}
+
+export interface VmState {
+  backend: string;
+  cpuCores?: number;
+  /** POSIX path of the VM's .utm bundle */
+  file?: string;
+  memory?: number;
+  status: string;
+}
+
+/** Parses the output of buildReadScript. null when the VM doesn't exist. */
+export function parseVmState(output: string): VmState | null {
+  const values = new Map<string, string>();
+  for (const line of output.split(/\r?\n/)) {
+    const match = line.trim().match(/^(\w+)=(.*)$/);
+    if (match) {
+      values.set(match[1], match[2].trim());
+    }
+  }
+
+  if (values.get('missing') === 'true' || !values.has('status')) {
+    return null;
+  }
+
+  const number = (key: string): number | undefined => {
+    const value = Number.parseInt(values.get(key) ?? '', 10);
+    return Number.isNaN(value) || value <= 0 ? undefined : value;
+  };
+
+  return {
+    backend: values.get('backend') ?? '',
+    cpuCores: number('cpuCores'),
+    file: values.get('file') || undefined,
+    memory: number('memory'),
+    status: values.get('status')!,
+  };
+}
+
+const QCOW2_MAGIC = 0x51_46_49_FB;
+
+/**
+ * Virtual size in MiB of a disk image, from the first 32 bytes of the file and its size on disk. QCOW2 images (QEMU)
+ * store it in their header; raw images (.img, Apple Virtualization) are as large as the disk. null for anything else.
+ */
+export function diskImageSizeMiB(fileName: string, header: Uint8Array, fileSize: number): null | number {
+  const view = new DataView(header.buffer, header.byteOffset, header.byteLength);
+  if (header.byteLength >= 32 && view.getUint32(0) === QCOW2_MAGIC) {
+    return Number(view.getBigUint64(24) / 1_048_576n);
+  }
+
+  if (/\.(img|raw)$/i.test(fileName)) {
+    return Math.floor(fileSize / 1_048_576);
+  }
+
+  return null;
+}
+
+/** Disk images in a VM bundle's Data folder that can be the primary disk (not EFI variables or save states). */
+export function isDiskImageName(fileName: string): boolean {
+  return /\.(qcow2|img|raw)$/i.test(fileName);
+}
+
+/** UTM's default architecture for a new QEMU VM on this Mac. */
+export function defaultArchitecture(isArm: boolean): string {
+  return isArm ? 'aarch64' : 'x86_64';
+}
+
+/** File name for a downloaded installer, from its URL ("ubuntu-26.04.1-desktop-arm64.iso"). */
+export function fileNameFromUrl(url: string, fallback: string): string {
+  try {
+    const name = decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
+    return /^[\w.+-]+$/.test(name) ? name : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export function isUrl(value: string): boolean {
+  return /^https?:\/\//i.test(value);
+}

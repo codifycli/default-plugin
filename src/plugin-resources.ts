@@ -75,6 +75,8 @@ import { SshConfigFileResource } from './resources/ssh/ssh-config/ssh-config.js'
 import { SshKeyResource } from './resources/ssh/ssh-key.js';
 import { TartResource } from './resources/tart/tart.js';
 import { TartVmResource } from './resources/tart/tart-vm/tart-vm.js';
+import { UtmResource } from './resources/utm/utm.js';
+import { UtmVmResource } from './resources/utm/utm-vm/utm-vm.js';
 import { TerraformResource } from './resources/terraform/terraform.js';
 import { CursorResource } from './resources/cursor/cursor.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
@@ -172,6 +174,8 @@ export function createResources(): Resource<any>[] {
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),
+    new UtmResource(),
+    new UtmVmResource(),
     new ClaudeCodeResource(),
     new ClaudeCodeProjectResource(),
     new CodexResource(),
