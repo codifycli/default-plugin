@@ -17,7 +17,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { requiresOnMacOS } from '../../../utils/requires.js';
-import { escapeSingleQuoted } from '../../../utils/shell-escape.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 import { CustomReposParameter } from './custom-repos-parameter.js';
 import { OhMyZshPluginsParameter } from './plugins-parameter.js';
 import {
@@ -156,7 +156,7 @@ export class OhMyZshResource extends Resource<OhMyZshConfig> {
     }
 
     const $ = getPty();
-    await $.spawn(`git clone --depth=1 ${REPOSITORY} '${escapeSingleQuoted(zsh)}'`);
+    await $.spawn(`git clone --depth=1 ${REPOSITORY} ${shellArg(zsh)}`);
 
     // An existing setup (dotfiles copied from another machine) keeps its place in .zshrc
     await editZshrc((content) => {

@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArgs } from '../../utils/shell-escape.js';
 import { SublimePackagesParameter } from './packages-parameter.js';
 import { SublimeSettingsParameter } from './settings-parameter.js';
 
@@ -152,7 +153,7 @@ export class SublimeTextResource extends Resource<SublimeTextConfig> {
 
     const $ = getPty();
     await Utils.uninstallViaPkgMgr(LINUX_PACKAGE);
-    await $.spawn(`rm -f "${APT_SOURCES_PATH}" "${APT_KEY_PATH}" "${RPM_REPO_PATH}"`, { requiresRoot: true });
+    await $.spawn(`rm -f ${shellArgs([APT_SOURCES_PATH, APT_KEY_PATH, RPM_REPO_PATH])}`, { requiresRoot: true });
   }
 
   private async addAptRepository(): Promise<void> {
@@ -176,7 +177,7 @@ export class SublimeTextResource extends Resource<SublimeTextConfig> {
 
     try {
       await write(tmp);
-      await $.spawn(`install -D -m 644 "${tmp}" "${target}"`, { requiresRoot: true });
+      await $.spawn(`install -D -m 644 ${shellArgs([tmp, target])}`, { requiresRoot: true });
     } finally {
       await fs.rm(tmpDir, { force: true, recursive: true });
     }
