@@ -58,11 +58,12 @@ const require = createRequire(import.meta.url);
  * that was never uploaded — the CLI then downloaded R2's HTML 404 page as index.js and died
  * with "SyntaxError: Unexpected token '<'".
  */
-// Your PATH (nvm, ...) when deploying from your machine. GitHub's runners have no ~/.zshrc.
-const SOURCE_ZSHRC = existsSync(path.join(homedir(), '.zshrc')) ? 'source ~/.zshrc; ' : '';
+// Your PATH (nvm, ...) when deploying from your machine. GitHub's runners have no ~/.zshrc (and the Ubuntu ones no zsh).
+const HAS_ZSHRC = existsSync(path.join(homedir(), '.zshrc'));
+const SOURCE_ZSHRC = HAS_ZSHRC ? 'source ~/.zshrc; ' : '';
 
 function run(cmd: string): void {
-  const { status, error } = cp.spawnSync(cmd, { shell: 'zsh', stdio: 'inherit' });
+  const { status, error } = cp.spawnSync(cmd, { shell: HAS_ZSHRC ? 'zsh' : 'bash', stdio: 'inherit' });
 
   if (error) {
     throw error;
@@ -201,9 +202,10 @@ async function uploadResources(prerelease: boolean) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
   const Catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> } = require('../dist/catalog.json');
 
-  // requiresOnMacOS() only fills `requires` on macOS, and the registry pages show it ("Requires homebrew on macOS")
+  // requiresOnMacOS() only fills `requires` on macOS (build.ts collects the metadata as on macOS), and the registry pages
+  // show it ("Requires homebrew on macOS")
   if (!Metadata.some((m) => m.requires?.length)) {
-    throw new Error('dist/metadata.json has no `requires`: build the plugin on macOS before deploying.');
+    throw new Error('dist/metadata.json has no `requires`: build the plugin with npm run build (scripts/build.ts collects it as on macOS) before deploying.');
   }
 
   const metadataByType = new Map(Metadata.map((m) => [m.type, m]));

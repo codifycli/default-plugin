@@ -377,7 +377,8 @@ The build process (`scripts/build.ts`) does:
 
 1. Removes `dist/` folder
 2. Runs Rollup to compile TypeScript → ES modules
-3. Forks the built plugin and queries it for all resource schemas
+3. Forks the built plugin and queries it for all resource schemas. The forked process sees macOS on any OS
+   (`scripts/as-macos.mjs`), so `requires` and macOS only dependencies are in the metadata and deploys run on Linux
 4. Merges each resource schema with base `ResourceSchema`
 5. Rebuilds with Rollup → CommonJS
 6. Writes `dist/schemas.json` containing all resource schemas
