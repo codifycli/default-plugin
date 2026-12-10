@@ -43,6 +43,34 @@ When `directory` doesn't exist yet, set `framework` to scaffold a new project th
 ]
 ```
 
+### Next.js apps
+
+Next.js apps run code on the server, so uploading the build output isn't enough. When `directory` holds a Next.js app without a Wrangler config, Codify sets it up with [OpenNext](https://opennext.js.org/cloudflare), the adapter that turns a Next.js build into a Worker, before deploying:
+
+1. `npx @opennextjs/cloudflare migrate` installs `@opennextjs/cloudflare` and `wrangler`, and adds `wrangler.jsonc`, `open-next.config.ts` and deploy scripts to `package.json`. Codify then renames the Worker in `wrangler.jsonc` to `workerName`.
+2. `opennextjs-cloudflare build` builds the app (or your `buildCommand`).
+3. `opennextjs-cloudflare deploy` uploads it.
+
+The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
+
+```json
+[
+  { "type": "wrangler" },
+  { "type": "wrangler-auth" },
+  {
+    "type": "git-repository",
+    "repository": "https://github.com/me/resume.git",
+    "directory": "~/projects/resume"
+  },
+  { "type": "project-install", "directory": "~/projects/resume" },
+  {
+    "type": "cloudflare-worker",
+    "workerName": "my-resume",
+    "directory": "~/projects/resume"
+  }
+]
+```
+
 Workers don't have to serve a website. For a backend, pick one of the TypeScript starters without a framework:
 
 | `framework` | What you get |

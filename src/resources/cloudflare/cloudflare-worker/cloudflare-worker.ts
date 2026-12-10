@@ -1,4 +1,4 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,12 +7,17 @@ import path from 'node:path';
 import { quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
 import { exampleDeployExistingSite, exampleDeployNewSite } from '../examples.js';
 import {
+  OPENNEXT_BUILD_COMMAND,
+  OPENNEXT_DEPLOY_COMMAND,
+  OPENNEXT_MIGRATE_COMMAND,
   SCAFFOLD_TEMPLATES,
   buildDeployCommand,
   buildScaffoldCommand,
   defaultBuildCommand,
   hasWranglerConfig,
   interpretDeploymentsList,
+  needsOpenNext,
+  setWranglerName,
   today,
 } from '../wrangler-utils.js';
 
@@ -131,9 +136,21 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
       });
     }
 
-    const files = await readProjectFiles(directory);
+    let files = await readProjectFiles(directory);
     if (!files) {
       throw new Error(`cloudflare-worker "${name}": unable to read ${directory}.`);
+    }
+
+    if (needsOpenNext(files)) {
+      await setUpOpenNext(name, directory, env);
+      files = (await readProjectFiles(directory)) ?? files;
+      const build = buildCommand ?? OPENNEXT_BUILD_COMMAND;
+      if (build) {
+        await $.spawn(wrapCommand(build, directory, 'npm', files), { interactive: true, env });
+      }
+
+      await $.spawn(OPENNEXT_DEPLOY_COMMAND, { cwd: directory, interactive: true, stdin: true, env });
+      return;
     }
 
     const build = buildCommand ?? defaultBuildCommand(files);
@@ -166,6 +183,26 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
       interactive: true,
       env: accountEnv(accountId),
     });
+  }
+}
+
+/**
+ * Next.js apps run server code, so a static upload doesn't work. The OpenNext adapter builds them into a Worker. Its
+ * migrate command adds wrangler.jsonc and open-next.config.ts, installs @opennextjs/cloudflare and wrangler, and adds
+ * deploy scripts to package.json.
+ */
+async function setUpOpenNext(name: string, directory: string, env?: Record<string, string>): Promise<void> {
+  const $ = getPty();
+  Utils.log(`${directory} is a Next.js app, so Codify sets it up for Cloudflare with the OpenNext adapter (npx @opennextjs/cloudflare migrate). It adds wrangler.jsonc and open-next.config.ts and changes package.json.`);
+  await $.spawn(OPENNEXT_MIGRATE_COMMAND, { cwd: directory, interactive: true, stdin: true, env });
+
+  // migrate names the Worker after package.json. Use the name from the config instead.
+  for (const file of ['wrangler.jsonc', 'wrangler.json']) {
+    const configPath = path.join(directory, file);
+    if (await fileExists(configPath)) {
+      await fs.writeFile(configPath, setWranglerName(await fs.readFile(configPath, 'utf8'), name));
+      return;
+    }
   }
 }
 

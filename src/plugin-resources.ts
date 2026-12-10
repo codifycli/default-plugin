@@ -26,6 +26,7 @@ import { HuggingfaceCliResource } from './resources/huggingface-cli/huggingface-
 import { HuggingfaceCliAuthResource } from './resources/huggingface-cli/huggingface-cli-auth/huggingface-cli-auth.js';
 import { GithubCliAliasResource } from './resources/github-cli/github-cli-alias/github-cli-alias.js';
 import { GithubCliSshKeyResource } from './resources/github-cli/github-cli-ssh-key/github-cli-ssh-key.js';
+import { GithubPagesResource } from './resources/github-cli/github-pages/github-pages.js';
 import { GitResource } from './resources/git/git/git-resource.js';
 import { GitLfsResource } from './resources/git/lfs/git-lfs.js';
 import { GitRepositoriesResource } from './resources/git/repositories/git-repositories.js';
@@ -64,6 +65,12 @@ import { RustResource } from './resources/rust/rust-resource.js';
 import { CloudflareWorkerResource } from './resources/cloudflare/cloudflare-worker/cloudflare-worker.js';
 import { WranglerResource } from './resources/cloudflare/wrangler.js';
 import { WranglerAuthResource } from './resources/cloudflare/wrangler-auth/wrangler-auth.js';
+import { VercelResource } from './resources/vercel/vercel.js';
+import { VercelAuthResource } from './resources/vercel/vercel-auth/vercel-auth.js';
+import { VercelProjectResource } from './resources/vercel/vercel-project/vercel-project.js';
+import { NetlifyResource } from './resources/netlify/netlify.js';
+import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-auth.js';
+import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
 import { ActionResource } from './resources/scripting/action.js';
 import { AliasResource } from './resources/shell/alias/alias-resource.js';
 import { AliasesResource } from './resources/shell/aliases/aliases-resource.js';
@@ -210,10 +217,17 @@ export function createResources(): Resource<any>[] {
     new GithubCliAuthResource(),
     new GithubCliAliasResource(),
     new GithubCliSshKeyResource(),
+    new GithubPagesResource(),
     new ProjectInstallResource(),
     new ProjectInstallsResource(),
     new WranglerResource(),
     new WranglerAuthResource(),
     new CloudflareWorkerResource(),
+    new VercelResource(),
+    new VercelAuthResource(),
+    new VercelProjectResource(),
+    new NetlifyResource(),
+    new NetlifyAuthResource(),
+    new NetlifySiteResource(),
   ];
 }

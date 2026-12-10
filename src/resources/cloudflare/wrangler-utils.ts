@@ -201,3 +201,35 @@ export function hasWranglerConfig(files: ProjectFiles): boolean {
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+/** Converts a Next.js app to run on Workers: adds wrangler.jsonc, open-next.config.ts and the deploy scripts. */
+export const OPENNEXT_MIGRATE_COMMAND = 'npx --yes @opennextjs/cloudflare@latest migrate';
+export const OPENNEXT_BUILD_COMMAND = 'npx opennextjs-cloudflare build';
+export const OPENNEXT_DEPLOY_COMMAND = 'npx opennextjs-cloudflare deploy';
+
+/** Whether package.json depends on Next.js. */
+export function isNextProject(files: ProjectFiles): boolean {
+  const pkg = files.packageJson as { dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown> } | undefined;
+  return Boolean(pkg?.dependencies?.next ?? pkg?.devDependencies?.next);
+}
+
+/** Next.js apps without a wrangler config need the OpenNext adapter: a static upload can't run their server code. */
+export function needsOpenNext(files: ProjectFiles): boolean {
+  return isNextProject(files) && !hasWranglerConfig(files);
+}
+
+/**
+ * Sets the Worker name (the first "name" key, the top-level one) in a wrangler.jsonc or wrangler.json file, and in
+ * the service bindings that point at the Worker itself (OpenNext adds one named WORKER_SELF_REFERENCE).
+ */
+export function setWranglerName(config: string, name: string): string {
+  const oldName = config.match(/"name"\s*:\s*"([^"]*)"/)?.[1];
+  if (oldName === undefined) {
+    return config;
+  }
+
+  const escaped = oldName.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+  return config
+    .replace(/"name"\s*:\s*"[^"]*"/, `"name": ${JSON.stringify(name)}`)
+    .replaceAll(new RegExp(`"service"\\s*:\\s*"${escaped}"`, 'g'), `"service": ${JSON.stringify(name)}`);
+}

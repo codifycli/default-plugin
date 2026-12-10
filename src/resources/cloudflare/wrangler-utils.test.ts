@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { ProjectFiles } from '../project-install/package-managers.js';
 import {
+  isNextProject,
+  needsOpenNext,
+  setWranglerName,
   buildDeployCommand,
   buildScaffoldCommand,
   compareVersions,
@@ -135,5 +138,29 @@ describe('hasWranglerConfig', () => {
     expect(hasWranglerConfig(files(['wrangler.jsonc']))).toBe(true);
     expect(hasWranglerConfig(files(['wrangler.toml']))).toBe(true);
     expect(hasWranglerConfig(files(['package.json']))).toBe(false);
+  });
+});
+
+describe('OpenNext detection', () => {
+  const files = (names: string[], packageJson?: Record<string, unknown>) => ({ names: new Set(names), packageJson });
+
+  it('finds Next.js apps without a wrangler config', () => {
+    expect(isNextProject(files(['package.json'], { dependencies: { next: '^16.0.0' } }))).toBe(true);
+    expect(isNextProject(files(['package.json'], { devDependencies: { next: '16.0.0' } }))).toBe(true);
+    expect(isNextProject(files(['package.json'], { dependencies: { astro: '^5.0.0' } }))).toBe(false);
+    expect(isNextProject(files([]))).toBe(false);
+
+    expect(needsOpenNext(files(['package.json'], { dependencies: { next: '^16.0.0' } }))).toBe(true);
+    expect(needsOpenNext(files(['package.json', 'wrangler.jsonc'], { dependencies: { next: '^16.0.0' } }))).toBe(false);
+  });
+
+  it('renames the Worker in a wrangler.jsonc', () => {
+    const config = '{\n  "$schema": "node_modules/wrangler/config-schema.json",\n  "name": "cv",\n  "main": ".open-next/worker.js",\n  "assets": { "binding": "ASSETS", "directory": ".open-next/assets" },\n  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "cv" }]\n}';
+    const renamed = setWranglerName(config, 'my-resume');
+    expect(renamed).toContain('"name": "my-resume"');
+    expect(renamed).toContain('"main": ".open-next/worker.js"');
+    expect(renamed.match(/"name"/g)).toHaveLength(1);
+    expect(renamed).toContain('"service": "my-resume"');
+    expect(setWranglerName('{ "main": "x.js" }', 'y')).toBe('{ "main": "x.js" }');
   });
 });
