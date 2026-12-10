@@ -23,18 +23,21 @@ import {
   MacOSAccount,
   buildCreateScript,
   buildDeleteScript,
+  buildExportScript,
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
+  buildWaitForVmScript,
   defaultArchitecture,
   diskImageSizeMiB,
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
   parseVmState,
+  vmBundleName,
 } from './applescript.js';
 
 const RUNNING_STATUSES = new Set(['started', 'starting', 'resuming']);
@@ -90,6 +93,10 @@ const schema = z
       .min(8)
       .optional()
       .describe('Size of the main disk in GB. Defaults to 64 for Linux and 128 for macOS. Disks of QEMU VMs can grow later (never shrink); for Apple Virtualization VMs it is only used when the VM is created.'),
+    storageDirectory: z
+      .string()
+      .optional()
+      .describe('Folder to keep the VM in, e.g. "/Volumes/External/VMs", for when your main disk is too small. Codify creates the VM there as `<vmName>.utm` and adds it to UTM, and installers downloaded from a URL are saved there too. Leave it out (or empty) to use UTM\'s own storage on the main disk. Only used when the VM is created.'),
     running: z
       .boolean()
       .optional()
@@ -212,6 +219,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
         ipsw: { setting: true },
         importFrom: { setting: true },
         macosAccount: { setting: true },
+        storageDirectory: { type: 'directory', setting: true },
         'macosAccount.password': { isSensitive: true },
       },
       allowMultiple: {
@@ -263,8 +271,9 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
 
   async create(plan: CreatePlan<UtmVmConfig>): Promise<void> {
     const config = plan.desiredConfig;
+    const storage = await prepareStorage(config);
 
-    await (config.importFrom ? this.importVm(config) : this.installVm(config));
+    await (config.importFrom ? this.importVm(config, storage) : this.installVm(config, storage));
 
     if (config.macosAccount) {
       Utils.log(`Starting ${config.vmName} to create the "${config.macosAccount.username}" account.`);
@@ -318,7 +327,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
     await runAppleScript(buildDeleteScript(name));
   }
 
-  private async installVm(config: UtmVmConfig): Promise<void> {
+  private async installVm(config: UtmVmConfig, storage: null | string): Promise<void> {
     const guestOs = config.guestOs ?? 'linux';
     const backend = config.backend ?? 'apple';
     const isArm = await Utils.isArmArch();
@@ -327,8 +336,8 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       throw new Error('macOS virtual machines need a Mac with Apple silicon.');
     }
 
-    const isoPath = config.iso ? await resolveInstaller(config.iso, 'linux.iso') : undefined;
-    const ipswPath = config.ipsw ? await resolveInstaller(config.ipsw, 'macos.ipsw') : undefined;
+    const isoPath = config.iso ? await resolveInstaller(config.iso, 'linux.iso', storage) : undefined;
+    const ipswPath = config.ipsw ? await resolveInstaller(config.ipsw, 'macos.ipsw', storage) : undefined;
 
     await runAppleScript(buildCreateScript({
       name: config.vmName,
@@ -342,6 +351,11 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       ipswPath,
     }));
 
+    // The new disk is sparse and nearly empty, so moving it now is quick. The install then fills it on the other disk.
+    if (storage) {
+      await moveToStorage(config.vmName, storage);
+    }
+
     if (guestOs === 'macOS') {
       if (!ipswPath) {
         Utils.log('UTM is downloading the latest macOS restore image your Mac supports (about 15 GB).');
@@ -351,8 +365,9 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
     }
   }
 
-  private async importVm(config: UtmVmConfig): Promise<void> {
-    const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));
+  private async importVm(config: UtmVmConfig, storage: null | string): Promise<void> {
+    // Download and unzip next to where the VM ends up, so a big VM never lands on the main disk
+    const temporaryDir = await fs.mkdtemp(path.join(storage ?? os.tmpdir(), '.codify-utm-'));
     try {
       let source = isUrl(config.importFrom!) ? config.importFrom! : path.resolve(untildify(config.importFrom!));
       if (isUrl(source)) {
@@ -371,8 +386,19 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
         throw new Error(`Unable to import ${config.importFrom}: expected a .utm bundle or a .zip holding one.`);
       }
 
-      // UTM copies the bundle into its own storage, so the temporary files can go
-      await runAppleScript(buildImportScript(source, config.vmName));
+      if (storage) {
+        // Name the bundle and the VM, then let UTM open it where it is (a shortcut in its list) instead of copying it
+        const bundle = path.join(storage, vmBundleName(config.vmName));
+        await (source.startsWith(temporaryDir + path.sep)
+          ? fs.rename(source, bundle)
+          // A bundle of yours is copied: Codify never moves your files
+          : getPty().spawn(`ditto ${shellArg(source)} ${shellArg(bundle)}`));
+        await getPty().spawn(`plutil -replace Information.Name -string ${shellArg(config.vmName)} ${shellArg(path.join(bundle, 'config.plist'))}`);
+        await openInUtm(config.vmName, bundle);
+      } else {
+        // UTM copies the bundle into its own storage, so the temporary files can go
+        await runAppleScript(buildImportScript(source, config.vmName));
+      }
     } finally {
       await fs.rm(temporaryDir, { recursive: true, force: true });
     }
@@ -418,8 +444,11 @@ async function runAppleScript(script: string, options: { throws?: boolean } = {}
   }
 }
 
-/** Local path of an installer: a path as is, or a URL downloaded to ~/Downloads (kept for the next VM). */
-async function resolveInstaller(value: string, fallbackName: string): Promise<string> {
+/**
+ * Local path of an installer: a path as is, or a URL downloaded to ~/Downloads, or to the VM's storage folder when it
+ * has one (kept for the next VM).
+ */
+async function resolveInstaller(value: string, fallbackName: string, storage: null | string): Promise<string> {
   if (!isUrl(value)) {
     const file = path.resolve(untildify(value));
     if (!(await exists(file))) {
@@ -429,18 +458,61 @@ async function resolveInstaller(value: string, fallbackName: string): Promise<st
     return file;
   }
 
-  const file = path.join(DOWNLOADS_DIR, fileNameFromUrl(value, fallbackName));
+  const downloadsDir = storage ?? DOWNLOADS_DIR;
+  const file = path.join(downloadsDir, fileNameFromUrl(value, fallbackName));
   if (await exists(file)) {
     Utils.log(`Using ${file}, downloaded before.`);
     return file;
   }
 
-  await fs.mkdir(DOWNLOADS_DIR, { recursive: true });
+  await fs.mkdir(downloadsDir, { recursive: true });
   const partial = `${file}.download`;
   await getPty().spawn(`curl -fL --retry 3 -C - -o ${shellArg(partial)} ${shellArg(value)}`);
   await fs.rename(partial, file);
   Utils.log(`Downloaded ${value} to ${file}.`);
   return file;
+}
+
+/**
+ * Absolute path of the storage folder, created if needed. null when the VM goes in UTM's own storage. Fails before
+ * anything is downloaded when the drive isn't plugged in or the VM's bundle is already there.
+ */
+async function prepareStorage(config: UtmVmConfig): Promise<null | string> {
+  if (!config.storageDirectory?.trim()) {
+    return null;
+  }
+
+  const dir = path.resolve(untildify(config.storageDirectory.trim()));
+  const volume = dir.match(/^\/Volumes\/[^/]+/)?.[0];
+  if (volume && !(await exists(volume))) {
+    throw new Error(`${volume} isn't mounted. Plug in the drive that should hold the "${config.vmName}" VM and apply again.`);
+  }
+
+  await fs.mkdir(dir, { recursive: true });
+  const bundle = path.join(dir, vmBundleName(config.vmName));
+  if (await exists(bundle)) {
+    throw new Error(`${bundle} already exists. Open it in UTM to use that VM, or move it away to create a new one.`);
+  }
+
+  return dir;
+}
+
+/**
+ * Moves a new, stopped VM from UTM's storage to the storage folder: UTM exports it there (a sparse copy), deletes the
+ * original and opens the copy as a shortcut, like a .utm opened from Finder.
+ */
+async function moveToStorage(name: string, storage: string): Promise<void> {
+  const bundle = path.join(storage, vmBundleName(name));
+  await runAppleScript(buildExportScript(name, bundle));
+  await runAppleScript(buildDeleteScript(name));
+  await openInUtm(name, bundle);
+  Utils.log(`Stored the "${name}" VM in ${bundle}.`);
+}
+
+/** Adds a .utm bundle to UTM's list where it is, and waits until UTM lists it under `name`. */
+async function openInUtm(name: string, bundle: string): Promise<void> {
+  await getPty().spawn(`open -a ${shellArg(UTM_APP_PATH)} ${shellArg(bundle)}`);
+  await runAppleScript(buildWaitForVmScript(name));
 }
 
 async function findUtmBundle(dir: string): Promise<string> {

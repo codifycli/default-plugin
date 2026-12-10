@@ -130,6 +130,35 @@ export function buildImportScript(bundlePath: string, name: string): string {
   ].join('\n');
 }
 
+/** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
+export function buildExportScript(name: string, bundlePath: string): string {
+  return [
+    'with timeout of 86400 seconds',
+    '  tell application "UTM"',
+    `    export ${vmSpecifier(name)} to (POSIX file ${appleScriptString(bundlePath)})`,
+    '  end tell',
+    'end timeout',
+  ].join('\n');
+}
+
+/** Waits up to `timeoutSeconds` for UTM to list a VM, e.g. one just opened with `open`. Fails when it doesn't. */
+export function buildWaitForVmScript(name: string, timeoutSeconds = 60): string {
+  return [
+    'tell application "UTM"',
+    `  repeat ${integer(timeoutSeconds, 'timeoutSeconds')} times`,
+    `    if exists ${vmSpecifier(name)} then return`,
+    '    delay 1',
+    '  end repeat',
+    'end tell',
+    `error ${appleScriptString(`UTM didn't add the "${name}" virtual machine. Open UTM to see why.`)}`,
+  ].join('\n');
+}
+
+/** Folder name of a VM's bundle: its name with the characters macOS paths can't hold replaced. */
+export function vmBundleName(name: string): string {
+  return `${name.replaceAll(/[/:]/g, '-')}.utm`;
+}
+
 /**
  * Prints the VM's state as key=value lines (see parseVmState), or `missing=true` when UTM has no VM with that name.
  * UTM's scripting doesn't report a drive's virtual size: read it from the disk images in the bundle (`file`).
