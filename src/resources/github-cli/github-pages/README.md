@@ -31,6 +31,8 @@ The project's own git history isn't touched: only the build output goes to `gh-p
 
 The site is published once. After that Pages is on and the resource is applied. Set `redeploy` to `true` to build and publish again on every apply, or set up a GitHub Actions workflow that publishes on every push.
 
+After publishing, the summary at the end of the apply lists the address the site will be served at. GitHub builds it first, which usually takes under a minute.
+
 ## Destroying
 
 Destroying the resource turns Pages off for the repository, so the site goes offline. The repository and its `gh-pages` branch stay.

@@ -8,6 +8,8 @@ This resource deploys a project to Workers with [Wrangler](https://codifycli.com
 
 The Worker is deployed when no Worker named `workerName` exists in your account. After that the resource counts as applied, and you ship changes with `wrangler deploy` as usual. Set `redeploy` to `true` to build and deploy again on every apply instead.
 
+After a deploy, the summary at the end of the apply lists the Worker's address (`https://<workerName>.<your-subdomain>.workers.dev`), taken from what wrangler printed.
+
 Cloudflare won't deploy for an account whose email address isn't verified yet. When it refuses for that reason, Codify pauses the apply with a prompt saying it's waiting for you to click the link in the email Cloudflare sent when you signed up. Press a key once you have and it deploys again; if Cloudflare still refuses, the prompt comes back.
 
 Before deploying, Codify builds the project in `directory`. By default it runs the `build` script from `package.json` with the package manager the lockfile points to. Set `buildCommand` to run something else, or `""` to skip the build. Projects with a Wrangler config file are deployed with it. A plain static site without one only needs `assets`, the folder to upload:
