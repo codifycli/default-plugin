@@ -217,3 +217,38 @@ describe('maven and gradle', () => {
     expect(() => resolvePackageManagers('/p', files(['package.json']), ['gradle'])).toThrow(/gradle/);
   });
 });
+
+describe('vcpkg and conan', () => {
+  const ctx = { options: {} };
+
+  it('detects C and C++ projects', () => {
+    expect(detectPackageManagers(files(['vcpkg.json', 'CMakeLists.txt']))).toEqual(['vcpkg']);
+    expect(detectPackageManagers(files(['conanfile.txt']))).toEqual(['conan']);
+    expect(detectPackageManagers(files(['conanfile.py', 'conan.lock']))).toEqual(['conan']);
+    expect(detectPackageManagers(files(['CMakeLists.txt']))).toEqual([]);
+  });
+
+  it('picks vcpkg when a project has both manifests', () => {
+    expect(detectPackageManagers(files(['vcpkg.json', 'conanfile.txt']))).toEqual(['vcpkg']);
+    expect(resolvePackageManagers('/p', files(['vcpkg.json', 'conanfile.txt']), ['conan'])).toEqual(['conan']);
+  });
+
+  it('builds the install commands', () => {
+    expect(buildInstallCommand('vcpkg', { ...ctx, files: files(['vcpkg.json']) })).toBe('vcpkg install');
+    expect(buildInstallCommand('conan', { ...ctx, files: files(['conanfile.txt']) })).toBe('conan install . --build=missing');
+    expect(buildInstallCommand('conan', { files: files(['conanfile.py']), options: { args: ['-s', 'build_type=Debug'] } }))
+      .toBe("conan install . --build=missing '-s' 'build_type=Debug'");
+  });
+
+  it('uses the lockfile-hash marker', () => {
+    expect(buildCheckCommand('vcpkg', {})).toBeUndefined();
+    expect(buildCheckCommand('conan', {})).toBeUndefined();
+    expect(binaryFor('vcpkg', files(['vcpkg.json']))).toBe('vcpkg');
+    expect(binaryFor('conan', files(['conanfile.txt']))).toBe('conan');
+  });
+
+  it('rejects a manager without its manifest', () => {
+    expect(() => resolvePackageManagers('/p', files(['CMakeLists.txt']), ['vcpkg'])).toThrow(/vcpkg/);
+    expect(() => resolvePackageManagers('/p', files(['vcpkg.json']), ['conan'])).toThrow(/conan/);
+  });
+});

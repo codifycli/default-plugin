@@ -6,6 +6,11 @@ import { AsdfInstallResource } from './resources/asdf/asdf-install/asdf-install.
 import { AsdfPluginResource } from './resources/asdf/asdf-plugin/asdf-plugin.js';
 import { AwsCliResource } from './resources/aws-cli/cli/aws-cli.js';
 import { AwsProfileResource } from './resources/aws-cli/profile/aws-profile.js';
+import { CmakeResource } from './resources/cpp/cmake/cmake.js';
+import { ConanResource } from './resources/cpp/conan/conan.js';
+import { GccResource } from './resources/cpp/gcc/gcc.js';
+import { LlvmResource } from './resources/cpp/llvm/llvm.js';
+import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
@@ -188,6 +193,11 @@ export function createResources(): Resource<any>[] {
     new RbenvResource(),
     new OpenClawResource(),
     new RustResource(),
+    new GccResource(),
+    new LlvmResource(),
+    new CmakeResource(),
+    new VcpkgResource(),
+    new ConanResource(),
     new GithubCliResource(),
     new GithubCliAuthResource(),
     new GithubCliAliasResource(),
