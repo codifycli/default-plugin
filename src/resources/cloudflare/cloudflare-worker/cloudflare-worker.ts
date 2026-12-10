@@ -4,10 +4,11 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
+import { ProjectFiles, quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
 import { exampleDeployExistingSite, exampleDeployNewSite } from '../examples.js';
 import {
   OPENNEXT_BUILD_COMMAND,
+  OPENNEXT_BUILD_DEPENDENCIES,
   OPENNEXT_DEPLOY_COMMAND,
   OPENNEXT_MIGRATE_COMMAND,
   SCAFFOLD_TEMPLATES,
@@ -16,7 +17,9 @@ import {
   defaultBuildCommand,
   hasWranglerConfig,
   interpretDeploymentsList,
+  hasNextConfig,
   needsOpenNext,
+  openNextPreinstallCommand,
   setWranglerName,
   today,
 } from '../wrangler-utils.js';
@@ -142,7 +145,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
     }
 
     if (needsOpenNext(files)) {
-      await setUpOpenNext(name, directory, env);
+      await setUpOpenNext(name, directory, files, env);
       files = (await readProjectFiles(directory)) ?? files;
       const build = buildCommand ?? OPENNEXT_BUILD_COMMAND;
       if (build) {
@@ -191,10 +194,19 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
  * migrate command adds wrangler.jsonc and open-next.config.ts, installs @opennextjs/cloudflare and wrangler, and adds
  * deploy scripts to package.json.
  */
-async function setUpOpenNext(name: string, directory: string, env?: Record<string, string>): Promise<void> {
+async function setUpOpenNext(name: string, directory: string, files: ProjectFiles, env?: Record<string, string>): Promise<void> {
   const $ = getPty();
   Utils.log(`${directory} is a Next.js app, so Codify sets it up for Cloudflare with the OpenNext adapter (npx @opennextjs/cloudflare migrate). It adds wrangler.jsonc and open-next.config.ts and changes package.json.`);
-  await $.spawn(OPENNEXT_MIGRATE_COMMAND, { cwd: directory, interactive: true, stdin: true, env });
+
+  const { data: pnpmVersion } = await $.spawnSafe('pnpm --version', { cwd: directory, interactive: true });
+  const preinstall = openNextPreinstallCommand(files, pnpmVersion);
+  if (preinstall) {
+    Utils.log(`Allowing the install scripts of ${OPENNEXT_BUILD_DEPENDENCIES.join(' and ')} (used by OpenNext and wrangler) in ${directory}/pnpm-workspace.yaml.`);
+    await $.spawn(preinstall, { cwd: directory, interactive: true, env });
+  }
+
+  // migrate only asks a question (whether to create one) when the app has no next.config file.
+  await $.spawn(OPENNEXT_MIGRATE_COMMAND, { cwd: directory, interactive: true, stdin: !hasNextConfig(files), env });
 
   // migrate names the Worker after package.json. Use the name from the config instead.
   for (const file of ['wrangler.jsonc', 'wrangler.json']) {

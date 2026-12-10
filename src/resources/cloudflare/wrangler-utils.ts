@@ -207,6 +207,32 @@ export const OPENNEXT_MIGRATE_COMMAND = 'npx --yes @opennextjs/cloudflare@latest
 export const OPENNEXT_BUILD_COMMAND = 'npx opennextjs-cloudflare build';
 export const OPENNEXT_DEPLOY_COMMAND = 'npx opennextjs-cloudflare deploy';
 
+const NEXT_CONFIG_FILES = ['next.config.js', 'next.config.mjs', 'next.config.cjs', 'next.config.ts', 'next.config.mts'];
+
+export function hasNextConfig(files: ProjectFiles): boolean {
+  return NEXT_CONFIG_FILES.some((f) => files.names.has(f));
+}
+
+/** Dependencies of @opennextjs/cloudflare and wrangler that run install scripts. */
+export const OPENNEXT_BUILD_DEPENDENCIES = ['esbuild', 'workerd'] as const;
+
+/**
+ * pnpm 10 and newer only run the install scripts of approved packages, and pnpm 11 and newer fail the install when one
+ * isn't approved. OpenNext's migrate runs a plain `pnpm add`, so for pnpm projects the adapter is installed first with
+ * the scripts it needs approved. pnpm saves the approval (allowBuilds in pnpm-workspace.yaml), so the add that migrate
+ * runs afterwards, and later installs of the project, pass too. Undefined when nothing has to be installed first.
+ */
+export function openNextPreinstallCommand(files: ProjectFiles, pnpmVersion?: string): string | undefined {
+  const manager = detectPackageManagers(files).find((m) => PACKAGE_MANAGERS[m].ecosystem === 'node');
+  const major = Number.parseInt(pnpmVersion?.trim() ?? '', 10);
+  if (manager !== 'pnpm' || !(major >= 10)) {
+    return undefined;
+  }
+
+  const allow = OPENNEXT_BUILD_DEPENDENCIES.map((name) => `--allow-build=${name}`).join(' ');
+  return `pnpm add @opennextjs/cloudflare@latest ${allow}`;
+}
+
 /** Whether package.json depends on Next.js. */
 export function isNextProject(files: ProjectFiles): boolean {
   const pkg = files.packageJson as { dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown> } | undefined;
