@@ -219,6 +219,7 @@ describe('isUnverifiedEmailError', () => {
   it('spots the unverified email refusal', () => {
     expect(isUnverifiedEmailError('✘ [ERROR] A request to the Cloudflare API failed. Please verify your email address before continuing. [code: 10034]')).toBe(true);
     expect(isUnverifiedEmailError('Your e-mail address is not verified')).toBe(true);
+    expect(isUnverifiedEmailError('You need to verify your email address to use Workers. For more information, read our documentation [code: 10034]')).toBe(true);
     expect(isUnverifiedEmailError('Unverified email')).toBe(true);
   });
 
