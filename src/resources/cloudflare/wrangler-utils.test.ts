@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 
 import { ProjectFiles } from '../project-install/package-managers.js';
 import {
+  hasNextConfig,
   isNextProject,
+  openNextPreinstallCommand,
   needsOpenNext,
   setWranglerName,
   buildDeployCommand,
@@ -162,5 +164,29 @@ describe('OpenNext detection', () => {
     expect(renamed.match(/"name"/g)).toHaveLength(1);
     expect(renamed).toContain('"service": "my-resume"');
     expect(setWranglerName('{ "main": "x.js" }', 'y')).toBe('{ "main": "x.js" }');
+  });
+});
+
+describe('OpenNext with pnpm', () => {
+  const next = { dependencies: { next: '16.0.0' } };
+  const pnpmProject: ProjectFiles = { names: new Set(['package.json', 'pnpm-lock.yaml', 'next.config.js']), packageJson: next };
+  const npmProject: ProjectFiles = { names: new Set(['package.json', 'package-lock.json']), packageJson: next };
+
+  it('approves the install scripts on pnpm 10 and newer', () => {
+    const command = 'pnpm add @opennextjs/cloudflare@latest --allow-build=esbuild --allow-build=workerd';
+    expect(openNextPreinstallCommand(pnpmProject, '10.34.9\n')).toBe(command);
+    expect(openNextPreinstallCommand(pnpmProject, '12.28.0')).toBe(command);
+  });
+
+  it('installs nothing first for older pnpm, other package managers or an unknown version', () => {
+    expect(openNextPreinstallCommand(pnpmProject, '9.15.9')).toBeUndefined();
+    expect(openNextPreinstallCommand(pnpmProject, '')).toBeUndefined();
+    expect(openNextPreinstallCommand(pnpmProject)).toBeUndefined();
+    expect(openNextPreinstallCommand(npmProject, '12.28.0')).toBeUndefined();
+  });
+
+  it('finds the next.config file', () => {
+    expect(hasNextConfig(pnpmProject)).toBe(true);
+    expect(hasNextConfig(npmProject)).toBe(false);
   });
 });

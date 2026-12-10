@@ -51,6 +51,8 @@ Next.js apps run code on the server, so uploading the build output isn't enough.
 2. `opennextjs-cloudflare build` builds the app (or your `buildCommand`).
 3. `opennextjs-cloudflare deploy` uploads it.
 
+In a pnpm project, Codify first installs `@opennextjs/cloudflare` with `--allow-build=esbuild --allow-build=workerd`. pnpm 10 and newer only run the install scripts of packages you approved, and pnpm 11 and newer fail the install otherwise. pnpm saves the approval in `pnpm-workspace.yaml`.
+
 The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
 
 ```json
