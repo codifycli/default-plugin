@@ -15,6 +15,7 @@ import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
+import { DockerContainerResource } from './resources/docker/docker-container/docker-container.js';
 import { EnvFileResource } from './resources/file/env-file/env-file-resource.js';
 import { EnvFilesResource } from './resources/file/env-file/env-files/env-files-resource.js';
 import { FileResource } from './resources/file/file.js';
@@ -190,6 +191,7 @@ export function createResources(): Resource<any>[] {
     new Npm(),
     new NpmLoginResource(),
     new DockerResource(),
+    new DockerContainerResource(),
     new AptResource(),
     new YumResource(),
     new DnfResource(),
