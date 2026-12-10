@@ -59,6 +59,8 @@ In a pnpm project, Codify first installs `@opennextjs/cloudflare` with `--allow-
 
 An app that's already set up for OpenNext (it has a Wrangler config and `@opennextjs/cloudflare` or `open-next.config.ts`, from an earlier apply or set up by hand) skips the migration and goes straight to steps 2 and 3. Codify sets the Worker's `name` in `wrangler.jsonc` to `workerName`, because `opennextjs-cloudflare deploy` takes the name from there.
 
+Before building, Codify turns off `cacheComponents` and `partialPrefetching` in `next.config` when they're on. New apps from create-next-app 16.5 have both on, and OpenNext can't run Cache Components on Workers yet: the build deploys fine, then every page answers 500 because the request hangs. Codify logs it when it changes the file.
+
 The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
 
 ```json

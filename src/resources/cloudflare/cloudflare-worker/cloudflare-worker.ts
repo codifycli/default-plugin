@@ -21,6 +21,8 @@ import {
   defaultBuildCommand,
   hasWranglerConfig,
   interpretDeploymentsList,
+  NEXT_CONFIG_FILES,
+  disableCacheComponents,
   isUnverifiedEmailError,
   hasNextConfig,
   isOpenNextProject,
@@ -181,6 +183,7 @@ export class CloudflareWorkerResource extends Resource<CloudflareWorkerConfig> {
 
     if (isOpenNextProject(files)) {
       await nameOpenNextWorker(name, directory);
+      await turnOffCacheComponents(directory);
       const build = buildCommand ?? OPENNEXT_BUILD_COMMAND;
       if (build) {
         await $.spawn(wrapCommand(build, directory, 'npm', files), { interactive: true, env });
@@ -257,6 +260,26 @@ async function nameOpenNextWorker(name: string, directory: string): Promise<void
       if (renamed !== config) {
         Utils.log(`Setting the Worker name in ${configPath} to ${name}.`);
         await fs.writeFile(configPath, renamed);
+      }
+
+      return;
+    }
+  }
+}
+
+/**
+ * Next.js Cache Components hang every request of an OpenNext build on Workers (the site answers 500), so they're
+ * turned off in next.config before the build. create-next-app 16.5 turns them on in every new app.
+ */
+async function turnOffCacheComponents(directory: string): Promise<void> {
+  for (const file of NEXT_CONFIG_FILES) {
+    const configPath = path.join(directory, file);
+    if (await fileExists(configPath)) {
+      const config = await fs.readFile(configPath, 'utf8');
+      const updated = disableCacheComponents(config);
+      if (updated !== config) {
+        Utils.log(`Turning off cacheComponents (and partialPrefetching) in ${configPath}: OpenNext can't run them on Cloudflare Workers yet, and every page would fail with a 500.`);
+        await fs.writeFile(configPath, updated);
       }
 
       return;
