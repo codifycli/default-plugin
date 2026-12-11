@@ -211,7 +211,9 @@ export function buildReadScript(name: string): string {
     '  set codifyOutput to codifyOutput & "status=" & codifyStatusText & linefeed',
     '  set codifyOutput to codifyOutput & "memory=" & (memory of codifyConfig) & linefeed',
     '  set codifyOutput to codifyOutput & "cpuCores=" & (cpu cores of codifyConfig) & linefeed',
-    '  set codifyOutput to codifyOutput & "file=" & (POSIX path of (file of codifyVm))',
+    // Get the file first: in one expression AppleScript asks UTM for its POSIX path, which UTM can't answer (-1700)
+    '  set codifyFile to file of codifyVm',
+    '  set codifyOutput to codifyOutput & "file=" & (POSIX path of codifyFile)',
     '  return codifyOutput',
     'end tell',
   ].join('\n');
@@ -250,7 +252,8 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
       '    set codifyDrive to item codifyIndex of codifyDrives',
       '    set codifySourcePath to ""',
       '    try',
-      '      set codifySourcePath to POSIX path of (source of codifyDrive)',
+      '      set codifySource to source of codifyDrive',
+      '      set codifySourcePath to POSIX path of codifySource',
       '    end try',
       '    if not (removable of codifyDrive) and codifySourcePath does not end with ".fd" then',
       `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), guest size:${size}}`,

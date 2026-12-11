@@ -162,7 +162,8 @@ describe('other scripts', () => {
     const script = buildReadScript('Ubuntu');
     expect(script).toContain('if not (exists virtual machine named "Ubuntu") then return "missing=true"');
     expect(script).toContain('if codifyStatus is started then set codifyStatusText to "started"');
-    expect(script).toContain('POSIX path of (file of codifyVm)');
+    expect(script).toContain('set codifyFile to file of codifyVm');
+    expect(script).toContain('POSIX path of codifyFile');
   });
 });
 
@@ -277,6 +278,8 @@ describe('script variables', () => {
     expect(declared.length).toBeGreaterThan(10);
     expect(declared.filter((name) => !name.startsWith('codify'))).toEqual([]);
     expect(scripts).not.toMatch(/\b(?:of|with) (?:vm|config)\b/);
+    // POSIX path of a property of an app object is sent to the app, which can't answer it (-1700)
+    expect(scripts).not.toMatch(/POSIX path of \((?:file|source) of /);
   });
 });
 
