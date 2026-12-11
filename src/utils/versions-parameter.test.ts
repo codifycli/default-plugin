@@ -110,6 +110,14 @@ describe('parseNodeReleaseList', () => {
   it('skips prereleases', () => {
     expect(parseNodeReleaseList('v27.0.0-alpha.0.1.1\nv27.0.0-rc.1 (Foo)')).toEqual([]);
   });
+
+  it('parses output with \\r\\n line endings', () => {
+    const output = '        v24.11.1   (LTS: Krypton)\r\n        v26.15.0   (Latest LTS: Lithium)\r\nv27.0.0-alpha.0.3.0\r\n';
+    const parsed = parseNodeReleaseList(output);
+    expect(parsed.map((l) => l.version)).toEqual(['24.11.1', '26.15.0']);
+    expect(parsed.map((l) => l.isLts)).toEqual([true, true]);
+    expect(parsed[1].annotations).toBe('(Latest LTS: Lithium)');
+  });
 });
 
 class FakeGlobalParameter extends GlobalVersionParameter<FakeConfig> {

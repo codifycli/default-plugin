@@ -163,8 +163,9 @@ export interface NodeReleaseLine {
  * Prereleases (v27.0.0-alpha.0) and non version lines (system, N/A) are skipped.
  */
 export function parseNodeReleaseList(output: string): NodeReleaseLine[] {
+  // Split on \r\n too: `.` doesn't match \r, so a line ending in one would never match and the list would come out empty
   return output
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => {
       const match = line.match(/v(\d+\.\d+\.\d+)(?=\s|$)(.*)$/);
       if (!match) {

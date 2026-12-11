@@ -4,6 +4,7 @@ import { matchVersionPrefix, newestVersion, parseNodeReleaseList, VersionAlias }
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { FnmConfig } from './fast-node-manager.js';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { spawnToFile } from '../../../utils/spawn-to-file.js';
 
 export class FnmNodeVersionsParameter extends VersionsParameter<FnmConfig> {
   protected readonly supportedAliases = ['latest', 'lts'] as const;
@@ -28,7 +29,8 @@ export class FnmNodeVersionsParameter extends VersionsParameter<FnmConfig> {
 
   protected async resolveAlias(alias: VersionAlias, installed: string[]): Promise<null | string> {
     const $ = getPty();
-    const { data, status } = await $.spawnSafe('fnm list-remote', { interactive: true });
+    // Through a file: the newest releases come last in a ~900 line list, which an apply's terminal can cut off
+    const { data, status } = await spawnToFile('fnm list-remote', { interactive: true });
 
     if (status === SpawnStatus.SUCCESS) {
       const remote = parseNodeReleaseList(data);
