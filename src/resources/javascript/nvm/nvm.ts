@@ -9,6 +9,7 @@ import { NvmNodeVersionsParameter } from './node-versions-parameter.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
 import { runInstallScript } from '../../../utils/download.js';
+import { requiresOnLinux } from '../../../utils/requires.js';
 
 export const schema = z.object({
   nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install (e.g. ["lts", "20"]). A partial version like 20 matches any 20.x release.').optional(),
@@ -48,6 +49,7 @@ export class NvmResource extends Resource<NvmConfig> {
     return {
       id: 'nvm',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: requiresOnLinux('curl'),
       schema,
       parameterSettings: {
         global: { stateful: new NvmGlobalParameter(), order: 2, primary: true },

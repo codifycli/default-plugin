@@ -13,3 +13,16 @@ export type MacOSPrerequisite = 'homebrew' | 'xcode-tools';
 export function requiresOnMacOS(...types: MacOSPrerequisite[]): string[] {
   return Utils.isMacOS() ? types : [];
 }
+
+export type LinuxPrerequisite = 'curl';
+
+/**
+ * Value for `requires` in getSettings(): the resources this resource needs on Linux, which the CLI adds to the plan
+ * when the config doesn't declare them.
+ *
+ * - `curl`: runs an install script (`runInstallScript` from src/utils/download.ts). The scripts download with curl, and
+ *   minimal Linux installs don't have it. macOS always has /usr/bin/curl.
+ */
+export function requiresOnLinux(...types: LinuxPrerequisite[]): string[] {
+  return Utils.isLinux() ? types : [];
+}

@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { requiresOnMacOS } from './requires.js';
+import { requiresOnLinux, requiresOnMacOS } from './requires.js';
 
 const RESOURCES_DIR = path.resolve(import.meta.dirname, '../resources');
 
@@ -25,7 +25,7 @@ function resourceFiles(dir = RESOURCES_DIR): string[] {
 }
 
 /** Resource files with their source, plus the helpers they use (stateful parameters in the same folder, jetbrains/common) */
-function resources(): Array<{ file: string; source: string; requires: string[] }> {
+function resources(): Array<{ file: string; source: string; requires: string[]; linuxRequires: string[] }> {
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
     .filter(({ source }) => /extends Resource</.test(source))
@@ -43,7 +43,10 @@ function resources(): Array<{ file: string; source: string; requires: string[] }
       const requires = [...source.matchAll(/requiresOnMacOS\(([^)]*)\)/g)]
         .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((t) => t[1]));
 
-      return { file: path.relative(RESOURCES_DIR, full), source: [...folderSources, ...common].join('\n'), requires };
+      const linuxRequires = [...source.matchAll(/requiresOnLinux\(([^)]*)\)/g)]
+        .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((t) => t[1]));
+
+      return { file: path.relative(RESOURCES_DIR, full), source: [...folderSources, ...common].join('\n'), requires, linuxRequires };
     });
 }
 
@@ -82,4 +85,27 @@ describe('requiresOnMacOS', () => {
       }
     },
   );
+
+  it.each(resources().map((r) => [r.file, r] as const))(
+    '%s requires curl on Linux if it runs an install script',
+    (_, { source, linuxRequires }) => {
+      if (/runInstallScript\(/.test(source)) {
+        expect(linuxRequires).toContain('curl');
+      }
+    },
+  );
+});
+
+describe('requiresOnLinux', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('returns the types on Linux and nothing elsewhere', () => {
+    vi.spyOn(Utils, 'isLinux').mockReturnValue(true);
+    expect(requiresOnLinux('curl')).toEqual(['curl']);
+
+    vi.spyOn(Utils, 'isLinux').mockReturnValue(false);
+    expect(requiresOnLinux('curl')).toEqual([]);
+  });
 });
