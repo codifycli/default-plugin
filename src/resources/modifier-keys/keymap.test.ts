@@ -10,6 +10,7 @@ import {
   launchAgentPlist,
   linuxBackendFor,
   mergeRemaps,
+  nameLike,
   parseGsettingsStringArray,
   parseKxkbOptions,
   parseLaunchAgent,
@@ -126,5 +127,33 @@ describe('Linux XKB options', () => {
     expect(linuxBackendFor('KDE')).toBe('kde');
     expect(linuxBackendFor('sway')).toBeNull();
     expect(linuxBackendFor(undefined)).toBeNull();
+  });
+});
+
+describe('PC key names', () => {
+  it('mean the same keys as the Mac names', () => {
+    expect(toXkbOptions({ capsLock: 'super', swap: ['super-control'] }))
+      .toEqual(toXkbOptions({ capsLock: 'command', swap: ['command-control'] }));
+    expect(toXkbOptions({ swap: ['alt-super'] })).toEqual(['altwin:swap_alt_win']);
+    expect(toXkbOptions({ swap: ['alt-control'] })).toEqual(['ctrl:swap_lalt_lctl', 'ctrl:swap_ralt_rctl']);
+    expect(toHidMappings({ swap: ['alt-super'] })).toEqual(toHidMappings({ swap: ['option-command'] }));
+  });
+
+  it('rejects the same key in two swaps, whatever its name', () => {
+    expect(findConflict({ swap: ['super-control', 'command-control'] })).toMatch(/same key/);
+    expect(findConflict({ swap: ['super-control', 'alt-super'] })).toMatch(/command \/ super/);
+    expect(findConflict({ capsLock: 'super', swap: ['alt-control'] })).toBeNull();
+  });
+
+  it('reads remaps back with the names the config uses', () => {
+    const read = fromXkbOptions(toXkbOptions({ capsLock: 'super', swap: ['alt-super'] }));
+    expect(nameLike(read, { capsLock: 'super', swap: ['alt-super'] }, true)).toEqual({ capsLock: 'super', swap: ['alt-super'] });
+    expect(nameLike(read, { swap: ['option-command'] }, true)).toEqual({ capsLock: 'super', swap: ['option-command'] });
+  });
+
+  it('uses the PC names on Linux and the Mac names on macOS when the config has none', () => {
+    const read = { capsLock: 'command' as const, swap: ['command-control' as const, 'capsLock-escape' as const] };
+    expect(nameLike(read, {}, true)).toEqual({ capsLock: 'super', swap: ['super-control', 'capsLock-escape'] });
+    expect(nameLike(read, {}, false)).toEqual(read);
   });
 });
