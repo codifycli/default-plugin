@@ -335,6 +335,11 @@ async function uploadCategoriesAndGroups(
   await client.from('registry_resource_categories')
     .upsert(Object.entries(catalog.categories).map(([id, name], i) => ({ id, name, sort_order: i })), { onConflict: 'id' })
     .throwOnError();
+  // Categories that were renamed or removed (ex: macos-system), so the registry pages don't list an empty heading
+  await client.from('registry_resource_categories')
+    .delete()
+    .not('id', 'in', `(${Object.keys(catalog.categories).join(',')})`)
+    .throwOnError();
 
   console.log(`Upserting ${catalog.groups.length} resource groups (prerelease=${prerelease})`);
   await client.from('registry_resource_groups')
