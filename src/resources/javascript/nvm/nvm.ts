@@ -8,6 +8,7 @@ import { NvmGlobalParameter } from './global-parameter.js';
 import { NvmNodeVersionsParameter } from './node-versions-parameter.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
   nodeVersions: versionsArraySchema(['latest', 'lts'], 'Node.js versions to install (e.g. ["lts", "20"]). A partial version like 20 matches any 20.x release.').optional(),
@@ -87,7 +88,11 @@ export class NvmResource extends Resource<NvmConfig> {
 
     // METHOD=script downloads nvm with curl. Otherwise the installer clones it with git whenever `command -v git`
     // succeeds, which on a fresh Mac is the /usr/bin/git stub that needs the Xcode Command Line Tools.
-    const { data: installResult } = await $.spawn('curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | METHOD=script bash', { interactive: true })
+    const { data: installResult } = await runInstallScript('https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh', {
+      shell: 'bash',
+      interactive: true,
+      env: { METHOD: 'script' },
+    })
 
     // Nvm doesn't handle if the init string is commented out
     // This check first checks that nvm detects the init string is there but nvm itself is still not present

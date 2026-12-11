@@ -1,4 +1,4 @@
-import { CreatePlan, ExampleConfig, FileUtils, Resource, ResourceSettings, SpawnStatus, Utils as CoreUtils, getPty, z, Utils, PackageManager } from '@codifycli/plugin-core';
+import { CreatePlan, ExampleConfig, FileUtils, Resource, ResourceSettings, SpawnStatus, getPty, z, Utils, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,6 +7,7 @@ import path from 'node:path';
 import { AsdfPluginsParameter } from './plugins-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 const schema = z.object({
   plugins: z
@@ -93,16 +94,9 @@ export class AsdfResource extends Resource<AsdfConfig> {
     }
 
     if (Utils.isLinux()) {
-      const curlCheck = await $.spawnSafe('which curl');
-      if (curlCheck.status === SpawnStatus.ERROR) {
-        await CoreUtils.installViaPkgMgr('curl');
-      }
-
-      // Extract latest version from GitHub's /releases/latest redirect — avoids API rate limits
-      const { data: locationData } = await $.spawn(
-        "curl -sI https://github.com/asdf-vm/asdf/releases/latest | grep -i 'location:' | sed 's|.*/tag/||' | tr -d '\\r\\n'"
-      );
-      const latestVersion = locationData.trim();
+      // Read the latest version from GitHub's /releases/latest redirect, which avoids API rate limits
+      const latest = await fetch('https://github.com/asdf-vm/asdf/releases/latest', { redirect: 'manual' });
+      const latestVersion = latest.headers.get('location')?.split('/tag/')[1]?.trim() ?? '';
       if (!latestVersion) {
         throw new Error('Failed to determine the latest asdf version from GitHub. Check network connectivity.');
       }
@@ -114,7 +108,7 @@ export class AsdfResource extends Resource<AsdfConfig> {
       const arch = (await Utils.isArmArch()) ? 'arm64' : 'amd64';
 
       // Download and extract asdf
-      await $.spawn(`curl -Lo ${shellArg(path.join(tmpDir, 'asdf.tar.gz'))} ${shellArg(`https://github.com/asdf-vm/asdf/releases/download/${latestVersion}/asdf-${latestVersion}-linux-${arch}.tar.gz`)}`, { cwd: tmpDir });
+      await downloadFile(`https://github.com/asdf-vm/asdf/releases/download/${latestVersion}/asdf-${latestVersion}-linux-${arch}.tar.gz`, path.join(tmpDir, 'asdf.tar.gz'));
       await $.spawn(`tar -xzf ${shellArg(path.join(tmpDir, 'asdf.tar.gz'))} -C ${shellArg(asdfDir)}`, { cwd: tmpDir });
       await fs.chmod(path.join(asdfDir, 'asdf'), 0o755);
 

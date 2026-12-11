@@ -6,7 +6,8 @@ import path from 'node:path';
 
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { exampleHuggingfaceFinetune } from './examples.js';
-import { HF_INSTALLER_COMMAND, HF_INSTALLER_MARKER, hfInstallMethod, venvFromHfPath } from './hf-install.js';
+import { HF_INSTALLER_ARGS, HF_INSTALLER_URL, HF_INSTALLER_MARKER, hfInstallMethod, venvFromHfPath } from './hf-install.js';
+import { runInstallScript } from '../../utils/download.js';
 
 export const schema = z.object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/huggingface-cli/README.md' })
@@ -94,9 +95,6 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
   private async installOnLinux(): Promise<void> {
     const $ = getPty();
 
-    if ((await $.spawnSafe('which curl')).status !== SpawnStatus.SUCCESS) {
-      await Utils.installViaPkgMgr('curl');
-    }
 
     // The installer creates a Python virtual environment. Debian and Ubuntu ship venv in a separate package.
     if ((await $.spawnSafe('python3 -m venv --help')).status !== SpawnStatus.SUCCESS) {
@@ -104,7 +102,7 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
     }
 
     // --no-modify-path: Codify adds ~/.local/bin to PATH itself when it's missing, so it says which file it changed.
-    await $.spawn(`bash -c "${HF_INSTALLER_COMMAND} --no-modify-path"`, { interactive: true });
+    await runInstallScript(HF_INSTALLER_URL, { shell: 'bash', args: [...HF_INSTALLER_ARGS, '--no-modify-path'], interactive: true });
 
     if ((await $.spawnSafe('which hf', { interactive: true })).status !== SpawnStatus.SUCCESS) {
       const binDir = path.join(os.homedir(), '.local', 'bin');

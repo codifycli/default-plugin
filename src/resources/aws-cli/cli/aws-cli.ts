@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleAwsCliConfigs } from '../examples.js';
+import { downloadFile } from '../../../utils/download.js';
 
 export const schema = z.object({})
   .describe('Installs version 2 of the AWS CLI, the aws command for managing Amazon Web Services from the terminal.');
@@ -57,9 +58,14 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
         await Utils.installViaPkgMgr('awscli', undefined, PackageManager.BREW)
 
       } else if (!isArmArch || isRosettaInstalled) {
-        await $.spawn('curl "https://awscli.amazonaws.com/AWSCLIV2.pkg" -o "AWSCLIV2.pkg"');
-        await $.spawn('installer -pkg ./AWSCLIV2.pkg -target /', { requiresRoot: true })
-        await fs.rm('./AWSCLIV2.pkg', { recursive: true, force: true });
+        const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-aws-cli-'));
+        try {
+          const pkg = path.join(temporaryDir, 'AWSCLIV2.pkg');
+          await downloadFile('https://awscli.amazonaws.com/AWSCLIV2.pkg', pkg);
+          await $.spawn(`installer -pkg ${shellArg(pkg)} -target /`, { requiresRoot: true });
+        } finally {
+          await fs.rm(temporaryDir, { recursive: true, force: true });
+        }
 
       } else {
         // This covers arm arch + Homebrew is not installed

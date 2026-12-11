@@ -13,6 +13,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { CargoPackagesParameter } from './cargo-packages-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { runInstallScript } from '../../utils/download.js';
 
 const schema = z
   .object({
@@ -84,11 +85,7 @@ export class RustResource extends Resource<RustConfig> {
   }
 
   async create(): Promise<void> {
-    const $ = getPty();
-    await $.spawn(
-      "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y",
-      { interactive: true }
-    );
+    await runInstallScript('https://sh.rustup.rs', { args: ['-y'], interactive: true });
 
     CodifyCliSender.sendApplyNote(ApplyNotes.NEW_SHELL_REQUIRED);
   }

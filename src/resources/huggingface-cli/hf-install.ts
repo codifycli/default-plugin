@@ -1,7 +1,8 @@
 import path from 'node:path';
 
 /** The official installer's command. --exclude-skill skips installing the hf-cli skill for AI agents. */
-export const HF_INSTALLER_COMMAND = 'curl -LsSf https://hf.co/cli/install.sh | bash -s -- --exclude-skill';
+export const HF_INSTALLER_URL = 'https://hf.co/cli/install.sh';
+export const HF_INSTALLER_ARGS = ['--exclude-skill'];
 
 /** The file the official installer puts in its virtual environment, to tell its installs apart from pip or brew ones. */
 export const HF_INSTALLER_MARKER = '.hf_installer_marker';

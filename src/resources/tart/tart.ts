@@ -7,7 +7,7 @@ import {
   Resource,
   ResourceSettings,
   SpawnStatus,
-  getPty, z, Utils
+  getPty, z
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
@@ -17,6 +17,7 @@ import * as path from 'node:path';
 import { TartCloneParameter } from './clone-parameter.js';
 import { TartLoginParameter } from './login-parameter.js';
 import { assertSafeDoubleQuotedShellValue } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 const TART_DOWNLOAD_URL = 'https://github.com/cirruslabs/tart/releases/latest/download/tart.tar.gz';
 const TART_INSTALL_DIR = '/usr/local/tart';
@@ -143,14 +144,9 @@ export class TartResource extends Resource<TartConfig> {
     // The tap's GoReleaser-generated formulae declare both `depends_on :macos` and
     // `depends_on :macos => :ventura`, which Homebrew 6+ rejects as a hard error
     // (https://github.com/cirruslabs/homebrew-cli/issues/21).
-    const curlCheck = await $.spawnSafe('which curl');
-    if (curlCheck.status === SpawnStatus.ERROR) {
-      await Utils.installViaPkgMgr('curl');
-    }
-
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-tart-'));
     try {
-      await $.spawn(`curl -fsSL ${TART_DOWNLOAD_URL} -o tart.tar.gz`, { cwd: temporaryDir });
+      await downloadFile(TART_DOWNLOAD_URL, path.join(temporaryDir, 'tart.tar.gz'));
       await $.spawn('tar -xzf tart.tar.gz', { cwd: temporaryDir });
 
       await $.spawn(`mkdir -p ${TART_INSTALL_DIR} /usr/local/bin`, { requiresRoot: true });
