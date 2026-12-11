@@ -79,10 +79,11 @@ export function buildCreateScript(options: CreateVmOptions): string {
   drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
   configuration.push(`drives:{${drives.join(', ')}}`);
 
-  // Scripted Linux VMs start headless (serial console only). Give them a window like the UTM wizard does; macOS
-  // guests already get one.
+  // Scripted Linux VMs start headless, with a serial console and no display. Set them up like the UTM wizard does:
+  // a display and no serial port. With a serial port the boot menu and the kernel's console can go there, so the
+  // window stays black. macOS guests already get a display.
   if (guestOs === 'linux') {
-    configuration.push('displays:{{dynamic resolution:true}}');
+    configuration.push('displays:{{dynamic resolution:true}}', 'serial ports:{}');
   }
 
   return [
@@ -129,6 +130,35 @@ export function buildImportScript(bundlePath: string, name: string): string {
     'end tell',
   ].join('\n');
 }
+
+/**
+ * Makes UTM read a VM's configuration again from its bundle, after Codify edited config.plist. Prints "reloaded", or
+ * "unsupported" for UTM versions without the command (it's sent by its raw code so the script compiles on them).
+ */
+export function buildReloadScript(name: string): string {
+  return [
+    'tell application "UTM"',
+    `  set vm to ${vmSpecifier(name)}`,
+    '  try',
+    '    «event UTMcReLd» vm',
+    '    return "reloaded"',
+    '  on error',
+    '    return "unsupported"',
+    '  end try',
+    'end tell',
+  ].join('\n');
+}
+
+/**
+ * `plutil` edits that give a scripted Apple Virtualization Linux VM the input and sound devices of the UTM wizard.
+ * UTM's scripting creates it with keyboard and pointer disabled, so the VM window takes no input at all.
+ */
+export const APPLE_LINUX_DEVICE_EDITS: ReadonlyArray<readonly [key: string, type: '-bool' | '-string', value: string]> = [
+  ['Virtualization.Keyboard', '-string', 'Generic'],
+  ['Virtualization.Pointer', '-string', 'Mouse'],
+  ['Virtualization.Audio', '-bool', 'true'],
+  ['Virtualization.AudioInput', '-bool', 'false'],
+];
 
 /** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
 export function buildExportScript(name: string, bundlePath: string): string {

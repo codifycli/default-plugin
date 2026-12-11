@@ -14,6 +14,7 @@ import {
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { AutomationTarget, ensureAutomationPermission } from '../../../utils/automation-permission.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 
 import {
@@ -169,13 +170,23 @@ class AppearanceParameter extends StatefulParameter<MacosSettingsConfig, Appeara
       return;
     }
 
-    const { status } = await $.spawnSafe(appearanceAppleScriptCommand(mode));
+    // Switching right away needs System Events. Without it the setting still applies after logging out.
+    const answer = await ensureAutomationPermission(SYSTEM_EVENTS_AUTOMATION, { onDenied: 'return' });
+    const { status } = answer === 'allowed'
+      ? await $.spawnSafe(appearanceAppleScriptCommand(mode))
+      : { status: SpawnStatus.ERROR };
     if (status === SpawnStatus.ERROR) {
       Utils.log(`Saved the ${mode} appearance. It applies after you log out and back in (allow your terminal to control System Events to switch right away).`);
       CodifyCliSender.sendApplyNote(ApplyNotes.RESTART_REQUIRED, 'macos-settings');
     }
   }
 }
+
+const SYSTEM_EVENTS_AUTOMATION: AutomationTarget = {
+  appName: 'System Events',
+  bundleId: 'com.apple.systemevents',
+  probe: 'get dark mode of appearance preferences',
+};
 
 // ---- Mouse ----
 

@@ -17,9 +17,16 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import {
+  AutomationTarget,
+  ensureAutomationPermission,
+  forgetAutomationPermission,
+  isNotAuthorizedError,
+} from '../../../utils/automation-permission.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { UTM_APP_PATH } from '../utm.js';
 import {
+  APPLE_LINUX_DEVICE_EDITS,
   MacOSAccount,
   buildCreateScript,
   buildDeleteScript,
@@ -27,6 +34,7 @@ import {
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
+  buildReloadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
@@ -244,11 +252,8 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       return null;
     }
 
-    const { data, status } = await runAppleScript(buildReadScript(parameters.vmName), { throws: false });
-    if (status !== SpawnStatus.SUCCESS) {
-      return null;
-    }
-
+    // Fails rather than returning null: a VM that couldn't be read would otherwise be planned (and created) again
+    const { data } = await runAppleScript(buildReadScript(parameters.vmName), { canAsk: false });
     const state = parseVmState(data);
     if (!state) {
       return null;
@@ -351,6 +356,10 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       ipswPath,
     }));
 
+    if (guestOs === 'linux' && backend === 'apple') {
+      await addInputDevices(config.vmName);
+    }
+
     // The new disk is sparse and nearly empty, so moving it now is quick. The install then fills it on the other disk.
     if (storage) {
       await moveToStorage(config.vmName, storage);
@@ -429,18 +438,62 @@ async function exists(file: string): Promise<boolean> {
   }
 }
 
-/** Runs an AppleScript from a temporary file, so nothing in it is read by the shell. */
-async function runAppleScript(script: string, options: { throws?: boolean } = {}) {
+export const UTM_AUTOMATION: AutomationTarget = { appName: 'UTM', bundleId: 'com.utmapp.UTM', probe: 'count virtual machines' };
+
+/**
+ * Runs an AppleScript from a temporary file, so nothing in it is read by the shell. Throws when it fails.
+ *
+ * The first one checks that macOS lets the terminal control UTM, and waits for the user to answer its dialog. During
+ * an apply (`canAsk`) Codify can also wait for them to turn it on in System Settings after a refusal.
+ */
+async function runAppleScript(script: string, { canAsk = true } = {}) {
+  for (let attempt = 1; ; attempt++) {
+    await ensureAutomationPermission(UTM_AUTOMATION, { onDenied: canAsk ? 'ask' : 'throw' });
+    const result = await runOsascript(script);
+    if (result.status === SpawnStatus.SUCCESS) {
+      return result;
+    }
+
+    // Turned off since the check: check (and ask) again, once
+    if (isNotAuthorizedError(result.data) && attempt === 1) {
+      forgetAutomationPermission(UTM_AUTOMATION);
+      continue;
+    }
+
+    throw new Error(`osascript failed while controlling UTM:\n${result.data.trim()}`);
+  }
+}
+
+async function runOsascript(script: string) {
   const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));
   const file = path.join(temporaryDir, 'script.applescript');
   try {
     await fs.writeFile(file, script, 'utf8');
-    const $ = getPty();
-    return options.throws === false
-      ? await $.spawnSafe(`osascript ${shellArg(file)}`)
-      : await $.spawn(`osascript ${shellArg(file)}`);
+    return await getPty().spawnSafe(`osascript ${shellArg(file)}`);
   } finally {
     await fs.rm(temporaryDir, { recursive: true, force: true });
+  }
+}
+
+/**
+ * Turns on the keyboard, mouse and sound of a new Apple Virtualization Linux VM: UTM's scripting can't, so Codify
+ * edits the VM's config.plist and has UTM read it again.
+ */
+async function addInputDevices(name: string): Promise<void> {
+  const { data } = await runAppleScript(buildReadScript(name));
+  const file = parseVmState(data)?.file;
+  if (!file) {
+    throw new Error(`Unable to find the files of the "${name}" VM.`);
+  }
+
+  const plist = path.join(file, 'config.plist');
+  for (const [key, type, value] of APPLE_LINUX_DEVICE_EDITS) {
+    await getPty().spawn(`plutil -replace ${key} ${type} ${value} ${shellArg(plist)}`);
+  }
+
+  const { data: reload } = await runAppleScript(buildReloadScript(name));
+  if (!reload.includes('reloaded')) {
+    Utils.log(`This UTM version can't reload a VM's settings. If "${name}" ignores the keyboard and mouse, turn them on in UTM: right click the VM > Edit > Input, or update UTM.`);
   }
 }
 
