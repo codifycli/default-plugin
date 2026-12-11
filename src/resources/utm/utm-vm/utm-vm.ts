@@ -27,6 +27,7 @@ import { shellArg } from '../../../utils/shell-escape.js';
 import { UTM_APP_PATH } from '../utm.js';
 import {
   MacOSAccount,
+  buildAttachIsoScript,
   buildCreateScript,
   buildDeleteScript,
   buildExportScript,
@@ -282,9 +283,9 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
 
     if (config.macosAccount) {
       Utils.log(`Starting ${config.vmName} to create the "${config.macosAccount.username}" account.`);
-      await runAppleScript(buildStartScript(config.vmName, config.macosAccount as MacOSAccount));
+      await startVm(config.vmName, config.macosAccount as MacOSAccount);
     } else if (config.running) {
-      await runAppleScript(buildStartScript(config.vmName));
+      await startVm(config.vmName);
     }
   }
 
@@ -320,9 +321,9 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
     }
 
     if (changed.has('running') && running !== undefined && running !== plan.currentConfig.running) {
-      await runAppleScript(running ? buildStartScript(name) : buildStopScript(name));
+      await (running ? startVm(name) : runAppleScript(buildStopScript(name)));
     } else if (hardware.length > 0 && plan.currentConfig.running && running) {
-      await runAppleScript(buildStartScript(name));
+      await startVm(name);
     }
   }
 
@@ -362,6 +363,9 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
     if (storage || edits.length > 0) {
       try {
         await rebuildVm(config.vmName, edits, storage);
+        if (isoPath) {
+          await runAppleScript(buildAttachIsoScript(config.vmName, isoPath));
+        }
       } catch (error) {
         await runAppleScript(buildDeleteScript(config.vmName)).catch(() => {});
         if (storage) {
@@ -489,6 +493,21 @@ async function runOsascript(script: string) {
  * or imports it back into its own storage. UTM never needs to report where the VM's files are, which older versions
  * can't.
  */
+/**
+ * Starts the VM and checks that it is still running a few seconds later. UTM accepts the start command even when the
+ * VM stops right away (nothing to boot from, a disk it can't open), and only says why in its own window.
+ */
+async function startVm(name: string, account?: MacOSAccount): Promise<void> {
+  await runAppleScript(buildStartScript(name, account));
+  await new Promise((resolve) => setTimeout(resolve, 5000));
+
+  const { data } = await runAppleScript(buildReadScript(name));
+  const state = parseVmState(data);
+  if (state && state.status === 'stopped') {
+    throw new Error(`UTM started the "${name}" VM, but it stopped again right away. UTM's window for the VM says why.`);
+  }
+}
+
 async function rebuildVm(name: string, edits: PlistEdit[], storage: null | string): Promise<void> {
   const temporaryDir = storage ? null : await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));
   const bundle = path.join(storage ?? temporaryDir!, vmBundleName(name));

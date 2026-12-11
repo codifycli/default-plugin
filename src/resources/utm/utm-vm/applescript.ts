@@ -265,6 +265,30 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
   return lines.join('\n');
 }
 
+/**
+ * Puts an installer ISO in the VM's removable drive. UTM keeps the image of a removable drive in its registry, not in
+ * config.plist, so a VM that was exported and deleted (to edit its config.plist or move it to another disk) comes back
+ * with an empty drive and nothing to boot from.
+ */
+export function buildAttachIsoScript(name: string, isoPath: string): string {
+  return [
+    'tell application "UTM"',
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  set codifyConfig to configuration of codifyVm',
+    '  set codifyDrives to drives of codifyConfig',
+    '  repeat with codifyIndex from 1 to count of codifyDrives',
+    '    set codifyDrive to item codifyIndex of codifyDrives',
+    '    if removable of codifyDrive then',
+    `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), source:(POSIX file ${appleScriptString(isoPath)})}`,
+    '      exit repeat',
+    '    end if',
+    '  end repeat',
+    '  set drives of codifyConfig to codifyDrives',
+    '  update configuration of codifyVm with codifyConfig',
+    'end tell',
+  ].join('\n');
+}
+
 export interface MacOSAccount {
   autoLogin?: boolean;
   fullName?: string;

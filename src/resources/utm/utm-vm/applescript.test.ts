@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildAttachIsoScript,
   appleScriptString,
   buildCreateScript,
   buildDeleteScript,
@@ -166,6 +167,15 @@ describe('other scripts', () => {
     // Older UTM versions have no `file`: the read must not fail for it
     expect(script).toMatch(/try\n\s+set codifyFile to file of codifyVm\n\s+set codifyFilePath to POSIX path of codifyFile\n\s+end try/);
     expect(script).toContain('POSIX path of codifyFile');
+  });
+});
+
+describe('buildAttachIsoScript', () => {
+  it('puts the ISO in the removable drive and keeps the other drives', () => {
+    const script = buildAttachIsoScript('ubuntu', '/Volumes/T7/UTM/ubuntu.iso');
+    expect(script).toContain('if removable of codifyDrive then');
+    expect(script).toContain('{id:(id of codifyDrive), source:(POSIX file "/Volumes/T7/UTM/ubuntu.iso")}');
+    expect(script).toContain('update configuration of codifyVm with codifyConfig');
   });
 });
 
