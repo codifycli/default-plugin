@@ -6,7 +6,7 @@
 
 import { UTM_APP_PATH } from '../utm.js';
 
-export type GuestOs = 'linux' | 'macOS';
+export type GuestOs = 'linux' | 'macOS' | 'windows';
 export type Backend = 'apple' | 'qemu';
 
 /** A double quoted AppleScript string literal. */
@@ -40,7 +40,7 @@ export interface CreateVmOptions {
   /** Primary disk size in MiB */
   diskSizeMiB: number;
   guestOs: GuestOs;
-  /** Absolute path of an installer ISO, attached as a removable drive (Linux) */
+  /** Absolute path of an installer ISO, attached as a removable drive (Linux and Windows) */
   isoPath?: string;
   /** Absolute path of a macOS IPSW restore image. Omitted: UTM downloads the latest one this Mac supports */
   ipswPath?: string;
@@ -54,6 +54,10 @@ export function buildCreateScript(options: CreateVmOptions): string {
   const { backend, guestOs, name } = options;
   if (guestOs === 'macOS' && backend !== 'apple') {
     throw new Error('macOS guests need the apple backend (Apple Virtualization)');
+  }
+
+  if (guestOs === 'windows' && backend !== 'qemu') {
+    throw new Error('Windows guests need the qemu backend: Apple Virtualization can\'t run Windows');
   }
 
   if (backend === 'qemu' && !options.architecture) {
@@ -80,12 +84,26 @@ export function buildCreateScript(options: CreateVmOptions): string {
     configuration.push(`cpu cores:${integer(options.cpuCores, 'cpuCores')}`);
   }
 
+  const isWindows = guestOs === 'windows';
+  if (isWindows) {
+    // Like UTM's wizard for Windows 10 and later: a TPM (UTM also preloads the Secure Boot keys, which Windows 11
+    // checks for) and a clock in local time, as Windows expects
+    configuration.push('tpm:true', 'rtc local time:true');
+  }
+
   const drives: string[] = [];
-  if (options.isoPath && guestOs === 'linux') {
+  if (options.isoPath && guestOs !== 'macOS') {
     drives.push(`{removable:true, source:(POSIX file ${appleScriptString(options.isoPath)})}`);
   }
 
-  drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
+  // Windows for ARM has a driver for NVMe disks but not for the default VirtIO ones, so its installer would find no disk
+  const diskInterface = isWindows && options.architecture === 'aarch64' ? ', interface:NVMe' : '';
+  drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}${diskInterface}}`);
+  if (isWindows) {
+    // An empty CD drive for UTM's guest tools (buildInstallGuestToolsScript): the drivers for the network and display
+    drives.push('{removable:true}');
+  }
+
   configuration.push(`drives:{${drives.join(', ')}}`);
 
   // Scripted Linux VMs start headless, with a serial console and no display: add a display like the UTM wizard does.
@@ -93,6 +111,14 @@ export function buildCreateScript(options: CreateVmOptions): string {
   // "serial port" class, and UTM then rejects the whole configuration. macOS guests already get a display.
   if (guestOs === 'linux') {
     configuration.push('displays:{{dynamic resolution:true}}');
+  }
+
+  // Windows gets the GL version of the default display, as in UTM's wizard, and sound (scripted QEMU VMs have none)
+  if (isWindows) {
+    configuration.push(
+      `displays:{{hardware:${appleScriptString(windowsDisplayHardware(options.architecture!))}, dynamic resolution:true}}`,
+      'sound devices:{{hardware:"intel-hda"}}',
+    );
   }
 
   return [
@@ -145,16 +171,39 @@ export function buildImportScript(bundlePath: string, name: string): string {
   ].join('\n');
 }
 
+/** Display card of a Windows VM: the GL version of the default one for its architecture */
+export function windowsDisplayHardware(architecture: string): string {
+  return architecture === 'aarch64' ? 'virtio-ramfb-gl' : 'virtio-vga-gl';
+}
+
+/**
+ * Downloads UTM's guest tools for Windows (drivers for the network, display and clipboard, and the SPICE agent) and
+ * puts them in the VM's empty CD drive. Windows' own installer has no driver for the VM's network card.
+ */
+export function buildInstallGuestToolsScript(name: string): string {
+  return [
+    'with timeout of 3600 seconds',
+    `  ${TELL_UTM}`,
+    `    install guest tools ${vmSpecifier(name)}`,
+    '  end tell',
+    'end timeout',
+  ].join('\n');
+}
+
 export type PlistEdit = readonly [key: string, type: '-array' | '-bool' | '-string', value?: string];
 
 /**
- * `plutil -replace` edits that set up a scripted Linux VM like the UTM wizard does. UTM's scripting gives it a serial
- * port, where the boot menu and the kernel's console can go so the window stays black, and on Apple Virtualization no
- * keyboard or pointer, so the window takes no input.
+ * `plutil -replace` edits that set up a scripted VM like the UTM wizard does. UTM's scripting gives Linux and Windows
+ * VMs a serial port, where the boot menu and the kernel's console can go so the window stays black, and Linux VMs on
+ * Apple Virtualization no keyboard or pointer, so the window takes no input. macOS VMs need none.
  */
-export function linuxConfigEdits(backend: Backend): PlistEdit[] {
+export function guestConfigEdits(guestOs: GuestOs, backend: Backend): PlistEdit[] {
+  if (guestOs === 'macOS') {
+    return [];
+  }
+
   const edits: PlistEdit[] = [['Serial', '-array']];
-  if (backend === 'apple') {
+  if (guestOs === 'linux' && backend === 'apple') {
     edits.push(
       ['Virtualization.Keyboard', '-string', 'Generic'],
       ['Virtualization.Pointer', '-string', 'Mouse'],

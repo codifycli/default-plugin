@@ -2,13 +2,13 @@
 
 [UTM](https://mac.getutm.app) runs virtual machines on a Mac: a whole second computer, with its own operating system, memory and disk, in a window. It's handy for running Linux next to macOS, or for testing something that could break your own setup.
 
-This resource creates one UTM virtual machine. It can install macOS without any clicks, boot a Linux installer, or import a VM someone shared as a `.utm` file, and it sets the VM's memory, CPU cores and disk size and can start or shut it down. It needs [utm](https://codifycli.com/resources/utm). macOS only. Part of the [UTM group](https://codifycli.com/resources/groups/utm).
+This resource creates one UTM virtual machine. It can install macOS without any clicks, boot a Linux or Windows installer, or import a VM someone shared as a `.utm` file, and it sets the VM's memory, CPU cores and disk size and can start or shut it down. It needs [utm](https://codifycli.com/resources/utm). macOS only. Part of the [UTM group](https://codifycli.com/resources/groups/utm).
 
 ## How it works
 
 Codify drives UTM through its AppleScript interface with `osascript`. Each VM is found by its `vmName`, so renaming one in the config creates a new VM.
 
-There are three ways to create the VM.
+There are four ways to create the VM.
 
 ### macOS
 
@@ -53,6 +53,52 @@ To run an x86 distribution on Apple silicon, set `"backend": "qemu"` and `"archi
   "diskSize": 32
 }
 ```
+
+Arch Linux works the same way. Its official ISO is only built for x86_64, so it runs at full speed on an Intel Mac and through QEMU's emulation on Apple silicon. `archlinux-x86_64.iso` on the Arch mirrors always points to the newest monthly release:
+
+```json
+{
+  "type": "utm-vm",
+  "os": ["macOS"],
+  "vmName": "Arch",
+  "backend": "qemu",
+  "architecture": "x86_64",
+  "iso": "https://geo.mirror.pkgbuild.com/iso/latest/archlinux-x86_64.iso",
+  "memory": 4096,
+  "diskSize": 32,
+  "running": true
+}
+```
+
+For Arch at full speed on Apple silicon, use an ARM build such as [archboot](https://archboot.com)'s aarch64 ISO with the default `apple` backend. It's an unofficial installer, and its file name changes with every build, so download it first and pass the path.
+
+### Windows
+
+Set `"guestOs": "windows"` and give the Windows installer in `iso`. Apple Virtualization can't run Windows, so Windows VMs always use QEMU. Codify sets the VM up the way UTM's own wizard does for Windows 10 and 11:
+
+- a TPM, with Secure Boot keys preloaded, which Windows 11 checks for
+- the clock in local time, as Windows expects
+- on Apple silicon, an NVMe disk, the only kind the Windows for Arm installer has a driver for
+- a display and sound, which UTM's scripting otherwise leaves out
+- UTM's guest tools in a second CD drive: the drivers for the network, display and clipboard. UTM downloads them (about 100 MB) the first time.
+
+On Apple silicon, install Windows 11 for Arm. Microsoft has the ISO at [microsoft.com/software-download/windows11arm64](https://www.microsoft.com/software-download/windows11arm64). Its download links expire after a day, so download it and pass the path. On an Intel Mac, use the regular x64 ISO. An x64 Windows on Apple silicon (`"architecture": "x86_64"`) would be emulated and too slow to use.
+
+```json
+{
+  "type": "utm-vm",
+  "os": ["macOS"],
+  "vmName": "Windows 11",
+  "guestOs": "windows",
+  "iso": "~/Downloads/Win11_25H2_English_Arm64.iso",
+  "memory": 8192,
+  "cpuCores": 4,
+  "diskSize": 80,
+  "running": true
+}
+```
+
+`memory` defaults to 4096 for Windows, the least Windows 11 accepts. When the VM starts, press a key when it says "Press any key to boot from CD or DVD", then go through the installer. Setup has no driver for the network card until the guest tools are installed, so when it insists on a connection, press Shift+F10 and type `start ms-cxh:localonly` (or `OOBE\BYPASSNRO` on older Windows 11 releases) to create a local account. Once you reach the desktop, run the installer on the guest tools CD. If the Windows installer loads and then shows a black screen, eject the guest tools from the VM's CD menu in UTM and restart the VM; put them back (CD menu > Install Windows Guest Tools) after setup. [UTM's Windows guide](https://docs.getutm.app/guides/windows/) has more fixes.
 
 ### Import a ready-made VM
 

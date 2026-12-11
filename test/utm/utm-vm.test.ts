@@ -104,4 +104,29 @@ describe('UTM VM tests', { skip: !Utils.isMacOS() }, async () => {
       },
     });
   });
+  // Needs a Windows installer ISO, which Microsoft doesn't offer at a stable URL: UTM_WINDOWS_ISO=/path/to/Win11_Arm64.iso
+  it('Can create a Windows VM with a TPM and the guest tools', { timeout: 1_800_000, skip: !process.env.UTM_WINDOWS_ISO }, async () => {
+    const config = (memory: number) => ({
+      type: 'utm-vm', vmName: 'codify-test-windows', guestOs: 'windows', iso: process.env.UTM_WINDOWS_ISO, memory, diskSize: 64,
+    });
+    const get = (property: string) => testSpawn(`osascript -e 'tell application "UTM" to get ${property} of (configuration of virtual machine named "codify-test-windows")'`);
+
+    await PluginTester.fullTest(pluginPath, [{ type: 'utm' }, config(4096)], {
+      validateApply: async () => {
+        expect((await get('tpm')).data.trim()).toBe('true');
+        expect((await get('rtc local time')).data.trim()).toBe('true');
+        expect((await get('memory')).data.trim()).toBe('4096');
+
+      },
+      testModify: {
+        modifiedConfigs: [config(6144)],
+        validateModify: async () => {
+          expect((await get('memory')).data.trim()).toBe('6144');
+        },
+      },
+      validateDestroy: async () => {
+        expect(await testSpawn('utmctl status codify-test-windows')).toMatchObject({ status: SpawnStatus.ERROR });
+      },
+    });
+  });
 });

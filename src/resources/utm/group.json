@@ -3,7 +3,7 @@
   "name": "UTM",
   "homepage": "https://mac.getutm.app",
   "description": "UTM is a free Mac app for running other operating systems in a window: macOS, Linux, Windows and older systems. It uses Apple's own virtualization on Apple silicon for guests built for the Mac's CPU, and QEMU to emulate other CPUs, such as x86 Linux on an M-series Mac. People use it to keep a Linux desktop next to macOS, or to try software on a throwaway Mac.",
-  "howItFits": "utm installs the app and its utmctl command. Each utm-vm then creates one virtual machine: it installs macOS without any clicks, boots a Linux installer ISO, or imports a .utm someone shared, and sets the VM's memory, CPU cores and disk size.",
+  "howItFits": "utm installs the app and its utmctl command. Each utm-vm then creates one virtual machine: it installs macOS without any clicks, boots a Linux or Windows installer ISO, or imports a .utm someone shared, and sets the VM's memory, CPU cores and disk size.",
   "resources": [
     "utm",
     "utm-vm"
