@@ -3,13 +3,11 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const spawnSafe = vi.fn();
-const log = vi.fn();
 const pressKey = vi.fn();
 
 vi.mock('@codifycli/plugin-core', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@codifycli/plugin-core')>()),
   CodifyCliSender: { requestPressKeyToContinuePrompt: (...args: unknown[]) => pressKey(...args) },
-  Utils: { log: (...args: unknown[]) => log(...args) },
   getPty: () => ({ spawnSafe }),
 }));
 
@@ -18,9 +16,12 @@ const {
   classifyProbeError,
   ensureAutomationPermission,
   forgetAutomationPermission,
+  dialogPrompt,
   terminalName,
-  waitingMessage,
 } = await import('./automation-permission.js');
+
+// eslint-disable-next-line no-control-regex
+const strip = (text: unknown) => String(text).replaceAll(/\u001B\[\d+m/g, '');
 
 const target = { appName: 'UTM', bundleId: 'com.utmapp.UTM', probe: 'count virtual machines' };
 const DENIED = 'execution error: Not authorized to send Apple events to UTM. (-1743)';
@@ -44,6 +45,7 @@ describe('automation permission', () => {
   beforeEach(() => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     forgetAutomationPermission(target);
+    pressKey.mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -51,35 +53,52 @@ describe('automation permission', () => {
     vi.clearAllMocks();
   });
 
-  it('says nothing when the app answers right away, and only checks once', async () => {
+  it('shows nothing when the app answers right away, and only checks once', async () => {
     probeAnswers({ data: '0', status: 'success' });
     expect(await ensureAutomationPermission(target, { onDenied: 'throw' })).toBe('allowed');
     expect(await ensureAutomationPermission(target, { onDenied: 'throw' })).toBe('allowed');
-    expect(log).not.toHaveBeenCalled();
+    expect(pressKey).not.toHaveBeenCalled();
     expect(probes()).toBe(1);
     expect(spawnSafe.mock.calls[0][0]).toBe("open -g -b 'com.utmapp.UTM'");
   });
 
-  it('points at the dialog while it waits, then confirms the click', async () => {
-    probeAnswers({ data: '2', delayMs: 3000, status: 'success' });
+  it('shows the waiting panel while the dialog is open', async () => {
+    probeAnswers({ data: '2', delayMs: 2500, status: 'success' });
     expect(await ensureAutomationPermission(target, { onDenied: 'throw' })).toBe('allowed');
-    expect(log).toHaveBeenCalledTimes(2);
-    expect(log.mock.calls[0][0]).toContain('Check for a macOS dialog');
-    expect(log.mock.calls[1][0]).toContain('can control UTM now');
+    expect(pressKey).toHaveBeenCalledTimes(1);
+    expect(strip(pressKey.mock.calls[0][0])).toMatch(/^Allow .+ to control UTM\n/);
+    expect(strip(pressKey.mock.calls[0][0])).toContain('wants access to control "UTM"');
   });
 
-  it('opens the settings and fails during a plan when the user refused', async () => {
+  it('asks again when a key was pressed before the dialog was answered', async () => {
+    probeAnswers({ data: '2', delayMs: 3500, status: 'success' });
+    expect(await ensureAutomationPermission(target, { onDenied: 'throw' })).toBe('allowed');
+    expect(pressKey.mock.calls.length).toBeGreaterThanOrEqual(2);
+    expect(strip(pressKey.mock.calls[1][0])).toMatch(/^macOS is still waiting for your answer/);
+  }, 10_000);
+
+  it('checks once for resources refreshed at the same time', async () => {
+    probeAnswers({ data: '0', delayMs: 100, status: 'success' });
+    await Promise.all([
+      ensureAutomationPermission(target, { onDenied: 'ask' }),
+      ensureAutomationPermission(target, { onDenied: 'ask' }),
+    ]);
+    expect(probes()).toBe(1);
+  });
+
+  it('opens the settings and fails with onDenied throw', async () => {
     probeAnswers({ data: DENIED, status: 'error' });
     await expect(ensureAutomationPermission(target, { onDenied: 'throw' })).rejects.toThrow(/Privacy & Security > Automation/);
     expect(spawnSafe).toHaveBeenCalledWith(expect.stringContaining('Privacy_Automation'));
     expect(pressKey).not.toHaveBeenCalled();
   });
 
-  it('waits for the user to turn it on during an apply, then checks again', async () => {
+  it('waits for the user to turn it on in System Settings, then checks again', async () => {
     probeAnswers({ data: DENIED, status: 'error' }, { data: '0', status: 'success' });
     expect(await ensureAutomationPermission(target, { onDenied: 'ask' })).toBe('allowed');
     expect(pressKey).toHaveBeenCalledTimes(1);
-    expect(pressKey.mock.calls[0][0]).toContain('Press any key');
+    expect(strip(pressKey.mock.calls[0][0])).toMatch(/^Turn on UTM for .+ in System Settings/);
+    expect(strip(pressKey.mock.calls[0][0])).toContain('Privacy & Security > Automation');
     expect(probes()).toBe(2);
   });
 
@@ -110,7 +129,7 @@ describe('automation permission helpers', () => {
   });
 
   it('tells the user the dialog is outside the terminal', () => {
-    expect(waitingMessage(target)).toMatch(/opens outside the terminal/);
+    expect(strip(dialogPrompt(target))).toMatch(/dialog outside this terminal/);
   });
 });
 

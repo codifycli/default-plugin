@@ -253,7 +253,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
     }
 
     // Fails rather than returning null: a VM that couldn't be read would otherwise be planned (and created) again
-    const { data } = await runAppleScript(buildReadScript(parameters.vmName), { canAsk: false });
+    const { data } = await runAppleScript(buildReadScript(parameters.vmName));
     const state = parseVmState(data);
     if (!state) {
       return null;
@@ -443,12 +443,12 @@ export const UTM_AUTOMATION: AutomationTarget = { appName: 'UTM', bundleId: 'com
 /**
  * Runs an AppleScript from a temporary file, so nothing in it is read by the shell. Throws when it fails.
  *
- * The first one checks that macOS lets the terminal control UTM, and waits for the user to answer its dialog. During
- * an apply (`canAsk`) Codify can also wait for them to turn it on in System Settings after a refusal.
+ * The first one checks that macOS lets the terminal control UTM: it waits for the user to answer macOS's dialog, or to
+ * turn it on in System Settings after a refusal (ensureAutomationPermission).
  */
-async function runAppleScript(script: string, { canAsk = true } = {}) {
+async function runAppleScript(script: string) {
   for (let attempt = 1; ; attempt++) {
-    await ensureAutomationPermission(UTM_AUTOMATION, { onDenied: canAsk ? 'ask' : 'throw' });
+    await ensureAutomationPermission(UTM_AUTOMATION, { onDenied: 'ask' });
     const result = await runOsascript(script);
     if (result.status === SpawnStatus.SUCCESS) {
       return result;

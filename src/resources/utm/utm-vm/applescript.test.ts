@@ -91,32 +91,32 @@ describe('buildCreateScript', () => {
 describe('buildUpdateScript', () => {
   it('sets memory and CPU cores', () => {
     const script = buildUpdateScript('Ubuntu', { memory: 4096, cpuCores: 2 });
-    expect(script).toContain('set vm to virtual machine named "Ubuntu"');
-    expect(script).toContain('set memory of config to 4096');
-    expect(script).toContain('set cpu cores of config to 2');
+    expect(script).toContain('set codifyVm to virtual machine named "Ubuntu"');
+    expect(script).toContain('set memory of codifyConfig to 4096');
+    expect(script).toContain('set cpu cores of codifyConfig to 2');
     expect(script).not.toContain('drives');
-    expect(script.trim().split('\n').at(-2)).toBe('  update configuration of vm with config');
+    expect(script.trim().split('\n').at(-2)).toBe('  update configuration of codifyVm with codifyConfig');
   });
 
   it('replaces the primary drive record with its id and the new size', () => {
     const script = buildUpdateScript('Ubuntu', { diskSizeMiB: 102_400 });
-    expect(script).toContain('set item i of ds to {id:(id of d), guest size:102400}');
-    expect(script).toContain('if not (removable of d) and sourcePath does not end with ".fd" then');
-    expect(script).toContain('set drives of config to ds');
+    expect(script).toContain('set item codifyIndex of codifyDrives to {id:(id of codifyDrive), guest size:102400}');
+    expect(script).toContain('if not (removable of codifyDrive) and codifySourcePath does not end with ".fd" then');
+    expect(script).toContain('set drives of codifyConfig to codifyDrives');
     expect(script).not.toContain('set memory');
   });
 });
 
 describe('buildStartScript', () => {
   it('starts a VM', () => {
-    expect(buildStartScript('Ubuntu')).toContain('  start vm\n');
+    expect(buildStartScript('Ubuntu')).toContain('  start codifyVm\n');
   });
 
   it('provisions a macOS account on the first start', () => {
     const script = buildStartScript('macOS', {
       username: 'admin', password: 'p"w', fullName: 'Ad Min', autoLogin: true, remoteLogin: true,
     });
-    expect(script).toContain(String.raw`start vm provisioning {username:"admin", full name:"Ad Min", password:"p\"w", automatic login:true, remote login:true}`);
+    expect(script).toContain(String.raw`start codifyVm provisioning {username:"admin", full name:"Ad Min", password:"p\"w", automatic login:true, remote login:true}`);
   });
 
   it('defaults the provisioning flags to false', () => {
@@ -128,14 +128,14 @@ describe('buildStartScript', () => {
 describe('buildStopScript', () => {
   it('asks the guest to shut down, then forces it after the timeout', () => {
     const script = buildStopScript('Ubuntu', { timeoutSeconds: 60 });
-    expect(script).toContain('stop vm by request');
+    expect(script).toContain('stop codifyVm by request');
     expect(script).toContain('repeat 12 times');
-    expect(script).toContain('if status of vm is not stopped then stop vm by force');
+    expect(script).toContain('if status of codifyVm is not stopped then stop codifyVm by force');
   });
 
   it('forces the stop', () => {
     const script = buildStopScript('Ubuntu', { force: true });
-    expect(script).toContain('stop vm by force');
+    expect(script).toContain('stop codifyVm by force');
     expect(script).not.toContain('by request');
   });
 });
@@ -148,21 +148,21 @@ describe('other scripts', () => {
   it('imports and renames a bundle', () => {
     const script = buildImportScript('/tmp/x/Debian.utm', 'Debian');
     expect(script).toContain('import new virtual machine from (POSIX file "/tmp/x/Debian.utm")');
-    expect(script).toContain('set name of config to "Debian"');
+    expect(script).toContain('set name of codifyConfig to "Debian"');
   });
 
   it('waits for the macOS install', () => {
     const script = buildInstallMacOSScript('macOS');
-    expect(script).toContain('install vm');
-    expect(script).toContain('set p to query install vm');
+    expect(script).toContain('install codifyVm');
+    expect(script).toContain('set codifyProgress to query install codifyVm');
     expect(script).toContain('with timeout of 86400 seconds');
   });
 
   it('reads the VM state or reports it missing', () => {
     const script = buildReadScript('Ubuntu');
     expect(script).toContain('if not (exists virtual machine named "Ubuntu") then return "missing=true"');
-    expect(script).toContain('if s is started then set st to "started"');
-    expect(script).toContain('POSIX path of (file of vm)');
+    expect(script).toContain('if codifyStatus is started then set codifyStatusText to "started"');
+    expect(script).toContain('POSIX path of (file of codifyVm)');
   });
 });
 
@@ -256,6 +256,30 @@ describe('storage on another disk', () => {
   });
 });
 
+describe('script variables', () => {
+  it('only declares codify prefixed variables, which no UTM dictionary term can shadow', () => {
+    // A variable named like a term of UTM's dictionary (ex: "st") doesn't compile
+    const scripts = [
+      buildCreateScript({ name: 'U', guestOs: 'linux', backend: 'apple', isoPath: '/u.iso', diskSizeMiB: 1024 }),
+      buildInstallMacOSScript('X'),
+      buildImportScript('/a.utm', 'X'),
+      buildReadScript('X'),
+      buildUpdateScript('X', { cpuCores: 2, diskSizeMiB: 2048, memory: 1024 }),
+      buildStartScript('X', { password: 'p', username: 'u' }),
+      buildStopScript('X'),
+      buildStopScript('X', { force: true }),
+      buildDeleteScript('X'),
+      buildExportScript('X', '/b.utm'),
+      buildReloadScript('X'),
+      buildWaitForVmScript('X'),
+    ].join('\n');
+    const declared = [...scripts.matchAll(/^\s*(?:set|repeat with) (\w+) (?:to|from)\b/gm)].map((m) => m[1]);
+    expect(declared.length).toBeGreaterThan(10);
+    expect(declared.filter((name) => !name.startsWith('codify'))).toEqual([]);
+    expect(scripts).not.toMatch(/\b(?:of|with) (?:vm|config)\b/);
+  });
+});
+
 describe('Linux VMs', () => {
   it('gives Linux VMs a display and no serial port, like the UTM wizard', () => {
     for (const backend of ['apple', 'qemu'] as const) {
@@ -269,7 +293,7 @@ describe('Linux VMs', () => {
 
   it('reloads the configuration with the raw event, so older UTM versions still compile it', () => {
     const script = buildReloadScript('Ubuntu');
-    expect(script).toContain('«event UTMcReLd» vm');
+    expect(script).toContain('«event UTMcReLd» codifyVm');
     expect(script).toContain('return "unsupported"');
   });
 });
