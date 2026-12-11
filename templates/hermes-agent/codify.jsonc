@@ -1,0 +1,65 @@
+[
+  // ### Hermes Agent (Nous Research)
+  // Clones github.com/NousResearch/hermes-agent and runs the repo's own toolchain
+  // setup (setup-hermes.sh), which provisions the pinned Python 3.14, Node, pnpm,
+  // ripgrep and FFmpeg. Then it installs the JS workspaces (TUI, web) with that pnpm.
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should Hermes Agent be cloned?",
+    "default": "~/projects/hermes-agent"
+  },
+
+  // ### System packages (Hermes needs git-lfs)
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "git-lfs", "curl", "build-essential", "xz-utils", "unzip"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "homebrew",
+    "name": "macos-packages",
+    "formulae": ["git-lfs"],
+    "os": ["macOS"]
+  },
+
+  // ### Clone
+  {
+    "type": "git-repository",
+    "name": "hermes-agent",
+    "repository": "https://github.com/NousResearch/hermes-agent.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages", "homebrew.macos-packages"]
+  },
+
+  // ### Toolchain + Python dependencies (the same step `source ./activate` runs)
+  {
+    "type": "action",
+    "name": "hermes-runtime",
+    "action": "bash ./setup-hermes.sh --runtime-only",
+    "condition": "compgen -G \"${HERMES_HOME:-$HOME/.hermes}/installs/*/environments/*/venv/bin/python\" >/dev/null",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["git-repository.hermes-agent"]
+  },
+
+  // ### JS workspaces with the pinned pnpm
+  {
+    "type": "action",
+    "name": "hermes-js",
+    "action": "scripts/run-in-hermes-env pnpm install --frozen-lockfile",
+    "condition": "[ -f node_modules/.modules.yaml ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["action.hermes-runtime"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "hermes-ready",
+    "level": "success",
+    "title": "Hermes Agent is ready",
+    "message": "Cloned to `${{ projectDirectory }}` with its pinned Python, Node and pnpm.\n\nActivate the dev environment (do this in every new shell):\n  `cd ${{ projectDirectory }} && source ./activate`\nPick a model provider and tools, then start chatting:\n  `hermes setup`\n  `hermes`\n\nUse `just` to list developer commands. `deactivate` puts your shell back the way it was."
+  }
+]

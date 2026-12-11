@@ -1,0 +1,14 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "aws-infrastructure",
+  "displayName": "AWS CLI + Terraform + Docker",
+  "description": "The three tools you need to build containers and manage AWS from your terminal, ready in one step.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "aws",
+    "terraform",
+    "docker"
+  ],
+  "documentId": "82f35481-7291-44a2-95a7-0f9c8ae28867"
+}

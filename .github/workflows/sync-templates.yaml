@@ -1,0 +1,116 @@
+# Publishes the templates in templates/ to the Codify registry as @codify/<name> (scripts/sync-templates.ts).
+#
+# - Push to main that touches templates/: syncs every template. Templates that didn't change are left alone, so this
+#   only publishes the ones whose config, template.json or README.md changed (each with a higher version).
+# - Pull requests that touch templates/: a dry run, which fails when a changed template can't be published (no version
+#   bump, a problem in the config). Nothing is written.
+# - By hand: Actions > Sync templates > Run workflow. `templates` takes names (nodejs, @codify/github), space or comma
+#   separated; empty syncs every template. `dry_run` only checks.
+#
+# The API key (TEMPLATE_SYNC_API_KEY) comes from the DEPLOY_SECRETS repository secret, set with
+# codify-infrastructure/scripts/deploy-secrets/sync.mjs.
+
+name: Sync templates
+
+on:
+  push:
+    branches: [main]
+    paths: ['templates/**']
+  pull_request:
+    paths: ['templates/**']
+  workflow_dispatch:
+    inputs:
+      templates:
+        description: 'Templates to sync (e.g. "nodejs github"). Empty: every template'
+        type: string
+        default: ''
+      dry_run:
+        description: 'Only check what would be published'
+        type: boolean
+        default: false
+
+concurrency:
+  group: sync-templates-${{ github.event_name == 'pull_request' && github.ref || 'publish' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+
+      - run: npm ci --ignore-scripts
+
+      - name: Check the templates
+        run: npx vitest run src/templates.test.ts
+
+      - name: Pick the templates
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_TEMPLATES: ${{ inputs.templates }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          dry_run=false
+          templates=""
+          case "$EVENT" in
+            workflow_dispatch)
+              templates="$INPUT_TEMPLATES"
+              [ "$INPUT_DRY_RUN" = true ] && dry_run=true
+              ;;
+            pull_request)
+              dry_run=true
+              # Only the templates the pull request changes (deleted folders are left out)
+              templates=$(git diff --name-only "$BASE_SHA" HEAD -- templates/ \
+                | awk -F/ 'NF > 2 { print $2 }' | sort -u \
+                | while read -r name; do if [ -d "templates/$name" ]; then echo "$name"; fi; done | tr '\n' ' ')
+              if [ -z "$templates" ]; then
+                echo "No template folder changed."
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              ;;
+          esac
+          echo "templates=$templates" >> "$GITHUB_OUTPUT"
+          echo "dry_run=$dry_run" >> "$GITHUB_OUTPUT"
+          action=Syncing
+          [ "$dry_run" = true ] && action=Checking
+          echo "$action ${templates:-every template} from \`$GITHUB_REF_NAME\`" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Load the API key
+        if: steps.pick.outputs.skip != 'true'
+        run: node .github/scripts/deploy-secrets.mjs env TEMPLATE_SYNC_API_KEY
+
+      - name: Sync
+        if: steps.pick.outputs.skip != 'true'
+        env:
+          TEMPLATES: ${{ steps.pick.outputs.templates }}
+          DRY_RUN: ${{ steps.pick.outputs.dry_run }}
+        # $TEMPLATES is split into names on purpose
+        run: |
+          set -f
+          flags=""
+          [ "$DRY_RUN" = true ] && flags="--dry-run"
+          npx tsx scripts/sync-templates.ts $flags $TEMPLATES 2>&1 | tee -a sync.log
+          exit "${PIPESTATUS[0]}"
+
+      - name: Summary
+        if: always() && steps.pick.outputs.skip != 'true'
+        run: |
+          if [ -f sync.log ]; then
+            { echo '```'; cat sync.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          fi

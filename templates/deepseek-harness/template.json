@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "deepseek-harness",
+  "displayName": "DeepSeek Harness – build from source",
+  "description": "Clone, install and build DeepSeek Harness with Node LTS and pnpm, ready for `pnpm dsh web` on localhost:3080.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "deepseek",
+    "ai-agent",
+    "pnpm",
+    "nodejs"
+  ],
+  "documentId": "3bb7a7e3-eba5-4557-9067-3e99390af8c1"
+}

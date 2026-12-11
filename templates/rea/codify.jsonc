@@ -1,0 +1,101 @@
+[
+  // ### REA: reverse engineering for coding agents
+  // Installs REA (github.com/morluto/rea) either as a ready-to-use CLI from npm,
+  // or as a source checkout you can hack on.
+  {
+    "type": "variable",
+    "name": "installMode",
+    "valueType": "enum",
+    "label": "How do you want to install REA?",
+    "description": "cli: install the `rea` command from npm (quickest). source: clone the repo and build it, for contributing.",
+    "options": ["cli", "source"],
+    "default": "cli"
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should the REA repository be cloned?",
+    "default": "~/projects/rea",
+    "when": { "installMode": "source" }
+  },
+
+  // ### System packages
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "python3"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Node.js (REA supports Node 22, 24 and 26)
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt.linux-packages"]
+  },
+
+  // ### Option 1: the published CLI
+  {
+    "type": "npm",
+    "globalInstall": ["rea-agents"],
+    "when": { "installMode": "cli" },
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Option 2: build from source
+  {
+    "type": "git-repository",
+    "name": "rea",
+    "repository": "https://github.com/morluto/rea.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "installMode": "source" },
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // The repo pins its own Node version in .nvmrc; install exactly that one.
+  {
+    "type": "action",
+    "name": "rea-node",
+    "action": "nvm install",
+    "condition": "nvm which >/dev/null 2>&1",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "installMode": "source" },
+    "dependsOn": ["nvm", "git-repository.rea"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["npm"],
+    "frozenLockfile": true,
+    "when": { "installMode": "source" },
+    "dependsOn": ["action.rea-node"]
+  },
+  {
+    "type": "action",
+    "name": "rea-build",
+    "action": "nvm use >/dev/null && npm run build:cached",
+    "condition": "[ -d dist ]",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "installMode": "source" },
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "rea-cli-ready",
+    "level": "success",
+    "title": "REA is installed",
+    "message": "The `rea` command is ready, along with Node LTS.\n\nConnect it to your coding agent (Claude Code, Cursor, Codex…):\n  `rea-agents setup`\nThen restart your agent and ask it to reverse-engineer something nice.\n\nOr analyze an Electron/JS app directly:\n  `rea analyze-javascript-application /absolute/path/to/app --json`\n\nOpen a new terminal first if `rea` isn't found yet.",
+    "when": { "installMode": "cli" }
+  },
+  {
+    "type": "notice",
+    "name": "rea-source-ready",
+    "level": "success",
+    "title": "REA is built from source",
+    "message": "REA is cloned and built in `${{ projectDirectory }}`, on the Node version its `.nvmrc` pins.\n\nRun the CLI from your checkout:\n  `cd ${{ projectDirectory }} && nvm use && node scripts/rea.mjs --help`\nConnect it to your coding agent:\n  `node scripts/rea.mjs setup`\n\nRebuild after changes with `npm run build:cached`; run tests with `npm test`.\nOpen a new terminal first if `node` isn't found yet.",
+    "when": { "installMode": "source" }
+  }
+]

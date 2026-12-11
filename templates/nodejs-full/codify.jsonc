@@ -1,0 +1,183 @@
+// ### Node.js developer setup
+//
+// A complete JavaScript machine: Node.js LTS with pnpm, plus a few optional extras: Git and GitHub, a code editor,
+// an AI coding agent, a web browser and shell aliases. Git, the editor, the browser and shell aliases are only set up
+// if you pick them; Claude Code is picked as the AI agent by default.
+// Building a backend? Answer yes to the local databases question and Codify runs PostgreSQL, MySQL, Redis or MongoDB
+// for you in Docker.
+// Just want Node.js? Use @codify/nodejs.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub and can clone one of your repos with its dependencies installed. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in. WebStorm is JetBrains' JavaScript IDE (a large download).",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test what you build in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: pn for pnpm, pd for pnpm dev, pb for pnpm build, pt for pnpm test, plus ll for a detailed file list.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "localDatabases",
+    "valueType": "boolean",
+    "label": "Run local databases in Docker?",
+    "description": "Installs Docker and asks which databases to run (PostgreSQL, MySQL, Redis, MongoDB, Mailpit), each in its own container on this computer. Skip it if you only build frontends or use a hosted database.",
+    "default": false
+  },
+
+  // ### Build tools on Linux (native npm modules need them; macOS gets them with the Xcode Command Line Tools)
+  {
+    "type": "apt",
+    "install": ["curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Node.js
+  // Tracks the current LTS release: each apply installs a newer LTS when one is out.
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt"]
+  },
+  {
+    "type": "pnpm",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Local databases (optional)
+  // The template asks which databases to run and a password for them.
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "when": { "localDatabases": true }
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["dbaeumer.vscode-eslint","esbenp.prettier-vscode","eamodio.gitlens"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["dbaeumer.vscode-eslint","esbenp.prettier-vscode","eamodio.gitlens"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "webstorm",
+    "when": { "editor": "WebStorm" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "..", "value": "cd .." },
+      { "alias": "pn", "value": "pnpm" },
+      { "alias": "pd", "value": "pnpm dev" },
+      { "alias": "pb", "value": "pnpm build" },
+      { "alias": "pt", "value": "pnpm test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "node-ready",
+    "level": "success",
+    "title": "Your JavaScript machine is ready",
+    "message": "Node.js LTS and pnpm are installed. Open a new terminal, then start something: `pnpm create vite@latest`."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

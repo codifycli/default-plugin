@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "macos-tools",
+  "displayName": "Useful macOS tools",
+  "description": "Fix everyday macOS annoyances like window snapping, app switching, mouse scrolling and external displays with small free apps.",
+  "version": "1.1.1",
+  "category": "editors-terminal",
+  "documentId": "0562e231-7598-4398-9b7a-1dc313028611"
+}

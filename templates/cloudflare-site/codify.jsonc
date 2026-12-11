@@ -1,0 +1,193 @@
+// ### Deploy a site to Cloudflare
+//
+// Free hosting on a `*.workers.dev` URL, no domain needed. Installs Node.js and wrangler, logs you in to Cloudflare
+// in the browser (you can sign up for a free account on the same page), then scaffolds a new site or clones yours,
+// installs its dependencies and deploys it. Then a few optional extras: Git and GitHub, a code editor, an AI coding
+// agent and a web browser. Git, the editor and the browser are only set up if you pick them, while Claude Code is
+// picked as the AI agent by default.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "siteSource",
+    "valueType": "enum",
+    "label": "What do you want to deploy?",
+    "options": ["new", "existing"],
+    "default": "new"
+  },
+  {
+    "type": "variable",
+    "name": "framework",
+    "valueType": "enum",
+    "label": "Which framework should the new site use?",
+    "description": "\"static\" is plain HTML, CSS and JavaScript with no build step.",
+    "options": ["static", "astro", "react", "vue", "svelte", "next", "nuxt", "hono"],
+    "default": "astro",
+    "when": { "siteSource": "new" }
+  },
+  {
+    "type": "variable",
+    "name": "projectRepository",
+    "label": "Git URL of your site",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/site.git",
+    "when": { "siteSource": "existing" }
+  },
+  {
+    "type": "variable",
+    "name": "workerName",
+    "label": "Site name",
+    "description": "Lowercase letters, numbers and dashes. Your site will be at https://<site name>.<your subdomain>.workers.dev",
+    "default": "my-site"
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should the project live?",
+    "default": "~/projects/my-site"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub, so you can put your site on GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test your site in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
+  },
+
+  // ### Tools and login
+  { "type": "nvm", "nodeVersions": ["lts"], "global": "lts" },
+  { "type": "wrangler", "dependsOn": ["nvm"] },
+  { "type": "wrangler-auth", "dependsOn": ["wrangler"] },
+
+  // ### Your existing site
+  {
+    "type": "git-repository",
+    "name": "site",
+    "repository": "${{ projectRepository }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteSource": "existing" }
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteSource": "existing" },
+    "dependsOn": ["nvm", "git-repository.site"]
+  },
+
+  // ### Deploy
+  {
+    "type": "cloudflare-worker",
+    "name": "new-site",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "${{ framework }}",
+    "when": { "siteSource": "new" },
+    "dependsOn": ["wrangler-auth"]
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "existing-site",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteSource": "existing" },
+    "dependsOn": ["wrangler-auth", "project-install"]
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your site is live on Cloudflare",
+    "message": "`${{ workerName }}` is deployed: the URL is printed above (https://${{ workerName }}.<your-subdomain>.workers.dev).\n\nWork on it locally: `cd ${{ projectDirectory }} && npx wrangler dev`\nShip changes: `npx wrangler deploy`\n\nNo domain, no server, no bill (the free plan is plenty for a personal site)."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

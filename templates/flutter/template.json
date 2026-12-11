@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "flutter",
+  "displayName": "Flutter",
+  "description": "Get a computer ready to build iOS, Android, web and desktop apps from a single Flutter codebase.",
+  "version": "1.3.0",
+  "category": "mobile",
+  "documentId": "9f510c44-3a88-4bd2-b3be-0e814cfbad95"
+}

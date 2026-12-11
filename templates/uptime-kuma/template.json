@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "uptime-kuma",
+  "displayName": "Uptime Kuma status monitoring",
+  "description": "Watch your websites and servers from your own machine and get an alert when one goes down.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "monitoring",
+    "uptime",
+    "docker",
+    "self-hosted"
+  ],
+  "documentId": "1b4129f7-1115-4eed-bae0-2b720bf41136"
+}

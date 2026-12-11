@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "openclaw-personal-assistant",
+  "displayName": "Openclaw - Personal Assistant",
+  "description": "A personal AI assistant you message on Telegram that can browse the web and run tasks for you on a schedule.",
+  "version": "1.1.1",
+  "category": "data-ai",
+  "documentId": "bdd87066-fbc4-48f4-a921-782675eece27"
+}

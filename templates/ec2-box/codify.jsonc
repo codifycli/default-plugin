@@ -1,0 +1,113 @@
+// ### Launch an EC2 box
+//
+// Amazon EC2 rents you a Linux server by the second. It's handy when you want to run a script somewhere other than
+// your laptop: a long build, a job that needs more CPU or memory, something you want to try on a throwaway machine.
+//
+// This template installs the AWS CLI, makes sure you have an SSH key (~/.ssh/id_ed25519) and launches one EC2
+// instance you can SSH into. Codify uploads your public key, opens SSH to your current IP only, and runs your script
+// as root the first time the machine boots.
+//
+// It asks which AWS profile and region to use, a name for the box, its size, its operating system and the script to
+// run. You need AWS credentials on this machine first (`aws configure` or `aws sso login`).
+//
+// When you're done, run `codify destroy aws-ec2-instance` to terminate the box so it stops costing money.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "awsProfile",
+    "label": "Which AWS CLI profile should launch the box?",
+    "description": "The profile with your credentials. Keep \"default\" unless you use named profiles (aws --profile <name>).",
+    "default": "default"
+  },
+  {
+    "type": "variable",
+    "name": "region",
+    "valueType": "enum",
+    "label": "Which region?",
+    "description": "Where the box runs. Pick one close to you for faster SSH. us-east-1 is usually the cheapest.",
+    "options": ["us-east-1", "us-east-2", "us-west-2", "eu-west-1", "eu-central-1", "ap-southeast-1", "ap-northeast-1"],
+    "default": "us-east-1"
+  },
+  {
+    "type": "variable",
+    "name": "instanceName",
+    "label": "What should the box be called?",
+    "description": "Its Name tag in the EC2 console. Codify finds the box by this name on later runs.",
+    "default": "codify-box"
+  },
+  {
+    "type": "variable",
+    "name": "instanceType",
+    "valueType": "enum",
+    "label": "How big should it be?",
+    "description": "t3.small (2 CPUs, 2 GB) is enough for most scripts and is the recommended pick. t3.micro is in the free tier for new accounts. t3.large has 8 GB of memory, c7i.2xlarge has 8 CPUs for builds. t4g.small is an ARM (Graviton) machine.",
+    "options": ["t3.small", "t3.micro", "t3.large", "c7i.2xlarge", "t4g.small"],
+    "default": "t3.small"
+  },
+  {
+    "type": "variable",
+    "name": "image",
+    "valueType": "enum",
+    "label": "Which operating system?",
+    "description": "Ubuntu 24.04 is the recommended pick and what most guides assume. Amazon Linux is tuned for AWS and uses dnf. Debian is a smaller Ubuntu relative.",
+    "options": ["ubuntu-24.04", "amazon-linux-2023", "debian-12"],
+    "default": "ubuntu-24.04"
+  },
+  {
+    "type": "variable",
+    "name": "script",
+    "label": "What script should run when the box boots?",
+    "description": "Runs once as root on first boot. Start it with #!/bin/bash and use \\n for new lines. The default only writes a file, so you can see it worked.",
+    "default": "#!/bin/bash\necho \"Hello from Codify\" > /var/tmp/codify-hello.txt\n"
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This launches a server you pay for",
+    "message": "The box costs money by the second while it runs (a t3.small is about $0.02 an hour). Run `codify destroy aws-ec2-instance` when you're done. The profile `${{ awsProfile }}` needs working credentials: run `aws configure` or `aws sso login --profile ${{ awsProfile }}` first."
+  },
+
+  // ### AWS CLI and SSH key
+  { "type": "aws-cli" },
+  { "type": "ssh-key", "keyType": "ed25519", "passphrase": "" },
+
+  // ### The box
+  {
+    "type": "aws-ec2-instance",
+    "instanceName": "${{ instanceName }}",
+    "profile": "${{ awsProfile }}",
+    "region": "${{ region }}",
+    "instanceType": "${{ instanceType }}",
+    "image": "${{ image }}",
+    "sshPublicKey": "~/.ssh/id_ed25519.pub",
+    "userData": "${{ script }}",
+    "dependsOn": ["aws-cli", "ssh-key"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "${{ instanceName }} is up",
+    "message": "Connect with the `ssh` command printed above, as the `ubuntu` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "when": { "image": "ubuntu-24.04" }
+  },
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "${{ instanceName }} is up",
+    "message": "Connect with the `ssh` command printed above, as the `ec2-user` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "when": { "image": "amazon-linux-2023" }
+  },
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "${{ instanceName }} is up",
+    "message": "Connect with the `ssh` command printed above, as the `admin` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "when": { "image": "debian-12" }
+  }
+]

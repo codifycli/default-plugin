@@ -1,0 +1,14 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "java-backend",
+  "displayName": "Java backend setup",
+  "description": "Go from a new machine to a running Spring Boot API without fighting JDK versions or build tools.",
+  "version": "1.1.0",
+  "category": "backend",
+  "tags": [
+    "java",
+    "spring-boot",
+    "maven"
+  ],
+  "documentId": "a58dce34-f9a3-4986-82b8-d2ec853390ea"
+}

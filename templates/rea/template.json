@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "rea",
+  "displayName": "REA – reverse engineering for coding agents",
+  "description": "Install REA, the reverse-engineering agent toolkit: the `rea` CLI from npm, or a source checkout built on the Node version it pins.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "reverse-engineering",
+    "ai-agent",
+    "mcp",
+    "nodejs"
+  ],
+  "documentId": "9f5a5286-8437-40ca-8fc5-d9af5602792f"
+}

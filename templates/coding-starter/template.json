@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "coding-starter",
+  "displayName": "Coding starter",
+  "description": "Set up a new computer for programming in one go, whatever language you're learning or working in.",
+  "version": "1.4.0",
+  "category": "languages",
+  "documentId": "99db08c2-d328-4e23-b3f8-fad77d3afa1b"
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "ultimate-vscode",
+  "displayName": "Ultimate VS Code setup",
+  "description": "Turn a fresh VS Code into a comfortable everyday editor, with sensible defaults and support for the languages you use.",
+  "version": "1.1.1",
+  "category": "editors-terminal",
+  "documentId": "131cc680-84ec-4974-a03a-ec7e6932c985"
+}

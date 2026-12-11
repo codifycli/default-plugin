@@ -1,0 +1,60 @@
+// ### Android development
+//
+// The Android SDK (platform 36, build tools, ADB) through the Android CLI, an emulator to test on, and optionally
+// Android Studio, the official IDE. Skip Android Studio if you build with Flutter, React Native or the command line
+// and don't need the IDE: it's a large download.
+[
+  {
+    "type": "variable",
+    "name": "installStudio",
+    "valueType": "boolean",
+    "label": "Install Android Studio?",
+    "description": "The official IDE (about 1 GB). Not needed to build from the command line, Flutter or React Native.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "systemImage",
+    "valueType": "enum",
+    "label": "Which emulator image matches your computer?",
+    "description": "arm64-v8a for Apple Silicon Macs and ARM Linux, x86_64 for Intel and AMD computers.",
+    "options": [
+      "system-images/android-36/google_apis_playstore/arm64-v8a",
+      "system-images/android-36/google_apis_playstore/x86_64"
+    ],
+    "default": "system-images/android-36/google_apis_playstore/arm64-v8a"
+  },
+
+  {
+    "type": "android-studio",
+    "when": { "installStudio": true }
+  },
+  {
+    "type": "android-cli",
+    "sdkPackages": [
+      "cmdline-tools/latest",
+      "platform-tools",
+      "platforms/android-36",
+      "build-tools/36.1.0",
+      "${{ systemImage }}"
+    ],
+    "emulators": ["medium_phone"]
+  },
+
+  {
+    "type": "notice",
+    "name": "studio-ready",
+    "level": "success",
+    "title": "Ready to build for Android",
+    "message": "Open Android Studio and create a new project: it finds the SDK and the `medium_phone` emulator on its own.\n\nFrom a terminal: `adb devices` lists connected phones and running emulators.",
+    "when": { "installStudio": true }
+  },
+  {
+    "type": "notice",
+    "name": "cli-ready",
+    "level": "success",
+    "title": "Ready to build for Android",
+    "message": "The SDK and a `medium_phone` emulator are installed. `android emulator --help` shows how to start it, and `adb devices` lists running emulators and connected phones.\n\nOpen a new terminal first if `android` or `adb` isn't found yet.",
+    "when": { "installStudio": false }
+  }
+]

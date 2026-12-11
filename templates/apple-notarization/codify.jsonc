@@ -1,0 +1,205 @@
+// ### Apple notarization
+//
+// When you download a Mac app from a website, macOS only opens it without a warning if the developer signed it with a
+// Developer ID certificate and had Apple notarize it: upload it, let Apple scan it for malware, and attach the ticket
+// Apple sends back. Setting this up by hand means a certificate signing request in Keychain Access, a trip to the
+// Apple Developer site, an intermediate certificate nobody tells you about, and credentials for notarytool.
+//
+// This template does the scriptable parts and walks you through the rest:
+//
+// 1. Creates the signing request and opens the Apple Developer site. You upload the request and download the
+//    certificate; Codify finds it in Downloads, checks it and imports it into your keychain with Apple's intermediate
+//    certificate.
+// 2. Optionally does the same for a Developer ID Installer certificate, if you ship .pkg installers.
+// 3. Saves your notarization credentials in the keychain as a notarytool profile, using your Apple Account with an
+//    app-specific password or an App Store Connect API key.
+//
+// It asks for your Team ID, how you want to sign in to the notary service, and the profile name. You need a paid
+// Apple Developer Program membership, and only the team's Account Holder can create Developer ID certificates.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "teamId",
+    "valueType": "text",
+    "label": "What is your Apple Developer Team ID?",
+    "description": "10 letters and numbers, e.g. AB12CD34EF. Find it on developer.apple.com under Account > Membership details."
+  },
+  {
+    "type": "variable",
+    "name": "getCertificate",
+    "valueType": "boolean",
+    "label": "Get a Developer ID Application certificate? (recommended)",
+    "description": "The certificate that signs apps, command line tools and disk images. If your keychain already has one for this team, nothing happens. Skip it if you only want to set up notarytool.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "installerCertificate",
+    "valueType": "boolean",
+    "label": "Also get a Developer ID Installer certificate for .pkg installers?",
+    "description": "Only needed if you ship your app as a .pkg installer. Apps, zips and disk images don't need it.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "authMethod",
+    "valueType": "enum",
+    "label": "How should notarytool sign in to Apple?",
+    "description": "An Apple Account uses your email and an app-specific password, which you type once in the terminal. An App Store Connect API key needs no password, which suits build machines, but you have to create the key in App Store Connect first.",
+    "options": ["Apple Account (recommended)", "App Store Connect API key", "None"],
+    "default": "Apple Account (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "appleId",
+    "valueType": "text",
+    "label": "Apple Account email",
+    "description": "The email you sign in to developer.apple.com with, e.g. ada@example.com.",
+    "when": { "authMethod": "Apple Account (recommended)" }
+  },
+  {
+    "type": "variable",
+    "name": "keyPath",
+    "valueType": "text",
+    "label": "Path of the API key file",
+    "description": "The AuthKey_XXXXXXXXXX.p8 you downloaded from App Store Connect (Users and Access > Integrations). notarytool copies it into the keychain.",
+    "default": "~/Downloads/AuthKey.p8",
+    "when": { "authMethod": "App Store Connect API key" }
+  },
+  {
+    "type": "variable",
+    "name": "keyId",
+    "valueType": "text",
+    "label": "Key ID",
+    "description": "Shown next to the key in App Store Connect, e.g. 2X9R4HXF34.",
+    "when": { "authMethod": "App Store Connect API key" }
+  },
+  {
+    "type": "variable",
+    "name": "issuer",
+    "valueType": "text",
+    "label": "Issuer ID",
+    "description": "The UUID shown above the list of team keys in App Store Connect.",
+    "when": { "authMethod": "App Store Connect API key" }
+  },
+  {
+    "type": "variable",
+    "name": "profileName",
+    "valueType": "text",
+    "label": "Name of the notarytool profile",
+    "description": "You pass it to notarytool with --keychain-profile.",
+    "default": "notarytool",
+    "when": { "authMethod": { "not": "None" } }
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Notarization needs a Mac",
+    "message": "codesign and notarytool only run on macOS, so this template installs nothing on Linux.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "certificate-steps",
+    "stage": "plan",
+    "level": "info",
+    "title": "You'll click through the Apple Developer site once",
+    "message": "Codify opens the certificates page and selects the signing request in Finder. Pick Developer ID, upload the request, click Download, then come back and press a key. Only the Account Holder of your team can create Developer ID certificates.",
+    "os": ["macOS"],
+    "when": { "getCertificate": true }
+  },
+  {
+    "type": "notice",
+    "name": "app-specific-password",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Have an app-specific password ready",
+    "message": "notarytool asks for an app-specific password, not your Apple Account password. Make one at https://account.apple.com under Sign-In and Security > App-Specific Passwords.",
+    "os": ["macOS"],
+    "when": { "authMethod": "Apple Account (recommended)" }
+  },
+
+  // ### Signing certificates
+  // Creates the key and signing request, waits for the download, then imports the certificate.
+  {
+    "type": "developer-id-certificate",
+    "name": "application",
+    "certificateType": "application",
+    "teamId": "${{ teamId }}",
+    "os": ["macOS"],
+    "when": { "getCertificate": true }
+  },
+  {
+    "type": "developer-id-certificate",
+    "name": "installer",
+    "certificateType": "installer",
+    "teamId": "${{ teamId }}",
+    "os": ["macOS"],
+    "when": { "installerCertificate": true }
+  },
+
+  // ### Notarization credentials
+  {
+    "type": "notarytool-profile",
+    "name": "apple-account",
+    "profile": "${{ profileName }}",
+    "appleId": "${{ appleId }}",
+    "teamId": "${{ teamId }}",
+    "os": ["macOS"],
+    "when": { "authMethod": "Apple Account (recommended)" }
+  },
+  {
+    "type": "notarytool-profile",
+    "name": "api-key",
+    "profile": "${{ profileName }}",
+    "keyPath": "${{ keyPath }}",
+    "keyId": "${{ keyId }}",
+    "issuer": "${{ issuer }}",
+    "os": ["macOS"],
+    "when": { "authMethod": "App Store Connect API key" }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ready-to-notarize",
+    "level": "success",
+    "title": "Ready to ship without the scary dialog",
+    "message": "Sign, notarize and staple your app:\n\n1. `codesign --force --options runtime --timestamp --sign \"Developer ID Application\" MyApp.app`\n2. `ditto -c -k --keepParent MyApp.app MyApp.zip`\n3. `xcrun notarytool submit MyApp.zip --keychain-profile ${{ profileName }} --wait`\n4. `xcrun stapler staple MyApp.app`\n\nIf Apple rejects it, `xcrun notarytool log <submission id> --keychain-profile ${{ profileName }}` says why.",
+    "os": ["macOS"],
+    "when": { "authMethod": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "certificate-only",
+    "level": "success",
+    "title": "Your Developer ID certificate is in the keychain",
+    "message": "Sign with `codesign --force --options runtime --timestamp --sign \"Developer ID Application\" MyApp.app`. Notarize with `xcrun notarytool submit` and your own credentials, or apply this template again to save a profile.",
+    "os": ["macOS"],
+    "when": { "authMethod": "None", "getCertificate": true }
+  },
+  {
+    "type": "notice",
+    "name": "installer-signing",
+    "level": "info",
+    "title": "Signing a .pkg",
+    "message": "Build a signed installer with `productbuild --component MyApp.app /Applications --sign \"Developer ID Installer\" MyApp.pkg`, then notarize and staple the .pkg the same way.",
+    "os": ["macOS"],
+    "when": { "installerCertificate": true }
+  },
+  {
+    "type": "notice",
+    "name": "backup-key",
+    "level": "info",
+    "title": "Back up your certificate",
+    "message": "The private key now only lives in your login keychain. Export it from Keychain Access (My Certificates > right click > Export) as a .p12 and keep it somewhere safe. That file also moves the certificate to your other Macs.",
+    "os": ["macOS"],
+    "dependsOn": ["developer-id-certificate.application", "developer-id-certificate.installer"],
+    "when": { "any": [{ "getCertificate": true }, { "installerCertificate": true }] }
+  }
+]

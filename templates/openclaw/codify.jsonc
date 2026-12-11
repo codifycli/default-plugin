@@ -1,0 +1,99 @@
+[
+  // ### OpenClaw: your own AI assistant 🦞
+  // Installs the published OpenClaw (github.com/openclaw/openclaw) with its official
+  // installer, or clones and builds the pnpm workspace from source. Onboarding (model
+  // provider, API key, daemon) is interactive, so the final notice tells you how to start it.
+  {
+    "type": "variable",
+    "name": "installMode",
+    "valueType": "enum",
+    "label": "How do you want to install OpenClaw?",
+    "description": "cli: install the latest OpenClaw release with its official installer. source: clone and build the repo, for contributing.",
+    "options": ["cli", "source"],
+    "default": "cli"
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should the OpenClaw repository be cloned?",
+    "default": "~/projects/openclaw",
+    "when": { "installMode": "source" }
+  },
+
+  // ### System packages
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "python3"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Node.js LTS (needs 24.16+ or 26.1+)
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt.linux-packages"]
+  },
+
+  // ### Option 1: the published release (official installer, onboarding skipped)
+  {
+    "type": "openclaw",
+    "settings": {
+      "gateway": { "mode": "local", "bind": "loopback" }
+    },
+    "when": { "installMode": "cli" },
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Option 2: build from source (plain npm install is not supported)
+  {
+    "type": "pnpm",
+    "when": { "installMode": "source" },
+    "dependsOn": ["nvm"]
+  },
+  {
+    "type": "git-repository",
+    "name": "openclaw",
+    "repository": "https://github.com/openclaw/openclaw.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "installMode": "source" },
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "when": { "installMode": "source" },
+    "dependsOn": ["nvm", "pnpm", "git-repository.openclaw"]
+  },
+  {
+    "type": "action",
+    "name": "openclaw-build",
+    "action": "pnpm build && pnpm ui:build",
+    "condition": "[ -d dist ] && [ -d dist/control-ui ]",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "installMode": "source" },
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "openclaw-cli-ready",
+    "level": "success",
+    "title": "OpenClaw is installed",
+    "message": "The `openclaw` command is ready, along with Node LTS.\n\nHatch your assistant (picks a model provider and installs the Gateway daemon):\n  `openclaw onboard --install-daemon`\nThen open the Control UI:\n  `openclaw dashboard`\n\nRead the security guide before connecting messaging channels: https://docs.openclaw.ai/gateway/security\nOpen a new terminal first if `openclaw` isn't found yet.",
+    "when": { "installMode": "cli" }
+  },
+  {
+    "type": "notice",
+    "name": "openclaw-source-ready",
+    "level": "success",
+    "title": "OpenClaw is built from source",
+    "message": "OpenClaw is cloned and built in `${{ projectDirectory }}`.\n\nRun it from your checkout:\n  `cd ${{ projectDirectory }} && pnpm openclaw onboard`\nStart a dev Gateway without channels:\n  `pnpm gateway:dev`\n\nRebuild with `pnpm build && pnpm ui:build`. See CONTRIBUTING.md for the dev loop.\nOpen a new terminal first if `pnpm` isn't found yet.",
+    "when": { "installMode": "source" }
+  }
+]

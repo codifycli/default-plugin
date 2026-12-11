@@ -1,0 +1,202 @@
+// ### Virtual machine on your Mac
+//
+// [UTM](https://mac.getutm.app) is a free Mac app that runs a second computer in a window: macOS or Linux, with its
+// own memory, disk and desktop. Use it to keep a Linux desktop next to macOS, or to try software without touching your
+// own Mac.
+//
+// This template installs UTM, creates one virtual machine and starts it. It asks:
+//
+// - Which system to install. Ubuntu Desktop or Ubuntu Server boot the Ubuntu installer, which you click through in
+//   the VM window. macOS installs the latest macOS your Mac supports with no clicks at all, then you go through Setup
+//   Assistant. Or bring the URL of any Linux ISO.
+// - What to call it, how much memory, how many CPU cores and how big a disk it gets.
+// - Where to keep it. A VM takes 30 to 130 GB, so if your Mac's disk is tight, give a folder on an external drive.
+//   Leave it empty to use UTM's own storage.
+//
+// The Ubuntu choices are built for Apple silicon Macs. On an Intel Mac, pick "Another Linux ISO" and give an amd64
+// ISO. macOS virtual machines need Apple silicon.
+//
+// The first time, macOS asks whether your terminal may control UTM. Click OK. Applying the template again starts the
+// VM if it's off.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "guest",
+    "valueType": "enum",
+    "label": "What do you want to run in the virtual machine?",
+    "description": "Ubuntu Desktop is a full Linux desktop (a 6 GB download). Ubuntu Server has no desktop, only a terminal (3 GB). macOS installs the latest macOS your Mac supports without any clicks (a 15 GB download, Apple silicon only). Another Linux ISO lets you paste the download link of any distribution.",
+    "options": ["Ubuntu Desktop (recommended)", "Ubuntu Server", "macOS", "Another Linux ISO"],
+    "default": "Ubuntu Desktop (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "isoUrl",
+    "valueType": "text",
+    "label": "Download link of the Linux ISO",
+    "description": "An https link to the installer ISO. Pick the arm64 (aarch64) build on Apple silicon and amd64 on Intel Macs. Ex: https://cdimage.debian.org/debian-cd/current/arm64/iso-cd/debian-13.8.0-arm64-netinst.iso",
+    "when": { "guest": "Another Linux ISO" }
+  },
+  {
+    "type": "variable",
+    "name": "vmName",
+    "valueType": "text",
+    "label": "What should the virtual machine be called?",
+    "description": "The name UTM shows in its list. Applying the template again with another name creates a second VM.",
+    "default": "Sandbox"
+  },
+  {
+    "type": "variable",
+    "name": "memory",
+    "valueType": "number",
+    "label": "Memory for the VM, in MB",
+    "description": "8192 (8 GB) runs a desktop comfortably. Your Mac keeps the rest, so stay under half of its memory. 4096 is enough for Ubuntu Server.",
+    "default": 8192
+  },
+  {
+    "type": "variable",
+    "name": "cpuCores",
+    "valueType": "number",
+    "label": "CPU cores for the VM",
+    "description": "4 is plenty for most uses. More makes builds inside the VM faster, at the cost of your Mac's own speed while it runs.",
+    "default": 4
+  },
+  {
+    "type": "variable",
+    "name": "diskSize",
+    "valueType": "number",
+    "label": "Disk size of the VM, in GB",
+    "description": "The most the VM can store. The disk file only grows as the VM fills it, so a bigger number costs nothing up front. Ubuntu Desktop needs at least 25, Ubuntu Server 10. It can't be changed after the VM is created, so leave some room.",
+    "default": 64,
+    "when": { "guest": { "not": "macOS" } }
+  },
+  {
+    "type": "variable",
+    "name": "macDiskSize",
+    "valueType": "number",
+    "label": "Disk size of the VM, in GB",
+    "description": "The most the VM can store. macOS needs at least 64, and Xcode or other big apps need more. The disk file only grows as the VM fills it. It can't be changed after the VM is created, so leave some room.",
+    "default": 128,
+    "when": { "guest": "macOS" }
+  },
+  {
+    "type": "variable",
+    "name": "storageDirectory",
+    "valueType": "text",
+    "label": "Folder to keep the VM in (optional)",
+    "description": "Leave empty to keep it in UTM's own storage on your Mac's disk. If that disk is short on space, give a folder on another drive, ex: /Volumes/External/VMs. The VM and its downloaded installer go there, and the drive has to be plugged in to use the VM.",
+    "default": ""
+  },
+
+  // ### Warnings
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "UTM runs on Macs",
+    "message": "UTM is a Mac app, so this template installs nothing on Linux. On Linux, virt-manager or GNOME Boxes do the same job.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "macos-download",
+    "stage": "plan",
+    "level": "warning",
+    "title": "macOS is a big download",
+    "message": "UTM downloads about 15 GB to your Mac's disk (even when the VM goes on another drive) and installs macOS in the VM, which takes 20 to 60 minutes. The VM itself can grow to ${{ macDiskSize }} GB where you keep it. Keep your Mac plugged in. This only works on Apple silicon Macs.",
+    "os": ["macOS"],
+    "when": { "guest": "macOS" }
+  },
+  {
+    "type": "notice",
+    "name": "ubuntu-apple-silicon",
+    "stage": "plan",
+    "level": "info",
+    "title": "Ubuntu for Apple silicon",
+    "message": "The Ubuntu installer is the arm64 build, which runs on Apple silicon Macs. On an Intel Mac, choose \"Another Linux ISO\" and paste an amd64 ISO link instead.",
+    "os": ["macOS"],
+    "when": { "guest": ["Ubuntu Desktop (recommended)", "Ubuntu Server"] }
+  },
+
+  // ### UTM
+  { "type": "utm", "os": ["macOS"] },
+
+  // ### The virtual machine
+  {
+    "type": "utm-vm",
+    "name": "ubuntu-desktop",
+    "vmName": "${{ vmName }}",
+    "iso": "https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-desktop-arm64.iso",
+    "memory": "${{ memory }}",
+    "cpuCores": "${{ cpuCores }}",
+    "diskSize": "${{ diskSize }}",
+    "storageDirectory": "${{ storageDirectory }}",
+    "running": true,
+    "os": ["macOS"],
+    "when": { "guest": "Ubuntu Desktop (recommended)" },
+    "dependsOn": ["utm"]
+  },
+  {
+    "type": "utm-vm",
+    "name": "ubuntu-server",
+    "vmName": "${{ vmName }}",
+    "iso": "https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-live-server-arm64.iso",
+    "memory": "${{ memory }}",
+    "cpuCores": "${{ cpuCores }}",
+    "diskSize": "${{ diskSize }}",
+    "storageDirectory": "${{ storageDirectory }}",
+    "running": true,
+    "os": ["macOS"],
+    "when": { "guest": "Ubuntu Server" },
+    "dependsOn": ["utm"]
+  },
+  {
+    "type": "utm-vm",
+    "name": "macos",
+    "vmName": "${{ vmName }}",
+    "guestOs": "macOS",
+    "memory": "${{ memory }}",
+    "cpuCores": "${{ cpuCores }}",
+    "diskSize": "${{ macDiskSize }}",
+    "storageDirectory": "${{ storageDirectory }}",
+    "running": true,
+    "os": ["macOS"],
+    "when": { "guest": "macOS" },
+    "dependsOn": ["utm"]
+  },
+  {
+    "type": "utm-vm",
+    "name": "custom-iso",
+    "vmName": "${{ vmName }}",
+    "iso": "${{ isoUrl }}",
+    "memory": "${{ memory }}",
+    "cpuCores": "${{ cpuCores }}",
+    "diskSize": "${{ diskSize }}",
+    "storageDirectory": "${{ storageDirectory }}",
+    "running": true,
+    "os": ["macOS"],
+    "when": { "guest": "Another Linux ISO" },
+    "dependsOn": ["utm"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "linux-ready",
+    "level": "success",
+    "title": "Your virtual machine is waiting for you",
+    "message": "\"${{ vmName }}\" is running in UTM with the installer in its CD drive. The ISO stays in ~/Downloads, or next to the VM if you gave it a folder.\n\n1. Go through the installer in the VM window, like on a real computer\n2. When it's done, eject the ISO from the CD/DVD button in the toolbar so the VM boots from its own disk\n\nUTM has the VM's settings (memory, shared folders, network) under right click > Edit.",
+    "os": ["macOS"],
+    "when": { "guest": { "not": "macOS" } }
+  },
+  {
+    "type": "notice",
+    "name": "macos-ready",
+    "level": "success",
+    "title": "A Mac inside your Mac",
+    "message": "macOS is installed and running in \"${{ vmName }}\". Go through Setup Assistant in the VM window to create your account.\n\nIt's a good moment for a snapshot of the clean system: on macOS 27, `utmctl snapshot create \"${{ vmName }}\" --name clean` (stop the VM first).",
+    "os": ["macOS"],
+    "when": { "guest": "macOS" }
+  }
+]

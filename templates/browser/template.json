@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "browser",
+  "displayName": "Web browser",
+  "description": "Install the web browser you prefer on macOS or Linux. Other templates include it to ask which browser you want.",
+  "version": "1.0.1",
+  "category": "editors-terminal",
+  "documentId": "44398270-351a-441f-a35c-1edf76faa35a"
+}

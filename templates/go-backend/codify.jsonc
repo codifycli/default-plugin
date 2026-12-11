@@ -1,0 +1,242 @@
+// ### Go backend
+//
+// Essentials for Go backend development on macOS or Linux: the latest Go through goenv, with gopls, Delve,
+// golangci-lint, air hot reload, sqlc and migrate installed as Go programs. Then a question per category you can
+// skip: Git and GitHub, a code editor, an AI coding agent, a web browser and shell aliases. Git and GitHub, the
+// editor, the browser and shell aliases are only set up if you pick them. Claude Code is picked as the AI agent by
+// default.
+//
+// Need a database for sqlc and migrate to talk to? Answer yes to the local databases question and Codify runs
+// PostgreSQL, MySQL, Redis or MongoDB for you in Docker.
+//
+// Already have a project? Answer yes to the clone question and Codify clones it and downloads its modules.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in. GoLand is JetBrains' Go IDE (a large download).",
+    "options": ["VS Code", "Cursor", "GoLand", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser for API docs and trying your endpoints. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: gor for go run ., got for go test ./..., gob for go build ./..., glint for golangci-lint run, plus ll for a detailed file list.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "localDatabases",
+    "valueType": "boolean",
+    "label": "Run local databases in Docker?",
+    "description": "Installs Docker and asks which databases to run (PostgreSQL, MySQL, Redis, MongoDB, Mailpit), each in its own container on this computer. Skip it if you use a hosted database or already run one.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setupProject",
+    "valueType": "boolean",
+    "label": "Clone an existing project and install its dependencies?",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "projectRepository",
+    "label": "Git URL of the project",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/api.git",
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should it be cloned?",
+    "default": "~/projects/api",
+    "when": { "setupProject": true }
+  },
+
+  // ### Build tools on Linux
+  // sqlc needs a C compiler (cgo). macOS gets one with the Xcode Command Line Tools.
+  {
+    "type": "apt",
+    "install": ["curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
+  },
+
+  // ### Go and its tools
+  // Tracks the newest Go release: each apply installs it when a newer one is out.
+  {
+    "type": "goenv",
+    "goVersions": ["latest"],
+    "global": "latest",
+    "packages": [
+      "golang.org/x/tools/gopls@latest",
+      "github.com/go-delve/delve/cmd/dlv@latest",
+      "github.com/golangci/golangci-lint/v2/cmd/golangci-lint@latest",
+      "github.com/air-verse/air@latest",
+      "github.com/sqlc-dev/sqlc/cmd/sqlc@latest",
+      { "package": "github.com/golang-migrate/migrate/v4/cmd/migrate@latest", "tags": ["postgres", "mysql", "sqlite3"] },
+      "golang.org/x/tools/cmd/gonew@latest"
+    ],
+    "dependsOn": ["apt"]
+  },
+
+  // ### Local databases (optional)
+  // The template asks which databases to run and a password for them.
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "when": { "localDatabases": true }
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["golang.go"],
+    "settings": {
+      "go.lintTool": "golangci-lint-v2",
+      "go.useLanguageServer": true,
+      "editor.formatOnSave": true,
+      "[go]": { "editor.codeActionsOnSave": { "source.organizeImports": "explicit" } }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["golang.go"],
+    "settings": {
+      "go.lintTool": "golangci-lint-v2",
+      "go.useLanguageServer": true,
+      "editor.formatOnSave": true,
+      "[go]": { "editor.codeActionsOnSave": { "source.organizeImports": "explicit" } }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "goland",
+    "when": { "editor": "GoLand" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "..", "value": "cd .." },
+      { "alias": "gor", "value": "go run ." },
+      { "alias": "got", "value": "go test ./..." },
+      { "alias": "gob", "value": "go build ./..." },
+      { "alias": "glint", "value": "golangci-lint run" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Your project (optional)
+  {
+    "type": "git-repository",
+    "name": "project",
+    "repository": "${{ projectRepository }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "setupProject": true },
+    "dependsOn": ["apt"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "when": { "setupProject": true },
+    "dependsOn": ["goenv", "git-repository.project"]
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "go-ready",
+    "level": "success",
+    "title": "Go time",
+    "message": "Go, gopls, Delve, golangci-lint, air, sqlc and migrate are installed.\n\nStart a new HTTP server from the official example:\n  `gonew golang.org/x/example/helloserver example.com/myserver`\n  `cd myserver && air`\n\nOpen a new terminal first if `go` isn't found yet.",
+    "when": { "setupProject": false }
+  },
+  {
+    "type": "notice",
+    "name": "project-ready",
+    "level": "success",
+    "title": "Your Go project is ready",
+    "message": "`${{ projectRepository }}` is cloned to `${{ projectDirectory }}` and its modules are downloaded.\n\nRun it with hot reload: `cd ${{ projectDirectory }} && air`\nLint it: `golangci-lint run`\n\nOpen a new terminal first if `go` isn't found yet.",
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

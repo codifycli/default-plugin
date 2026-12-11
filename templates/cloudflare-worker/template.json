@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "cloudflare-worker",
+  "displayName": "Build and deploy a Cloudflare Worker",
+  "description": "Go from nothing to a live Cloudflare Worker: an API, a scheduled job or a background workflow running on Cloudflare's network.",
+  "version": "1.1.0",
+  "category": "web-development",
+  "tags": [
+    "cloudflare",
+    "workers",
+    "serverless",
+    "wrangler",
+    "typescript"
+  ],
+  "documentId": "8fcf76cf-434f-4415-9ee8-782013a50e28"
+}

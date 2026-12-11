@@ -1,0 +1,40 @@
+// ### OpenAI Codex for coding
+//
+// The Codex CLI with sensible defaults: it asks before running anything that isn't a known-safe read, can only write
+// inside the project you start it in, and opens files in VS Code. On macOS you can also get the Codex desktop app.
+[
+  {
+    "type": "variable",
+    "name": "desktopApp",
+    "valueType": "boolean",
+    "label": "Also install the Codex desktop app? (macOS only)",
+    "default": false
+  },
+
+  {
+    "type": "codex",
+    "config": {
+      "model": "gpt-5.5",
+      "approval_policy": "untrusted",
+      "sandbox_mode": "workspace-write",
+      "model_reasoning_effort": "high",
+      "web_search": "cached",
+      "file_opener": "vscode",
+      "history": { "persistence": "save-all" },
+      "shell_environment_policy": { "inherit": "core" }
+    }
+  },
+  {
+    "type": "codex-app",
+    "os": ["macOS"],
+    "when": { "desktopApp": true },
+    "dependsOn": ["codex"]
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Codex is ready",
+    "message": "Run `codex` inside a project folder and sign in with your ChatGPT account the first time. Ask it to explain the code, fix a bug or build something new.\n\nSettings live in `~/.codex/config.toml`. Open a new terminal first if `codex` isn't found yet."
+  }
+]

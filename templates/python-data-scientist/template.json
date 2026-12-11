@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "python-data-scientist",
+  "displayName": "Python Data Science",
+  "description": "Start analyzing data and training models in Jupyter notebooks, in a workspace that works the first time you open it.",
+  "version": "1.4.0",
+  "category": "data-ai",
+  "documentId": "622a9f16-aca2-4e59-93ed-4f774f8cd617"
+}

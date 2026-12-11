@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "freecodecamp",
+  "displayName": "freeCodeCamp – local development",
+  "description": "Run freeCodeCamp locally: Node, pnpm, Docker with MongoDB and Mailpit, dependencies and a seeded demo user.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "freecodecamp",
+    "mongodb",
+    "docker",
+    "pnpm"
+  ],
+  "documentId": "d11a2dc1-3c06-4cb3-9eb8-7f92195fefa7"
+}

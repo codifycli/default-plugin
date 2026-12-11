@@ -1,0 +1,123 @@
+// ### Sync folders between your devices
+//
+// [Syncthing](https://syncthing.net) keeps folders in sync between your own computers. Files go straight from one
+// device to the other, encrypted, with no cloud service or account in between. It's free and open source, and it runs
+// quietly in the background.
+//
+// This template installs Syncthing (with Homebrew on macOS, from Syncthing's apt repository on Debian and Ubuntu) and
+// starts it at login. It asks whether Syncthing already runs on another device:
+//
+// - **No:** this is your first device. Syncthing is installed and running, ready for the next one. Run this template
+//   again on your other device and answer Yes there.
+// - **Yes:** you paste that device's ID, and Codify adds it to Syncthing here. It can also share a folder with it,
+//   `~/Sync` by default, the folder Syncthing makes on every device.
+//
+// Syncing needs both sides to agree: after the apply, accept this device on the other one. The last step tells you how.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "otherDevice",
+    "valueType": "enum",
+    "label": "Does Syncthing already run on another device?",
+    "description": "Pick the first option on your first device. On the next one, run this template again and connect it to the first.",
+    "options": [
+      "No, this is my first device (recommended)",
+      "Yes, connect to it"
+    ],
+    "default": "No, this is my first device (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "deviceId",
+    "label": "ID of the other device",
+    "description": "Open Syncthing on the other device (http://127.0.0.1:8384 in its browser) and click Actions › Show ID. It looks like XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX.",
+    "when": { "otherDevice": "Yes, connect to it" }
+  },
+  {
+    "type": "variable",
+    "name": "deviceName",
+    "label": "Name for the other device",
+    "description": "Only shown in Syncthing on this device, e.g. \"Work laptop\" or \"Home desktop\".",
+    "default": "My other device",
+    "when": { "otherDevice": "Yes, connect to it" }
+  },
+  {
+    "type": "variable",
+    "name": "shareFolder",
+    "valueType": "boolean",
+    "label": "Share a folder with it? (recommended)",
+    "description": "Keeps one folder the same on both devices. Pick no to only connect the devices and share folders later in Syncthing.",
+    "default": true,
+    "when": { "otherDevice": "Yes, connect to it" }
+  },
+  {
+    "type": "variable",
+    "name": "folderPath",
+    "label": "Folder to sync",
+    "description": "Created if it doesn't exist. ~/Sync is the folder Syncthing makes on every device.",
+    "default": "~/Sync",
+    "when": { "shareFolder": true }
+  },
+  {
+    "type": "variable",
+    "name": "folderId",
+    "label": "Folder ID",
+    "description": "Syncthing matches folders between devices by this ID, so use the same one on both. \"default\" is the ID of the ~/Sync folder Syncthing makes; keep it unless the other device uses a different folder.",
+    "default": "default",
+    "when": { "shareFolder": true }
+  },
+
+  // ### Syncthing
+  // Runs at login as a background service. The web GUI stays at http://127.0.0.1:8384 and doesn't open by itself.
+  {
+    "type": "syncthing",
+    "launchAtStartup": true,
+    "startBrowser": false
+  },
+
+  // ### The other device (optional)
+  {
+    "type": "syncthing-device",
+    "name": "other-device",
+    "deviceId": "${{ deviceId }}",
+    "deviceName": "${{ deviceName }}",
+    "when": { "otherDevice": "Yes, connect to it" },
+    "dependsOn": ["syncthing"]
+  },
+  {
+    "type": "syncthing-folder",
+    "name": "shared-folder",
+    "id": "${{ folderId }}",
+    "path": "${{ folderPath }}",
+    "devices": ["${{ deviceId }}"],
+    "when": { "otherDevice": "Yes, connect to it", "shareFolder": true },
+    "dependsOn": ["syncthing-device.other-device"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "first-device",
+    "level": "success",
+    "title": "Syncthing is running",
+    "message": "It starts at login and waits for company. Open http://127.0.0.1:8384 to see it, and click Actions › Show ID for this device's ID.\n\nOn your other device, run this template again, answer Yes and paste that ID.",
+    "when": { "otherDevice": "No, this is my first device (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "connected-folder",
+    "level": "success",
+    "title": "One handshake left",
+    "message": "This device now knows `${{ deviceName }}` and shares `${{ folderPath }}` with it. The other side has to agree:\n\n1. On `${{ deviceName }}`, open http://127.0.0.1:8384. Within a minute it asks to add this device: click Add Device.\n2. Then accept the shared folder (or add this device to its folder `${{ folderId }}` under Edit › Sharing).\n\nFiles start moving as soon as both sides agree. This device's Syncthing is at http://127.0.0.1:8384 too.",
+    "when": { "otherDevice": "Yes, connect to it", "shareFolder": true }
+  },
+  {
+    "type": "notice",
+    "name": "connected",
+    "level": "success",
+    "title": "One handshake left",
+    "message": "This device now knows `${{ deviceName }}`. The other side has to agree: on `${{ deviceName }}`, open http://127.0.0.1:8384. Within a minute it asks to add this device: click Add Device.\n\nThen share folders from either side in Syncthing at http://127.0.0.1:8384.",
+    "when": { "otherDevice": "Yes, connect to it", "shareFolder": false }
+  }
+]

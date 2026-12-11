@@ -1,0 +1,8 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "utm-virtual-machine",
+  "displayName": "Virtual machine on your Mac (UTM)",
+  "description": "Install UTM and create an Ubuntu, macOS or any Linux VM on your Mac, optionally kept on an external drive.",
+  "version": "1.2.0",
+  "documentId": "11403970-4a19-4d38-a510-01426fece03f"
+}

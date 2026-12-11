@@ -1,0 +1,32 @@
+// ### Useful macOS tools
+//
+// Small free apps that fix the things macOS leaves out. Pick the ones you want:
+//
+// - **rectangle**: snap windows to halves, thirds and corners with keyboard shortcuts.
+// - **alt-tab**: Windows-style app switcher that shows every window, not just apps.
+// - **mac-mouse-fix**: makes third-party mice scroll smoothly and adds button gestures.
+// - **betterdisplay**: sharper scaling and more resolutions for external monitors.
+// - **stats**: CPU, memory, network and battery in the menu bar.
+[
+  {
+    "type": "variable",
+    "name": "apps",
+    "valueType": "multiEnum",
+    "label": "Which apps do you want?",
+    "description": "Rectangle: window snapping. AltTab: switch between windows. Mac Mouse Fix: smooth scrolling for non-Apple mice. BetterDisplay: external monitor scaling. Stats: system monitor in the menu bar.",
+    "options": ["rectangle", "alt-tab", "mac-mouse-fix", "betterdisplay", "stats"],
+    "default": ["rectangle", "alt-tab"]
+  },
+  {
+    "type": "homebrew",
+    "casks": "${{ apps }}",
+    "os": ["macOS"]
+  },
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your Mac just got a little better",
+    "message": "The apps are in /Applications. Open each one once: macOS asks for Accessibility permission (System Settings > Privacy & Security > Accessibility), which they need to move windows or read the mouse.\n\nRectangle: Ctrl+Option+Arrow keys snap the window. AltTab: hold Option and press Tab.",
+    "os": ["macOS"]
+  }
+]

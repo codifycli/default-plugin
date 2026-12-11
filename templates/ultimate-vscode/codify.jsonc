@@ -1,0 +1,178 @@
+[
+  // ### The Ultimate VS Code setup
+  // A small set of extensions that almost everyone benefits from, sensible editor defaults, and a question per
+  // category you can skip: language packs, a coding font and an AI coding agent. The recommended answer is
+  // picked by default.
+  {
+    "type": "variable",
+    "name": "languages",
+    "valueType": "multiEnum",
+    "label": "Which languages do you work with?",
+    "description": "Adds the official language extension pack for each one. Pick none to keep VS Code lean.",
+    "options": ["JavaScript / TypeScript", "Python", "Go", "Rust", "Docker"],
+    "default": []
+  },
+  {
+    "type": "variable",
+    "name": "font",
+    "valueType": "boolean",
+    "label": "Install the JetBrains Mono font? (recommended)",
+    "description": "A free coding font with ligatures, used by the editor and terminal. Without it VS Code falls back to Menlo or your system's monospace font.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "fontSize",
+    "valueType": "number",
+    "label": "Editor font size",
+    "default": 14
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Claude Code also adds its VS Code extension, so you can chat with it in the sidebar. Both need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Font (optional)
+  {
+    "type": "homebrew",
+    "casks": ["font-jetbrains-mono"],
+    "os": ["macOS"],
+    "when": { "font": true }
+  },
+  {
+    "type": "apt",
+    "install": ["fonts-jetbrains-mono"],
+    "os": ["linux"],
+    "distro": ["debian-based"],
+    "when": { "font": true }
+  },
+
+  // ### VS Code with the essentials
+  // - EditorConfig: respects each project's indentation rules
+  // - Prettier: one formatter for JS, TS, JSON, CSS, HTML, Markdown and YAML
+  // - Error Lens: shows errors and warnings inline, next to the code
+  // - GitLens: blame, history and diffs right in the editor
+  // - Code Spell Checker: catches typos in code and comments
+  // - Material Icon Theme: file icons you can tell apart at a glance
+  {
+    "type": "vscode",
+    "extensions": [
+      "editorconfig.editorconfig",
+      "esbenp.prettier-vscode",
+      "usernamehw.errorlens",
+      "eamodio.gitlens",
+      "streetsidesoftware.code-spell-checker",
+      "pkief.material-icon-theme"
+    ],
+    "settings": {
+      // Editor
+      "editor.fontFamily": "'JetBrains Mono', Menlo, Monaco, 'Courier New', monospace",
+      "editor.fontLigatures": true,
+      "editor.fontSize": "${{ fontSize }}",
+      "editor.lineHeight": 1.6,
+      "editor.formatOnSave": true,
+      "editor.formatOnPaste": false,
+      "editor.minimap.enabled": false,
+      "editor.stickyScroll.enabled": true,
+      "editor.bracketPairColorization.enabled": true,
+      "editor.guides.bracketPairs": "active",
+      "editor.renderWhitespace": "boundary",
+      "editor.cursorSmoothCaretAnimation": "on",
+      "editor.smoothScrolling": true,
+      "editor.linkedEditing": true,
+      "editor.inlineSuggest.enabled": true,
+      "editor.rulers": [100],
+
+      // Files
+      "files.autoSave": "onFocusChange",
+      "files.trimTrailingWhitespace": true,
+      "files.insertFinalNewline": true,
+      "files.trimFinalNewlines": true,
+
+      // Workbench and explorer
+      "workbench.iconTheme": "material-icon-theme",
+      "workbench.startupEditor": "none",
+      "workbench.editor.highlightModifiedTabs": true,
+      "explorer.confirmDragAndDrop": false,
+      "explorer.compactFolders": false,
+
+      // Terminal
+      "terminal.integrated.fontFamily": "'JetBrains Mono', Menlo, monospace",
+      "terminal.integrated.fontSize": "${{ fontSize }}",
+      "terminal.integrated.cursorBlinking": true,
+      "terminal.integrated.scrollback": 10000,
+
+      // Git
+      "git.autofetch": true,
+      "git.confirmSync": false,
+      "git.enableSmartCommit": true,
+
+      // Privacy and noise
+      "telemetry.telemetryLevel": "off",
+      "update.showReleaseNotes": false,
+      "gitlens.showWelcomeOnInstall": false,
+      "gitlens.showWhatsNewAfterUpgrades": false,
+      "cSpell.diagnosticLevel": "Hint"
+    }
+  },
+
+  // ### Language packs (only the ones you picked)
+  {
+    "type": "vscode-extensions",
+    "name": "javascript",
+    "extensions": ["dbaeumer.vscode-eslint"],
+    "when": { "languages": "JavaScript / TypeScript" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "python",
+    "extensions": ["ms-python.python", "ms-python.vscode-pylance", "charliermarsh.ruff"],
+    "when": { "languages": "Python" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "go",
+    "extensions": ["golang.go"],
+    "when": { "languages": "Go" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "rust",
+    "extensions": ["rust-lang.rust-analyzer"],
+    "when": { "languages": "Rust" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "docker",
+    "extensions": ["ms-azuretools.vscode-containers"],
+    "when": { "languages": "Docker" },
+    "dependsOn": ["vscode"]
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  {
+    "type": "vscode-extensions",
+    "name": "claude-code",
+    "extensions": ["anthropic.claude-code"],
+    "when": { "aiAgent": "Claude Code (recommended)" },
+    "dependsOn": ["vscode"]
+  },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "VS Code is ready to go",
+    "message": "VS Code is installed with inline errors, GitLens and format-on-save.\n\nOpen any project with:\n  `code .`\n\nOpen a new terminal first if `code` isn't found yet. Your old settings.json was merged, not overwritten."
+  }
+]
