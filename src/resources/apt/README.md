@@ -25,6 +25,7 @@ apt itself is part of the operating system and is never removed. `codify destroy
 
 ## Notes
 
+- Codify only offers apt on Debian, Ubuntu, Linux Mint, Pop!_OS, elementary OS and Kali, and refuses a config that uses it on another distribution it recognizes. Distributions it doesn't recognize aren't checked.
 - Installing and removing packages needs root. Codify asks for your password when it needs it.
 - Package names must exist in your configured repositories. `apt-cache search <name>` finds packages and `apt-cache policy <name>` lists the versions you can pin.
 - For Fedora and Red Hat-based systems, use [dnf](https://codifycli.com/resources/dnf) or [yum](https://codifycli.com/resources/yum).
