@@ -34,4 +34,4 @@ Destroying the resource logs out of that host.
 
 ## Notes
 
-- gh doesn't offer to create and upload an SSH key during the login. Use [ssh-key](https://codifycli.com/resources/ssh-key) and [github-cli-ssh-key](https://codifycli.com/resources/github-cli-ssh-key) for that.
+- gh doesn't offer to create and upload an SSH key during the login. Use [ssh-key](https://codifycli.com/resources/ssh-key) and [github-cli-ssh-key](https://codifycli.com/resources/github-cli-ssh-key) for that. Older gh versions (like the one in Ubuntu 22.04's apt) can't skip that step: when gh offers to upload a key, choose Skip.

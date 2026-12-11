@@ -17,6 +17,22 @@ export async function userInDockerGroup(): Promise<boolean> {
   return status === SpawnStatus.SUCCESS && isInDockerGroup(data, Utils.getUser());
 }
 
+async function hasSg(): Promise<boolean> {
+  const { status } = await getPty().spawnSafe('sh -c "command -v sg"');
+  return status === SpawnStatus.SUCCESS;
+}
+
+/**
+ * Installs `sg`, which runs docker with the docker group before the user logs in again. Newer Ubuntu releases moved it
+ * from `login` (always installed) to `util-linux-extra`, which a fresh install doesn't have. Other distributions ship
+ * it with their shadow utilities.
+ */
+export async function ensureSg(): Promise<void> {
+  if (Utils.isLinux() && Utils.isDebianBased() && !(await hasSg())) {
+    await Utils.installViaPkgMgr('util-linux-extra');
+  }
+}
+
 /**
  * Runs a docker command with the given access: as the user, through `sg docker` when the user was added to the docker
  * group during this login session (membership only applies to new sessions), or as root.
@@ -79,11 +95,22 @@ export async function resolveDockerAccess(options: { canUseRoot: boolean }): Pro
   }
 
   // sg asks for the group's password when the user isn't a member, so only use it for members
-  if (await userInDockerGroup() && await daemonAnswers('group')) {
+  const inGroup = await userInDockerGroup();
+  if (inGroup && options.canUseRoot) {
+    await ensureSg();
+  }
+
+  if (inGroup && await daemonAnswers('group')) {
     return 'group';
   }
 
   if (!options.canUseRoot) {
+    if (inGroup && !(await hasSg())) {
+      throw new Error(`${Utils.getUser()} joined the docker group during this login session, which only takes effect at the `
+        + 'next login. Log out and back in, or install `sg` so Codify can use the group right away (`sudo apt install '
+        + 'util-linux-extra`).');
+    }
+
     throw new Error(`Codify can't reach the Docker daemon as ${Utils.getUser()}. Add yourself to the docker group `
       + '(set addUserToGroup on the docker resource, or run `sudo usermod -aG docker $USER`), or check that the docker '
       + 'service is running (`systemctl status docker`).');

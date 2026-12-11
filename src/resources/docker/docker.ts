@@ -18,7 +18,7 @@ import path from 'node:path';
 
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { shellArg } from '../../utils/shell-escape.js';
-import { userInDockerGroup } from './docker-access.js';
+import { ensureSg, userInDockerGroup } from './docker-access.js';
 import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
@@ -197,6 +197,8 @@ export class DockerResource extends Resource<DockerConfig> {
 
     await $.spawn('groupadd -f docker', { requiresRoot: true });
     await $.spawn(`usermod -aG docker ${shellArg(user)}`, { requiresRoot: true });
+    // docker-container uses `sg docker` until the next login, and refresh (which can't use root) relies on it too
+    await ensureSg();
 
     Utils.log(`Added ${user} to the docker group, so docker runs without sudo. Members of this group have root access through Docker.`);
     CodifyCliSender.sendApplyNote('Log out and back in to use docker without sudo.', 'docker');

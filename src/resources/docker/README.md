@@ -10,7 +10,7 @@ On macOS, Codify downloads the Docker Desktop disk image for your CPU and runs i
 
 On Linux, Codify adds Docker's package repository and installs Docker Engine, the CLI, containerd and the Buildx and Compose plugins with apt (Debian, Ubuntu) or dnf/yum (Fedora, RHEL, CentOS). It then starts the `docker` service and enables it at boot.
 
-On Linux, Codify also adds you to the `docker` group (`addUserToGroup`, on by default), which is the setup [Docker recommends](https://docs.docker.com/engine/install/linux-postinstall/) so you can run `docker` without `sudo`. Anyone in this group can control the Docker daemon, and through it get root access to the machine. Turn it off if that matters on this machine. The group applies to new login sessions, so log out and back in after the first apply. Codify tracks the setting: turning it off later removes you from the group.
+On Linux, Codify also adds you to the `docker` group (`addUserToGroup`, on by default), which is the setup [Docker recommends](https://docs.docker.com/engine/install/linux-postinstall/) so you can run `docker` without `sudo`. Anyone in this group can control the Docker daemon, and through it get root access to the machine. Turn it off if that matters on this machine. The group applies to new login sessions, so log out and back in after the first apply. Until then Codify reaches Docker through `sg docker`, and installs `util-linux-extra` for it on Ubuntu releases that no longer ship `sg`. Codify tracks the setting: turning it off later removes you from the group.
 
 ```json
 [

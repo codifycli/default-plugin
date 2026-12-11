@@ -17,6 +17,7 @@ import path from 'node:path';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleGithubCliAuthBasic, exampleGithubCliAuthEnterprise } from '../examples.js';
 import { ensureTokenScopes, getTokenScopes, missingScopes } from '../gh-scopes.js';
+import { skipSshKeyFlag } from '../gh-login.js';
 
 export const schema = z
   .object({
@@ -179,10 +180,9 @@ export class GithubCliAuthResource extends Resource<GithubCliAuthConfig> {
         ? ` --git-protocol ${trimmedProtocol}`
         : '';
 
-      // --skip-ssh-key: with the ssh protocol gh offers to generate ~/.ssh/id_ed25519 and upload it. Keys are managed by
-      // the ssh-key and github-cli-ssh-key resources instead, and a key generated here makes ssh-key ask to overwrite it.
+      const skipSshKey = await skipSshKeyFlag();
       await $.spawn(
-        `gh auth login --hostname ${shellArg(hostname)} --web --skip-ssh-key${protocolFlag}${scopesFlag}`,
+        `gh auth login --hostname ${shellArg(hostname)} --web${skipSshKey}${protocolFlag}${scopesFlag}`,
         { interactive: true, stdin: true },
       );
       return;

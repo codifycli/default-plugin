@@ -373,27 +373,39 @@ export function buildCheckCommand(manager: PackageManagerId, options: InstallOpt
   }
 }
 
-/** Node version switching for .nvmrc / .node-version. Only uses fnm or nvm if they are already installed. */
-export function buildNodeVersionSwitch(files: ProjectFiles): string | undefined {
+/**
+ * Node version switching for .nvmrc / .node-version. Only uses fnm or nvm if they are already installed. With
+ * `installNode` (apply only, never during a plan) the version the project asks for is installed when it's missing:
+ * otherwise `nvm use` fails ("N/A: version "v22" is not yet installed") and npm isn't found.
+ */
+export function buildNodeVersionSwitch(files: ProjectFiles, { installNode = false } = {}): string | undefined {
   const hasNvmrc = files.names.has('.nvmrc');
   const hasNodeVersion = files.names.has('.node-version');
   if (!hasNvmrc && !hasNodeVersion) {
     return undefined;
   }
 
-  const nvmBranch = hasNvmrc ? '; elif type nvm >/dev/null 2>&1; then nvm use >/dev/null' : '';
-  return `if command -v fnm >/dev/null 2>&1; then eval "$(fnm env)" >/dev/null 2>&1; fnm use --silent-if-unchanged${nvmBranch}; fi`;
+  const fnmUse = installNode ? 'fnm use --install-if-missing --silent-if-unchanged' : 'fnm use --silent-if-unchanged';
+  const nvmUse = installNode ? '{ nvm use >/dev/null 2>&1 || nvm install >/dev/null; }' : 'nvm use >/dev/null';
+  const nvmBranch = hasNvmrc ? `; elif type nvm >/dev/null 2>&1; then ${nvmUse}` : '';
+  return `if command -v fnm >/dev/null 2>&1; then eval "$(fnm env)" >/dev/null 2>&1; ${fnmUse}${nvmBranch}; fi`;
 }
 
 /**
  * Wraps a command so it runs inside the project directory with the right Node version. Env vars are deliberately not
  * inlined here (they may hold registry tokens and commands are logged); they are passed through the spawn options.
  */
-export function wrapCommand(command: string, directory: string, manager: PackageManagerId, files: ProjectFiles): string {
+export function wrapCommand(
+  command: string,
+  directory: string,
+  manager: PackageManagerId,
+  files: ProjectFiles,
+  options: { installNode?: boolean } = {},
+): string {
   const parts = [`cd ${quote(directory)}`];
 
   if (PACKAGE_MANAGERS[manager].ecosystem === 'node') {
-    const nodeSwitch = buildNodeVersionSwitch(files);
+    const nodeSwitch = buildNodeVersionSwitch(files, options);
     if (nodeSwitch) parts.push(nodeSwitch);
   }
 
@@ -673,13 +685,13 @@ export async function installDirectory(directory: string, options: InstallOption
 
     const definition = PACKAGE_MANAGERS[manager];
     const binary = binaryFor(manager, files);
-    const { status } = await $.spawnSafe(wrapCommand(`command -v ${binary}`, directory, manager, files), { interactive: true, env: options.env });
+    const { status } = await $.spawnSafe(wrapCommand(`command -v ${binary}`, directory, manager, files, { installNode: true }), { interactive: true, env: options.env });
     if (status === SpawnStatus.ERROR) {
       throw new Error(`project-install: "${binary}" is required to install ${manager} dependencies in ${directory} but it was not found. ${definition.installHint}`);
     }
 
     try {
-      await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });
+      await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files, { installNode: true }), { interactive: true, env: options.env });
     } catch (error) {
       const explanation = manager === 'pnpm' ? explainIgnoredBuilds(String((error as Error)?.message ?? error), directory) : undefined;
       if (explanation) {
