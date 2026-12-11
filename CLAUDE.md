@@ -290,9 +290,11 @@ await $.spawn('gh auth login --web', { interactive: true, stdin: true })
 
 **AppleScript (`osascript`) needs `ensureAutomationPermission()` first** (`src/utils/automation-permission.ts`). macOS
 asks once per terminal whether it may control the target app, in a dialog outside the terminal, and the command hangs
-until it's answered. The helper sends a harmless test command, points the user at the dialog when it doesn't answer
-within a second, and reports what they clicked. Pass `onDenied: 'ask'` during apply (waits for them to fix it in System
-Settings), `'throw'` in refresh, or `'return'` when the resource can do without it. `automation-permission.test.ts`
+until it's answered. The helper sends a harmless test command and, when it doesn't answer within a second, shows the CLI's
+"waiting for you" panel (the press-key prompt, `src/utils/wait-prompt.ts`) pointing at the dialog. The command's result
+says what they clicked. Pass `onDenied: 'ask'` (waits for them to fix it in System Settings, also during a plan),
+`'throw'`, or `'return'` when the resource can do without it. In AppleScript, prefix variables with `codify`
+(`codifyVm`): a short name like `st` can clash with a term of the app's dictionary and the script won't compile. `automation-permission.test.ts`
 fails when a resource folder runs `osascript` without it.
 
 **Never use `sudo` inside `$.spawn` or `$.spawnSafe`.** Use `{ requiresRoot: true }` in the options instead. The framework handles privilege escalation through the parent process.

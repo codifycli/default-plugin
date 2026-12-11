@@ -1,7 +1,8 @@
-import chalk from 'chalk';
 import { CodifyCliSender, CreatePlan, ExampleConfig, Resource, ResourceSettings, z } from '@codifycli/plugin-core';
 import { RefreshContext } from '@codifycli/plugin-core/src/resource/resource.js';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+
+import { waitPrompt } from '../../../utils/wait-prompt.js';
 
 export const schema = z.object({
   title: z.string().optional().describe('Short heading for the prompt, such as "Verify your email". Defaults to "Waiting for you".'),
@@ -86,10 +87,6 @@ export class WaitForUserResource extends Resource<WaitForUserConfig> {
   async destroy(): Promise<void> {}
 }
 
-export function waitForUserPrompt({ title, message, link }: WaitForUserConfig): string {
-  return [
-    chalk.bold(title || 'Waiting for you'),
-    message,
-    ...(link ? ['', chalk.underline(link)] : []),
-  ].join('\n');
+export function waitForUserPrompt(config: WaitForUserConfig): string {
+  return waitPrompt(config);
 }
