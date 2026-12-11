@@ -174,6 +174,12 @@ could do the same by hand and check what the template will change.
     are fixed in the same publish (`update_document` first) and mentioned in the changelog.
 49. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
     sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
+    The intro is where these slip in most. Watch for lists of three problems and neat closing lines:
+    - "Installing databases directly gets messy: versions pile up, they run in the background all the time, and
+      removing them cleanly is a chore." became "You could install PostgreSQL or MySQL directly, but then it runs in
+      the background all the time and is hard to remove completely."
+    - "One command starts it, and removing it leaves nothing behind." became "...and deleting the container gets rid
+      of it." Say the plain fact once instead of a balanced pair.
 
 Example (`@codify/github`, shortened):
 
