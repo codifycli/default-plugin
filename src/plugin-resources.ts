@@ -94,6 +94,11 @@ import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
 import { SnapResource } from './resources/snap/snap.js';
+import { BraveBrowserResource } from './resources/browsers/brave-browser/brave-browser.js';
+import { FirefoxResource } from './resources/browsers/firefox/firefox.js';
+import { GoogleChromeResource } from './resources/browsers/google-chrome/google-chrome.js';
+import { MicrosoftEdgeResource } from './resources/browsers/microsoft-edge/microsoft-edge.js';
+import { VivaldiResource } from './resources/browsers/vivaldi/vivaldi.js';
 import { SublimeTextResource } from './resources/sublime-text/sublime-text.js';
 import { SyncthingResource } from './resources/syncthing/syncthing.js';
 import { SyncthingDeviceResource } from './resources/syncthing/syncthing-device/syncthing-device.js';
@@ -178,6 +183,11 @@ export function createResources(): Resource<any>[] {
     new CursorResource(),
     new VscodeResource(),
     new SublimeTextResource(),
+    new GoogleChromeResource(),
+    new FirefoxResource(),
+    new BraveBrowserResource(),
+    new MicrosoftEdgeResource(),
+    new VivaldiResource(),
     new VscodeExtensionsResource(),
     new WebStormResource(),
     new PyCharmResource(),

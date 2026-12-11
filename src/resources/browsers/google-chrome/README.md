@@ -1,0 +1,34 @@
+# google-chrome
+
+[Google Chrome](https://www.google.com/chrome) is Google's web browser and the most used browser in the world. Web developers keep it around for its developer tools (Ctrl+Shift+I, or Cmd+Option+I on a Mac) and because it is what most visitors to their sites use. It signs in to a Google account to sync bookmarks, passwords and extensions.
+
+This resource installs Chrome on macOS and Linux.
+
+## How it works
+
+On macOS, Codify installs the `google-chrome` Homebrew cask. Chrome updates itself from then on.
+
+On Linux, Codify installs Google's own package, for x86_64 and ARM64 machines:
+
+- Debian, Ubuntu and their derivatives: Codify downloads the newest `google-chrome-stable` .deb from Google's apt repository and installs it with apt. The package's install script adds that repository (`/etc/apt/sources.list.d/google-chrome.sources`) and Google's signing key, so `apt upgrade` updates Chrome.
+- Fedora, RHEL and CentOS: Codify writes Google's repository to `/etc/yum.repos.d/google-chrome.repo` and installs `google-chrome-stable` with dnf, which asks to import Google's key the first time.
+- Arch and its derivatives: Chrome is only in the AUR, which Codify doesn't install from. It downloads Google's .deb instead, checks its SHA-256 against the repository index and unpacks it into `/opt/google/chrome`, like the AUR package does. It also installs the libraries Chrome needs with pacman and links Chrome's icons into the icon theme. pacman doesn't know about these files, so a system update doesn't update Chrome.
+
+Codify checks for Chrome with the `google-chrome-stable` and `google-chrome` commands on Linux, and `Google Chrome.app` in `/Applications` or `~/Applications` on macOS. A Chrome you installed yourself counts.
+
+```json
+{ "type": "google-chrome" }
+```
+
+## Destroying
+
+On macOS, Codify uninstalls the cask, or deletes `Google Chrome.app` when you installed it from Google's .dmg. Your profile in `~/Library/Application Support/Google/Chrome` stays.
+
+On Debian and Fedora, the package is removed along with Google's repository and key. On Arch, Codify deletes the files it unpacked (it keeps a list in `/var/lib/codify/browsers/google-chrome-stable.files`), or removes the AUR `google-chrome` package if that's how Chrome got there. `~/.config/google-chrome` stays.
+
+## Notes
+
+- Installing on Linux needs sudo.
+- Chrome isn't made for 32-bit or ARMv7 Linux. The apply stops with an error there.
+- To update Chrome on Arch, destroy it and apply again, or install the AUR package with the [aur](https://codifycli.com/resources/aur) resource instead.
+- The open source Chromium is a different browser and isn't installed by this resource.
