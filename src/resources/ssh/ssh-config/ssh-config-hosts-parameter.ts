@@ -34,8 +34,12 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
         return current.filter((c) => desired.some((d) => SshConfigHostsParameter.isHostObjectSame(c, d)))
       },
       transformation: {
+        // UseKeychain is Apple's addition to OpenSSH: ssh on Linux stops at it ("Bad configuration option:
+        // usekeychain"), so it's never written there. Leaving it out of the desired value and the state also makes
+        // the plan rewrite a Linux block that still has it.
         to: (hosts: SshConfigOptions[]) =>  hosts.map((h) => Object.fromEntries(
             Object.entries(h)
+              .filter(([k]) => Utils.isMacOS() || k.toLowerCase() !== 'usekeychain')
               .map(([k, v]) => [
                 k,
                 typeof v === 'boolean'

@@ -1,6 +1,31 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { findHostBlockIndex, hostObjectToString, parseHostObject } from './ssh-config-hosts-parameter.js';
+let isMacOS = false;
+vi.mock('@codifycli/plugin-core', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@codifycli/plugin-core')>();
+  return { ...original, Utils: { ...original.Utils, isMacOS: () => isMacOS } };
+});
+
+const { SshConfigHostsParameter, findHostBlockIndex, hostObjectToString, parseHostObject } = await import('./ssh-config-hosts-parameter.js');
+
+describe('UseKeychain', () => {
+  const to = (hosts: object[]) => (new SshConfigHostsParameter().getSettings().transformation as { to: (h: object[]) => object[] }).to(hosts);
+
+  afterEach(() => {
+    isMacOS = false;
+  });
+
+  it('is left out on Linux, so it is never written and an existing line is planned away', () => {
+    expect(to([{ Host: '*', IgnoreUnknown: 'UseKeychain', UseKeychain: true, AddKeysToAgent: true }]))
+      .toEqual([{ Host: '*', IgnoreUnknown: 'UseKeychain', AddKeysToAgent: 'yes' }]);
+    expect(to([{ Host: '*', usekeychain: 'yes' }])).toEqual([{ Host: '*' }]);
+  });
+
+  it('is kept on macOS', () => {
+    isMacOS = true;
+    expect(to([{ Host: '*', UseKeychain: true }])).toEqual([{ Host: '*', UseKeychain: 'yes' }]);
+  });
+});
 
 describe('hostObjectToString', () => {
   it('writes IgnoreUnknown right after the Host line, whatever order the config lists it in', () => {
