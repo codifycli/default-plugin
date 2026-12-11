@@ -20,7 +20,8 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'aws-cli',
-      requires: { linux: ['unzip'] },
+      // Apple silicon Macs install it with Homebrew (Amazon's .pkg needs Rosetta there), so Homebrew is required on macOS
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       registry: {
         category: ResourceCategory.CLOUD_INFRASTRUCTURE,
         keywords: ['aws', 'amazon'],

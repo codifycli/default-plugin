@@ -279,7 +279,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
     // Add the official Syncthing apt repository
     await downloadFile('https://syncthing.net/release-key.gpg', '/etc/apt/keyrings/syncthing-archive-keyring.gpg', { requiresRoot: true });
     await $.spawn(
-      'bash -c \'echo "deb [signed-by=/etc/apt/keyrings/syncthing-archive-keyring.gpg] https://apt.syncthing.net/ syncthing stable" > /etc/apt/sources.list.d/syncthing.list\'',
+      'bash -c \'echo "deb [signed-by=/etc/apt/keyrings/syncthing-archive-keyring.gpg] https://apt.syncthing.net/ syncthing stable-v2" > /etc/apt/sources.list.d/syncthing.list\'',
       { interactive: true, requiresRoot: true }
     );
     await $.spawn('apt-get update', { interactive: true, requiresRoot: true });

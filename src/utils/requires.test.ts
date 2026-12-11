@@ -10,7 +10,6 @@ const RESOURCES_DIR = path.resolve(import.meta.dirname, '../resources');
 // Resources that use brew without needing it: they only use it when it's already installed, or only to remove an
 // install made by brew.
 const BREW_EXCEPTIONS = new Set([
-  'aws-cli/cli/aws-cli.ts', // brew only when it's already installed, else the .pkg installer
   'tart/tart.ts', // brew only to remove a previous brew install
   'terraform/terraform.ts', // brew only to remove a previous brew install
   'homebrew/homebrew.ts', // is homebrew

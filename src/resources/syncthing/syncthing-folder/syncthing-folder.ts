@@ -11,6 +11,8 @@ import {
   SpawnStatus,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import os from 'node:os';
+import path from 'node:path';
 
 import { shellArg } from '../../../utils/shell-escape.js';
 import { isDaemonRunning } from '../syncthing-utils.js';
@@ -155,6 +157,20 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
     const $ = getPty();
     const config = plan.desiredConfig;
 
+    // Syncthing 1.x makes a "default" folder (~/Sync) the first time it starts, which can happen between the plan
+    // and the apply. Adding a folder with an ID that exists fails, so take the existing one over when it's the same
+    // folder.
+    const existing = await this.fetchFolder(config.id, { interactive: true });
+    if (existing) {
+      if (!isSamePath(existing.path, config.path)) {
+        throw new Error(`Syncthing already has a folder with the ID "${config.id}" at ${existing.path}, not ${config.path}. `
+          + 'Use another folder ID, or remove that folder in Syncthing first.');
+      }
+
+      await this.updateExisting(config, existing);
+      return;
+    }
+
     const args = buildFolderAddArgs(config);
     await $.spawn(`syncthing cli config folders add ${args}`, { interactive: true });
 
@@ -198,10 +214,33 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
 
   // ── Helpers ────────────────────────────────────────────────────────────────
 
-  private async fetchFolder(folderId: string): Promise<RawFolder | null> {
+  /** Sets the declared options and adds the declared devices of a folder that already exists */
+  private async updateExisting(config: SyncthingFolderConfig, existing: RawFolder): Promise<void> {
+    const $ = getPty();
+    const current = existing.devices.map((d) => d.deviceID);
+
+    for (const deviceId of (config.devices ?? []).filter((d) => !current.includes(d))) {
+      await $.spawn(
+        `syncthing cli config folders ${shellArg(config.id)} devices add --device-id ${shellArg(deviceId)}`,
+        { interactive: true }
+      );
+    }
+
+    for (const key of Object.keys(config) as Array<keyof SyncthingFolderConfig>) {
+      const cliPath = folderOptionCliPath(key);
+      const value = config[key];
+      if (cliPath && value !== undefined) {
+        await $.spawn(`syncthing cli config folders ${shellArg(config.id)} ${cliPath} set ${shellArg(String(value))}`, {
+          interactive: true,
+        });
+      }
+    }
+  }
+
+  private async fetchFolder(folderId: string, options?: { interactive?: boolean }): Promise<RawFolder | null> {
     const $ = getPty();
 
-    const { status, data } = await $.spawnSafe(`syncthing cli config folders ${shellArg(folderId)} dump-json`);
+    const { status, data } = await $.spawnSafe(`syncthing cli config folders ${shellArg(folderId)} dump-json`, options);
     if (status !== SpawnStatus.SUCCESS) {
       return null;
     }
@@ -240,6 +279,12 @@ export class SyncthingFolderResource extends Resource<SyncthingFolderConfig> {
 }
 
 // ── Pure helpers ─────────────────────────────────────────────────────────────
+
+/** Syncthing stores paths as written (`~/Sync` or absolute), so compare them expanded */
+export function isSamePath(a: string, b: string): boolean {
+  const expand = (p: string) => path.resolve(p.replace(/^~(?=$|\/)/, os.homedir())).replace(/\/+$/, '');
+  return expand(a) === expand(b);
+}
 
 function folderFromRaw(raw: RawFolder): Partial<SyncthingFolderConfig> {
   return {
