@@ -37,7 +37,7 @@ With `macosAccount`, Codify starts the VM right after the install and UTM create
 
 ### Linux from an ISO
 
-This is the default. Codify downloads `iso` to `~/Downloads` (once: the file is reused next time), creates the VM with the ISO in its virtual CD drive and a display, and starts it if `running` is true. You then go through the distribution's installer in the VM window, like on a real computer. Pick an ISO built for your Mac's CPU: `arm64`/`aarch64` on Apple silicon, `amd64` on Intel.
+This is the default. Codify downloads `iso` to `~/Downloads` (once: the file is reused next time), creates the VM with the ISO in its virtual CD drive and a display, and starts it if `running` is true. UTM's scripting makes Linux VMs without a keyboard or mouse and with a serial console, so Codify sets them up like UTM's own wizard: no serial port, and for Apple Virtualization VMs a keyboard, mouse and sound, written to the VM's `config.plist`. You then go through the distribution's installer in the VM window, like on a real computer. Pick an ISO built for your Mac's CPU: `arm64`/`aarch64` on Apple silicon, `amd64` on Intel.
 
 To run an x86 distribution on Apple silicon, set `"backend": "qemu"` and `"architecture": "x86_64"`. QEMU emulates the CPU, so expect it to be several times slower.
 
@@ -58,21 +58,42 @@ To run an x86 distribution on Apple silicon, set `"backend": "qemu"` and `"archi
 
 `importFrom` takes a `.utm` bundle, or a `.zip` holding one, from a path or an `https` URL. UTM copies it into its own storage and Codify renames the copy to `vmName`. `memory`, `cpuCores` and `diskSize` are applied after the import.
 
+### Keeping the VM on another disk
+
+A VM's disk takes as much space as the system you install in it, so 30 to 130 GB is normal. If your Mac's own disk is short on space, set `storageDirectory` to a folder on another drive:
+
+```json
+{
+  "type": "utm-vm",
+  "os": ["macOS"],
+  "vmName": "Ubuntu",
+  "iso": "https://cdimage.ubuntu.com/releases/26.04/release/ubuntu-26.04.1-desktop-arm64.iso",
+  "storageDirectory": "/Volumes/External/VMs",
+  "running": true
+}
+```
+
+UTM can only create a VM in its own storage, so Codify creates it there, has UTM export it to `<storageDirectory>/<vmName>.utm` and deletes the original. UTM keeps the ISO in the VM's CD drive in its own records rather than in the bundle, so it forgets it along with the original, and Codify puts it back. At that point the disk is still empty, and UTM copies it sparsely, so this takes seconds. Codify then opens the bundle in UTM, which lists it like a `.utm` you opened from Finder (with a small arrow on its icon). The install then writes to the other drive. ISOs and IPSWs downloaded from a URL go to the same folder, and so does an `importFrom` download, which UTM then opens in place without copying it.
+
+When the drive isn't plugged in, the apply stops before downloading anything. Later, UTM shows the VM as unavailable while the drive is unplugged and finds it again once it's back. With `guestOs` macOS and no `ipsw`, UTM still downloads the restore image to its own cache on the main disk; pass an `ipsw` URL to download it to the other drive instead.
+
+`storageDirectory` is only used when the VM is created. To move a VM that already exists, right click it in UTM and choose Move.
+
 ### After the VM exists
 
 `memory`, `cpuCores` and `diskSize` are kept in sync on every apply. UTM only changes them while the VM is shut down: if it's running, the apply stops with an error, so Codify never turns off a VM you may be using. Set `"running": false` in the same config to let Codify shut it down first. `diskSize` can grow a QEMU VM's disk but never shrink it, and UTM can't resize Apple Virtualization disks, so for those it's only used when creating. The partition inside the guest still has to be grown from the guest.
 
 `running: true` starts the VM on every apply if it's off; `false` asks the guest to shut down and forces it off after two minutes. Leave it out and Codify doesn't touch the power state.
 
-`guestOs`, `backend`, `architecture`, `iso`, `ipsw`, `importFrom` and `macosAccount` are only used when the VM is created. Changing them later does nothing, so an existing VM is never deleted and rebuilt behind your back.
+`guestOs`, `backend`, `architecture`, `iso`, `ipsw`, `importFrom`, `macosAccount` and `storageDirectory` are only used when the VM is created. Changing them later does nothing, so an existing VM is never deleted and rebuilt behind your back.
 
 ## Destroying
 
-Destroying the resource turns the VM off and deletes it with all of its data. There is no undo. Downloaded ISOs and IPSWs stay in `~/Downloads`.
+Destroying the resource turns the VM off and deletes it with all of its data, also when it's on another disk. There is no undo. Downloaded ISOs and IPSWs stay in `~/Downloads` (or the `storageDirectory`).
 
 ## Notes
 
-- The first time Codify talks to UTM, macOS asks whether your terminal may control UTM. Click OK; without it every command fails. You can change it later in System Settings > Privacy & Security > Automation.
+- Codify drives UTM with AppleScript, so the first time it does (usually during the plan), macOS asks whether your terminal may control UTM. The dialog opens outside the terminal, sometimes behind other windows, so Codify shows a "waiting for you" panel that tells you to look for it and waits for your answer. Click Allow, then press a key. macOS asks once per terminal app, and there's no way around it: UTM's `utmctl` goes through the same permission. If you clicked Don't Allow, macOS doesn't ask again: Codify opens System Settings > Privacy & Security > Automation, where you turn on UTM under your terminal. During an apply it waits for you to do that and tries again; during a plan it stops and asks you to apply again.
 - Codify opens UTM when it reads or changes a VM, so the UTM window may appear during a plan.
 - UTM's own gallery at [getutm.app/gallery](https://getutm.app/gallery/) lists more ready-made VMs and installers.
 - For VMs on CI machines, look at [tart-vm](https://codifycli.com/resources/tart-vm).

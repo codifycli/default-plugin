@@ -1,0 +1,11 @@
+{
+  "id": "docker",
+  "name": "Docker",
+  "homepage": "https://www.docker.com",
+  "description": "Docker runs applications in containers: small isolated environments that package an app with everything it needs. Developers use it to run databases and other services on their own machine without installing them, and to build the images they deploy.",
+  "howItFits": "Start with docker, which installs Docker Desktop on macOS or Docker Engine on Linux. Then add one docker-container for each service you want running, like a Postgres or Redis for local development. Codify starts each container and keeps it in line with the config.",
+  "resources": [
+    "docker",
+    "docker-container"
+  ]
+}

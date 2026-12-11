@@ -288,6 +288,15 @@ await $.spawn('my-tool configure', { interactive: true })
 await $.spawn('gh auth login --web', { interactive: true, stdin: true })
 ```
 
+**AppleScript (`osascript`) needs `ensureAutomationPermission()` first** (`src/utils/automation-permission.ts`). macOS
+asks once per terminal whether it may control the target app, in a dialog outside the terminal, and the command hangs
+until it's answered. The helper sends a harmless test command and, when it doesn't answer within a second, shows the CLI's
+"waiting for you" panel (the press-key prompt, `src/utils/wait-prompt.ts`) pointing at the dialog. The command's result
+says what they clicked. Pass `onDenied: 'ask'` (waits for them to fix it in System Settings, also during a plan),
+`'throw'`, or `'return'` when the resource can do without it. In AppleScript, prefix variables with `codify`
+(`codifyVm`): a short name like `st` can clash with a term of the app's dictionary and the script won't compile. `automation-permission.test.ts`
+fails when a resource folder runs `osascript` without it.
+
 **Never use `sudo` inside `$.spawn` or `$.spawnSafe`.** Use `{ requiresRoot: true }` in the options instead. The framework handles privilege escalation through the parent process.
 
 ```typescript
@@ -793,6 +802,18 @@ config and the example configs. The README covers what they can't:
 - Write like a person (use the humanizer skill): no em or en dashes (also not ` - ` as a dash in example titles and
   descriptions), no "not X but Y", no filler or marketing words. Plain Markdown only (no MDX components or frontmatter).
 - Check every claim against the code.
+
+### Icons
+
+Each resource folder can have an `icon.svg`: the tool's logo, shown on a white tile on the registry pages (main-site
+and the dashboard). Resources without one use the closest `icon.svg` in a parent folder (`github-cli-auth` uses
+`github-cli/icon.svg`, every `git/` resource the Git logo), else letters. Most come from Simple Icons (CC0, brand
+colors): `curl -o icon.svg https://cdn.simpleicons.org/<slug>`. Leave it out when the tool has no logo there (asdf,
+VS Code, OpenSSH): letters look better than a lookalike.
+
+`src/resources/icons.ts` finds them and `icons.test.ts` checks that each is a small plain SVG (no scripts, styles,
+links or images, under 8 KB). The deploy uploads them to `plugins.codifycli.com/<name>/icons/<hash>.svg` (named by
+content, skipped when already there) and stores the URL in `registry_resources.icon_url`.
 
 ### Categories, groups and registry metadata
 

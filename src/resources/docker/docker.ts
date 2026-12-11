@@ -1,4 +1,16 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, getPty, Utils, FileUtils, z } from '@codifycli/plugin-core';
+import {
+  CodifyCliSender,
+  CreatePlan,
+  DestroyPlan,
+  FileUtils,
+  ModifyPlan,
+  ParameterChange,
+  Resource,
+  ResourceSettings,
+  Utils,
+  getPty,
+  z
+} from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -6,10 +18,12 @@ import path from 'node:path';
 
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { userInDockerGroup } from './docker-access.js';
 
 export const schema = z.object({
   acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
   useCurrentUser: z.boolean().optional().describe('Install Docker Desktop for the current user, so docker works without sudo (macOS). Defaults to true.'),
+  addUserToGroup: z.boolean().optional().describe('Add the current user to the docker group, so docker works without sudo (Linux). Members of the group can control the Docker daemon, which gives root access to the machine. Takes effect after you log out and back in. Defaults to true.'),
 })
   .describe('Installs Docker (Docker Desktop on macOS, Docker Engine on Linux) for building and running containers.');
 
@@ -37,7 +51,12 @@ export class DockerResource extends Resource<DockerConfig> {
           type: 'boolean',
           setting: true,
           default: true,
-        }
+        },
+        addUserToGroup: {
+          type: 'boolean',
+          default: true,
+          canModify: true,
+        },
       },
       registry: {
         category: ResourceCategory.CONTAINERS_VMS,
@@ -47,7 +66,7 @@ export class DockerResource extends Resource<DockerConfig> {
     };
   }
 
-  async refresh(): Promise<Partial<DockerConfig> | Partial<DockerConfig>[] | null> {
+  async refresh(parameters: Partial<DockerConfig>): Promise<Partial<DockerConfig> | Partial<DockerConfig>[] | null> {
     const $ = getPty();
 
     const versionResult = await $.spawnSafe('docker --version');
@@ -56,6 +75,11 @@ export class DockerResource extends Resource<DockerConfig> {
     }
 
     const result: DockerConfig = {};
+
+    // The docker group only matters on Linux: Docker Desktop's socket belongs to the user on macOS
+    result.addUserToGroup = Utils.isLinux()
+      ? await userInDockerGroup()
+      : parameters.addUserToGroup ?? undefined;
 
     // TODO: support versioning in the future
     // const version = /Docker version (.*), build/.exec(versionResult.data)?.[1];
@@ -111,9 +135,21 @@ export class DockerResource extends Resource<DockerConfig> {
       } else {
         throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian) and RedHat-based (RHEL, CentOS, Fedora) systems are supported.');
       }
+
+      if (plan.desiredConfig.addUserToGroup) {
+        await this.addUserToDockerGroup();
+      }
     } else {
       throw new Error('Unsupported operating system');
     }
+  }
+
+  async modify(pc: ParameterChange<DockerConfig>, _plan: ModifyPlan<DockerConfig>): Promise<void> {
+    if (pc.name !== 'addUserToGroup' || !Utils.isLinux()) {
+      return;
+    }
+
+    await (pc.newValue ? this.addUserToDockerGroup() : this.removeUserFromDockerGroup());
   }
 
   async destroy(_plan: DestroyPlan<DockerConfig>): Promise<void> {
@@ -131,6 +167,10 @@ export class DockerResource extends Resource<DockerConfig> {
       const isDebianBased = await this.isDebianBased($);
       const isRedHatBased = await this.isRedHatBased($);
 
+      if (await userInDockerGroup()) {
+        await this.removeUserFromDockerGroup();
+      }
+
       if (isDebianBased) {
         await this.uninstallDockerDebian($);
       } else if (isRedHatBased) {
@@ -144,6 +184,29 @@ export class DockerResource extends Resource<DockerConfig> {
     } else {
       throw new Error('Unsupported operating system');
     }
+  }
+
+  /**
+   * Docker's recommended setup on Linux (https://docs.docker.com/engine/install/linux-postinstall/). Group membership
+   * is read at login, so docker-container reaches the daemon with `sg docker` until the user logs in again.
+   */
+  private async addUserToDockerGroup(): Promise<void> {
+    const $ = getPty();
+    const user = Utils.getUser();
+
+    await $.spawn('groupadd -f docker', { requiresRoot: true });
+    await $.spawn(`usermod -aG docker ${shellArg(user)}`, { requiresRoot: true });
+
+    Utils.log(`Added ${user} to the docker group, so docker runs without sudo. Members of this group have root access through Docker.`);
+    CodifyCliSender.sendApplyNote('Log out and back in to use docker without sudo.', 'docker');
+  }
+
+  private async removeUserFromDockerGroup(): Promise<void> {
+    const $ = getPty();
+    const user = Utils.getUser();
+
+    await $.spawnSafe(`gpasswd -d ${shellArg(user)} docker`, { requiresRoot: true });
+    Utils.log(`Removed ${user} from the docker group.`);
   }
 
   async sleep(ms: number): Promise<void> {

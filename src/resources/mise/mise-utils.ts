@@ -269,3 +269,22 @@ export function readSettings(tomlText: string): Record<string, MiseSettingValue>
 export function formatSettingValue(value: MiseSettingValue): string {
   return Array.isArray(value) ? value.join(',') : String(value);
 }
+
+/**
+ * Where a binary could be on a PATH, in PATH order (`~` expanded, duplicates and empty entries dropped). Used instead
+ * of `which`: once `mise activate` ran, zsh's `which mise` prints the `mise` shell function instead of the binary.
+ */
+export function binaryCandidates(name: string, pathVar: string, home = os.homedir()): string[] {
+  const dirs = pathVar.split(':')
+    .map((dir) => dir.trim())
+    .filter(Boolean)
+    .map((dir) => (dir === '~' || dir.startsWith('~/') ? path.join(home, dir.slice(1)) : dir))
+    .filter((dir) => path.isAbsolute(dir));
+
+  return [...new Set(dirs.map((dir) => path.join(dir, name)))];
+}
+
+/** The last line of `echo "$PATH"`, so anything a shell RC prints before it is ignored. */
+export function parsePathOutput(output: string): string {
+  return output.split('\n').map((line) => line.trim()).filter(Boolean).at(-1) ?? '';
+}

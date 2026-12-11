@@ -10,11 +10,12 @@ import {
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { constants as fsConstants } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { activationLine, activationShell, hasActivation, TOOL_SPEC_REGEX } from './mise-utils.js';
+import { activationLine, activationShell, binaryCandidates, hasActivation, parsePathOutput, TOOL_SPEC_REGEX } from './mise-utils.js';
 import { MiseSettingsParameter } from './settings-parameter.js';
 import { MiseToolsParameter } from './tools-parameter.js';
 
@@ -93,8 +94,7 @@ export class MiseResource extends Resource<MiseConfig> {
   async refresh(): Promise<Partial<MiseConfig> | null> {
     const $ = getPty();
 
-    const { status } = await $.spawnSafe('which mise');
-    return status === SpawnStatus.SUCCESS ? {} : null;
+    return (await findMiseBinaries()).length > 0 ? {} : null;
   }
 
   // The official release binary on both OSes: mise's docs warn that the Homebrew formula's build can be noticeably
@@ -115,14 +115,15 @@ export class MiseResource extends Resource<MiseConfig> {
     const $ = getPty();
 
     // Codify installs the binary in ~/.local/bin. One elsewhere came from a package manager (Homebrew, apt), which
-    // keeps track of it, so it is left for that package manager to remove.
-    // In a fresh sh: zsh's `which` prints the mise() shell function that `mise activate` defines instead of a path
-    const { data } = await $.spawnSafe('sh -c \'command -v mise\'', { interactive: true });
-    const binary = data.trim().split('\n').at(-1)?.trim() ?? '';
-    if (binary.startsWith(os.homedir())) {
+    // keeps track of it: stop before deleting anything, so the user removes it with that package manager first.
+    const binaries = await findMiseBinaries();
+    const foreign = binaries.filter((binary) => !binary.startsWith(os.homedir() + path.sep));
+    if (foreign.length > 0) {
+      throw new Error(`mise at ${foreign.join(', ')} was installed by a package manager, not Codify. Remove it with that package manager (e.g. brew uninstall mise), then run the destroy again.`);
+    }
+
+    for (const binary of binaries) {
       await fs.rm(binary, { force: true });
-    } else if (binary) {
-      Utils.log(`Leaving ${binary} in place because a package manager installed it. Remove it with that package manager (e.g. brew uninstall mise).`);
     }
 
     // Installed tool versions, state and caches. `mise implode` would also delete the shared /usr/local/share/mise.
@@ -132,6 +133,39 @@ export class MiseResource extends Resource<MiseConfig> {
 
     await FileUtils.removeAllLinesFromShellRc([activationLine('zsh'), activationLine('bash')]);
     Utils.log('Kept your mise config in ~/.config/mise. Delete it by hand if you don\'t want those tool versions back when you reinstall mise.');
+  }
+}
+
+/**
+ * Every mise executable on the user's PATH (from their shell RC), plus ~/.local/bin/mise, where the installer puts it.
+ * Doesn't use `which`: after `mise activate`, zsh's `which mise` prints the `mise` shell function.
+ */
+async function findMiseBinaries(): Promise<string[]> {
+  const $ = getPty();
+  const { data } = await $.spawnSafe('echo "$PATH"', { interactive: true });
+
+  const candidates = [...new Set([...binaryCandidates('mise', parsePathOutput(data)), path.join(LOCAL_BIN, 'mise')])];
+  const found: string[] = [];
+  for (const candidate of candidates) {
+    if (await isExecutableFile(candidate)) {
+      found.push(candidate);
+    }
+  }
+
+  return found;
+}
+
+async function isExecutableFile(file: string): Promise<boolean> {
+  try {
+    const stat = await fs.stat(file);
+    if (!stat.isFile()) {
+      return false;
+    }
+
+    await fs.access(file, fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
 }
 

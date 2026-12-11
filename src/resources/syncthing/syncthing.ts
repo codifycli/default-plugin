@@ -9,10 +9,15 @@ import {
   SpawnStatus,
   getPty,
   z,
+  FileUtils,
   Utils,
   PackageManager,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { createHash } from 'node:crypto';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 import { exampleSyncthingConfigs } from './examples.js';
 import {
@@ -23,7 +28,19 @@ import {
   setCliConfigValue,
   waitForDaemon,
 } from './syncthing-utils.js';
+import {
+  BINARY_PATH,
+  RELEASES_URL,
+  USER_UNIT_PATH,
+  epelReleaseUrl,
+  findChecksum,
+  findLinuxRelease,
+  parseRhelMajor,
+  rpmInstallMethod,
+  userUnitForBinary,
+} from './syncthing-linux.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArgs } from '../../utils/shell-escape.js';
 
 const schema = z
   .object({
@@ -238,6 +255,22 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   // ── Linux ──────────────────────────────────────────────────────────────────
 
   private async installOnLinux(config: Partial<SyncthingConfig>): Promise<void> {
+    if (Utils.isDebianBased()) {
+      await this.installWithApt();
+    } else if (Utils.isRedhatBased()) {
+      await this.installWithDnf();
+    } else {
+      throw new Error('Unsupported Linux distribution. Syncthing can be installed on Debian based (Ubuntu, Debian, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.');
+    }
+
+    const shouldLaunchAtStartup = config.launchAtStartup ?? true;
+    await this.setLaunchAtStartup(shouldLaunchAtStartup);
+
+    await waitForDaemon();
+    await this.applyAllOptions(config);
+  }
+
+  private async installWithApt(): Promise<void> {
     const $ = getPty();
 
     // Add the official Syncthing apt repository
@@ -252,21 +285,87 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
     );
     await $.spawn('apt-get update', { interactive: true, requiresRoot: true });
     await $.spawn('apt-get install -y syncthing', { interactive: true, requiresRoot: true });
+  }
 
-    const shouldLaunchAtStartup = config.launchAtStartup ?? true;
-    await this.setLaunchAtStartup(shouldLaunchAtStartup);
+  /** Fedora's package, EPEL's on RHEL 10 and its rebuilds, else the release binary (EPEL 8 and 9 have none) */
+  private async installWithDnf(): Promise<void> {
+    const $ = getPty();
 
-    await waitForDaemon();
-    await this.applyAllOptions(config);
+    const { status } = await $.spawnSafe('dnf -q info syncthing');
+    const { data: rhel } = await $.spawnSafe("rpm -E '%rhel'");
+    const rhelMajor = parseRhelMajor(rhel);
+    const method = rpmInstallMethod({ packageAvailable: status === SpawnStatus.SUCCESS, rhelMajor });
+
+    if (method === 'binary') {
+      await this.installReleaseBinary();
+      return;
+    }
+
+    if (method === 'epel') {
+      Utils.log('Enabling the EPEL repository, which has the syncthing package for this system.');
+      const { status: epelAvailable } = await $.spawnSafe('dnf -q info epel-release');
+      // Rocky, Alma and CentOS Stream have epel-release in their own repositories, RHEL doesn't
+      const epelPackage = epelAvailable === SpawnStatus.SUCCESS ? 'epel-release' : epelReleaseUrl(rhelMajor!);
+      await Utils.installViaPkgMgr(epelPackage, undefined, PackageManager.DNF);
+    }
+
+    await Utils.installViaPkgMgr('syncthing', undefined, PackageManager.DNF);
+  }
+
+  /** The official release from Syncthing's CDN, checked against its SHA-256, with its systemd user unit */
+  private async installReleaseBinary(): Promise<void> {
+    const $ = getPty();
+    const arch = (await Utils.isArmArch()) ? 'arm64' : 'amd64';
+    const release = findLinuxRelease(await fetchJson(RELEASES_URL), arch);
+
+    Utils.log(`No syncthing package for this system: installing Syncthing ${release.version} from syncthing.net into ${BINARY_PATH}.`);
+
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-syncthing-'));
+    try {
+      const archive = path.join(tmpDir, release.name);
+      await FileUtils.downloadFile(release.url, archive);
+
+      const expected = findChecksum(await fetchText(release.checksumsUrl), release.name);
+      const actual = createHash('sha256').update(await fs.readFile(archive)).digest('hex');
+      if (actual !== expected) {
+        throw new Error(`Checksum mismatch for ${release.name}: expected ${expected}, got ${actual}`);
+      }
+
+      await $.spawn(`tar -xzf ${shellArgs([archive, '-C', tmpDir])}`);
+      const extracted = path.join(tmpDir, release.name.replace(/\.tar\.gz$/, ''));
+
+      const unit = path.join(tmpDir, 'syncthing.service');
+      const template = await fs.readFile(path.join(extracted, 'etc', 'linux-systemd', 'user', 'syncthing.service'), 'utf8');
+      await fs.writeFile(unit, userUnitForBinary(template, BINARY_PATH), 'utf8');
+
+      await $.spawn(`install -D -m 755 ${shellArgs([path.join(extracted, 'syncthing'), BINARY_PATH])}`, { requiresRoot: true });
+      await $.spawn(`install -D -m 644 ${shellArgs([unit, USER_UNIT_PATH])}`, { requiresRoot: true });
+      await $.spawnSafe('systemctl --user daemon-reload');
+    } finally {
+      await fs.rm(tmpDir, { force: true, recursive: true });
+    }
   }
 
   private async uninstallOnLinux(): Promise<void> {
     const $ = getPty();
     await $.spawnSafe('systemctl --user stop syncthing');
     await $.spawnSafe('systemctl --user disable syncthing');
-    await $.spawnSafe('apt-get remove -y syncthing', { requiresRoot: true });
-    await $.spawnSafe('rm -f /etc/apt/sources.list.d/syncthing.list', { requiresRoot: true });
-    await $.spawnSafe('rm -f /etc/apt/keyrings/syncthing-archive-keyring.gpg', { requiresRoot: true });
+
+    if (Utils.isDebianBased()) {
+      await $.spawnSafe('apt-get remove -y syncthing', { requiresRoot: true });
+      await $.spawnSafe('rm -f /etc/apt/sources.list.d/syncthing.list', { requiresRoot: true });
+      await $.spawnSafe('rm -f /etc/apt/keyrings/syncthing-archive-keyring.gpg', { requiresRoot: true });
+      return;
+    }
+
+    // Installed from the release (EL 8 and 9), else from Fedora's or EPEL's package. EPEL stays enabled.
+    if (await FileUtils.fileExists(BINARY_PATH)) {
+      await $.spawn(`rm -f ${shellArgs([BINARY_PATH, USER_UNIT_PATH])}`, { requiresRoot: true });
+      await $.spawnSafe('systemctl --user daemon-reload');
+      return;
+    }
+
+    await Utils.uninstallViaPkgMgr('syncthing', undefined, PackageManager.DNF);
   }
 
   // ── Service management ────────────────────────────────────────────────────
@@ -325,4 +424,17 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
       }
     }
   }
+}
+
+async function fetchJson(url: string): Promise<unknown> {
+  return JSON.parse(await fetchText(url));
+}
+
+async function fetchText(url: string): Promise<string> {
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Downloading ${url} failed: ${response.status}`);
+  }
+
+  return response.text();
 }

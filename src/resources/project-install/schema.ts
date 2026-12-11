@@ -28,6 +28,7 @@ export const sharedInstallOptions = {
 export const DEPENDENCIES = [
   'git-repository',
   'git-repositories',
+  'web-app',
   'homebrew',
   'asdf',
   'asdf-install',

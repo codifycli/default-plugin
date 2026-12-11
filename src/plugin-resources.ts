@@ -15,6 +15,7 @@ import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
+import { DockerContainerResource } from './resources/docker/docker-container/docker-container.js';
 import { EnvFileResource } from './resources/file/env-file/env-file-resource.js';
 import { EnvFilesResource } from './resources/file/env-file/env-files/env-files-resource.js';
 import { FileResource } from './resources/file/file.js';
@@ -26,6 +27,7 @@ import { HuggingfaceCliResource } from './resources/huggingface-cli/huggingface-
 import { HuggingfaceCliAuthResource } from './resources/huggingface-cli/huggingface-cli-auth/huggingface-cli-auth.js';
 import { GithubCliAliasResource } from './resources/github-cli/github-cli-alias/github-cli-alias.js';
 import { GithubCliSshKeyResource } from './resources/github-cli/github-cli-ssh-key/github-cli-ssh-key.js';
+import { GithubPagesResource } from './resources/github-cli/github-pages/github-pages.js';
 import { GitResource } from './resources/git/git/git-resource.js';
 import { GitLfsResource } from './resources/git/lfs/git-lfs.js';
 import { GitRepositoriesResource } from './resources/git/repositories/git-repositories.js';
@@ -64,7 +66,14 @@ import { RustResource } from './resources/rust/rust-resource.js';
 import { CloudflareWorkerResource } from './resources/cloudflare/cloudflare-worker/cloudflare-worker.js';
 import { WranglerResource } from './resources/cloudflare/wrangler.js';
 import { WranglerAuthResource } from './resources/cloudflare/wrangler-auth/wrangler-auth.js';
+import { VercelResource } from './resources/vercel/vercel.js';
+import { VercelAuthResource } from './resources/vercel/vercel-auth/vercel-auth.js';
+import { VercelProjectResource } from './resources/vercel/vercel-project/vercel-project.js';
+import { NetlifyResource } from './resources/netlify/netlify.js';
+import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-auth.js';
+import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
 import { ActionResource } from './resources/scripting/action.js';
+import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
 import { AliasResource } from './resources/shell/alias/alias-resource.js';
 import { AliasesResource } from './resources/shell/aliases/aliases-resource.js';
 import { EnvVarResource } from './resources/shell/env-var/env-var-resource.js';
@@ -75,6 +84,7 @@ import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
 import { SnapResource } from './resources/snap/snap.js';
+import { SublimeTextResource } from './resources/sublime-text/sublime-text.js';
 import { SyncthingResource } from './resources/syncthing/syncthing.js';
 import { SyncthingDeviceResource } from './resources/syncthing/syncthing-device/syncthing-device.js';
 import { SyncthingFolderResource } from './resources/syncthing/syncthing-folder/syncthing-folder.js';
@@ -91,6 +101,8 @@ import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
 import { WebStormResource } from './resources/webstorm/webstorm.js';
 import { IosSimulatorResource } from './resources/ios/ios-simulator/ios-simulator.js';
+import { DeveloperIdCertificateResource } from './resources/apple-notarization/developer-id-certificate/developer-id-certificate.js';
+import { NotarytoolProfileResource } from './resources/apple-notarization/notarytool-profile/notarytool-profile.js';
 import { XcodeToolsResource } from './resources/xcode-tools/xcode-tools.js';
 import { XcodesResource } from './resources/xcodes/xcodes-resource.js';
 import { YumResource } from './resources/yum/yum.js';
@@ -103,6 +115,7 @@ import { GoLandResource } from './resources/jetbrains/goland/goland.js';
 import { RiderResource } from './resources/jetbrains/rider/rider.js';
 import { RubyMineResource } from './resources/jetbrains/rubymine/rubymine.js';
 import { ProjectInstallResource } from './resources/project-install/project-install.js';
+import { WebAppResource } from './resources/web-app/web-app.js';
 import { ProjectInstallsResource } from './resources/project-install/project-installs/project-installs.js';
 import {AndroidStudioResource} from "./resources/android/android-studios/android-studio.js";
 
@@ -111,6 +124,8 @@ export function createResources(): Resource<any>[] {
   return [
     new GitResource(),
     new XcodeToolsResource(),
+    new DeveloperIdCertificateResource(),
+    new NotarytoolProfileResource(),
     new IosSimulatorResource(),
     new XcodesResource(),
     new PathResource(),
@@ -137,6 +152,7 @@ export function createResources(): Resource<any>[] {
     new PgcliResource(),
     new CursorResource(),
     new VscodeResource(),
+    new SublimeTextResource(),
     new VscodeExtensionsResource(),
     new WebStormResource(),
     new PyCharmResource(),
@@ -161,6 +177,7 @@ export function createResources(): Resource<any>[] {
     new SshConfigFileResource(),
     new SshAddResource(),
     new ActionResource(),
+    new WaitForUserResource(),
     new FileResource(),
     new RemoteFileResource(),
     new EnvFileResource(),
@@ -178,6 +195,7 @@ export function createResources(): Resource<any>[] {
     new Npm(),
     new NpmLoginResource(),
     new DockerResource(),
+    new DockerContainerResource(),
     new AptResource(),
     new YumResource(),
     new DnfResource(),
@@ -210,10 +228,18 @@ export function createResources(): Resource<any>[] {
     new GithubCliAuthResource(),
     new GithubCliAliasResource(),
     new GithubCliSshKeyResource(),
+    new GithubPagesResource(),
     new ProjectInstallResource(),
+    new WebAppResource(),
     new ProjectInstallsResource(),
     new WranglerResource(),
     new WranglerAuthResource(),
     new CloudflareWorkerResource(),
+    new VercelResource(),
+    new VercelAuthResource(),
+    new VercelProjectResource(),
+    new NetlifyResource(),
+    new NetlifyAuthResource(),
+    new NetlifySiteResource(),
   ];
 }

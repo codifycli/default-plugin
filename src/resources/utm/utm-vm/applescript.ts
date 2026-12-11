@@ -88,8 +88,9 @@ export function buildCreateScript(options: CreateVmOptions): string {
   drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
   configuration.push(`drives:{${drives.join(', ')}}`);
 
-  // Scripted Linux VMs start headless (serial console only). Give them a window like the UTM wizard does; macOS
-  // guests already get one.
+  // Scripted Linux VMs start headless, with a serial console and no display: add a display like the UTM wizard does.
+  // The serial port is removed afterwards (linuxConfigEdits): `serial ports` in this record compiles to UTM's
+  // "serial port" class, and UTM then rejects the whole configuration. macOS guests already get a display.
   if (guestOs === 'linux') {
     configuration.push('displays:{{dynamic resolution:true}}');
   }
@@ -109,16 +110,16 @@ export function buildInstallMacOSScript(name: string): string {
   return [
     'with timeout of 86400 seconds',
     `  ${TELL_UTM}`,
-    `    set vm to ${vmSpecifier(name)}`,
-    '    install vm',
-    '    set lastLogged to -1',
+    `    set codifyVm to ${vmSpecifier(name)}`,
+    '    install codifyVm',
+    '    set codifyLastLogged to -1',
     '    repeat',
-    '      set p to query install vm',
-    '      if not installing of p then exit repeat',
-    '      set percent to round ((progress of p) * 100)',
-    '      if percent is not lastLogged then',
-    '        log "Installing macOS: " & percent & "%"',
-    '        set lastLogged to percent',
+    '      set codifyProgress to query install codifyVm',
+    '      if not installing of codifyProgress then exit repeat',
+    '      set codifyPercent to round ((progress of codifyProgress) * 100)',
+    '      if codifyPercent is not codifyLastLogged then',
+    '        log "Installing macOS: " & codifyPercent & "%"',
+    '        set codifyLastLogged to codifyPercent',
     '      end if',
     '      delay 30',
     '    end repeat',
@@ -135,13 +136,63 @@ export function buildImportScript(bundlePath: string, name: string): string {
   return [
     'with timeout of 3600 seconds',
     `  ${TELL_UTM}`,
-    `    set vm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
-    '    set config to configuration of vm',
-    `    set name of config to ${appleScriptString(name)}`,
-    '    update configuration of vm with config',
+    `    set codifyVm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
+    '    set codifyConfig to configuration of codifyVm',
+    `    set name of codifyConfig to ${appleScriptString(name)}`,
+    '    update configuration of codifyVm with codifyConfig',
     '  end tell',
     'end timeout',
   ].join('\n');
+}
+
+export type PlistEdit = readonly [key: string, type: '-array' | '-bool' | '-string', value?: string];
+
+/**
+ * `plutil -replace` edits that set up a scripted Linux VM like the UTM wizard does. UTM's scripting gives it a serial
+ * port, where the boot menu and the kernel's console can go so the window stays black, and on Apple Virtualization no
+ * keyboard or pointer, so the window takes no input.
+ */
+export function linuxConfigEdits(backend: Backend): PlistEdit[] {
+  const edits: PlistEdit[] = [['Serial', '-array']];
+  if (backend === 'apple') {
+    edits.push(
+      ['Virtualization.Keyboard', '-string', 'Generic'],
+      ['Virtualization.Pointer', '-string', 'Mouse'],
+      ['Virtualization.Audio', '-bool', 'true'],
+      ['Virtualization.AudioInput', '-bool', 'false'],
+    );
+  }
+
+  return edits;
+}
+
+/** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
+export function buildExportScript(name: string, bundlePath: string): string {
+  return [
+    'with timeout of 86400 seconds',
+    `  ${TELL_UTM}`,
+    `    export ${vmSpecifier(name)} to (POSIX file ${appleScriptString(bundlePath)})`,
+    '  end tell',
+    'end timeout',
+  ].join('\n');
+}
+
+/** Waits up to `timeoutSeconds` for UTM to list a VM, e.g. one just opened with `open`. Fails when it doesn't. */
+export function buildWaitForVmScript(name: string, timeoutSeconds = 60): string {
+  return [
+    TELL_UTM,
+    `  repeat ${integer(timeoutSeconds, 'timeoutSeconds')} times`,
+    `    if exists ${vmSpecifier(name)} then return`,
+    '    delay 1',
+    '  end repeat',
+    'end tell',
+    `error ${appleScriptString(`UTM didn't add the "${name}" virtual machine. Open UTM to see why.`)}`,
+  ].join('\n');
+}
+
+/** Folder name of a VM's bundle: its name with the characters macOS paths can't hold replaced. */
+export function vmBundleName(name: string): string {
+  return `${name.replaceAll(/[/:]/g, '-')}.utm`;
 }
 
 /**
@@ -152,23 +203,29 @@ export function buildReadScript(name: string): string {
   return [
     TELL_UTM,
     `  if not (exists ${vmSpecifier(name)}) then return "missing=true"`,
-    `  set vm to ${vmSpecifier(name)}`,
-    '  set config to configuration of vm',
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  set codifyConfig to configuration of codifyVm',
     // Enumerations are compared rather than coerced to text, which can give raw codes outside of UTM's dictionary
-    '  set b to backend of vm',
-    '  set bt to "unavailable"',
-    '  if b is apple then set bt to "apple"',
-    '  if b is qemu then set bt to "qemu"',
-    '  set s to status of vm',
-    // Not "st": AppleScript reserves it (and "nd", "rd", "th") as an ordinal suffix ("1st")
-    '  set statusName to "stopped"',
-    ...['starting', 'started', 'pausing', 'paused', 'resuming', 'stopping'].map((status) => `  if s is ${status} then set statusName to "${status}"`),
-    '  set out to "backend=" & bt & linefeed',
-    '  set out to out & "status=" & statusName & linefeed',
-    '  set out to out & "memory=" & (memory of config) & linefeed',
-    '  set out to out & "cpuCores=" & (cpu cores of config) & linefeed',
-    '  set out to out & "file=" & (POSIX path of (file of vm))',
-    '  return out',
+    '  set codifyBackend to backend of codifyVm',
+    '  set codifyBackendText to "unavailable"',
+    '  if codifyBackend is apple then set codifyBackendText to "apple"',
+    '  if codifyBackend is qemu then set codifyBackendText to "qemu"',
+    '  set codifyStatus to status of codifyVm',
+    '  set codifyStatusText to "stopped"',
+    ...['starting', 'started', 'pausing', 'paused', 'resuming', 'stopping'].map((status) => `  if codifyStatus is ${status} then set codifyStatusText to "${status}"`),
+    '  set codifyOutput to "backend=" & codifyBackendText & linefeed',
+    '  set codifyOutput to codifyOutput & "status=" & codifyStatusText & linefeed',
+    '  set codifyOutput to codifyOutput & "memory=" & (memory of codifyConfig) & linefeed',
+    '  set codifyOutput to codifyOutput & "cpuCores=" & (cpu cores of codifyConfig) & linefeed',
+    // Older UTM versions don't have `file` (-1728), and in one expression AppleScript asks UTM for its POSIX path,
+    // which UTM can't answer (-1700): get it first, and leave it empty when it can't be read
+    '  set codifyFilePath to ""',
+    '  try',
+    '    set codifyFile to file of codifyVm',
+    '    set codifyFilePath to POSIX path of codifyFile',
+    '  end try',
+    '  set codifyOutput to codifyOutput & "file=" & codifyFilePath',
+    '  return codifyOutput',
     'end tell',
   ].join('\n');
 }
@@ -184,16 +241,16 @@ export interface UpdateVmOptions {
 export function buildUpdateScript(name: string, options: UpdateVmOptions): string {
   const lines = [
     TELL_UTM,
-    `  set vm to ${vmSpecifier(name)}`,
-    '  set config to configuration of vm',
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  set codifyConfig to configuration of codifyVm',
   ];
 
   if (options.memory !== undefined) {
-    lines.push(`  set memory of config to ${integer(options.memory, 'memory')}`);
+    lines.push(`  set memory of codifyConfig to ${integer(options.memory, 'memory')}`);
   }
 
   if (options.cpuCores !== undefined) {
-    lines.push(`  set cpu cores of config to ${integer(options.cpuCores, 'cpuCores')}`);
+    lines.push(`  set cpu cores of codifyConfig to ${integer(options.cpuCores, 'cpuCores')}`);
   }
 
   if (options.diskSizeMiB !== undefined) {
@@ -201,24 +258,49 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
     // UTM grows QCOW2 images (QEMU) and refuses to shrink them.
     const size = integer(options.diskSizeMiB, 'diskSize');
     lines.push(
-      '  set ds to drives of config',
-      '  repeat with i from 1 to count of ds',
-      '    set d to item i of ds',
-      '    set sourcePath to ""',
+      '  set codifyDrives to drives of codifyConfig',
+      '  repeat with codifyIndex from 1 to count of codifyDrives',
+      '    set codifyDrive to item codifyIndex of codifyDrives',
+      '    set codifySourcePath to ""',
       '    try',
-      '      set sourcePath to POSIX path of (source of d)',
+      '      set codifySource to source of codifyDrive',
+      '      set codifySourcePath to POSIX path of codifySource',
       '    end try',
-      '    if not (removable of d) and sourcePath does not end with ".fd" then',
-      `      set item i of ds to {id:(id of d), guest size:${size}}`,
+      '    if not (removable of codifyDrive) and codifySourcePath does not end with ".fd" then',
+      `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), guest size:${size}}`,
       '      exit repeat',
       '    end if',
       '  end repeat',
-      '  set drives of config to ds',
+      '  set drives of codifyConfig to codifyDrives',
     );
   }
 
-  lines.push('  update configuration of vm with config', 'end tell');
+  lines.push('  update configuration of codifyVm with codifyConfig', 'end tell');
   return lines.join('\n');
+}
+
+/**
+ * Puts an installer ISO in the VM's removable drive. UTM keeps the image of a removable drive in its registry, not in
+ * config.plist, so a VM that was exported and deleted (to edit its config.plist or move it to another disk) comes back
+ * with an empty drive and nothing to boot from.
+ */
+export function buildAttachIsoScript(name: string, isoPath: string): string {
+  return [
+    TELL_UTM,
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  set codifyConfig to configuration of codifyVm',
+    '  set codifyDrives to drives of codifyConfig',
+    '  repeat with codifyIndex from 1 to count of codifyDrives',
+    '    set codifyDrive to item codifyIndex of codifyDrives',
+    '    if removable of codifyDrive then',
+    `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), source:(POSIX file ${appleScriptString(isoPath)})}`,
+    '      exit repeat',
+    '    end if',
+    '  end repeat',
+    '  set drives of codifyConfig to codifyDrives',
+    '  update configuration of codifyVm with codifyConfig',
+    'end tell',
+  ].join('\n');
 }
 
 export interface MacOSAccount {
@@ -234,7 +316,7 @@ export interface MacOSAccount {
  * Assistant (UTM's guest provisioning, macOS 27 or later on the host and the guest).
  */
 export function buildStartScript(name: string, account?: MacOSAccount): string {
-  let start = 'start vm';
+  let start = 'start codifyVm';
   if (account) {
     const fields = [
       `username:${appleScriptString(account.username)}`,
@@ -251,7 +333,7 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
 
   return [
     TELL_UTM,
-    `  set vm to ${vmSpecifier(name)}`,
+    `  set codifyVm to ${vmSpecifier(name)}`,
     `  ${start}`,
     'end tell',
   ].join('\n');
@@ -264,26 +346,26 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
 export function buildStopScript(name: string, { force = false, timeoutSeconds = 120 } = {}): string {
   const lines = [
     TELL_UTM,
-    `  set vm to ${vmSpecifier(name)}`,
-    '  if status of vm is stopped then return',
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  if status of codifyVm is stopped then return',
   ];
 
   if (force) {
-    lines.push('  stop vm by force');
+    lines.push('  stop codifyVm by force');
   } else {
     lines.push(
-      '  stop vm by request',
+      '  stop codifyVm by request',
       `  repeat ${integer(Math.ceil(timeoutSeconds / 5), 'timeoutSeconds')} times`,
-      '    if status of vm is stopped then exit repeat',
+      '    if status of codifyVm is stopped then exit repeat',
       '    delay 5',
       '  end repeat',
-      '  if status of vm is not stopped then stop vm by force',
+      '  if status of codifyVm is not stopped then stop codifyVm by force',
     );
   }
 
   lines.push(
     '  repeat 60 times',
-    '    if status of vm is stopped then exit repeat',
+    '    if status of codifyVm is stopped then exit repeat',
     '    delay 1',
     '  end repeat',
     'end tell',

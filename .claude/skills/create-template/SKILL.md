@@ -26,17 +26,20 @@ template and every change to an existing one.
 6. **Ask about general categories, like `@codify/coding-starter`:** set up Git and GitHub? which languages, which
    editor, which AI coding agent, which browser? add shell aliases? Plus anything specific to the template (Android,
    an example repo, cloning the user's own project).
-7. **Every question has a recommended answer, and it is the default.**
-   - Enum: put "(recommended)" in the option text and make it the default: `"VS Code (recommended)"`.
-   - Boolean: put it in the label, default `true`: `"Set up Git and GitHub? (recommended)"`.
+7. **Extras are off by default; the template's own choices have a recommended default.**
+   - Git and GitHub, the code editor, the web browser and shell aliases are extras: no "(recommended)", default
+     `false` or `"None"`, and the description says when to pick one ("Pick one if you don't have an editor yet").
+   - The AI coding agent is the exception: `"Claude Code (recommended)"` is the default.
+   - Choices that are the template's purpose (languages, package manager, where to deploy) put "(recommended)" in the
+     option text (enum) or label (boolean) and make it the default: `"Cloudflare (recommended)"`.
    - `when` conditions and notices must use the exact option text, "(recommended)" included.
 8. **Every choice can be skipped.** Enums include `"None"`, booleans can be answered no.
 9. **Descriptions help people choose.** Say what each option is and how it differs ("Cursor is VS Code with AI
    built in", "a large download"), and when to pick None.
 10. **Use the standard options** so templates stay consistent:
-    - Editor: `VS Code (recommended)`, `Cursor`, the matching JetBrains IDE (WebStorm, PyCharm, GoLand...), `None`
-    - AI agent: `Claude Code (recommended)`, `Codex`, `None`
-    - Browser: `Google Chrome (recommended)`, `Firefox`, `Brave`, `None`
+    - Editor: `VS Code`, `Cursor`, the matching JetBrains IDE (WebStorm, PyCharm, GoLand...), `None` (default)
+    - AI agent: `Claude Code (recommended)` (default), `Codex`, `None`
+    - Browser: `Google Chrome`, `Firefox`, `Brave`, `None` (default)
 11. **Follow-up questions use `when`** so they only appear when the earlier answer needs them (a repo URL after "Clone
     an existing project?").
 
@@ -44,7 +47,9 @@ template and every change to an existing one.
 
 12. **Reuse shared templates instead of copying their resources:**
     - `@codify/github`: Git identity, GitHub CLI login, SSH key upload, Git aliases, optional repo clone
-    - `@codify/browser`: pass `"variables": { "browser": "${{ browser }}" }`, gated with `"when": { "browser": { "not": "None" } }`
+    - `@codify/browser`: it still names Chrome `"Google Chrome (recommended)"`, so include it twice: with
+      `"variables": { "browser": "Google Chrome (recommended)" }` when `"browser": "Google Chrome"`, and with
+      `"variables": { "browser": "${{ browser }}" }` when `"browser": ["Firefox", "Brave"]`
     - `@codify/android-setup`, `@codify/nodejs` and others where they fit
 13. **Never pass a value from a question that may have been skipped** (gated off by `when`) into an included
     template: the CLI fails to resolve it. Pass a literal (`"variables": { "cloneRepo": false }`) or a variable that
@@ -85,12 +90,12 @@ template and every change to an existing one.
 24. **A "Start Claude Code" / "Start Codex" notice** per AI agent option, gated on the agent question.
 25. **Use `"stage": "plan"` notices** for warnings before the apply: large downloads, browser logins, Apple ID
     prompts, OS limits.
-26. **Notice text must read well whatever was picked.** No "Google Chrome (recommended) is installed".
+26. **Notice text must read well whatever was picked.** No "Claude Code (recommended) is installed".
 
 ## Aliases
 
 27. **Short aliases for the stack** (`pd` for pnpm dev, `gor` for go run ., `wd` for wrangler dev), in an `aliases`
-    block behind `"Add shell aliases? (recommended)"`. Describe them in the question's description.
+    block behind `"Add shell aliases?"` (default `false`). Describe them in the question's description.
 28. **Check aliases for clashes** with `@codify/github`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
     commands: Go's `gl` became `glint`, iOS's `pi` (the Pi agent's command) became `podi`.
 
@@ -137,18 +142,18 @@ template and every change to an existing one.
     "type": "variable",
     "name": "setUpGit",
     "valueType": "boolean",
-    "label": "Set up Git and GitHub? (recommended)",
-    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Skip it if Git is already set up.",
-    "default": true
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up yet.",
+    "default": false
   },
   {
     "type": "variable",
     "name": "editor",
     "valueType": "enum",
     "label": "Which code editor do you want?",
-    "description": "VS Code is free and set up for this stack. Cursor is VS Code with AI built in. Pick None if you already have an editor.",
-    "options": ["VS Code (recommended)", "Cursor", "None"],
-    "default": "VS Code (recommended)"
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
   },
   {
     "type": "variable",
@@ -163,15 +168,15 @@ template and every change to an existing one.
     "name": "browser",
     "valueType": "enum",
     "label": "Which web browser do you want?",
-    "options": ["Google Chrome (recommended)", "Firefox", "Brave", "None"],
-    "default": "Google Chrome (recommended)"
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
   },
   {
     "type": "variable",
     "name": "shellAliases",
     "valueType": "boolean",
-    "label": "Add shell aliases? (recommended)",
-    "default": true
+    "label": "Add shell aliases?",
+    "default": false
   },
 
   // ### Git and GitHub (optional)
@@ -180,7 +185,7 @@ template and every change to an existing one.
   // ### <The tools this template is about>
 
   // ### Code editor (optional)
-  { "type": "vscode", "extensions": [], "when": { "editor": "VS Code (recommended)" } },
+  { "type": "vscode", "extensions": [], "when": { "editor": "VS Code" } },
   { "type": "cursor", "extensions": [], "when": { "editor": "Cursor" } },
 
   // ### AI coding agent (optional)
@@ -188,7 +193,8 @@ template and every change to an existing one.
   { "type": "codex", "when": { "aiAgent": "Codex" } },
 
   // ### Web browser (optional)
-  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": { "not": "None" } } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "Google Chrome (recommended)" }, "when": { "browser": "Google Chrome" } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": ["Firefox", "Brave"] } },
 
   // ### Shell aliases (optional)
   { "type": "aliases", "aliases": [{ "alias": "ll", "value": "ls -lah" }], "when": { "shellAliases": true } },
