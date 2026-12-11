@@ -4,6 +4,7 @@ import { AptResource } from './resources/apt/apt.js';
 import { AsdfResource } from './resources/asdf/asdf.js';
 import { AsdfInstallResource } from './resources/asdf/asdf-install/asdf-install.js';
 import { AsdfPluginResource } from './resources/asdf/asdf-plugin/asdf-plugin.js';
+import { AurResource } from './resources/aur/aur.js';
 import { AwsCliResource } from './resources/aws-cli/cli/aws-cli.js';
 import { AwsProfileResource } from './resources/aws-cli/profile/aws-profile.js';
 import { Ec2InstanceResource } from './resources/aws-cli/ec2-instance/ec2-instance.js';
@@ -201,6 +202,7 @@ export function createResources(): Resource<any>[] {
     new YumResource(),
     new DnfResource(),
     new PacmanResource(),
+    new AurResource(),
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),

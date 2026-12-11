@@ -15,7 +15,7 @@ on:
     - cron: '30 1 * * *'  # Every day at 01:30 UTC
 
 env:
-  DEFAULT_TESTS: 'pacman git github-cli test/cpp virtualenv pyenv nvm fnm jenv vscode sublime-text'
+  DEFAULT_TESTS: 'pacman aur git github-cli test/cpp virtualenv pyenv nvm fnm jenv vscode sublime-text'
 
 jobs:
   arch:

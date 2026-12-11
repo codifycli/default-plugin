@@ -29,6 +29,8 @@ function resources(): Array<{ file: string; source: string; requires: string[] }
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
     .filter(({ source }) => /extends Resource</.test(source))
+    // Linux-only resources never run on macOS, where these requirements apply (ex: aur clones with git)
+    .filter(({ source }) => !/operatingSystems:\s*\[\s*OS\.Linux\s*\]/.test(source))
     .map(({ full, source }) => {
       const folderSources = fs.readdirSync(path.dirname(full))
         .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))

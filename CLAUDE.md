@@ -377,8 +377,11 @@ pass the name in that manager's options instead of branching:
 await Utils.installViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
 ```
 
-- On Arch only the official repositories are used, never the AUR (snapd, Cursor and Microsoft's VS Code are AUR only:
-  `snap` refuses with an explanation, Cursor uses its AppImage, VS Code and the JetBrains IDEs their tarballs).
+- Resources install from Arch's official repositories, never the AUR (snapd, Cursor and Microsoft's VS Code are AUR
+  only: `snap` refuses with an explanation, Cursor uses its AppImage, VS Code and the JetBrains IDEs their tarballs).
+  AUR packages are only installed when the user lists them in the `aur` resource (yay or paru, installed from the AUR's
+  prebuilt `-bin` packages with `makepkg` + `pacman -U`). The helper runs sudo itself, so it gets the terminal
+  (`stdin: true`); makepkg refuses to run as root. The CLI asks before installing AUR packages declared in templates.
 - A third-party pacman repository is a section of `/etc/pacman.conf`: use `src/utils/pacman-repo.ts`
   (`addPacmanRepo` / `removePacmanRepo` / `updatePacmanConf`) and install with `{ [PackageManager.PACMAN]: { sync: true } }`
   so the new repository's database is downloaded (sublime-text does this).

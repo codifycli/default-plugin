@@ -21,6 +21,7 @@ This plugin provides **50+ resources** for managing common development tools and
 - **yum** - RedHat/CentOS package management
 - **dnf** - Fedora package management
 - **pacman** - Arch Linux package management (Arch, Manjaro, EndeavourOS, CachyOS)
+- **aur** - Community packages from the Arch User Repository, with yay or paru
 - **snap** - Universal Linux packages
 - **macports** - MacPorts package manager
 
