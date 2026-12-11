@@ -782,7 +782,11 @@ getSettings() {
   code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog.
 - Resources that only write files, run `defaults` or download binaries/dmg/pkg require nothing.
 - Always use the helper (or an `Utils.isMacOS()` conditional): `xcode-tools` doesn't exist on Linux.
-- `src/utils/requires.test.ts` scans the resource sources and fails if a resource uses brew or git without declaring it.
+- `requiresOnLinux('curl')`: the resource runs an install script (`runInstallScript`) on Linux. The scripts download
+  with curl and minimal Linux installs don't have it. Combine both helpers when needed:
+  `requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')]`.
+- `src/utils/requires.test.ts` scans the resource sources and fails if a resource uses brew or git without declaring it,
+  or runs an install script without requiring curl.
 
 ### Return Semantics in refresh()
 
