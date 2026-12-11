@@ -11,11 +11,29 @@ import {
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
-import { shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
+import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 import { skipSshKeyFlag } from './gh-login.js';
+
+// GitHub's own package repositories (https://github.com/cli/cli/blob/trunk/docs/install_linux.md). The gh in the
+// distributions' repositories is years behind (Ubuntu 22.04 ships 2.4) and lacks flags Codify uses (--skip-ssh-key).
+const APT_KEY_URL = 'https://cli.github.com/packages/githubcli-archive-keyring.gpg';
+const APT_KEY_PATH = '/etc/apt/keyrings/githubcli-archive-keyring.gpg';
+const APT_SOURCES_PATH = '/etc/apt/sources.list.d/github-cli.sources';
+const APT_SOURCES = `Types: deb
+URIs: https://cli.github.com/packages
+Suites: stable
+Components: main
+Signed-By: ${APT_KEY_PATH}
+`;
+const RPM_REPO_URL = 'https://cli.github.com/packages/rpm/gh-cli.repo';
+const RPM_REPO_PATH = '/etc/yum.repos.d/gh-cli.repo';
 
 export const schema = z
   .object({
@@ -131,6 +149,13 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
 
   async create(plan: CreatePlan<GithubCliConfig>): Promise<void> {
     const $ = getPty();
+    if (Utils.isDebianBased()) {
+      await downloadFile(APT_KEY_URL, APT_KEY_PATH, { requiresRoot: true });
+      await writeRootFile(APT_SOURCES_PATH, APT_SOURCES);
+    } else if (Utils.isRedhatBased()) {
+      await downloadFile(RPM_REPO_URL, RPM_REPO_PATH, { requiresRoot: true });
+    }
+
     await Utils.installViaPkgMgr('gh');
     await this.applyConfig(plan.desiredConfig);
     if (plan.desiredConfig.interactiveLogin) {
@@ -150,6 +175,9 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
 
   async destroy(_plan: DestroyPlan<GithubCliConfig>): Promise<void> {
     await Utils.uninstallViaPkgMgr('gh');
+    if (Utils.isLinux()) {
+      await getPty().spawn(`rm -f ${shellArgs([APT_SOURCES_PATH, APT_KEY_PATH, RPM_REPO_PATH])}`, { requiresRoot: true });
+    }
   }
 
   private async applyConfig(config: Partial<GithubCliConfig>): Promise<void> {
@@ -160,5 +188,17 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
         await $.spawn(`gh config set ${ghKey} ${shellArg(String(value))}`, { interactive: true });
       }
     }
+  }
+}
+
+/** Writes a file owned by root (an apt sources file): written to a temporary file, then installed with mode 644 */
+async function writeRootFile(target: string, contents: string): Promise<void> {
+  const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-gh-'));
+  try {
+    const file = path.join(temporaryDir, path.basename(target));
+    await fs.writeFile(file, contents, 'utf8');
+    await getPty().spawn(`install -D -m 644 ${shellArgs([file, target])}`, { requiresRoot: true });
+  } finally {
+    await fs.rm(temporaryDir, { recursive: true, force: true });
   }
 }
