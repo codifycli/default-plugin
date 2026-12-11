@@ -10,10 +10,11 @@ Codify installs the packages for your distribution, with QEMU for your CPU only 
 
 - Debian, Ubuntu and Mint: `qemu-system-x86` (or `qemu-system-arm` and `qemu-efi-aarch64`), `qemu-utils`, `libvirt-daemon-system`, `libvirt-clients`, `virtinst` and `xorriso`.
 - Fedora, RHEL, Rocky and Alma: `qemu-kvm`, `qemu-img`, `libvirt`, `virt-install` and `xorriso` (plus `edk2-aarch64` on ARM).
+- Arch, Manjaro and EndeavourOS: `qemu-base` (or `qemu-system-aarch64`, `qemu-img` and `edk2-aarch64` on ARM), `libvirt`, `virt-install`, `dnsmasq` and `xorriso`. Arch only lists `dnsmasq` as optional, but the default network needs it.
 
 `xorriso` builds the small cloud-init disk that [libvirt-vm](https://codifycli.com/resources/libvirt-vm) uses to set up VMs made from cloud images.
 
-Then it starts the daemon at boot (`libvirtd` on Debian and Ubuntu, the `virtqemud` sockets on Fedora and RHEL), turns on libvirt's `default` network, which gives VMs internet access through NAT, and adds you to the `libvirt` group. Members of the group can manage VMs without sudo, from the next time they log in.
+Then it starts the daemon at boot (`libvirtd` on Debian and Ubuntu, the `virtqemud` sockets on Fedora, RHEL and Arch), turns on libvirt's `default` network, which gives VMs internet access through NAT, and adds you to the `libvirt` group. Members of the group can manage VMs without sudo, from the next time they log in.
 
 ```json
 [

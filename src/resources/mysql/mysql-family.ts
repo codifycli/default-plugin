@@ -21,7 +21,7 @@ export const MARIADB: MysqlFlavor = { client: 'mariadb', id: 'mariadb', name: 'M
 
 export const DEFAULT_MYSQL_PORT = 3306;
 
-export type MysqlLayout = 'brew' | 'debian' | 'rpm';
+export type MysqlLayout = 'arch' | 'brew' | 'debian' | 'rpm';
 
 /** An installed server */
 export interface MysqlInstallation {
@@ -52,7 +52,11 @@ export function mysqlLayout(flavor: MysqlFlavor): MysqlLayout {
     return 'rpm';
   }
 
-  throw new Error(`${flavor.name} can be installed on macOS, ${flavor.id === 'mysql' ? 'Ubuntu based' : 'Debian based'} and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.`);
+  if (Utils.isArchBased()) {
+    return 'arch';
+  }
+
+  throw new Error(`${flavor.name} can be installed on macOS, ${flavor.id === 'mysql' ? 'Ubuntu based' : 'Debian based'}, Red Hat based (Fedora, RHEL, Rocky, Alma)${flavor.id === 'mariadb' ? ' and Arch based (Arch, Manjaro, EndeavourOS)' : ''} systems.`);
 }
 
 export function optionFilePath(flavor: MysqlFlavor, layout: MysqlLayout, brewPrefix = ''): string {
@@ -65,6 +69,8 @@ export function optionFilePath(flavor: MysqlFlavor, layout: MysqlLayout, brewPre
       return `/etc/mysql/${flavor.id === 'mysql' ? 'mysql' : 'mariadb'}.conf.d/99-codify.cnf`;
     }
 
+    // Arch's /etc/my.cnf includes /etc/my.cnf.d too
+    case 'arch':
     case 'rpm': {
       return '/etc/my.cnf.d/99-codify.cnf';
     }
@@ -126,8 +132,21 @@ async function brewFormulae(flavor: MysqlFlavor): Promise<string[]> {
   return status === SpawnStatus.SUCCESS ? parseBrewFormulae(data, flavor) : [];
 }
 
+/** The package manager of a Linux layout */
+export function linuxPackageManager(layout: MysqlLayout): PackageManager {
+  return { arch: PackageManager.PACMAN, brew: PackageManager.BREW, debian: PackageManager.APT, rpm: PackageManager.DNF }[layout];
+}
+
 async function linuxServerPackages(flavor: MysqlFlavor, layout: MysqlLayout): Promise<string[]> {
   const $ = getPty();
+  if (layout === 'arch') {
+    // Arch packages MariaDB as `mariadb`. MySQL only comes from the AUR (mysql, mysql80...)
+    const names = flavor.id === 'mariadb' ? ['mariadb'] : ['mysql', 'mysql80', 'mysql84'];
+    const { data } = await $.spawnSafe(`pacman -Qq ${names.join(' ')}`);
+    const installed = new Set(data.split(/\r?\n/).map((l) => l.trim()));
+    return names.filter((n) => installed.has(n));
+  }
+
   if (layout === 'debian') {
     const pattern = shellArg(`${flavor.id}-server*`);
     const { data } = await $.spawnSafe(`dpkg-query -W -f='\${db:Status-Abbrev} \${Package}\\n' ${pattern}`);
@@ -229,6 +248,21 @@ export async function installServer(flavor: MysqlFlavor, version: string | undef
       // Versioned formulae are keg-only: not linked into the Homebrew bin folder
       await FileUtils.addPathToShellRc(path.join(await brewPrefix(), 'opt', formula, 'bin'), false);
     }
+  } else if (layout === 'arch') {
+    if (flavor.id === 'mysql') {
+      throw new Error('MySQL isn\'t in the Arch repositories, only in the AUR. Use the mariadb resource, which Arch packages, or install MySQL with the aur resource.');
+    }
+
+    if (version) {
+      Utils.log(`${flavor.name}: version is only used on macOS. On Linux Codify installs the version your distribution packages.`);
+    }
+
+    await Utils.installViaPkgMgr('mariadb', undefined, PackageManager.PACMAN);
+    // Unlike Debian and Fedora, Arch's package doesn't create the data directory: the service can't start without it
+    if (!(await FileUtils.dirExists('/var/lib/mysql/mysql'))) {
+      Utils.log('Creating the MariaDB data directory in /var/lib/mysql (mariadb-install-db).');
+      await getPty().spawn('mariadb-install-db --user=mysql --basedir=/usr --datadir=/var/lib/mysql', { requiresRoot: true });
+    }
   } else {
     if (flavor.id === 'mysql' && await Utils.isDebian()) {
       throw new Error('MySQL isn\'t packaged for Debian: its default-mysql-server package installs MariaDB. Use the mariadb resource instead.');
@@ -269,7 +303,7 @@ export async function uninstallServer(installation: MysqlInstallation): Promise<
   } else {
     for (const pkg of installation.packages) {
       // eslint-disable-next-line no-await-in-loop
-      await Utils.uninstallViaPkgMgr(pkg, undefined, installation.layout === 'debian' ? PackageManager.APT : PackageManager.DNF);
+      await Utils.uninstallViaPkgMgr(pkg, undefined, linuxPackageManager(installation.layout));
     }
 
     await $.spawnSafe(`rm -rf ${shellArg(installation.dataDir)} ${shellArg(installation.optionFile)}`, { requiresRoot: true });

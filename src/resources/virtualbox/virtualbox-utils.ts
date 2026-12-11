@@ -145,3 +145,17 @@ export async function listVms(): Promise<string[]> {
   const { data, status } = await getPty().spawnSafe('VBoxManage list vms');
   return status === SpawnStatus.SUCCESS ? parseVmList(data) : [];
 }
+
+/**
+ * The packages with VirtualBox's kernel modules on Arch, for the package of the running kernel (`pacman -Qqo
+ * /usr/lib/modules/$(uname -r)/vmlinuz`): prebuilt modules for Arch's stock `linux`, otherwise DKMS builds them against
+ * the kernel's headers (linux-lts-headers, linux-zen-headers, Manjaro's linux66-headers, linux-cachyos-headers...).
+ */
+export function archHostModulePackages(kernelPackage: string | undefined): string[] {
+  const pkg = kernelPackage?.trim();
+  if (pkg === 'linux') {
+    return ['virtualbox-host-modules-arch'];
+  }
+
+  return ['virtualbox-host-dkms', pkg ? `${pkg}-headers` : 'linux-headers'];
+}

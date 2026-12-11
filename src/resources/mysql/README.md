@@ -8,7 +8,7 @@ This resource installs the MySQL server, keeps it running in the background, and
 
 On macOS, Codify installs Homebrew's `mysql` formula, or `mysql@<version>` when you set `version` (8.4 and 9.7 are the long term support releases), and adds its `bin` folder to your PATH since versioned formulae aren't linked. Homebrew creates the data directory with a root account that has no password.
 
-On Ubuntu Codify installs `mysql-server`, on Fedora `community-mysql-server` and on RHEL, Rocky and Alma `mysql-server`. You get the version your distribution packages and `version` is ignored. Debian isn't supported: it has no MySQL packages, and its `default-mysql-server` installs MariaDB. On Linux Codify also creates an account named after your user that logs in over the local socket without a password and has every privilege, so you can run `mysql` without `sudo`. Codify uses it to read and change the server.
+On Ubuntu Codify installs `mysql-server`, on Fedora `community-mysql-server` and on RHEL, Rocky and Alma `mysql-server`. You get the version your distribution packages and `version` is ignored. Debian isn't supported: it has no MySQL packages, and its `default-mysql-server` installs MariaDB. Neither is Arch, where MySQL is only in the AUR: use [mariadb](https://codifycli.com/resources/mariadb), or install MySQL with the [aur](https://codifycli.com/resources/aur) resource. On Linux Codify also creates an account named after your user that logs in over the local socket without a password and has every privilege, so you can run `mysql` without `sudo`. Codify uses it to read and change the server.
 
 ```json
 [

@@ -6,7 +6,7 @@ export const LIBVIRT_URI = 'qemu:///system';
 /** libvirt's default storage pool. Disks of libvirt-vm VMs live here as <name>.qcow2 */
 export const IMAGES_DIR = '/var/lib/libvirt/images';
 
-export type LinuxLayout = 'debian' | 'rpm';
+export type LinuxLayout = 'arch' | 'debian' | 'rpm';
 export type CpuArch = 'arm64' | 'x64';
 
 export function linuxLayout(): LinuxLayout {
@@ -18,7 +18,11 @@ export function linuxLayout(): LinuxLayout {
     return 'rpm';
   }
 
-  throw new Error('libvirt can be installed on Debian based (Debian, Ubuntu, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.');
+  if (Utils.isArchBased()) {
+    return 'arch';
+  }
+
+  throw new Error('libvirt can be installed on Debian based (Debian, Ubuntu, Mint), Red Hat based (Fedora, RHEL, Rocky, Alma) and Arch based (Arch, Manjaro, EndeavourOS) systems.');
 }
 
 /**
@@ -31,6 +35,15 @@ export function libvirtPackages(layout: LinuxLayout, arch: CpuArch): string[] {
     return [
       ...(arch === 'arm64' ? ['qemu-system-arm', 'qemu-efi-aarch64'] : ['qemu-system-x86']),
       'qemu-utils', 'libvirt-daemon-system', 'libvirt-clients', 'virtinst', 'xorriso',
+    ];
+  }
+
+  // Arch: qemu-base is QEMU for this machine's architecture without a display. dnsmasq is only an optional dependency
+  // of libvirt there, but the default NAT network needs it.
+  if (layout === 'arch') {
+    return [
+      ...(arch === 'arm64' ? ['qemu-system-aarch64', 'qemu-img', 'edk2-aarch64'] : ['qemu-base']),
+      'libvirt', 'virt-install', 'dnsmasq', 'xorriso',
     ];
   }
 

@@ -7,8 +7,11 @@ import { ServiceRef, hasSystemd, isAutoStartEnabled, setAutoStart } from '../../
 /** Installed when `version` isn't set. The newest major takes a few months to get extensions like pgvector. */
 export const DEFAULT_POSTGRES_VERSION = '18';
 
-/** How PostgreSQL is packaged: Homebrew's postgresql@N, PGDG's apt packages, PGDG's rpm packages */
-export type PostgresLayout = 'brew' | 'debian' | 'rpm';
+/** How PostgreSQL is packaged: Homebrew's postgresql@N, PGDG's apt packages, PGDG's rpm packages, Arch's postgresql */
+export type PostgresLayout = 'arch' | 'brew' | 'debian' | 'rpm';
+
+/** Arch's data directory: the one its postgresql.service starts */
+export const ARCH_DATA_DIR = '/var/lib/postgres/data';
 
 export interface PostgresPaths {
   bin: string;
@@ -30,7 +33,11 @@ export function postgresLayout(): PostgresLayout {
     return 'rpm';
   }
 
-  throw new Error('PostgreSQL can be installed on macOS, Debian based (Debian, Ubuntu, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.');
+  if (Utils.isArchBased()) {
+    return 'arch';
+  }
+
+  throw new Error('PostgreSQL can be installed on macOS, Debian based (Debian, Ubuntu, Mint), Red Hat based (Fedora, RHEL, Rocky, Alma) and Arch based (Arch, Manjaro, EndeavourOS) systems.');
 }
 
 export function postgresPaths(layout: PostgresLayout, major: string, brewPrefix = ''): PostgresPaths {
@@ -53,6 +60,16 @@ export function postgresPaths(layout: PostgresLayout, major: string, brewPrefix 
       };
     }
 
+    // Arch packages one major at a time, in the standard paths
+    case 'arch': {
+      return {
+        bin: '/usr/bin',
+        data: ARCH_DATA_DIR,
+        service: { systemd: 'postgresql' },
+        socketDir: '/run/postgresql',
+      };
+    }
+
     case 'rpm': {
       return {
         bin: `/usr/pgsql-${major}/bin`,
@@ -62,6 +79,14 @@ export function postgresPaths(layout: PostgresLayout, major: string, brewPrefix 
       };
     }
   }
+}
+
+/**
+ * The major of Arch's postgresql package from `pacman -Q postgresql` ("postgresql 18.1-1") or the Version line of
+ * `pacman -Si postgresql` ("Version         : 18.1-1")
+ */
+export function parsePacmanPostgresMajor(output: string): string | undefined {
+  return /(?:^postgresql\s+|^Version\s*:\s*)(?:\d+:)?(\d+)\./m.exec(output)?.[1];
 }
 
 /** The majors in `brew list --formula -1` (postgresql@16, postgresql@17), newest first */
@@ -119,6 +144,12 @@ export async function installedMajors(): Promise<string[]> {
     return status === SpawnStatus.SUCCESS ? parseBrewMajors(data) : [];
   }
 
+  if (layout === 'arch') {
+    const { status, data } = await getPty().spawnSafe('pacman -Q postgresql');
+    const major = status === SpawnStatus.SUCCESS ? parsePacmanPostgresMajor(data) : undefined;
+    return major && (await FileUtils.fileExists('/usr/bin/postgres')) ? [major] : [];
+  }
+
   const [root, pattern] = layout === 'debian'
     ? ['/usr/lib/postgresql', /^(\d+)$/]
     : ['/usr', /^pgsql-(\d+)$/];
@@ -163,11 +194,16 @@ export async function installPostgres(major: string, autoStart: boolean): Promis
 
       break;
     }
+
+    case 'arch': {
+      await installArchPostgres(major);
+      break;
+    }
   }
 
   // brew links postgresql@N only on request (keg-only) and PGDG's rpm packages don't put it in /usr/bin. Debian has
-  // wrappers in /usr/bin that pick the cluster.
-  if (layout !== 'debian') {
+  // wrappers in /usr/bin that pick the cluster, and Arch installs into /usr/bin.
+  if (layout === 'brew' || layout === 'rpm') {
     await FileUtils.addPathToShellRc(paths.bin, false);
   }
 
@@ -196,6 +232,12 @@ export async function uninstallPostgres(major: string): Promise<void> {
       break;
     }
 
+    case 'arch': {
+      await Utils.uninstallViaPkgMgr('postgresql', undefined, PackageManager.PACMAN);
+      await $.spawnSafe(`rm -rf ${ARCH_DATA_DIR}`, { requiresRoot: true });
+      break;
+    }
+
     case 'rpm': {
       for (const pkg of ['contrib', 'server', '']) {
         // eslint-disable-next-line no-await-in-loop
@@ -209,12 +251,33 @@ export async function uninstallPostgres(major: string): Promise<void> {
 
   Utils.log(`Deleted the PostgreSQL ${major} data directory ${paths.data}.`);
 
-  if (layout !== 'debian') {
+  if (layout === 'brew' || layout === 'rpm') {
     await FileUtils.removeLineFromShellRc(`export PATH="${paths.bin}:$PATH"`);
   }
 
-  if (layout !== 'brew' && (await installedMajors()).length === 0) {
+  if ((layout === 'debian' || layout === 'rpm') && (await installedMajors()).length === 0) {
     await removeRepository(layout);
+  }
+}
+
+/**
+ * Arch has one PostgreSQL, the current major: an older one can't be installed from its repositories. The package
+ * doesn't create the data directory, so initdb runs as the postgres user, like Arch's wiki says.
+ */
+async function installArchPostgres(major: string): Promise<void> {
+  const $ = getPty();
+  const { status, data } = await $.spawnSafe('pacman -Si postgresql');
+  const available = status === SpawnStatus.SUCCESS ? parsePacmanPostgresMajor(data) : undefined;
+  if (available && available !== major) {
+    throw new Error(`Arch packages PostgreSQL ${available} only, and the config asks for ${major}. Set version to "${available}" (older majors are only in the AUR).`);
+  }
+
+  await Utils.installViaPkgMgr('postgresql', undefined, PackageManager.PACMAN);
+
+  const initialized = await $.spawnSafe(`test -f ${ARCH_DATA_DIR}/PG_VERSION`, { requiresRoot: true });
+  if (initialized.status !== SpawnStatus.SUCCESS) {
+    Utils.log(`Creating the PostgreSQL data directory ${ARCH_DATA_DIR} (initdb).`);
+    await $.spawn(`runuser -u postgres -- initdb --locale=C.UTF-8 --encoding=UTF8 -D ${ARCH_DATA_DIR}`, { requiresRoot: true });
   }
 }
 

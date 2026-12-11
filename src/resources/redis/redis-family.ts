@@ -20,7 +20,7 @@ export const VALKEY: RedisFlavor = { debianPackage: 'valkey-server', id: 'valkey
 
 export const DEFAULT_REDIS_PORT = 6379;
 
-export type RedisLayout = 'brew' | 'debian' | 'rpm';
+export type RedisLayout = 'arch' | 'brew' | 'debian' | 'rpm';
 
 export interface RedisInstallation {
   cli: string;
@@ -44,7 +44,11 @@ export function redisLayout(flavor: RedisFlavor): RedisLayout {
     return 'rpm';
   }
 
-  throw new Error(`${flavor.name} can be installed on macOS, Debian based (Debian, Ubuntu, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.`);
+  if (Utils.isArchBased()) {
+    return 'arch';
+  }
+
+  throw new Error(`${flavor.name} can be installed on macOS, Debian based (Debian, Ubuntu, Mint), Red Hat based (Fedora, RHEL, Rocky, Alma) and Arch based (Arch, Manjaro, EndeavourOS) systems.`);
 }
 
 export function redisInstallation(flavor: RedisFlavor, layout: RedisLayout, brewPrefix = ''): RedisInstallation {
@@ -71,6 +75,10 @@ export function redisInstallation(flavor: RedisFlavor, layout: RedisLayout, brew
 
 function linuxPackage(flavor: RedisFlavor, layout: RedisLayout): string {
   return layout === 'debian' ? flavor.debianPackage : flavor.id;
+}
+
+function linuxPackageManager(layout: RedisLayout): PackageManager {
+  return { arch: PackageManager.PACMAN, brew: PackageManager.BREW, debian: PackageManager.APT, rpm: PackageManager.DNF }[layout];
 }
 
 let cachedBrewPrefix: string | undefined;
@@ -100,6 +108,12 @@ async function isInstalled(flavor: RedisFlavor, layout: RedisLayout): Promise<bo
     case 'rpm': {
       // Fedora's valkey-compat-redis provides "redis": ask for the package by its own name
       const { data, status } = await $.spawnSafe(`rpm -q --qf '%{NAME}\\n' ${linuxPackage(flavor, layout)}`);
+      return status === SpawnStatus.SUCCESS && data.trim() === flavor.id;
+    }
+
+    case 'arch': {
+      // -Qq prints the installed package's own name, never one it provides
+      const { data, status } = await $.spawnSafe(`pacman -Qq ${flavor.id}`);
       return status === SpawnStatus.SUCCESS && data.trim() === flavor.id;
     }
   }
@@ -146,6 +160,15 @@ export async function installServer(flavor: RedisFlavor, autoStart: boolean): Pr
       await Utils.installViaPkgMgr(flavor.id, undefined, PackageManager.DNF);
       break;
     }
+
+    case 'arch': {
+      if (flavor.id === 'redis') {
+        throw new Error('Arch replaced Redis with Valkey in 2024: redis is only in the AUR now. Use the valkey resource, which works with the same clients, or install redis with the aur resource.');
+      }
+
+      await Utils.installViaPkgMgr(flavor.id, undefined, PackageManager.PACMAN);
+      break;
+    }
   }
 
   const installation = await findInstallation(flavor);
@@ -171,7 +194,7 @@ export async function uninstallServer(installation: RedisInstallation): Promise<
       () => {},
     );
   } else {
-    await Utils.uninstallViaPkgMgr(linuxPackage(flavor, layout), undefined, layout === 'debian' ? PackageManager.APT : PackageManager.DNF);
+    await Utils.uninstallViaPkgMgr(linuxPackage(flavor, layout), undefined, linuxPackageManager(layout));
   }
 
   Utils.log(`${flavor.name} was uninstalled. Its data (dump.rdb, appendonly files) stays in ${installation.dataDir}.`);

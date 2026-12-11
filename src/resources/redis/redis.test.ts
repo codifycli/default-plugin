@@ -38,6 +38,7 @@ describe('redis helpers', () => {
   it('knows each layout', () => {
     expect(redisInstallation(REDIS, 'debian').service).toEqual({ systemd: 'redis-server' });
     expect(redisInstallation(VALKEY, 'rpm')).toMatchObject({ cli: '/usr/bin/valkey-cli', service: { systemd: 'valkey' } });
+    expect(redisInstallation(VALKEY, 'arch')).toMatchObject({ configFile: '/etc/valkey/valkey.conf', service: { systemd: 'valkey' } });
     expect(redisInstallation(VALKEY, 'brew', '/opt/homebrew')).toMatchObject({ cli: '/opt/homebrew/bin/valkey-cli', service: { brew: 'valkey' } });
   });
 

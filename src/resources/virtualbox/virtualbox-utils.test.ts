@@ -1,22 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-  aptSourceLine,
-  debianCodename,
-  hasExtensionPack,
-  isRunningState,
-  linuxPackageName,
-  macDmgName,
-  parseCapacityMiB,
-  parseDetectedOsType,
-  parseMachineReadable,
-  parseSshPort,
-  parseVersion,
-  parseVmList,
-  primaryDisk,
-  sshRule,
-  storageLayout,
-} from './virtualbox-utils.js';
+import { aptSourceLine, debianCodename, hasExtensionPack, isRunningState, linuxPackageName, macDmgName, parseCapacityMiB, parseDetectedOsType, parseMachineReadable, parseSshPort, parseVersion, parseVmList, primaryDisk, sshRule, storageLayout, archHostModulePackages } from './virtualbox-utils.js';
 
 // Output of VBoxManage 7.2.22
 const SHOWVMINFO = `name="test1"
@@ -108,5 +92,13 @@ describe('VirtualBox utils', () => {
       dvd: { controller: 'IDE', port: 1, device: 0 },
     });
     expect(storageLayout(true).disk.controller).toBe('VirtioSCSI');
+  });
+
+  it('picks the kernel module packages of the running Arch kernel', () => {
+    expect(archHostModulePackages('linux\n')).toEqual(['virtualbox-host-modules-arch']);
+    expect(archHostModulePackages('linux-lts')).toEqual(['virtualbox-host-dkms', 'linux-lts-headers']);
+    expect(archHostModulePackages('linux66')).toEqual(['virtualbox-host-dkms', 'linux66-headers']);
+    expect(archHostModulePackages('linux-cachyos')).toEqual(['virtualbox-host-dkms', 'linux-cachyos-headers']);
+    expect(archHostModulePackages(undefined)).toEqual(['virtualbox-host-dkms', 'linux-headers']);
   });
 });
