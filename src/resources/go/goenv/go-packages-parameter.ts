@@ -125,6 +125,8 @@ export class GoPackagesParameter extends StatefulParameter<GoPackagesConfig, GoP
       const version = goPackageVersion(pkg) ?? 'latest';
       await $.spawn(`go install${tags} ${shellArg(`${goPackagePath(pkg)}@${version}`)}`, { interactive: true });
     }
+
+    await rehash(packages);
   }
 
   private async uninstall(packages: GoPackage[]): Promise<void> {
@@ -136,7 +138,18 @@ export class GoPackagesParameter extends StatefulParameter<GoPackagesConfig, GoP
         await fs.rm(binary.file, { force: true });
       }
     }
+
+    await rehash(packages);
   }
+}
+
+/**
+ * goenv only finds programs in GOPATH/bin through its shims, which `goenv rehash` makes (goenv install runs it,
+ * go install doesn't). Without it, gopls or air aren't found in a new terminal.
+ */
+async function rehash(packages: GoPackage[]): Promise<void> {
+  if (packages.length === 0) return;
+  await getPty().spawnSafe('goenv rehash', { interactive: true });
 }
 
 /** The binaries in the Go bin directory, or null when Go isn't available */
