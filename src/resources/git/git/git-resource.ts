@@ -4,7 +4,6 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import { GitEmailParameter } from './git-email-paramater.js';
 import { GitNameParameter } from './git-name-parameter.js';
 import { GitSigningKeyParameter } from './git-signing-key-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   email: z.string().optional().describe('The email address for your commits (git config --global user.email).'),
@@ -56,7 +55,7 @@ export class GitResource extends Resource<GitConfig> {
   getSettings(): ResourceSettings<GitConfig> {
     return {
       id: 'git',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -18,7 +18,6 @@ import path from 'node:path';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { runInstallScript } from '../../utils/download.js';
-import { requiresOnLinux } from '../../utils/requires.js';
 
 const CLAUDE_DIR = path.join(os.homedir(), '.claude');
 const CLAUDE_MD_PATH = path.join(CLAUDE_DIR, 'CLAUDE.md');
@@ -130,7 +129,7 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnLinux('curl'),
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         globalClaudeMd: { canModify: true, primary: true },

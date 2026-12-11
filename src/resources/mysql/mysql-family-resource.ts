@@ -15,13 +15,12 @@ import { MysqlDatabasesParameter } from './databases-parameter.js';
 import { MysqlFamilyConfig } from './mysql-schema.js';
 import { ServerSettingValue, normalizeOptionName, normalizeSettingValue, quoteString, versionMatches } from './mysql-sql.js';
 import { MysqlUsersParameter } from './users-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { isAutoStartEnabled, restartService, setAutoStart, waitFor } from '../../utils/services.js';
 
 /** Settings shared by mysql and mariadb. Each resource adds its id, schema, distros and registry metadata. */
 export function mysqlFamilySettings(flavor: MysqlFlavor): Omit<ResourceSettings<MysqlFamilyConfig>, 'id' | 'operatingSystems' | 'schema'> {
   return {
-    requires: requiresOnMacOS('homebrew'),
+    requires: { macOS: ['homebrew'] },
     dependencies: ['homebrew'],
     parameterSettings: {
       // Only Homebrew installs a chosen version

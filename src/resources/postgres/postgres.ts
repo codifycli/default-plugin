@@ -26,7 +26,6 @@ import { RESERVED_POSTGRES_SETTINGS, quoteLiteral } from './postgres-sql.js';
 import { PostgresDatabasesParameter } from './databases-parameter.js';
 import { PostgresSettingsParameter, restartPostgres } from './settings-parameter.js';
 import { PostgresUsersParameter } from './users-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 
 const identifier = z.string().min(1).max(63);
 
@@ -123,7 +122,7 @@ export class PostgresResource extends Resource<PostgresConfig> {
   getSettings(): ResourceSettings<PostgresConfig> {
     return {
       id: 'postgres',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       linuxDistros: [LinuxDistro.DEBIAN_BASED, LinuxDistro.RPM_BASED],
       schema,

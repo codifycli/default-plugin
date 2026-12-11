@@ -19,7 +19,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { ComponentsParameter } from './components-parameter.js';
 import { NO_PROMPTS_ENV, gcloudCommand, sdkDir } from './gcloud-cli.js';
@@ -84,10 +83,9 @@ export class GcloudResource extends Resource<GcloudConfig> {
   getSettings(): ResourceSettings<GcloudConfig> {
     return {
       id: 'gcloud',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],
       parameterSettings: {
         components: { stateful: new ComponentsParameter(), primary: true, destroyItems: true },
         project: { canModify: true, primary: true },

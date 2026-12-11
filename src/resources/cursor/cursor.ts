@@ -20,7 +20,6 @@ import { findCursorApps } from './cursor-paths.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { downloadFile } from '../../utils/download.js';
 
@@ -100,7 +99,7 @@ export class CursorResource extends Resource<CursorConfig> {
     return {
       id: 'cursor',
       description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

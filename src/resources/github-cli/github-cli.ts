@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { downloadFile } from '../../utils/download.js';
 import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 import { skipSshKeyFlag } from './gh-login.js';
@@ -73,7 +72,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   getSettings(): ResourceSettings<GithubCliConfig> {
     return {
       id: 'github-cli',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

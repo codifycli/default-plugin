@@ -19,7 +19,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { MACOS_APP_PATH, MACOS_BINARY, PluginsParameter, findConfigDir, getOrCreateConfigDir } from './plugins-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { JetBrainsTarballProduct, installTarball, isTarballInstalled, uninstallTarball } from '../jetbrains/common/jetbrains-tarball.js';
 
@@ -96,7 +95,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
   getSettings(): ResourceSettings<WebStormConfig> {
     return {
       id: 'webstorm',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

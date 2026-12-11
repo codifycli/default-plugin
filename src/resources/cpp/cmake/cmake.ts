@@ -10,7 +10,6 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { arePackagesInstalled, detectSystemPackageManager, installPackages, SystemPackageManager, uninstallPackages } from '../system-packages.js';
 
 export const schema = z.object({
@@ -55,7 +54,7 @@ export class CmakeResource extends Resource<CmakeConfig> {
   getSettings(): ResourceSettings<CmakeConfig> {
     return {
       id: 'cmake',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

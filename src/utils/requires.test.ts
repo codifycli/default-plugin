@@ -1,9 +1,9 @@
-import { Utils } from '@codifycli/plugin-core';
+import { describeResources } from '@codifycli/plugin-core';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { requiresOnLinux, requiresOnMacOS } from './requires.js';
+import { createResources } from '../plugin-resources.js';
 
 const RESOURCES_DIR = path.resolve(import.meta.dirname, '../resources');
 
@@ -25,6 +25,19 @@ function resourceFiles(dir = RESOURCES_DIR): string[] {
 }
 
 /** Resource files with their source, plus the helpers they use (stateful parameters in the same folder, jetbrains/common) */
+// What each resource requires on each OS, as the registry gets it (whatever OS the tests run on)
+const REQUIRES = new Map(describeResources('default', createResources()).map((d) => [d.definition.type, d.requires]));
+
+/** The type of a resource that extends an abstract base resource (redis-family-resource.ts: redis) */
+function subclassType(source: string): string {
+  const base = source.match(/abstract class (\w+) extends Resource</)?.[1];
+  if (!base) return '';
+  const subclass = resourceFiles()
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .find((s) => new RegExp(`extends ${base}\\b`).test(s));
+  return subclass?.match(/\bid: '([^']+)'/)?.[1] ?? '';
+}
+
 function resources(): Array<{ file: string; source: string; requires: string[]; linuxRequires: string[] }> {
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
@@ -40,29 +53,16 @@ function resources(): Array<{ file: string; source: string; requires: string[]; 
       const common = source.includes('JetBrainsCommon')
         ? [fs.readFileSync(path.join(RESOURCES_DIR, 'jetbrains/common/jetbrains-common.ts'), 'utf8')]
         : [];
-      const requires = [...source.matchAll(/requiresOnMacOS\(([^)]*)\)/g)]
-        .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((t) => t[1]));
-
-      const linuxRequires = [...source.matchAll(/requiresOnLinux\(([^)]*)\)/g)]
-        .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((t) => t[1]));
+      const type = source.match(/\bid: '([^']+)'/)?.[1] ?? subclassType(source);
+      const byOs = REQUIRES.get(type) ?? {};
+      const requires = byOs.macOS ?? [];
+      const linuxRequires = byOs.linux ?? [];
 
       return { file: path.relative(RESOURCES_DIR, full), source: [...folderSources, ...common].join('\n'), requires, linuxRequires };
     });
 }
 
-describe('requiresOnMacOS', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('returns the types on macOS and nothing elsewhere', () => {
-    vi.spyOn(Utils, 'isMacOS').mockReturnValue(true);
-    expect(requiresOnMacOS('homebrew', 'xcode-tools')).toEqual(['homebrew', 'xcode-tools']);
-
-    vi.spyOn(Utils, 'isMacOS').mockReturnValue(false);
-    expect(requiresOnMacOS('homebrew')).toEqual([]);
-  });
-
+describe('requires', () => {
   it('finds the resources', () => {
     expect(resources().length).toBeGreaterThan(50);
   });
@@ -94,18 +94,4 @@ describe('requiresOnMacOS', () => {
       }
     },
   );
-});
-
-describe('requiresOnLinux', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('returns the types on Linux and nothing elsewhere', () => {
-    vi.spyOn(Utils, 'isLinux').mockReturnValue(true);
-    expect(requiresOnLinux('curl')).toEqual(['curl']);
-
-    vi.spyOn(Utils, 'isLinux').mockReturnValue(false);
-    expect(requiresOnLinux('curl')).toEqual([]);
-  });
 });

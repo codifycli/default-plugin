@@ -239,10 +239,10 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
   const Catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> } = require('../dist/catalog.json');
 
-  // requiresOnMacOS() only fills `requires` on macOS (build.ts collects the metadata as on macOS), and the registry pages
-  // show it ("Requires homebrew on macOS")
-  if (!Metadata.some((m) => m.requires?.length)) {
-    throw new Error('dist/metadata.json has no `requires`: build the plugin with npm run build (scripts/build.ts collects it as on macOS) before deploying.');
+  // `requires` per OS ({ "macOS": ["homebrew"], "linux": ["curl"] }), which the registry pages show. scripts/build.ts
+  // collects it with describeResources(), so an empty one everywhere means the metadata is stale or broken.
+  if (!Metadata.some((m) => Object.keys(m.requires ?? {}).length > 0)) {
+    throw new Error('dist/metadata.json has no `requires`: build the plugin with npm run build before deploying.');
   }
 
   const metadataByType = new Map(Metadata.map((m) => [m.type, m]));
@@ -294,7 +294,7 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
       icon_url: iconUrls.get(type) ?? null,
       alternatives: metadata?.alternatives ?? [],
       group_slug: metadata?.group ?? null,
-      requires: metadata?.requires ?? [],
+      requires: metadata?.requires ?? {},
       dependencies: metadata?.dependencies ?? [],
       // Editors show these (and the required parameters) first and the other optional ones under "More options"
       primary_parameters: metadata?.primaryParameters ?? [],

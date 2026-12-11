@@ -1,7 +1,6 @@
 import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as os from 'node:os';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
   .describe('Installs Git LFS (Large File Storage), which keeps large files like images and datasets out of the git history, and runs git lfs install to turn it on.');
@@ -29,7 +28,7 @@ export class GitLfsResource extends Resource<GitLfsConfig> {
   getSettings(): ResourceSettings<GitLfsConfig> {
     return {
       id: 'git-lfs',
-      requires: requiresOnMacOS('homebrew', 'xcode-tools'),
+      requires: { macOS: ['homebrew', 'xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],

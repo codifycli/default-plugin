@@ -15,7 +15,6 @@ import { CodexConfigParameter } from './config-parameter.js';
 import { codexMcpServerSchema } from './mcp-server-schema.js';
 import { CodexMcpServersParameter } from './mcp-servers-parameter.js';
 import { runInstallScript } from '../../utils/download.js';
-import { requiresOnLinux } from '../../utils/requires.js';
 
 const codexConfigSchema = z
   .object({
@@ -136,7 +135,7 @@ export class CodexResource extends Resource<CodexConfig> {
     return {
       id: 'codex',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnLinux('curl'),
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         config: { stateful: new CodexConfigParameter(), order: 1, primary: true },

@@ -20,7 +20,6 @@ import { untildify } from '../../utils/untildify.js';
 import { CasksParameter } from './casks-parameter.js'
 import { FormulaeParameter } from './formulae-parameter.js';
 import { TapsParameter } from './tap-parameter.js';
-import { requiresOnLinux, requiresOnMacOS } from '../../utils/requires.js';
 import { downloadFile, runInstallScript } from '../../utils/download.js';
 
 export const schema = z.object({
@@ -67,7 +66,7 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'homebrew',
-      requires: [...requiresOnMacOS('xcode-tools'), ...requiresOnLinux('curl')],
+      requires: { macOS: ['xcode-tools'], linux: ['curl'] },
       parameterSettings: {
         taps: { stateful: new TapsParameter(), order: 1 },
         formulae: { stateful: new FormulaeParameter(), order: 2, primary: true, destroyItems: true },

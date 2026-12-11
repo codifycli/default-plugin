@@ -12,7 +12,6 @@ import path from 'node:path';
 import { FileUtils } from '../../../utils/file-utils.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleSshConfigs } from '../../ssh/examples.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   repository: z.string().optional().describe('URL of the repository to clone, HTTPS or SSH (e.g. git@github.com:org/repo.git).'),
@@ -45,7 +44,7 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

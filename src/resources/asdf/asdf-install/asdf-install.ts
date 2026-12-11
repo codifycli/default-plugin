@@ -13,7 +13,6 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
 
 const schema = z.object({
@@ -73,7 +72,7 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
   getSettings(): ResourceSettings<AsdfInstallConfig> {
     return {
       id: 'asdf-install',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,

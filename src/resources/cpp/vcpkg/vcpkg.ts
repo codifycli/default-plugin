@@ -15,7 +15,6 @@ import path from 'node:path';
 
 import { DEFAULT_VCPKG_DIRECTORY, VcpkgPackagesParameter, vcpkgRoot } from './packages-parameter.js';
 import { vcpkgShellRcLines } from './vcpkg-utils.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { assertSafeDoubleQuotedShellValue, shellArg } from '../../../utils/shell-escape.js';
 
 export const schema = z.object({
@@ -64,7 +63,7 @@ export class VcpkgResource extends Resource<VcpkgConfig> {
   getSettings(): ResourceSettings<VcpkgConfig> {
     return {
       id: 'vcpkg',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // Ports are built from source with CMake and the compiler.

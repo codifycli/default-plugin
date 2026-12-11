@@ -7,7 +7,6 @@ import path from 'node:path';
 
 import { announceSite } from '../../../utils/deploy-url.js';
 import { redeploySchema, withRedeploy } from '../../../utils/redeploy.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { defaultBuildCommand } from '../../cloudflare/wrangler-utils.js';
 import { quote, readProjectFiles, wrapCommand } from '../../project-install/package-managers.js';
 import { exampleGithubPagesProject, exampleGithubPagesUserSite } from '../examples.js';
@@ -53,7 +52,7 @@ export class GithubPagesResource extends Resource<GithubPagesConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // Commits and pushes with git.
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       dependencies: ['github-cli', 'github-cli-auth', 'git', 'git-repository', 'git-repositories', 'web-app', 'project-install', 'project-installs'],
       parameterSettings: {
         // Only Pages being on for the repository is tracked. The rest describes how to publish it the first time.
