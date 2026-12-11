@@ -17,7 +17,7 @@ export class PgcliResource extends Resource<PgcliConfig> {
       schema,
       dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['postgres', 'postgresql', 'sql'],
         homepage: 'https://www.pgcli.com',
       },

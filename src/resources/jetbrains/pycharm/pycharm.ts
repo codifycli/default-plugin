@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'pycharm',
   snapName: 'pycharm-community',
   linuxCommand: 'pycharm-community',
+  productCode: 'PCP',
 };
 
 const schema = z

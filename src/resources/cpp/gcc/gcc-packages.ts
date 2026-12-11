@@ -16,6 +16,11 @@ export function gccBasePackages(pm: SystemPackageManager): string[] {
     case 'yum': {
       return ['gcc', 'gcc-c++', 'make'];
     }
+
+    // Arch's gcc has the C and C++ compilers
+    case 'pacman': {
+      return ['gcc', 'make'];
+    }
   }
 }
 
@@ -40,6 +45,10 @@ export const GCC_VERSIONS: CompilerVersions = {
       case 'yum': {
         return /^gcc-toolset-(\d+)-gcc-c\+\+$/;
       }
+
+      case 'pacman': {
+        return /^gcc(\d+)$/;
+      }
     }
   },
 
@@ -57,6 +66,11 @@ export const GCC_VERSIONS: CompilerVersions = {
       case 'dnf':
       case 'yum': {
         return [`gcc-toolset-${major}-gcc`, `gcc-toolset-${major}-gcc-c++`];
+      }
+
+      // Arch keeps the previous releases as gcc14, gcc13... (gcc-14 and g++-14 on PATH)
+      case 'pacman': {
+        return [`gcc${major}`];
       }
     }
   },

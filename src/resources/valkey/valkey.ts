@@ -44,7 +44,7 @@ export class ValkeyResource extends RedisFamilyResource {
       linuxDistros: [LinuxDistro.DEBIAN_BASED, LinuxDistro.RPM_BASED],
       schema,
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['redis', 'cache', 'key-value', 'database', 'valkey-server', 'valkey-cli'],
         homepage: 'https://valkey.io',
         defaultConfig,

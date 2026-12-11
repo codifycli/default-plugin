@@ -71,10 +71,10 @@ export const SYSTEM_ROLES = new Set(['postgres']);
 export const DEFAULT_EXTENSIONS = new Set(['plpgsql']);
 
 /** Package names for common extensions that aren't part of PostgreSQL, used in the error when one is missing */
-export function extensionInstallHint(extension: string, major: string, layout: 'brew' | 'debian' | 'rpm'): string {
+export function extensionInstallHint(extension: string, major: string, layout: 'arch' | 'brew' | 'debian' | 'rpm'): string {
   const packages: Record<string, Record<typeof layout, string>> = {
-    postgis: { brew: 'postgis', debian: `postgresql-${major}-postgis-3`, rpm: `postgis35_${major}` },
-    vector: { brew: 'pgvector', debian: `postgresql-${major}-pgvector`, rpm: `pgvector_${major}` },
+    postgis: { arch: 'postgis', brew: 'postgis', debian: `postgresql-${major}-postgis-3`, rpm: `postgis35_${major}` },
+    vector: { arch: 'pgvector', brew: 'pgvector', debian: `postgresql-${major}-pgvector`, rpm: `pgvector_${major}` },
   };
 
   const pkg = packages[extension]?.[layout];
@@ -84,5 +84,5 @@ export function extensionInstallHint(extension: string, major: string, layout: '
 
   return layout === 'brew'
     ? `Install it first, for example with the homebrew resource: { "type": "homebrew", "formulae": ["${pkg}"] }.`
-    : `Install it first, for example with the ${layout === 'debian' ? 'apt' : 'dnf'} resource: package ${pkg}.`;
+    : `Install it first, for example with the ${{ arch: 'pacman', debian: 'apt', rpm: 'dnf' }[layout]} resource: package ${pkg}.`;
 }

@@ -210,7 +210,12 @@ export class CursorResource extends Resource<CursorConfig> {
       return;
     }
 
-    // Fallback: AppImage
+    // Fallback (Arch and others): AppImage. AppImages run through FUSE 2, which Arch doesn't install by default.
+    if (Utils.isArchBased() && (await $.spawnSafe('pacman -Q fuse2')).status !== SpawnStatus.SUCCESS) {
+      Utils.log('Installing fuse2, which Cursor\'s AppImage needs to run.');
+      await Utils.installViaPkgMgr('fuse2', undefined, PackageManager.PACMAN);
+    }
+
     const isArm = await Utils.isArmArch();
     const downloadUrl = `https://api2.cursor.sh/updates/download/golden/linux-${isArm ? 'arm64' : 'x64'}/cursor/latest`;
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cursor-'));

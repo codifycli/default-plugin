@@ -6,7 +6,7 @@ This resource installs Sublime Text, the packages you list and the settings you 
 
 ## How it works
 
-On macOS, Codify installs the `sublime-text` Homebrew cask, which also links the `subl` command. On Debian and Ubuntu it adds Sublime HQ's apt repository and signing key (`/etc/apt/sources.list.d/sublime-text.sources`); on Fedora, RHEL and CentOS it adds their rpm repository (`/etc/yum.repos.d/sublime-text.repo`). Then it installs the `sublime-text` package, so updates come with your normal system updates.
+On macOS, Codify installs the `sublime-text` Homebrew cask, which also links the `subl` command. On Debian and Ubuntu it adds Sublime HQ's apt repository and signing key (`/etc/apt/sources.list.d/sublime-text.sources`); on Fedora, RHEL and CentOS it adds their rpm repository (`/etc/yum.repos.d/sublime-text.repo`); on Arch and Arch-based distributions it trusts their signing key with `pacman-key` and adds a `[sublime-text]` section to `/etc/pacman.conf`. Then it installs the `sublime-text` package, so updates come with your normal system updates.
 
 `packages` are installed through Package Control. Codify installs Package Control if it's missing and writes the packages to the `installed_packages` list in `Packages/User/Package Control.sublime-settings`. Package Control installs any package in that list the next time Sublime Text starts, so open it once after the apply. That list is also what Codify reads to see what's installed. Removing a package from your config removes it from the list, and Package Control uninstalls it on the next start. Packages you installed yourself from the command palette stay.
 

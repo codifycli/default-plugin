@@ -121,8 +121,10 @@ async function installOnLinux(): Promise<void> {
   const rubyBuildPath = path.join(RBENV_ROOT, 'plugins', 'ruby-build');
   await $.spawnSafe(`git clone https://github.com/rbenv/ruby-build.git ${rubyBuildPath}`, { interactive: true });
 
+  // Ruby's build dependencies, from ruby-build's wiki. Arch's packages ship their headers.
   await Utils.installViaPkgMgr(
-    'curl autoconf patch build-essential rustc libssl-dev libyaml-dev libreadline6-dev zlib1g-dev libgmp-dev libncurses5-dev libffi-dev libgdbm6 libgdbm-dev libdb-dev uuid-dev'
+    'curl autoconf patch build-essential rustc libssl-dev libyaml-dev libreadline6-dev zlib1g-dev libgmp-dev libncurses5-dev libffi-dev libgdbm6 libgdbm-dev libdb-dev uuid-dev',
+    { [PackageManager.PACMAN]: { packageName: 'curl base-devel rust libffi libyaml openssl zlib' } },
   );
 
   await FileUtils.addAllToShellRc([RBENV_PATH_EXPORT, RBENV_INIT]);

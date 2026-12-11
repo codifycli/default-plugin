@@ -89,6 +89,10 @@ export class SnapResource extends Resource<SnapConfig> {
   }
 
   override async create(_plan: CreatePlan<SnapConfig>): Promise<void> {
+    if (Utils.isArchBased()) {
+      throw new Error('snapd isn\'t in the Arch repositories, only in the AUR, which Codify doesn\'t install from. Install it with an AUR helper (ex: yay -S snapd), run sudo systemctl enable --now snapd.socket, then apply again. pacman has most of what snap offers.');
+    }
+
     await Utils.installViaPkgMgr('snapd');
   }
 

@@ -96,9 +96,10 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
     const $ = getPty();
 
 
-    // The installer creates a Python virtual environment. Debian and Ubuntu ship venv in a separate package.
+    // The installer creates a Python virtual environment. Debian and Ubuntu ship venv in a separate package, Arch's
+    // python package has it.
     if ((await $.spawnSafe('python3 -m venv --help')).status !== SpawnStatus.SUCCESS) {
-      await Utils.installViaPkgMgr(Utils.isDebianBased() ? 'python3-venv' : 'python3');
+      await Utils.installViaPkgMgr(Utils.isDebianBased() ? 'python3-venv' : 'python3', { [PackageManager.PACMAN]: { packageName: 'python' } });
     }
 
     // --no-modify-path: Codify adds ~/.local/bin to PATH itself when it's missing, so it says which file it changed.

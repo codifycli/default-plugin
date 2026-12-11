@@ -1,12 +1,12 @@
 # valkey
 
-[Valkey](https://valkey.io) is an open source in-memory key-value store. The Linux Foundation started it from Redis 7.2 when Redis changed its license, and it works with the same clients, commands and `redis://` URLs. Apps use it as a cache, a session store and a queue for background jobs. Fedora 41 and later and RHEL 10 ship it in place of Redis.
+[Valkey](https://valkey.io) is an open source in-memory key-value store. The Linux Foundation started it from Redis 7.2 when Redis changed its license, and it works with the same clients, commands and `redis://` URLs. Apps use it as a cache, a session store and a queue for background jobs. Fedora 41 and later, RHEL 10 and Arch ship it in place of Redis.
 
 This resource installs the Valkey server, keeps it running in the background and sets its port, password and settings. It takes the same parameters as [redis](https://codifycli.com/resources/redis).
 
 ## How it works
 
-Codify installs Homebrew's `valkey` formula on macOS, the `valkey-server` package on Debian and Ubuntu and `valkey` on Fedora, RHEL, Rocky and Alma. Debian packages it from Debian 13 and Ubuntu from 24.10; on older releases use the redis resource.
+Codify installs Homebrew's `valkey` formula on macOS, the `valkey-server` package on Debian and Ubuntu and `valkey` on Fedora, RHEL, Rocky, Alma and Arch. Debian packages it from Debian 13 and Ubuntu from 24.10; on older releases use the redis resource.
 
 Changes go to the running server with `CONFIG SET`, then `CONFIG REWRITE` saves them to its config file (`$(brew --prefix)/etc/valkey.conf` on macOS, `/etc/valkey/valkey.conf` on Linux), so they're kept after a restart. Codify talks to the server with `valkey-cli` and gives it the password through a file, never on the command line.
 

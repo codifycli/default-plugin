@@ -6,7 +6,7 @@ This resource installs Rider with the plugins and memory settings you choose.
 
 ## How it works
 
-On macOS, Rider is installed with the `rider` Homebrew cask. On Linux, it's installed with `snap install rider --classic` (Codify installs `snapd` first if needed).
+On macOS, Rider is installed with the `rider` Homebrew cask. On Linux, it's installed with `snap install rider --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/rider`, links `rider` into `/usr/local/bin` and adds a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.

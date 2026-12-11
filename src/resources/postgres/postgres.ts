@@ -138,7 +138,7 @@ export class PostgresResource extends Resource<PostgresConfig> {
         databases: { stateful: new PostgresDatabasesParameter(), order: 3, primary: true, destroyItems: true },
       },
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['postgresql', 'database', 'sql', 'db', 'pgvector', 'psql'],
         homepage: 'https://www.postgresql.org',
         alternatives: ['mysql', 'mariadb'],

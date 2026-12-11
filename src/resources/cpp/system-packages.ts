@@ -3,23 +3,23 @@ import { getPty, PackageManager, SpawnStatus, Utils } from '@codifycli/plugin-co
 import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 
 /** The system package manager the C/C++ resources install compilers and build tools with. */
-export type SystemPackageManager = 'apt' | 'brew' | 'dnf' | 'yum';
+export type SystemPackageManager = 'apt' | 'brew' | 'dnf' | 'pacman' | 'yum';
 
-/** Homebrew on macOS, otherwise the first of apt, dnf and yum that is on PATH. */
+/** Homebrew on macOS, otherwise the first of apt, dnf, yum and pacman that is on PATH. */
 export async function detectSystemPackageManager(): Promise<SystemPackageManager> {
   if (Utils.isMacOS()) {
     return 'brew';
   }
 
   const $ = getPty();
-  for (const pm of ['apt', 'dnf', 'yum'] as const) {
+  for (const pm of ['apt', 'dnf', 'yum', 'pacman'] as const) {
     const { status } = await $.spawnSafe(`command -v ${pm}`);
     if (status === SpawnStatus.SUCCESS) {
       return pm;
     }
   }
 
-  throw new Error('No supported package manager was found. The C and C++ resources install with apt, dnf or yum on Linux.');
+  throw new Error('No supported package manager was found. The C and C++ resources install with apt, dnf, yum or pacman on Linux.');
 }
 
 /** Whether every package is installed, asking the package database (not PATH). */
@@ -53,6 +53,10 @@ export function installedCheckCommand(pm: SystemPackageManager, pkg: string): st
     case 'yum': {
       return `rpm -q ${shellArg(pkg)}`;
     }
+
+    case 'pacman': {
+      return `pacman -Q ${shellArg(pkg)}`;
+    }
   }
 }
 
@@ -61,13 +65,14 @@ export function isDpkgInstalled(output: string): boolean {
   return output.trim().startsWith('ii');
 }
 
-/** Lists the names of the installed packages: brew formulae, dpkg packages or rpm packages. */
+/** Lists the names of the installed packages: brew formulae, dpkg, rpm or pacman packages. */
 export async function listInstalledPackages(pm: SystemPackageManager): Promise<string[]> {
   const $ = getPty();
   const command = {
     apt: "dpkg-query -W -f='${binary:Package} ${db:Status-Abbrev}\\n'",
     brew: 'brew list --formula -1',
     dnf: "rpm -qa --qf '%{NAME}\\n'",
+    pacman: 'pacman -Qq',
     yum: "rpm -qa --qf '%{NAME}\\n'",
   }[pm];
 
@@ -116,6 +121,7 @@ function toPackageManager(pm: SystemPackageManager): PackageManager {
     apt: PackageManager.APT,
     brew: PackageManager.BREW,
     dnf: PackageManager.DNF,
+    pacman: PackageManager.PACMAN,
     yum: PackageManager.YUM,
   }[pm];
 }

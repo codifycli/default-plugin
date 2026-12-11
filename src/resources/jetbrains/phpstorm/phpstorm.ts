@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'phpstorm',
   snapName: 'phpstorm',
   linuxCommand: 'phpstorm',
+  productCode: 'PS',
 };
 
 const schema = z

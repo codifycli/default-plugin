@@ -1,16 +1,4 @@
-import {
-  CodifyCliSender,
-  CreatePlan,
-  DestroyPlan,
-  FileUtils,
-  ModifyPlan,
-  ParameterChange,
-  Resource,
-  ResourceSettings,
-  Utils,
-  getPty,
-  z
-} from '@codifycli/plugin-core';
+import { CodifyCliSender, CreatePlan, DestroyPlan, FileUtils, ModifyPlan, ParameterChange, Resource, ResourceSettings, Utils, getPty, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -32,6 +20,11 @@ export type DockerConfig = z.infer<typeof schema>;
 
 const ARM_DOWNLOAD_LINK = 'https://desktop.docker.com/mac/main/arm64/Docker.dmg'
 const INTEL_DOWNLOAD_LINK = 'https://desktop.docker.com/mac/main/amd64/Docker.dmg'
+
+const UNSUPPORTED_DISTRO = 'Unsupported Linux distribution. Docker is installed on Debian-based (Ubuntu, Debian), Red Hat-based (RHEL, CentOS, Fedora) and Arch-based (Arch, Manjaro, EndeavourOS) systems.';
+
+/** Docker Engine, Buildx and Compose from Arch's extra repository. */
+const ARCH_PACKAGES = 'docker docker-buildx docker-compose';
 
 export class DockerResource extends Resource<DockerConfig> {
   getSettings(): ResourceSettings<DockerConfig> {
@@ -133,8 +126,10 @@ export class DockerResource extends Resource<DockerConfig> {
         await this.installDockerDebian($);
       } else if (isRedHatBased) {
         await this.installDockerRedHat($);
+      } else if (Utils.isArchBased()) {
+        await this.installDockerArch($);
       } else {
-        throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian) and RedHat-based (RHEL, CentOS, Fedora) systems are supported.');
+        throw new Error(UNSUPPORTED_DISTRO);
       }
 
       if (plan.desiredConfig.addUserToGroup) {
@@ -176,8 +171,10 @@ export class DockerResource extends Resource<DockerConfig> {
         await this.uninstallDockerDebian($);
       } else if (isRedHatBased) {
         await this.uninstallDockerRedHat($);
+      } else if (Utils.isArchBased()) {
+        await this.uninstallDockerArch($);
       } else {
-        throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian) and RedHat-based (RHEL, CentOS, Fedora) systems are supported.');
+        throw new Error(UNSUPPORTED_DISTRO);
       }
 
       // Remove Docker data directories (common across all Linux distributions)
@@ -294,6 +291,24 @@ export class DockerResource extends Resource<DockerConfig> {
     await $.spawn('systemctl start docker', { requiresRoot: true });
     await $.spawn('systemctl enable docker', { requiresRoot: true });
 
+  }
+
+  /** Arch packages Docker Engine itself (extra/docker), so there is no repository to add. */
+  private async installDockerArch($: ReturnType<typeof getPty>): Promise<void> {
+    await Utils.installViaPkgMgr(ARCH_PACKAGES, undefined, PackageManager.PACMAN);
+
+    await $.spawn('systemctl start docker', { requiresRoot: true });
+    await $.spawn('systemctl enable docker', { requiresRoot: true });
+  }
+
+  private async uninstallDockerArch($: ReturnType<typeof getPty>): Promise<void> {
+    await $.spawnSafe('systemctl stop docker', { requiresRoot: true });
+    await $.spawnSafe('systemctl stop docker.socket', { requiresRoot: true });
+
+    await Utils.uninstallViaPkgMgr(ARCH_PACKAGES, undefined, PackageManager.PACMAN);
+
+    await $.spawnSafe('rm -rf /var/lib/docker', { requiresRoot: true });
+    await $.spawnSafe('rm -rf /var/lib/containerd', { requiresRoot: true });
   }
 
   private async getDebianDistro($: ReturnType<typeof getPty>): Promise<string> {

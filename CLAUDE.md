@@ -383,6 +383,29 @@ await runInstallScript('https://example.com/install.sh', { shell: 'bash', args: 
 `src/utils/download.test.ts` fails when a resource runs curl or wget. Code that only runs on macOS (which always has
 `/usr/bin/curl`) can be added to its `ALLOWED` list.
 
+**Linux distributions.** Resources support Debian-based (apt), Red Hat-based (dnf, yum) and Arch-based (pacman: Arch,
+Manjaro, EndeavourOS, CachyOS) systems. Check the family with `Utils.isDebianBased()`, `Utils.isRedhatBased()` and
+`Utils.isArchBased()`, or ask `Utils.getPackageManager()`. When a package is named differently on a package manager,
+pass the name in that manager's options instead of branching:
+
+```typescript
+await Utils.installViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
+```
+
+- Resources install from Arch's official repositories, never the AUR (snapd, Cursor and Microsoft's VS Code are AUR
+  only: `snap` refuses with an explanation, Cursor uses its AppImage, VS Code and the JetBrains IDEs their tarballs).
+  AUR packages are only installed when the user lists them in the `aur` resource (yay or paru, installed from the AUR's
+  prebuilt `-bin` packages with `makepkg` + `pacman -U`). The helper runs sudo itself, so it gets the terminal
+  (`stdin: true`); makepkg refuses to run as root. The CLI asks before installing AUR packages declared in templates.
+- A third-party pacman repository is a section of `/etc/pacman.conf`: use `src/utils/pacman-repo.ts`
+  (`addPacmanRepo` / `removePacmanRepo` / `updatePacmanConf`) and install with `{ [PackageManager.PACMAN]: { sync: true } }`
+  so the new repository's database is downloaded (sublime-text does this).
+- plugin-core upgrades an Arch system (`pacman -Syu`) on the first install of a run: Arch doesn't support partial
+  upgrades. Never run `pacman -Sy <pkg>`.
+- The **Test (Arch Linux)** workflow runs integration tests in the `archlinux` container as a user with passwordless sudo
+  (`gh workflow run run-tests-arch.yaml --ref <branch> -f tests='pacman gcc'`). There is no systemd there, so resources
+  that start services (docker, syncthing) aren't in its default list.
+
 **Imports — `Utils` from plugin-core vs local utils:**
 
 Always import `Utils` from `@codifycli/plugin-core`, not from `../../utils` or `../../../utils`. The local `src/utils/` module contains macOS-specific helpers (`findApplication`, `isArmArch`, `isRosetta2Installed`, `downloadUrlIntoFile`, etc.) that are only needed when those specific capabilities are required. For everything else — OS detection, package management, shell utilities — use the plugin-core `Utils`.

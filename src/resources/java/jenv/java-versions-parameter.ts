@@ -4,6 +4,7 @@ import semver from 'semver';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { JenvConfig } from './jenv.js';
+import { installLinuxJdk, uninstallLinuxJdk } from './linux-jdk.js';
 import { nanoid } from 'nanoid';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
@@ -32,7 +33,12 @@ async function toLinuxJvmPath(version: number): Promise<string> {
     }
   }
 
-  // Return the most common path as the default even if it doesn't exist yet
+  // Return the path the package manager installs to, even if it doesn't exist yet. Arch and Fedora don't add the
+  // architecture to the directory name.
+  if (Utils.isArchBased() || Utils.isRedhatBased()) {
+    return `/usr/lib/jvm/java-${version}-openjdk`;
+  }
+
   const isArm = await Utils.isArmArch();
   return `/usr/lib/jvm/java-${version}-openjdk-${isArm ? 'arm64' : 'amd64'}`;
 }
@@ -162,22 +168,13 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
       }
     }
 
-    // Linux: auto-install via apt
+    // Linux: install OpenJDK with the system package manager when the directory doesn't exist
     if (Utils.isLinux()) {
       const linuxMatch = param.match(/\/usr\/lib\/jvm\/(?:java-|temurin-)(\d+)/);
       if (linuxMatch && !(await FileUtils.exists(param))) {
-        const version = linuxMatch[1];
-        const $ = getPty();
-        const packageName = `openjdk-${version}-jdk`;
-        const { status } = await $.spawnSafe(`dpkg -s ${packageName}`, { interactive: true, requiresRoot: true });
-
-        if (status === SpawnStatus.ERROR) {
-          Utils.log(`apt detected. Attempting to install java version ${packageName} automatically`)
-          await $.spawn('apt-get update', { interactive: true, requiresRoot: true })
-          await $.spawn(`apt-get install -y ${packageName}`, { interactive: true, requiresRoot: true })
-        }
-
-        location = await toLinuxJvmPath(Number.parseInt(version, 10));
+        const version = Number.parseInt(linuxMatch[1], 10);
+        await installLinuxJdk(version);
+        location = await toLinuxJvmPath(version);
       }
     }
 
@@ -219,9 +216,9 @@ export class JenvAddParameter extends ArrayStatefulParameter<JenvConfig, string>
     if (Utils.isLinux()) {
       const linuxMatch = param.match(/\/usr\/lib\/jvm\/(?:java-|temurin-)(\d+)/);
       if (linuxMatch) {
-        const version = linuxMatch[1];
+        const version = Number.parseInt(linuxMatch[1], 10);
         await $.spawn(`jenv remove ${shellArg(untildify(param))}`, { interactive: true })
-        await $.spawn(`apt-get remove -y openjdk-${version}-jdk`, { interactive: true, requiresRoot: true })
+        await uninstallLinuxJdk(version, untildify(param));
         return;
       }
     }

@@ -60,7 +60,7 @@ export class GccResource extends Resource<GccConfig> {
         removeStatefulParametersFirst: true,
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'g++', 'compiler', 'gnu', 'build-essential', 'toolchain'],
         homepage: 'https://gcc.gnu.org',
         alternatives: ['llvm'],
