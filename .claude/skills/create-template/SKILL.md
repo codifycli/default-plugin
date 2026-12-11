@@ -124,7 +124,10 @@ template and every change to an existing one.
     1. `update_document` (or `create_document` for a new template) with the full config.
     2. `list_my_templates` for the next version.
     3. `publish_template` with the display name, the short description, the category (from
-       `list_template_categories`) and the existing tags. Pass the category and tags every time.
+       `list_template_categories`) and the existing tags. Pass the category and tags every time: leaving them out
+       drops them. `list_my_templates` doesn't return them, so read them first (Supabase MCP, project
+       `codify_dashboard`): `select display_name, description, category, tags from registry_templates where
+       profile_name = 'codify' and name = '<name>'`.
     4. Always pass the `readme`. Publishing without it leaves the page without the step by step description.
 36. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
     work until they are.
@@ -151,9 +154,25 @@ could do the same by hand and check what the template will change.
     - `### Before you apply` only when the user has to do something first.
     - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
       other services).
-42. **Check every step against the resources' READMEs and code** in `src/resources/`: the command, the file it
-    writes, what's skipped and what destroy does. Don't describe a step the template doesn't take.
-43. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
+42. **Describe the published template.** Read its config with `get_document` (the document id is in
+    `list_my_templates`), not a local copy: the seed file in `codify-dashboard/scripts/templates/` is out of date.
+    Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
+    writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
+    confirm a claim, soften it or leave it out.
+43. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
+    values, an SSH config block), not only the command.
+44. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
+    command into the commands a person would type and fill in the default answers (`~/supabase-project`).
+45. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
+    (as good as admin rights), uninstalling Docker (every container's data goes with it), scripts that can't be
+    undone. The Uninstalling section says what to back up first and what stays behind.
+46. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
+    do, instead of repeating their steps.
+47. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
+    template's main job stays in focus.
+48. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
+    are fixed in the same publish (`update_document` first) and mentioned in the changelog.
+49. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
     sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
 
 Example (`@codify/github`, shortened):
