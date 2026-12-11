@@ -34,6 +34,7 @@ import {
   launchAgentPlist,
   linuxBackendFor,
   mergeRemaps,
+  nameLike,
   parseGsettingsStringArray,
   parseKxkbOptions,
   parseLaunchAgent,
@@ -43,16 +44,16 @@ import {
 
 export const schema = z.object({
   capsLock: z.enum(CAPS_LOCK_TARGETS).optional()
-    .describe('What Caps Lock does instead: "control", "escape", "command" (the Super or Windows key on Linux) or "backspace". The key it becomes keeps working too. Leave it out to keep Caps Lock as it is.'),
+    .describe('What Caps Lock does instead: "control", "escape", "super" (the Windows key, Command on a Mac; "command" works too) or "backspace". The key it becomes keeps working too. Leave it out to keep Caps Lock as it is.'),
   swap: z.array(z.enum(SWAPS)).optional()
-    .describe('Pairs of keys that trade places, e.g. ["command-control"] to swap Command and Control like a PC keyboard. On Linux Command is the Super (Windows) key and Option is Alt. Modifier swaps apply to the left and right keys. A key can only be in one swap, and not in a swap when capsLock is set.'),
+    .describe('Pairs of keys that trade places. Use the names on your keyboard: on a PC keyboard (Linux) "super-control" swaps the Windows key and Ctrl, "alt-super" Alt and the Windows key, "alt-control" Alt and Ctrl; on a Mac "command-control", "option-command" and "option-control" do the same with the Mac names. Both sets work on both systems (Super is Command, Alt is Option). "capsLock-control" and "capsLock-escape" swap Caps Lock. Modifier swaps apply to the left and right keys. A key can only be in one swap, and not in a swap when capsLock is set.'),
 }).superRefine((config, ctx) => {
   const conflict = findConflict(config);
   if (conflict) {
     ctx.addIssue({ code: 'custom', message: conflict });
   }
 }).meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/modifier-keys/README.md' })
-  .describe('Remaps modifier keys on macOS and Linux: swap Command and Control, swap Option (Alt) and Command, turn Caps Lock into Control or Escape. Uses hidutil with a login item on macOS and XKB options on GNOME and KDE Plasma.');
+  .describe('Remaps modifier keys on macOS and Linux: swap Ctrl and the Windows (Super) key, Alt and Super, Command and Control on a Mac, or turn Caps Lock into Control or Escape. Uses hidutil with a login item on macOS and XKB options on GNOME and KDE Plasma.');
 
 export type ModifierKeysConfig = z.infer<typeof schema>;
 
@@ -121,6 +122,7 @@ async function writeXkbOptions(backend: LinuxKeyboardBackend, options: string[])
       throw new Error('gsettings could not save the key remaps because there is no desktop session. Run Codify from a terminal inside your GNOME session.');
     }
 
+    Utils.log('Saved the key remaps in GNOME\'s keyboard settings (xkb-options). If the keys still act the old way, log out and back in.');
     return;
   }
 
@@ -193,7 +195,7 @@ const exampleMacLikePc: ExampleConfig = {
 
 const exampleCapsControl: ExampleConfig = {
   title: 'Caps Lock as Control on Mac and Linux',
-  description: 'Turn Caps Lock into Control on every machine, the classic setup for Emacs and terminal users, and swap Option and Command on Linux so Super sits next to the space bar like on a Mac.',
+  description: 'Turn Caps Lock into Control on every machine, the classic setup for Emacs and terminal users, and swap Alt and the Windows (Super) key on Linux so Super sits next to the space bar like Command on a Mac.',
   configs: [
     {
       type: 'modifier-keys',
@@ -204,7 +206,7 @@ const exampleCapsControl: ExampleConfig = {
       type: 'modifier-keys',
       os: ['linux'],
       capsLock: 'control',
-      swap: ['option-command'],
+      swap: ['alt-super'],
     },
   ],
 };
@@ -232,9 +234,10 @@ export class ModifierKeysResource extends Resource<ModifierKeysConfig> {
     };
   }
 
-  override async refresh(_parameters: Partial<ModifierKeysConfig>): Promise<Partial<ModifierKeysConfig> | null> {
+  override async refresh(parameters: Partial<ModifierKeysConfig>): Promise<Partial<ModifierKeysConfig> | null> {
     const remaps = await readRemaps();
-    return isEmpty(remaps) ? null : remaps;
+    // Read back with the names the config uses (super-control and command-control are the same swap)
+    return isEmpty(remaps) ? null : nameLike(remaps, parameters, !Utils.isMacOS());
   }
 
   override async create(plan: CreatePlan<ModifierKeysConfig>): Promise<void> {

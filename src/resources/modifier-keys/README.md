@@ -16,19 +16,32 @@ This resource sets up those remaps on macOS and on Linux (GNOME and KDE Plasma) 
 ]
 ```
 
-`capsLock` decides what Caps Lock does instead: `control`, `escape`, `command` or `backspace`. The key it turns into keeps working as before, so you end up with two of them.
+On a Linux machine with a PC keyboard, write the keys the way they are printed on it:
 
-`swap` lists pairs of keys that trade places:
+```json
+[
+  {
+    "type": "modifier-keys",
+    "os": ["linux"],
+    "capsLock": "control",
+    "swap": ["super-control"]
+  }
+]
+```
 
-| Swap | macOS | Linux |
-|------|-------|-------|
-| `command-control` | Command and Control | Super (Windows key) and Ctrl |
-| `option-command` | Option and Command | Alt and Super |
-| `option-control` | Option and Control | Alt and Ctrl |
-| `capsLock-control` | Caps Lock and left Control | Caps Lock and left Ctrl |
-| `capsLock-escape` | Caps Lock and Escape | Caps Lock and Escape |
+`capsLock` decides what Caps Lock does instead: `control`, `escape`, `super` (`command` on a Mac) or `backspace`. The key it turns into keeps working as before, so you end up with two of them.
 
-On Linux, `command` means the Super key (the one with the Windows logo) and `option` means Alt. Modifier swaps cover the keys on both sides of the space bar. A key can only be remapped once, so `["command-control", "option-command"]` is rejected, and so is a Caps Lock swap when `capsLock` is set.
+`swap` lists pairs of keys that trade places. Every modifier swap has a PC name and a Mac name, and the two mean the same thing on either system: the Super key (the one with the Windows logo) is where a Mac has Command, and Alt is where it has Option.
+
+| PC keyboard | Mac keyboard | Keys that trade places |
+|-------------|--------------|------------------------|
+| `super-control` | `command-control` | Super and Ctrl (Command and Control) |
+| `alt-super` | `option-command` | Alt and Super (Option and Command) |
+| `alt-control` | `option-control` | Alt and Ctrl (Option and Control) |
+| `capsLock-control` | `capsLock-control` | Caps Lock and left Ctrl |
+| `capsLock-escape` | `capsLock-escape` | Caps Lock and Escape |
+
+Use whichever names match the keyboard in front of you. Modifier swaps cover the keys on both sides of the space bar. A key can only be remapped once, so `["super-control", "alt-super"]` is rejected (both move Super), and so is a Caps Lock swap when `capsLock` is set. `super-control` and `command-control` together are rejected too, since they are the same swap.
 
 The `swap` list is the complete list: a swap you remove from it is undone on the next apply. When you leave `capsLock` or `swap` out of the config, the remaps you already have for it stay as they are.
 
@@ -45,5 +58,5 @@ Destroying the resource puts the keys back: on macOS it clears the `hidutil` map
 - On macOS, `hidutil` holds one mapping for the whole system. If you already remap keys with your own `hidutil` command or LaunchAgent, Codify replaces that mapping when it applies. Remaps made in System Settings > Keyboard > Keyboard Shortcuts > Modifier Keys, or with Karabiner-Elements, are separate and still apply on top of it, so use only one of them.
 - Whether F1 to F12 act as standard function keys or as brightness and volume keys is a different setting: `keyboard.fnKeysAsStandardKeys` in [macos-settings](https://codifycli.com/resources/macos-settings).
 - On Linux, run Codify from a terminal inside your desktop session. Other desktops (Sway, Hyprland, Xfce, Cinnamon) keep their keyboard settings elsewhere, and applying stops with an error saying so.
-- On KDE Plasma the change applies right away when Plasma picks up the reload signal; otherwise log out and back in.
+- GNOME normally applies the remaps as soon as they are saved, and KDE Plasma does when it picks up the reload signal. If the keys still act the old way after an apply, log out and back in. Codify prints this reminder on Linux.
 - Many Linux layouts use the right Alt key as AltGr for typing accented letters. `option-command` and `option-control` can move it, so check that your accented letters still work after applying them.

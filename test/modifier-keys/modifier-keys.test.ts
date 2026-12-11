@@ -44,7 +44,7 @@ describe('modifier-keys resource integration tests', async () => {
 
   it('Can remap modifier keys on GNOME', { skip: !Utils.isLinux() || !hasGnomeSession, timeout: 300000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
-      { type: 'modifier-keys', capsLock: 'control', swap: ['option-command'] },
+      { type: 'modifier-keys', capsLock: 'control', swap: ['alt-super'] },
     ], {
       validateApply: async () => {
         const { data } = await testSpawn('gsettings get org.gnome.desktop.input-sources xkb-options');
@@ -52,7 +52,7 @@ describe('modifier-keys resource integration tests', async () => {
         expect(data).toContain('altwin:swap_alt_win');
       },
       testModify: {
-        modifiedConfigs: [{ type: 'modifier-keys', capsLock: 'escape', swap: ['command-control'] }],
+        modifiedConfigs: [{ type: 'modifier-keys', capsLock: 'escape', swap: ['super-control'] }],
         validateModify: async () => {
           const { data } = await testSpawn('gsettings get org.gnome.desktop.input-sources xkb-options');
           expect(data).toContain('caps:escape');

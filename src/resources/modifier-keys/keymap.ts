@@ -3,10 +3,25 @@
  * and reading them back. No system calls, so they are unit tested.
  */
 
-export const CAPS_LOCK_TARGETS = ['control', 'escape', 'command', 'backspace'] as const;
+/**
+ * Keys have a Mac name and a PC name: Command is the Super (Windows) key, Option is Alt. Both names can be used on
+ * both systems. Internally everything uses the Mac names (canonical).
+ */
+const PC_TO_MAC: Record<string, string> = { alt: 'option', super: 'command' };
+const MAC_TO_PC: Record<string, string> = { command: 'super', option: 'alt' };
+
+export const CAPS_LOCK_TARGETS = ['control', 'escape', 'command', 'super', 'backspace'] as const;
 export type CapsLockTarget = typeof CAPS_LOCK_TARGETS[number];
 
-export const SWAPS = ['command-control', 'option-command', 'option-control', 'capsLock-control', 'capsLock-escape'] as const;
+const CANONICAL_SWAPS = ['command-control', 'option-command', 'option-control', 'capsLock-control', 'capsLock-escape'] as const;
+type CanonicalSwap = typeof CANONICAL_SWAPS[number];
+type CanonicalCapsLock = Exclude<CapsLockTarget, 'super'>;
+const CANONICAL_CAPS_LOCK: CanonicalCapsLock[] = ['control', 'escape', 'command', 'backspace'];
+
+/** The same swaps with the PC names of the keys, for Linux (and PC keyboards on a Mac) */
+const PC_SWAPS = ['super-control', 'alt-super', 'alt-control'] as const;
+
+export const SWAPS = [...CANONICAL_SWAPS, ...PC_SWAPS] as const;
 export type Swap = typeof SWAPS[number];
 
 export interface Remaps {
@@ -14,8 +29,50 @@ export interface Remaps {
   swap?: Swap[];
 }
 
+const canonicalKey = (key: string) => PC_TO_MAC[key] ?? key;
+
+/** The two keys a swap trades, by their Mac names */
 export function swapKeys(swap: Swap): [string, string] {
-  return swap.split('-') as [string, string];
+  return swap.split('-').map(canonicalKey) as [string, string];
+}
+
+function canonicalSwap(swap: Swap): CanonicalSwap {
+  const [a, b] = swapKeys(swap);
+  return (CANONICAL_SWAPS as readonly string[]).includes(`${a}-${b}`)
+    ? `${a}-${b}` as CanonicalSwap
+    : `${b}-${a}` as CanonicalSwap;
+}
+
+function canonicalCapsLock(target: CapsLockTarget): CanonicalCapsLock {
+  return canonicalKey(target) as CanonicalCapsLock;
+}
+
+/** The PC name of a swap (super-control), or the swap itself when it has none (capsLock-escape) */
+function pcSwap(swap: CanonicalSwap): Swap {
+  return PC_SWAPS.find((pc) => canonicalSwap(pc) === swap) ?? swap;
+}
+
+/**
+ * Names the remaps read from the system the way the config does, so `super-control` in the config matches the
+ * `command-control` read back. Remaps the config doesn't mention get the PC names on Linux and the Mac names on macOS.
+ */
+export function nameLike(remaps: Remaps, desired: Partial<Remaps>, pcNames: boolean): Remaps {
+  const result: Remaps = {};
+  if (remaps.capsLock) {
+    const canonical = canonicalCapsLock(remaps.capsLock);
+    result.capsLock = desired.capsLock && canonicalCapsLock(desired.capsLock) === canonical
+      ? desired.capsLock
+      : (pcNames ? (MAC_TO_PC[canonical] ?? canonical) : canonical) as CapsLockTarget;
+  }
+
+  if (remaps.swap && remaps.swap.length > 0) {
+    result.swap = remaps.swap.map((swap) => {
+      const canonical = canonicalSwap(swap);
+      return desired.swap?.find((d) => canonicalSwap(d) === canonical) ?? (pcNames ? pcSwap(canonical) : canonical);
+    });
+  }
+
+  return result;
 }
 
 /**
@@ -32,7 +89,7 @@ export function findConflict(remaps: Remaps): null | string {
     for (const key of swapKeys(swap)) {
       const other = used.get(key);
       if (other) {
-        return `"${swap}" and ${other} both remap ${key}. A key can only be remapped once.`;
+        return `"${swap}" and ${other} remap the same key (${MAC_TO_PC[key] ? `${key} / ${MAC_TO_PC[key]}` : key}). A key can only be remapped once.`;
       }
 
       used.set(key, `"${swap}"`);
@@ -92,7 +149,7 @@ export interface HidMapping {
   dst: number;
 }
 
-const CAPS_LOCK_HID: Record<CapsLockTarget, number> = {
+const CAPS_LOCK_HID: Record<CanonicalCapsLock, number> = {
   backspace: HID.backspace,
   command: HID.leftCommand,
   control: HID.leftControl,
@@ -100,7 +157,7 @@ const CAPS_LOCK_HID: Record<CapsLockTarget, number> = {
 };
 
 /** Each swap as pairs of keys that trade places (left and right side for the modifiers). */
-const SWAP_HID: Record<Swap, Array<[number, number]>> = {
+const SWAP_HID: Record<CanonicalSwap, Array<[number, number]>> = {
   'capsLock-control': [[HID.capsLock, HID.leftControl]],
   'capsLock-escape': [[HID.capsLock, HID.escape]],
   'command-control': [[HID.leftCommand, HID.leftControl], [HID.rightCommand, HID.rightControl]],
@@ -111,11 +168,11 @@ const SWAP_HID: Record<Swap, Array<[number, number]>> = {
 export function toHidMappings(remaps: Remaps): HidMapping[] {
   const mappings: HidMapping[] = [];
   if (remaps.capsLock) {
-    mappings.push({ dst: CAPS_LOCK_HID[remaps.capsLock], src: HID.capsLock });
+    mappings.push({ dst: CAPS_LOCK_HID[canonicalCapsLock(remaps.capsLock)], src: HID.capsLock });
   }
 
   for (const swap of remaps.swap ?? []) {
-    for (const [a, b] of SWAP_HID[swap]) {
+    for (const [a, b] of SWAP_HID[canonicalSwap(swap)]) {
       mappings.push({ dst: b, src: a }, { dst: a, src: b });
     }
   }
@@ -128,11 +185,11 @@ export function fromHidMappings(mappings: HidMapping[]): Remaps {
   const has = (src: number, dst: number) => mappings.some((m) => m.src === src && m.dst === dst);
   const result: Remaps = {};
 
-  const swap = SWAPS.filter((s) => SWAP_HID[s].every(([a, b]) => has(a, b) && has(b, a)));
+  const swap = CANONICAL_SWAPS.filter((s) => SWAP_HID[s].every(([a, b]) => has(a, b) && has(b, a)));
   if (swap.length > 0) result.swap = [...swap];
 
   if (!swap.some((s) => s.startsWith('capsLock'))) {
-    const target = CAPS_LOCK_TARGETS.find((t) => has(HID.capsLock, CAPS_LOCK_HID[t]));
+    const target = CANONICAL_CAPS_LOCK.find((t) => has(HID.capsLock, CAPS_LOCK_HID[t]));
     if (target) result.capsLock = target;
   }
 
@@ -188,7 +245,7 @@ export function parseLaunchAgent(plist: string): HidMapping[] {
 
 // ---- Linux: XKB options ----
 
-const CAPS_LOCK_XKB: Record<CapsLockTarget, string> = {
+const CAPS_LOCK_XKB: Record<CanonicalCapsLock, string> = {
   backspace: 'caps:backspace',
   command: 'caps:super',
   control: 'ctrl:nocaps',
@@ -196,7 +253,7 @@ const CAPS_LOCK_XKB: Record<CapsLockTarget, string> = {
 };
 
 /** On Linux Command is the Super (Windows) key and Option is Alt. */
-const SWAP_XKB: Record<Swap, string[]> = {
+const SWAP_XKB: Record<CanonicalSwap, string[]> = {
   'capsLock-control': ['ctrl:swapcaps'],
   'capsLock-escape': ['caps:swapescape'],
   'command-control': ['ctrl:swap_lwin_lctl', 'ctrl:swap_rwin_rctl'],
@@ -209,17 +266,17 @@ export const MANAGED_XKB_OPTIONS = new Set([...Object.values(CAPS_LOCK_XKB), ...
 
 export function toXkbOptions(remaps: Remaps): string[] {
   return [
-    ...(remaps.capsLock ? [CAPS_LOCK_XKB[remaps.capsLock]] : []),
-    ...(remaps.swap ?? []).flatMap((s) => SWAP_XKB[s]),
+    ...(remaps.capsLock ? [CAPS_LOCK_XKB[canonicalCapsLock(remaps.capsLock)]] : []),
+    ...(remaps.swap ?? []).flatMap((s) => SWAP_XKB[canonicalSwap(s)]),
   ];
 }
 
 export function fromXkbOptions(options: string[]): Remaps {
   const result: Remaps = {};
-  const swap = SWAPS.filter((s) => SWAP_XKB[s].every((o) => options.includes(o)));
+  const swap = CANONICAL_SWAPS.filter((s) => SWAP_XKB[s].every((o) => options.includes(o)));
   if (swap.length > 0) result.swap = [...swap];
 
-  const target = CAPS_LOCK_TARGETS.find((t) => options.includes(CAPS_LOCK_XKB[t]));
+  const target = CANONICAL_CAPS_LOCK.find((t) => options.includes(CAPS_LOCK_XKB[t]));
   if (target && !swap.some((s) => s.startsWith('capsLock'))) result.capsLock = target;
 
   return result;
