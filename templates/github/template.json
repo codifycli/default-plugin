@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "github",
+  "displayName": "Git + GitHub setup",
+  "description": "Connect a new machine to your GitHub account so you can clone, commit and push, without copying SSH keys around by hand.",
+  "version": "1.4.0",
+  "category": "editors-terminal",
+  "documentId": "1cff2b2b-5289-45f9-9636-a4c29941ecf2"
+}

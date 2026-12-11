@@ -119,12 +119,17 @@ template and every change to an existing one.
     blocks gated by `when`, or plugin features not in production yet), build the plugin (`npm run build`) and
     validate against `dist/schemas.json` with ajv, matching each block's `type` to its schema. Pattern and enum
     failures on `${{ }}` placeholders are expected.
-35. **Publish:**
-    1. `update_document` (or `create_document` for a new template) with the full config.
-    2. `list_my_templates` for the next version.
-    3. `publish_template` with the display name, the short description, the category (from
-       `list_template_categories`) and the existing tags. Pass the category and tags every time.
-    4. Don't republish a template that has a README on its page unless you pass the README too.
+35. **Publish.** The official `@codify/*` templates live in this repository, in `templates/<name>/` (see
+    `templates/README.md`), and the repository is their source of truth: never publish them with `update_document` /
+    `publish_template`, the next sync overwrites the dashboard document.
+    1. Edit `templates/<name>/codify.jsonc` (a new template: a new folder with `codify.jsonc` and `template.json`).
+    2. Raise `version` in `template.json` (minor for new options or content, patch for wording) and write the
+       `changelog`. Set the category (from `list_template_categories`) and keep the existing tags.
+    3. Run `npx vitest run src/templates.test.ts`, then open a pull request: the Sync templates workflow checks the
+       changed templates (dry run) and publishes them once the pull request is merged into main.
+    Other publishers' templates are still published from dashboard documents with the Codify_Documents MCP server
+    (`update_document`, `list_my_templates` for the next version, `publish_template` with the category, the tags and
+    the README if the page has one).
 36. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
     work until they are.
 37. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").

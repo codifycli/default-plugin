@@ -1,0 +1,121 @@
+[
+  // ### Java Backend Development Environment
+  //
+  // Get from zero to a running Spring Boot API fast. This template wires together
+  // Java 21/25 (via jEnv), Maven & Gradle, Spring Boot CLI, a curated VS Code setup and handy aliases.
+  // Homebrew on macOS, apt on Linux. It can also run PostgreSQL (or other databases) for your app in Docker.
+  {
+    "type": "variable",
+    "name": "localDatabases",
+    "valueType": "boolean",
+    "label": "Run local databases in Docker?",
+    "description": "Installs Docker and asks which databases to run (PostgreSQL, MySQL, Redis, MongoDB, Mailpit), each in its own container on this computer. The sb-new aliases create apps that use PostgreSQL. Skip it if you use a hosted database or already run one.",
+    "default": false
+  },
+  {
+    "type": "homebrew",
+    "formulae": [
+      "git",
+      "maven",
+      "gradle",
+      "jq",
+      "spring-io/tap/spring-boot"
+    ],
+    "os": ["macOS"]
+  },
+  {
+    "type": "apt",
+    "install": [
+      "git",
+      "maven",
+      "gradle",
+      "jq",
+      "openjdk-21-jdk",
+      "openjdk-25-jdk"
+    ],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "jenv",
+    "add": ["21", "25"],
+    "global": "25",
+    "dependsOn": ["homebrew"]
+  },
+  {
+    "type": "vscode",
+    "extensions": [
+      "vscjava.vscode-java-pack",
+      "vmware.vscode-boot-dev-pack",
+      "vscjava.vscode-lombok"
+    ],
+    "settings": {
+      "editor.formatOnSave": true,
+      "java.configuration.runtimes": [
+        { "name": "JavaSE-21", "path": "$HOME/.jenv/versions/21" },
+        { "name": "JavaSE-25", "path": "$HOME/.jenv/versions/25" }
+      ],
+      "java.jdt.ls.java.home": "$HOME/.jenv/versions/25"
+    },
+    "dependsOn": ["jenv"]
+  },
+  // Spring Boot CLI via SDKMAN on Linux (Homebrew takes care of macOS)
+  {
+    "type": "action",
+    "name": "spring-boot-linux",
+    "condition": "command -v spring &>/dev/null",
+    "action": "curl -s 'https://get.sdkman.io' | bash && source '$HOME/.sdkman/bin/sdkman-init.sh' && sdk install springboot",
+    "os": ["linux"]
+  },
+  // ### Local databases (optional)
+  // The template asks which databases to run and a password for them.
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "when": { "localDatabases": true }
+  },
+  // --- Spring Boot project scaffold aliases ---
+  {
+    "type": "alias",
+    "alias": "sb-new",
+    "value": "spring init --build=maven --java-version=21 --groupId=com.example --artifactId=myapp --dependencies=web,data-jpa,postgresql,lombok,validation,devtools,actuator --packaging=jar myapp",
+    "dependsOn": ["homebrew"]
+  },
+  {
+    "type": "alias",
+    "alias": "sb-new-gradle",
+    "value": "spring init --type=gradle-project --java-version=21 --groupId=com.example --artifactId=myapp --dependencies=web,data-jpa,postgresql,lombok,validation,devtools,actuator --packaging=jar myapp",
+    "dependsOn": ["homebrew"]
+  },
+  {
+    "type": "alias",
+    "alias": "sb-run",
+    "value": "./mvnw spring-boot:run"
+  },
+  {
+    "type": "alias",
+    "alias": "sb-build",
+    "value": "./mvnw clean package -DskipTests"
+  },
+  {
+    "type": "alias",
+    "alias": "sb-test",
+    "value": "./mvnw clean test"
+  },
+  // Shortcut versions for speed
+  {
+    "type": "alias",
+    "alias": "sbr",
+    "value": "./mvnw spring-boot:run"
+  },
+  {
+    "type": "alias",
+    "alias": "sbb",
+    "value": "./mvnw clean package -DskipTests"
+  },
+  {
+    "type": "alias",
+    "alias": "sbt",
+    "value": "./mvnw clean test"
+  }
+]

@@ -1,0 +1,37 @@
+// ### Uptime Kuma status monitoring
+//
+// Uptime Kuma checks that your websites, APIs and servers are up, and tells you when one goes down. It pings them on
+// a schedule (HTTP, TCP, ping, DNS and more), keeps a history of response times, sends alerts to Slack, Discord,
+// email, Telegram and many other services, and can publish a status page.
+//
+// This template installs Docker if needed and runs Uptime Kuma 2 in a container on this computer, at
+// http://localhost:3001. Its data is kept in a Docker volume, so your monitors survive restarts and updates.
+[
+  // ### Docker
+  { "type": "docker" },
+
+  // ### Uptime Kuma
+  // Only reachable from this computer. Data lives in the uptime-kuma-data volume.
+  {
+    "type": "docker-container",
+    "containerName": "uptime-kuma",
+    "image": "louislam/uptime-kuma:2",
+    "ports": ["127.0.0.1:3001:3001"],
+    "volumes": ["uptime-kuma-data:/app/data"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Uptime Kuma is watching",
+    "message": "Open http://localhost:3001, create the admin account and add your first monitor. It will tell you when things break, which is more than most coworkers do.\n\nIt only listens on this computer. To share a status page, put a reverse proxy (Caddy, Nginx) in front of port 3001."
+  },
+  {
+    "type": "notice",
+    "level": "info",
+    "title": "One more thing on Linux",
+    "message": "Log out and back in once so `docker` works without sudo. Uptime Kuma starts again on its own after a reboot.",
+    "os": ["linux"]
+  }
+]

@@ -402,6 +402,26 @@ Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 - Production: `plugins/{name}/{version}/index.js`
 - Beta: `plugins/{name}/beta/index.js`
 
+## Templates (`templates/`)
+
+The official `@codify/*` templates are kept here, one folder each, and this repository is their source of truth.
+`templates/README.md` explains the files; the `create-template` skill has the rules for writing them.
+
+- `templates/<name>/codify.jsonc`: the config with its comments, `template.json`: display name, short description,
+  `version`, category, tags, changelog and the dashboard `documentId`, `README.md`: optional page README.
+- **Every change needs a higher `version`** in `template.json`. The sync publishes that version when the config or
+  the page changed and refuses an unchanged version; templates that didn't change are left alone.
+- **Sync**: `scripts/sync-templates.ts` (`npm run templates:sync -- [names...] [--dry-run]`) sends each template to
+  the API worker's `PUT /v1/templates/:name` (codify-infrastructure) with `TEMPLATE_SYNC_API_KEY`. The worker writes
+  `codify.jsonc` into the template's dashboard document (edits made on the dashboard are overwritten) and publishes
+  as the document's owner, with the same checks as the dashboard.
+- **Workflow** `.github/workflows/sync-templates.yaml`: pull requests touching `templates/` get a dry run of the
+  changed templates, pushes to main sync them all, and Actions > Sync templates > Run workflow syncs all or some
+  (`templates` input) with an optional dry run.
+- `src/templates.test.ts` checks every template offline (metadata, the config parses, no saved secrets, included
+  `@codify/*` templates have a folder). It doesn't validate resource parameters yet: use `validate_codify_config`.
+- Deleting a folder doesn't unpublish the template: remove it on the dashboard.
+
 ## Completions System
 
 The Codify Editor supports auto-complete for certain resource parameters (e.g. Homebrew formula names, Node.js versions). The values are pre-fetched by the **Completions** GitHub Actions workflow (`.github/workflows/completions.yml`), which checks out the repo and runs `scripts/run-completions.ts` straight from source. There is no build or deploy step: a completion script is live once it is on `main`.

@@ -1,0 +1,202 @@
+// ### iOS development
+//
+// Sets up a Mac for iOS, iPadOS, macOS and tvOS development: the newest Xcode installed and selected through
+// xcodes, an iPhone 17 Pro simulator, CocoaPods, SwiftLint, SwiftFormat and XcodeGen from Homebrew, and the latest
+// Ruby through rbenv for fastlane and other Gemfile tools. Then a few optional extras: Git and GitHub, an AI coding
+// agent and shell aliases. Git and GitHub and the shell aliases are only set up if you pick them; Claude Code is
+// picked as the AI agent by default.
+//
+// This template is macOS only: on Linux it installs nothing.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "sim-ios boots the iPhone simulator, xo opens the Xcode project or workspace in the current folder, and podi runs pod install.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setupProject",
+    "valueType": "boolean",
+    "label": "Clone an existing app and install its Ruby gems?",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "projectRepository",
+    "label": "Git URL of the app",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/ios-app.git",
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should it be cloned?",
+    "default": "~/projects/ios-app",
+    "when": { "setupProject": true }
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "iOS development needs a Mac",
+    "message": "Xcode and the iOS simulators only run on macOS, so this template installs nothing on Linux.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "xcode-download",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Xcode is a large download",
+    "message": "Xcode and the iOS simulator runtime need about 20 GB of free space and can take 30 minutes or more to download.\nxcodes asks you to sign in with your Apple ID the first time it downloads Xcode.",
+    "os": ["macOS"]
+  },
+
+  // ### Tools
+  // libyaml is needed to build Ruby 3.2 and newer.
+  {
+    "type": "homebrew",
+    "formulae": ["swiftlint", "swiftformat", "xcodegen", "cocoapods", "libyaml"],
+    "os": ["macOS"]
+  },
+  {
+    "type": "xcodes",
+    "xcodeVersions": ["latest"],
+    "selected": "latest",
+    "acceptLicense": true,
+    "os": ["macOS"],
+    "dependsOn": ["homebrew"]
+  },
+  // Ruby for fastlane and other Gemfile tools. CocoaPods from Homebrew bundles its own Ruby.
+  {
+    "type": "rbenv",
+    "rubyVersions": ["latest"],
+    "global": "latest",
+    "os": ["macOS"],
+    "dependsOn": ["homebrew"]
+  },
+
+  // ### Simulator
+  // The runtime matches the iOS SDK in Xcode 27.2. If a newer Xcode is installed, the iOS 27.2 runtime is
+  // downloaded alongside it.
+  {
+    "type": "ios-simulators",
+    "simulators": [
+      {
+        "name": "iPhone 17 Pro",
+        "deviceType": "com.apple.CoreSimulator.SimDeviceType.iPhone-17-Pro",
+        "runtime": "com.apple.CoreSimulator.SimRuntime.iOS-27-2"
+      }
+    ],
+    "os": ["macOS"],
+    "dependsOn": ["xcodes"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "os": ["macOS"],
+    "when": { "setUpGit": true }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "os": ["macOS"], "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "os": ["macOS"], "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "sim-ios", "value": "xcrun simctl boot 'iPhone 17 Pro'; open \"$(xcode-select -p)/Applications/Simulator.app\"" },
+      { "alias": "xo", "value": "open -a Xcode ." },
+      { "alias": "podi", "value": "pod install" }
+    ],
+    "os": ["macOS"],
+    "when": { "shellAliases": true },
+    "dependsOn": ["ios-simulators"]
+  },
+
+  // ### Your app (optional)
+  {
+    "type": "git-repository",
+    "name": "project",
+    "repository": "${{ projectRepository }}",
+    "directory": "${{ projectDirectory }}",
+    "os": ["macOS"],
+    "when": { "setupProject": true },
+    "dependsOn": ["xcodes"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["bundler"],
+    "os": ["macOS"],
+    "when": { "setupProject": true },
+    "dependsOn": ["rbenv", "git-repository.project"]
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "ios-ready",
+    "level": "success",
+    "title": "Your Mac is ready for iOS development",
+    "message": "Xcode, the iPhone 17 Pro simulator, CocoaPods, SwiftLint, SwiftFormat, XcodeGen and Ruby are installed.\n\n1. Open Xcode and create a project (File > New > Project)\n2. Boot the simulator from Xcode, or with `sim-ios` if you added the aliases\n3. Run `pod install` in projects that have a Podfile",
+    "os": ["macOS"],
+    "when": { "setupProject": false }
+  },
+  {
+    "type": "notice",
+    "name": "project-ready",
+    "level": "success",
+    "title": "Your app is ready",
+    "message": "`${{ projectRepository }}` is cloned to `${{ projectDirectory }}`, and Xcode, the simulator, CocoaPods and SwiftLint are installed.\n\n1. `cd ${{ projectDirectory }}`\n2. Run `pod install` if it has a Podfile, then open the `.xcworkspace` (or the `.xcodeproj`)\n3. Boot the simulator from Xcode, or with `sim-ios` if you added the aliases",
+    "os": ["macOS"],
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "os": ["macOS"],
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "os": ["macOS"],
+    "when": { "aiAgent": "Codex" }
+  }
+]

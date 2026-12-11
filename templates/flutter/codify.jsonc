@@ -1,0 +1,171 @@
+// ### Flutter
+//
+// Flutter is Google's toolkit for building iOS, Android, web and desktop apps from one Dart codebase. This installs
+// the Flutter SDK (Homebrew on macOS, the official snap on Linux) and CocoaPods for iOS builds on macOS. Then a
+// question per category you can skip: Android, Git and GitHub, a code editor, an AI coding agent and a web browser.
+// Android is set up by default and Claude Code is picked as the AI agent. Git and GitHub, the editor and the browser
+// are only set up if you pick them.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "android",
+    "valueType": "boolean",
+    "label": "Set up Android (SDK and emulator)? (recommended)",
+    "description": "Needed to run your app on Android. Pick no if you only target iOS, web or desktop.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "installStudio",
+    "valueType": "boolean",
+    "label": "Also install Android Studio?",
+    "description": "Not needed to build Flutter apps: the SDK and emulator are enough. It's a large download.",
+    "default": false,
+    "when": { "android": true }
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test in. `flutter run -d chrome` runs your app in Chrome, so pick Chrome if you build for the web and don't have it yet.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+
+  // ### Flutter SDK
+  {
+    "type": "homebrew",
+    "casks": ["flutter"],
+    "formulae": ["cocoapods"],
+    "os": ["macOS"]
+  },
+  // Linux desktop builds need a C++ toolchain and GTK
+  {
+    "type": "apt",
+    "install": ["curl", "git", "unzip", "xz-utils", "zip", "clang", "cmake", "ninja-build", "pkg-config", "libgtk-3-dev"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "snap",
+    "install": [{ "name": "flutter", "classic": true }],
+    "os": ["linux"],
+    "dependsOn": ["apt"]
+  },
+
+  // ### Android (optional)
+  {
+    "type": "template",
+    "source": "@codify/android-setup",
+    "variables": { "installStudio": "${{ installStudio }}" },
+    "when": { "android": true }
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["Dart-Code.flutter","Dart-Code.dart-code"],
+    "settings": {
+      "[dart]": {
+        "editor.formatOnSave": true,
+        "editor.selectionHighlight": false,
+        "editor.suggestSelection": "first",
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["Dart-Code.flutter","Dart-Code.dart-code"],
+    "settings": {
+      "[dart]": {
+        "editor.formatOnSave": true,
+        "editor.selectionHighlight": false,
+        "editor.suggestSelection": "first",
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Flutter is ready to flutter",
+    "message": "Open a new terminal and run `flutter doctor`: it lists anything still missing (iOS builds need Xcode from the App Store).\n\nStart an app:\n  `flutter create my_app && cd my_app && flutter run`"
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

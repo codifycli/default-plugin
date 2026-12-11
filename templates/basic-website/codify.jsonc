@@ -1,0 +1,541 @@
+// ### Website starter
+//
+// Pick the kind of site you want and get a popular, well-maintained starter cloned to your machine with the tooling
+// it needs already installed. You can also start from an empty Next.js or React app, or set up a website you already
+// have in a Git repository. You can put it online right away: Cloudflare, Vercel, Netlify and GitHub Pages all host
+// a personal site for free. Then a few optional extras: Git and GitHub, a code editor, an AI coding agent and a web
+// browser. Only the AI agent is picked by default; the rest are left out unless you choose them, so nothing big gets
+// installed that you already have.
+//
+// - **portfolio**: RyanFitzgerald/devportfolio (Astro, npm)
+// - **resume**: BartoszJarocki/cv (Next.js, pnpm)
+// - **blog**: satnaing/astro-paper (Astro, pnpm)
+// - **docs**: mintlify/starter (Mintlify, mint CLI)
+// - **landing-page**: onwidget/astrowind (Astro + Tailwind, npm)
+// - **empty-nextjs**: a new Next.js app from create-next-app (TypeScript, Tailwind CSS, App Router, npm)
+// - **empty-react**: a new React app from Vite's react-ts template (npm)
+// - **existing-repo**: your own website, cloned from the Git repository you give, with its packages installed from
+//   its lockfile
+//
+// Repositories are cloned over HTTPS, so no GitHub SSH key is needed for the starters. Your own repository can use
+// an SSH URL too (the GitHub setup uploads a key).
+//
+// To deploy, Codify installs the host's command line tool and logs you in through the browser (you can sign up for a
+// free account on the same page). With "Deploy it now?" it then builds the site and puts it online. Answer yes again
+// whenever you apply the template later to put your latest changes online, or no to keep working locally. Mintlify
+// hosts docs sites itself, so the docs starter isn't deployed here. For your own repository, the hosts detect the
+// framework; GitHub Pages publishes the `dist` folder.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "siteType",
+    "valueType": "enum",
+    "label": "What kind of website are you building?",
+    "description": "The first five clone a popular starter repo and install the tools it needs. empty-nextjs and empty-react create a new, empty app to build from scratch: Next.js adds pages, routing and server code on top of React, and the React app is a plain single-page site. existing-repo sets up a website you already have in a Git repository.",
+    "options": ["portfolio", "resume", "blog", "docs", "landing-page", "empty-nextjs", "empty-react", "existing-repo"],
+    "default": "portfolio"
+  },
+  {
+    "type": "variable",
+    "name": "repositoryUrl",
+    "label": "Git repository URL of your website",
+    "description": "HTTPS (https://github.com/you/site.git) or SSH (git@github.com:you/site.git). Use SSH for a private repository on GitHub and answer yes to setting up Git and GitHub, which uploads an SSH key.",
+    "when": { "siteType": "existing-repo" }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should the project be created?",
+    "description": "The site is cloned or created in this folder. For empty-nextjs the folder name becomes the app's name, so use lowercase letters, numbers and dashes.",
+    "default": "~/projects/my-website"
+  },
+  {
+    "type": "variable",
+    "name": "deployTarget",
+    "valueType": "enum",
+    "label": "Where do you want to host your site?",
+    "description": "All four are free for a personal site. Cloudflare is fast and has the most generous free plan. Vercel makes Next.js and builds your site on its servers. Netlify is a long-time favorite for static sites. GitHub Pages serves static files from a GitHub repository, so it can't run the Next.js sites (resume, empty-nextjs). Docs sites are hosted by Mintlify, so nothing is deployed for those. Pick None to only work on it locally.",
+    "options": ["Cloudflare (recommended)", "Vercel", "Netlify", "GitHub Pages", "None"],
+    "default": "Cloudflare (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "deployNow",
+    "valueType": "boolean",
+    "label": "Deploy it now? (recommended)",
+    "description": "Builds your site and puts it online, so you get a link to share at the end. The first time, that's the starter's sample content. Apply this template again later and answer yes to put your changes online, or answer no to keep working locally.",
+    "default": true,
+    "when": { "deployTarget": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "siteName",
+    "label": "Site name",
+    "description": "Lowercase letters, numbers and dashes. It becomes part of the address: <site name>.<your subdomain>.workers.dev on Cloudflare, <site name>.vercel.app on Vercel and <site name>.netlify.app on Netlify. Netlify names are shared by everyone, so pick something unique there (add your name).",
+    "when": { "deployTarget": ["Cloudflare (recommended)", "Vercel", "Netlify"], "deployNow": true }
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub, so you can put your site on GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test your site in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
+  },
+
+  // ### Tooling
+  // Node.js LTS. The Astro and Next.js starters all need Node 22+.
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts"
+  },
+  // pnpm for the starters that ship a pnpm lockfile
+  {
+    "type": "pnpm",
+    "when": { "siteType": ["resume", "blog"] },
+    "dependsOn": ["nvm"]
+  },
+  // Mintlify CLI to preview the docs site locally (`mint dev`)
+  {
+    "type": "npm",
+    "globalInstall": ["mint"],
+    "when": { "siteType": "docs" },
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Starter repositories
+  // Only the repository for the chosen site type is cloned.
+  {
+    "type": "git-repository",
+    "name": "portfolio",
+    "repository": "https://github.com/RyanFitzgerald/devportfolio.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "portfolio" }
+  },
+  {
+    "type": "git-repository",
+    "name": "resume",
+    "repository": "https://github.com/BartoszJarocki/cv.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "resume" }
+  },
+  {
+    "type": "git-repository",
+    "name": "blog",
+    "repository": "https://github.com/satnaing/astro-paper.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "blog" }
+  },
+  {
+    "type": "git-repository",
+    "name": "docs",
+    "repository": "https://github.com/mintlify/starter.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "docs" }
+  },
+  {
+    "type": "git-repository",
+    "name": "landing-page",
+    "repository": "https://github.com/onwidget/astrowind.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "landing-page" }
+  },
+
+  // ### Empty apps
+  // A new app made by the framework's own generator, without its questions. Nothing happens if the folder exists.
+  {
+    "type": "web-app",
+    "name": "empty-nextjs",
+    "framework": "next",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["nvm"],
+    "when": { "siteType": "empty-nextjs" }
+  },
+  {
+    "type": "web-app",
+    "name": "empty-react",
+    "framework": "react",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["nvm"],
+    "when": { "siteType": "empty-react" }
+  },
+
+  // ### Your existing website
+  {
+    "type": "git-repository",
+    "name": "existing-repo",
+    "repository": "${{ repositoryUrl }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": "existing-repo" }
+  },
+
+  // ### Project dependencies
+  // Detects npm, pnpm, yarn or bun from the lockfile. The Mintlify docs starter has no dependencies to install.
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "when": { "siteType": { "not": "docs" } },
+    "dependsOn": [
+      "nvm", "pnpm",
+      "git-repository.portfolio", "git-repository.resume", "git-repository.blog", "git-repository.landing-page",
+      "git-repository.existing-repo", "web-app.empty-nextjs", "web-app.empty-react"
+    ]
+  },
+
+  // ### Safe Next.js for the resume starter
+  // The resume starter pins Next.js 16.4.1, which has known security advisories, and Next.js stops the first build
+  // over them. This updates it to 16.5.1 in the cloned project (package.json and pnpm-lock.yaml). It's skipped once
+  // Next.js 16.5.1 or newer is installed, so it does nothing after the starter catches up.
+  {
+    "type": "action",
+    "name": "upgrade-next",
+    "condition": "cd ${{ projectDirectory }} && node -e \"const [a,b,c]=require(process.cwd()+'/node_modules/next/package.json').version.split('.').map((n)=>parseInt(n,10));process.exit(a>16||(a===16&&(b>5||(b===5&&c>=1)))?0:1)\"",
+    "action": "cd ${{ projectDirectory }} && pnpm add next@^16.5.1",
+    "when": { "siteType": "resume" },
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Hosting (optional)
+  // The host's CLI and a browser login, so you can deploy now or later.
+  { "type": "wrangler", "dependsOn": ["nvm"], "when": { "deployTarget": "Cloudflare (recommended)", "siteType": { "not": "docs" } } },
+  { "type": "wrangler-auth", "dependsOn": ["wrangler"], "when": { "deployTarget": "Cloudflare (recommended)", "siteType": { "not": "docs" } } },
+  { "type": "vercel", "dependsOn": ["nvm"], "when": { "deployTarget": "Vercel", "siteType": { "not": "docs" } } },
+  { "type": "vercel-auth", "dependsOn": ["vercel"], "when": { "deployTarget": "Vercel", "siteType": { "not": "docs" } } },
+  { "type": "netlify", "dependsOn": ["nvm"], "when": { "deployTarget": "Netlify", "siteType": { "not": "docs" } } },
+  { "type": "netlify-auth", "dependsOn": ["netlify"], "when": { "deployTarget": "Netlify", "siteType": { "not": "docs" } } },
+  // GitHub Pages publishes with the GitHub CLI. @codify/github already sets it up when you picked Git and GitHub.
+  { "type": "github-cli", "when": { "deployTarget": "GitHub Pages", "setUpGit": false, "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] } },
+  { "type": "github-cli-auth", "dependsOn": ["github-cli"], "when": { "deployTarget": "GitHub Pages", "setUpGit": false, "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] } },
+
+  // ### Deploy (optional)
+  // The Astro starters and the React app build to ./dist. The Next.js sites are set up for Cloudflare with the
+  // OpenNext adapter first, and Vercel and Netlify run Next.js as it is. For your own repository each host detects the
+  // framework, and wrangler adds a Cloudflare config when the project has none.
+  {
+    "type": "cloudflare-worker",
+    "name": "astro-site",
+    "workerName": "${{ siteName }}",
+    "directory": "${{ projectDirectory }}",
+    "assets": "./dist",
+    "redeploy": true,
+    "dependsOn": ["wrangler-auth", "project-install"],
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react"] }
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "nextjs-site",
+    "workerName": "${{ siteName }}",
+    "directory": "${{ projectDirectory }}",
+    "redeploy": true,
+    "dependsOn": ["wrangler-auth", "project-install", "action.upgrade-next"],
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": ["resume", "empty-nextjs", "existing-repo"] }
+  },
+  {
+    "type": "vercel-project",
+    "projectName": "${{ siteName }}",
+    "directory": "${{ projectDirectory }}",
+    "redeploy": true,
+    "dependsOn": ["vercel-auth", "project-install", "action.upgrade-next"],
+    "when": { "deployTarget": "Vercel", "deployNow": true, "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "netlify-site",
+    "name": "astro-site",
+    "siteName": "${{ siteName }}",
+    "directory": "${{ projectDirectory }}",
+    "publishDirectory": "dist",
+    "redeploy": true,
+    "dependsOn": ["netlify-auth", "project-install"],
+    "when": { "deployTarget": "Netlify", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react"] }
+  },
+  {
+    "type": "netlify-site",
+    "name": "nextjs-site",
+    "siteName": "${{ siteName }}",
+    "directory": "${{ projectDirectory }}",
+    "redeploy": true,
+    "dependsOn": ["netlify-auth", "project-install", "action.upgrade-next"],
+    "when": { "deployTarget": "Netlify", "deployNow": true, "siteType": ["resume", "empty-nextjs", "existing-repo"] }
+  },
+  // Publishes to <your-login>.github.io, created as a public repository if you don't have one yet.
+  {
+    "type": "github-pages",
+    "directory": "${{ projectDirectory }}",
+    "publishDirectory": "dist",
+    "redeploy": true,
+    "dependsOn": ["github-cli-auth", "project-install"],
+    "when": { "deployTarget": "GitHub Pages", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] }
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["esbenp.prettier-vscode","astro-build.astro-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["esbenp.prettier-vscode","astro-build.astro-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "hosting-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Your browser will open to log in",
+    "message": "To deploy, Codify logs the host's command line tool in to your account through the browser. No account yet? You can sign up for free on the same page.",
+    "when": { "deployTarget": ["Cloudflare (recommended)", "Vercel", "Netlify"], "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "notice",
+    "name": "cloudflare-verify-email",
+    "stage": "plan",
+    "level": "warning",
+    "title": "New to Cloudflare? Verify your email",
+    "message": "Cloudflare won't deploy until you click the link in the email it sends when you sign up. If the deploy stops for that, Codify waits until you press a key to say you have, then deploys again.",
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "notice",
+    "name": "pages-needs-static",
+    "stage": "plan",
+    "level": "warning",
+    "title": "GitHub Pages can't host a Next.js app",
+    "message": "Next.js apps run server code, and GitHub Pages only serves static files. Your app will be set up on your machine but not deployed. Pick Cloudflare, Vercel or Netlify to put it online.",
+    "when": { "deployTarget": "GitHub Pages", "siteType": ["resume", "empty-nextjs"] }
+  },
+  {
+    "type": "notice",
+    "name": "pages-existing-repo",
+    "stage": "plan",
+    "level": "warning",
+    "title": "GitHub Pages publishes the dist folder",
+    "message": "Codify runs your site's build script and publishes the `dist` folder, which is where Vite and Astro build to. GitHub Pages only serves static files, so a site with server code (Next.js, for example) or one that builds somewhere else won't work there. Pick Cloudflare, Vercel or Netlify for those: they detect the framework.",
+    "when": { "deployTarget": "GitHub Pages", "deployNow": true, "siteType": "existing-repo" }
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "portfolio-ready",
+    "level": "success",
+    "title": "Your portfolio site is ready",
+    "message": "Node.js and the Astro portfolio starter are installed in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && npm run dev`\nThen open http://localhost:4321\n\nAdd your name, projects and experience in `src/config.ts`.\nOpen a new terminal first if `npm` isn't found yet.",
+    "when": { "siteType": "portfolio" }
+  },
+  {
+    "type": "notice",
+    "name": "resume-ready",
+    "level": "success",
+    "title": "Your resume site is ready",
+    "message": "Node.js, pnpm and the Next.js resume starter (updated to Next.js 16.5.1) are installed in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && pnpm dev`\nThen open http://localhost:3000\n\nEdit your resume in `src/data/resume-data.ts`.\nOpen a new terminal first if `pnpm` isn't found yet.",
+    "when": { "siteType": "resume" }
+  },
+  {
+    "type": "notice",
+    "name": "blog-ready",
+    "level": "success",
+    "title": "Your blog is ready",
+    "message": "Node.js, pnpm and the AstroPaper blog starter are installed in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && pnpm dev`\nThen open http://localhost:4321\n\nSet your site details in `src/config.ts` and write posts in `src/content/posts/`.\nOpen a new terminal first if `pnpm` isn't found yet.",
+    "when": { "siteType": "blog" }
+  },
+  {
+    "type": "notice",
+    "name": "docs-ready",
+    "level": "success",
+    "title": "Your docs site is ready",
+    "message": "Node.js, the Mintlify CLI and the Mintlify docs starter are installed in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && mint dev`\nThen open http://localhost:3000\n\nEdit pages in the `.mdx` files and the navigation in `docs.json`.\nOpen a new terminal first if `mint` isn't found yet.",
+    "when": { "siteType": "docs" }
+  },
+  {
+    "type": "notice",
+    "name": "landing-page-ready",
+    "level": "success",
+    "title": "Your landing page is ready",
+    "message": "Node.js and the AstroWind landing page starter are installed in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && npm run dev`\nThen open http://localhost:4321\n\nSet your site details in `src/config.yaml` and edit pages in `src/pages/`.\nOpen a new terminal first if `npm` isn't found yet.",
+    "when": { "siteType": "landing-page" }
+  },
+  {
+    "type": "notice",
+    "name": "empty-nextjs-ready",
+    "level": "success",
+    "title": "Your Next.js app is ready",
+    "message": "Node.js and a new Next.js app (TypeScript, Tailwind CSS, App Router) are set up in `${{ projectDirectory }}`. It's a blank page waiting for you.\n\nStart it:\n  `cd ${{ projectDirectory }} && npm run dev`\nThen open http://localhost:3000\n\nThe home page is `app/page.tsx`; add a folder with a `page.tsx` in `app/` for each new page. Run `git init` when you want version control.\nOpen a new terminal first if `npm` isn't found yet.",
+    "when": { "siteType": "empty-nextjs" }
+  },
+  {
+    "type": "notice",
+    "name": "empty-react-ready",
+    "level": "success",
+    "title": "Your React app is ready",
+    "message": "Node.js and a new React app (Vite and TypeScript) are set up in `${{ projectDirectory }}`.\n\nStart it:\n  `cd ${{ projectDirectory }} && npm run dev`\nThen open http://localhost:5173\n\nStart editing in `src/App.tsx`; the page reloads as you save. Run `git init` when you want version control.\nOpen a new terminal first if `npm` isn't found yet.",
+    "when": { "siteType": "empty-react" }
+  },
+  {
+    "type": "notice",
+    "name": "existing-repo-ready",
+    "level": "success",
+    "title": "Your website is set up",
+    "message": "Your repository is cloned to `${{ projectDirectory }}` with its packages installed.\n\nStart it with the dev script from its package.json, usually:\n  `cd ${{ projectDirectory }} && npm run dev`\n(or `pnpm dev`, `yarn dev`, `bun dev` if it uses one of those)\n\nOpen a new terminal first if the command isn't found yet.",
+    "when": { "siteType": "existing-repo" }
+  },
+
+  // ### Your site online
+  {
+    "type": "notice",
+    "name": "live-cloudflare-astro",
+    "level": "success",
+    "title": "Your site is live on Cloudflare",
+    "message": "It's at https://${{ siteName }}.<your-subdomain>.workers.dev (the full link is printed above).\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && npm run build && npx wrangler deploy --name ${{ siteName }} --assets ./dist`",
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react"] }
+  },
+  {
+    "type": "notice",
+    "name": "live-cloudflare-nextjs",
+    "level": "success",
+    "title": "Your resume is live on Cloudflare",
+    "message": "It's at https://${{ siteName }}.<your-subdomain>.workers.dev (the full link is printed above). Codify added `wrangler.jsonc` and `open-next.config.ts` to the project so Next.js runs on Cloudflare; commit them with your changes.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && pnpm run deploy`",
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": "resume" }
+  },
+  {
+    "type": "notice",
+    "name": "live-cloudflare-empty-nextjs",
+    "level": "success",
+    "title": "Your Next.js app is live on Cloudflare",
+    "message": "It's at https://${{ siteName }}.<your-subdomain>.workers.dev (the full link is printed above). Codify added `wrangler.jsonc` and `open-next.config.ts` to the project so Next.js runs on Cloudflare; keep them with your code.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && npm run deploy`",
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": "empty-nextjs" }
+  },
+  {
+    "type": "notice",
+    "name": "live-cloudflare-existing-repo",
+    "level": "success",
+    "title": "Your site is live on Cloudflare",
+    "message": "It's at https://${{ siteName }}.<your-subdomain>.workers.dev (the full link is printed above). If your project had no Cloudflare config, wrangler added one (for Next.js also `open-next.config.ts`); commit it with your changes.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes.",
+    "when": { "deployTarget": "Cloudflare (recommended)", "deployNow": true, "siteType": "existing-repo" }
+  },
+  {
+    "type": "notice",
+    "name": "live-vercel",
+    "level": "success",
+    "title": "Your site is live on Vercel",
+    "message": "It's at https://${{ siteName }}.vercel.app, or the link printed above if Vercel had to change the name.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && vercel deploy --prod`",
+    "when": { "deployTarget": "Vercel", "deployNow": true, "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "notice",
+    "name": "live-netlify",
+    "level": "success",
+    "title": "Your site is live on Netlify",
+    "message": "It's at https://${{ siteName }}.netlify.app.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && netlify deploy --prod --site ${{ siteName }}`",
+    "when": { "deployTarget": "Netlify", "deployNow": true, "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "notice",
+    "name": "live-github-pages",
+    "level": "success",
+    "title": "Your site is on GitHub Pages",
+    "message": "It's at https://<your-github-login>.github.io, about a minute after GitHub finishes its first build.\n\nShip changes by applying this template again with \"Deploy it now?\" answered yes, or publish the new build yourself:\n  `cd ${{ projectDirectory }} && npm run build && npx gh-pages -d dist --nojekyll -r https://github.com/<your-github-login>/<your-github-login>.github.io.git`",
+    "when": { "deployTarget": "GitHub Pages", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] }
+  },
+  {
+    "type": "notice",
+    "name": "deploy-later",
+    "level": "info",
+    "title": "Deploy when you're ready",
+    "message": "Your site isn't online yet. Once it looks the way you want, apply this template again and answer yes to \"Deploy it now?\". The tools and login are already set up, so it only builds and deploys.",
+    "when": { "deployTarget": ["Cloudflare (recommended)", "Vercel", "Netlify", "GitHub Pages"], "deployNow": false, "siteType": { "not": "docs" } }
+  },
+  {
+    "type": "notice",
+    "name": "docs-hosting",
+    "level": "info",
+    "title": "Mintlify hosts your docs",
+    "message": "Docs sites go online through Mintlify. Push the project to GitHub, then connect the repository at https://dashboard.mintlify.com. It deploys every push for you.",
+    "when": { "siteType": "docs", "deployTarget": { "not": "None" } }
+  },
+
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

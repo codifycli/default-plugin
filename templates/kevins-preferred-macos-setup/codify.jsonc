@@ -1,0 +1,25 @@
+[
+  {
+    "type": "homebrew",
+    "formulae": [],
+    "casks": [
+      "alt-tab",
+      "beeper",
+      "bitwarden",
+      "mac-mouse-fix@2",
+      "rectangle"
+    ]
+  },
+  {
+    "type": "macos-settings",
+    "mouse": {
+      "naturalScrolling": false
+    },
+    "keyboard": {},
+    "dock": {
+      "autohide": true,
+      "hoverDelay": 0,
+      "animationSpeed": 0.2
+    }
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "nodejs-full",
+  "displayName": "Node.js developer setup",
+  "description": "Get a computer ready for JavaScript and TypeScript development, from the runtime to your editor.",
+  "version": "1.4.0",
+  "category": "languages",
+  "documentId": "c9106308-96d9-481b-9d8f-f0a29acd86fb"
+}

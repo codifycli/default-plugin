@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "ec2-box",
+  "displayName": "Launch an EC2 box",
+  "description": "Spin up a Linux server on AWS you can SSH into, and have it run your script the first time it boots.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "aws",
+    "ec2",
+    "ssh",
+    "cloud",
+    "remote"
+  ],
+  "documentId": "20b4972e-6913-4879-aff3-15e9902045d5"
+}

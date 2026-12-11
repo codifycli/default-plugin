@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "python-full",
+  "displayName": "Python developer setup",
+  "description": "Get a computer ready for Python development, from the interpreter to your editor.",
+  "version": "1.4.0",
+  "category": "languages",
+  "documentId": "f0f6359f-cfa9-4fde-9184-7fd5424fb61f"
+}

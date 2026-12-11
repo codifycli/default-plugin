@@ -1,0 +1,14 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "macos-live-desktop",
+  "displayName": "Live desktop for macOS",
+  "description": "Animated wallpaper on your Mac: pick Phosphene, WallpaperMachine or Aerial, add Übersicht widgets and hide the clutter so it shows through.",
+  "version": "1.0.0",
+  "tags": [
+    "macos",
+    "wallpaper",
+    "desktop",
+    "customization"
+  ],
+  "documentId": "0d4cb480-ed2e-43c9-86e1-1775f26122c0"
+}

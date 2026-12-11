@@ -1,0 +1,85 @@
+[
+  // ### OpenClaw coding automation
+  // Installs Node.js, the GitHub CLI and OpenClaw, then sets up a local gateway with three coding agents
+  // (PR reviewer, test writer, refactorer) that you talk to from Discord or the web UI.
+
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "discordToken",
+    "label": "Discord bot token",
+    "description": "Create a bot at discord.com/developers/applications and copy its token.",
+    "valueType": "text",
+    "sensitive": true
+  },
+  {
+    "type": "variable",
+    "name": "discordUserId",
+    "label": "Your Discord user ID",
+    "description": "Only this user can DM the bot. Turn on Developer Mode in Discord, then right click your name and copy the ID.",
+    "valueType": "text"
+  },
+  {
+    "type": "variable",
+    "name": "workspace",
+    "label": "Where should the agents work?",
+    "valueType": "text",
+    "default": "~/openclaw-code-workspace"
+  },
+
+  // ### Tools
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts"
+  },
+  {
+    "type": "apt",
+    "install": ["git"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "github-cli",
+    "gitProtocol": "https",
+    "interactiveLogin": true   // opens the browser for gh auth login on the first apply
+  },
+
+  // ### OpenClaw
+  {
+    "type": "openclaw",
+    "dependsOn": ["nvm", "github-cli"],
+    "settings": {
+      "gateway": { "mode": "local", "port": 18789, "bind": "loopback" },
+      "agents": {
+        "defaults": {
+          "model": "anthropic/claude-sonnet-5-5",
+          "workspace": "${{ workspace }}",
+          "maxConcurrent": 6
+        },
+        "list": [
+          { "id": "pr-reviewer", "name": "PR Reviewer", "description": "Reviews pull requests for bugs, security issues and readability", "skills": ["exec", "read", "github"] },
+          { "id": "test-writer", "name": "Test Writer", "description": "Writes unit and integration tests for code changes", "skills": ["exec", "read", "write"] },
+          { "id": "refactorer", "name": "Refactorer", "description": "Refactors code for readability and performance", "skills": ["exec", "read", "write"] }
+        ]
+      },
+      "channels": {
+        "discord": {
+          "token": "${{ discordToken }}",
+          "dmPolicy": "allowlist",
+          "allowFrom": ["${{ discordUserId }}"]
+        }
+      },
+      "tools": { "allow": ["exec", "read", "write", "web_search", "github"] },
+      "skills": { "load": { "extraDirs": ["~/openclaw-skills"] } },
+      "cron": { "enabled": true }
+    }
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your coding crew is hired",
+    "message": "Start the gateway with `openclaw`, then DM your Discord bot or open http://localhost:18789. Ask for `pr-reviewer`, `test-writer` or `refactorer` by name. Drop extra skill files in ~/openclaw-skills."
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "ios-development",
+  "displayName": "iOS Development Setup",
+  "description": "Get a Mac ready to build iPhone and iPad apps and test them on a simulator, or open an existing app and run it.",
+  "version": "1.3.0",
+  "category": "mobile",
+  "documentId": "abcc658b-e76b-4e39-bb2c-d616606ffec9"
+}

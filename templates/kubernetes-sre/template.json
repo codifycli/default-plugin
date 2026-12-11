@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "kubernetes-sre",
+  "displayName": "Kubernetes SRE Setup",
+  "description": "An on-call ready toolbox for running Kubernetes on AWS, with access to GitHub and your AWS account already set up.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "kubernetes",
+    "helm",
+    "aws",
+    "docker"
+  ],
+  "documentId": "97e07e32-6542-4592-a8e9-7780bfdd5586"
+}

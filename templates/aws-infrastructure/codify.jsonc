@@ -1,0 +1,11 @@
+[
+  {
+    "type": "docker"
+  },
+  {
+    "type": "terraform"
+  },
+  {
+    "type": "aws-cli"
+  }
+]

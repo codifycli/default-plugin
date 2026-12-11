@@ -1,0 +1,297 @@
+// ### Build and deploy a Cloudflare Worker
+//
+// Cloudflare Workers run your code on Cloudflare's network, close to your users, with no server to manage. The free
+// plan covers 100,000 requests a day and gives you a `*.workers.dev` URL, so you don't need a domain.
+//
+// This walks you through the whole thing:
+// 1. Installs Node.js and wrangler, Cloudflare's CLI
+// 2. Logs you in to Cloudflare in the browser (you can sign up for a free account on the same page)
+// 3. Creates a new Worker project from Cloudflare's TypeScript starter of your choice
+// 4. Deploys it to `https://<name>.<your-subdomain>.workers.dev`
+// 5. Optionally puts the project on GitHub as a new private repo
+//
+// Then a few optional extras: a code editor, an AI coding agent, a web browser and shell aliases. Git and GitHub, the
+// editor, the browser and shell aliases are only set up if you pick them, while Claude Code is picked as the AI agent
+// by default.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "workerKind",
+    "valueType": "enum",
+    "label": "What kind of Worker do you want to build?",
+    "description": "API: a REST API with Hono and interactive OpenAPI docs. Basic Worker: one function that answers HTTP requests. Scheduled job: runs on a cron schedule. Durable Object: a Worker that keeps state between requests. Workflow: multi-step jobs that retry on failure.",
+    "options": ["API (recommended)", "Basic Worker", "Scheduled job (cron)", "Durable Object", "Workflow"],
+    "default": "API (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "workerName",
+    "label": "Name of your Worker",
+    "description": "Lowercase letters, numbers and dashes. It's served at https://<name>.<your subdomain>.workers.dev and is also the name of the GitHub repo.",
+    "default": "my-worker"
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should the project be created?",
+    "description": "A new folder. Cloudflare's starter is created here.",
+    "default": "~/projects/${{ workerName }}"
+  },
+  {
+    "type": "variable",
+    "name": "github",
+    "valueType": "enum",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. The first option also pushes the new project to a private GitHub repo. Pick Skip if Git is already set up or you don't need it.",
+    "options": ["Set up Git and push to a new GitHub repo", "Set up Git only", "Skip"],
+    "default": "Skip"
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to try your Worker in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "wd for wrangler dev, wdp for wrangler deploy and wt for wrangler tail (live logs of the deployed Worker).",
+    "default": false
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Cloudflare opens in your browser",
+    "message": "wrangler opens a Cloudflare login page. No account yet? Sign up for free on the same page.\nOn a brand-new account you'll also pick your workers.dev subdomain during the first deploy."
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "github": { "not": "Skip" } }
+  },
+
+  // ### Node.js, wrangler and your Cloudflare login
+  // wrangler needs Node.js 22.12 or newer: the current LTS release is.
+  { "type": "nvm", "nodeVersions": ["lts"], "global": "lts" },
+  { "type": "wrangler", "dependsOn": ["nvm"] },
+  { "type": "wrangler-auth", "dependsOn": ["wrangler"] },
+
+  // ### Create and deploy the Worker
+  // create-cloudflare makes the project (TypeScript, its dependencies installed), then Codify deploys it.
+  // create-cloudflare asks whether to start a Git repository: say yes if you want it on GitHub.
+  {
+    "type": "cloudflare-worker",
+    "name": "api",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "worker-api",
+    "when": { "workerKind": "API (recommended)" },
+    "dependsOn": ["wrangler-auth", "git"]
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "basic",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "worker",
+    "when": { "workerKind": "Basic Worker" },
+    "dependsOn": ["wrangler-auth", "git"]
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "cron",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "worker-cron",
+    "when": { "workerKind": "Scheduled job (cron)" },
+    "dependsOn": ["wrangler-auth", "git"]
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "durable-object",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "worker-durable-object",
+    "when": { "workerKind": "Durable Object" },
+    "dependsOn": ["wrangler-auth", "git"]
+  },
+  {
+    "type": "cloudflare-worker",
+    "name": "workflow",
+    "workerName": "${{ workerName }}",
+    "directory": "${{ projectDirectory }}",
+    "framework": "worker-workflow",
+    "when": { "workerKind": "Workflow" },
+    "dependsOn": ["wrangler-auth", "git"]
+  },
+
+  // ### Push it to GitHub (optional)
+  // Commits the project (starting a Git repository if create-cloudflare didn't) and creates a private repo with the
+  // GitHub CLI. Skipped once the project has a remote.
+  {
+    "type": "action",
+    "name": "push-to-github",
+    "condition": "git -C ${{ projectDirectory }} remote get-url origin >/dev/null 2>&1",
+    "action": "(git rev-parse --git-dir >/dev/null 2>&1 || git init -b main) && git add -A && (git diff --cached --quiet || git commit -m 'Initial commit') && gh repo create ${{ workerName }} --private --source=. --remote=origin --push",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "github": "Set up Git and push to a new GitHub repo" },
+    "dependsOn": [
+      "git",
+      "github-cli-auth",
+      "cloudflare-worker.api",
+      "cloudflare-worker.basic",
+      "cloudflare-worker.cron",
+      "cloudflare-worker.durable-object",
+      "cloudflare-worker.workflow"
+    ]
+  },
+
+  // ### Code editor (optional)
+  // The starters ship a Prettier config.
+  {
+    "type": "vscode",
+    "extensions": ["esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode"
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "wd", "value": "npx wrangler dev" },
+      { "alias": "wdp", "value": "npx wrangler deploy" },
+      { "alias": "wt", "value": "npx wrangler tail" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "api-ready",
+    "level": "success",
+    "title": "Your API is live",
+    "message": "`${{ workerName }}` is deployed: open the URL printed above to see its interactive API docs.\n\nWork on it locally:\n  `cd ${{ projectDirectory }} && npx wrangler dev`\nAdd endpoints in `src/endpoints/`, then ship them with `npx wrangler deploy`.",
+    "when": { "workerKind": "API (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "basic-ready",
+    "level": "success",
+    "title": "Your Worker is live",
+    "message": "`${{ workerName }}` is deployed: open the URL printed above and it says hello.\n\nWork on it locally:\n  `cd ${{ projectDirectory }} && npx wrangler dev`\nEdit `src/index.ts`, then ship it with `npx wrangler deploy`.",
+    "when": { "workerKind": "Basic Worker" }
+  },
+  {
+    "type": "notice",
+    "name": "cron-ready",
+    "level": "success",
+    "title": "Your scheduled Worker is live",
+    "message": "`${{ workerName }}` is deployed and runs every minute. Change the schedule in `triggers.crons` in `wrangler.jsonc`.\n\nTry it locally:\n  `cd ${{ projectDirectory }} && npx wrangler dev --test-scheduled`\n  `curl \"http://localhost:8787/__scheduled?cron=*+*+*+*+*\"`\nWatch the deployed runs with `npx wrangler tail`.",
+    "when": { "workerKind": "Scheduled job (cron)" }
+  },
+  {
+    "type": "notice",
+    "name": "durable-object-ready",
+    "level": "success",
+    "title": "Your Worker and its Durable Object are live",
+    "message": "`${{ workerName }}` is deployed: open the URL printed above. The Durable Object class is `MyDurableObject` in `src/index.ts`.\n\nWork on it locally:\n  `cd ${{ projectDirectory }} && npx wrangler dev`\nShip changes with `npx wrangler deploy`.",
+    "when": { "workerKind": "Durable Object" }
+  },
+  {
+    "type": "notice",
+    "name": "workflow-ready",
+    "level": "success",
+    "title": "Your Workflow is live",
+    "message": "`${{ workerName }}` is deployed: every visit to the URL printed above starts a new Workflow run, and `?instanceId=<id>` shows its status.\n\nWork on it locally:\n  `cd ${{ projectDirectory }} && npx wrangler dev`\nThe steps are in `src/index.ts`. Ship changes with `npx wrangler deploy`.",
+    "when": { "workerKind": "Workflow" }
+  },
+  {
+    "type": "notice",
+    "name": "github-ready",
+    "level": "info",
+    "title": "Your Worker is on GitHub",
+    "message": "The project is in a private repo named `${{ workerName }}`. Open it with `gh repo view --web` from the project folder.",
+    "when": { "github": "Set up Git and push to a new GitHub repo" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

@@ -1,0 +1,215 @@
+// ### C and C++ developer setup
+//
+// C and C++ are the languages behind operating systems, game engines, databases and most software where speed
+// matters. Setting them up takes a few separate pieces: a compiler that turns code into programs, CMake to describe
+// how a project is built, and often a package manager that downloads libraries such as fmt or Boost, since C++ has
+// none built in.
+//
+// This template installs those pieces:
+//
+// - **A compiler.** GCC on Linux (the build-essential package). On a Mac, Apple's Clang comes with the Xcode Command
+//   Line Tools. You can also add LLVM's Clang with clang-format, clang-tidy and clangd, the tools editors use for
+//   formatting, linting and autocomplete.
+// - **CMake and Ninja**, to configure and build projects that have a CMakeLists.txt.
+// - **A package manager**: vcpkg (Microsoft's) or Conan. Pick the one your projects use, or None.
+//
+// It also asks whether to set up Git and GitHub (and clone one of your projects, with its vcpkg or Conan libraries
+// installed), which editor and AI coding agent you want, and whether to add shell aliases for CMake. Git and GitHub,
+// the editor and shell aliases are only set up if you pick them. Claude Code is picked as the AI agent by default.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "clangTools",
+    "valueType": "boolean",
+    "label": "Install Clang with clang-format, clang-tidy and clangd? (recommended)",
+    "description": "clang-format formats your code, clang-tidy finds bugs and style problems, and clangd gives your editor autocomplete and go to definition. On Linux this also adds the Clang compiler next to GCC. On a Mac, Apple's Clang stays your default compiler.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "packageManager",
+    "valueType": "enum",
+    "label": "Which C++ package manager do you want?",
+    "description": "Both download and build libraries such as fmt, Boost or OpenSSL for your projects. vcpkg is Microsoft's and has the most libraries. Conan downloads prebuilt binaries when it can and is common in companies with their own package server. Pick the one your projects use, or None if you don't need outside libraries yet.",
+    "options": ["vcpkg (recommended)", "Conan", "None"],
+    "default": "vcpkg (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub, and can clone one of your repos with its vcpkg or Conan libraries installed. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack with the clangd and CMake extensions. Cursor is VS Code with AI built in. CLion is JetBrains' C and C++ IDE (a large download, paid after the trial for commercial use).",
+    "options": ["VS Code", "Cursor", "CLion", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "cmc configures the project in the current folder into ./build with Ninja (and vcpkg's libraries if you picked vcpkg), cmb builds it, ctt runs its tests, plus ll for a detailed file list.",
+    "default": false
+  },
+
+  // ### Compiler
+  // Linux gets GCC, the compiler most Linux projects expect. Macs use Apple's Clang from the Xcode Command Line Tools,
+  // which Codify installs along with Homebrew.
+  {
+    "type": "gcc",
+    "os": ["linux"]
+  },
+  {
+    "type": "llvm",
+    "overrideAppleClang": false,
+    "when": { "clangTools": true }
+  },
+
+  // ### Build tools
+  {
+    "type": "cmake",
+    "ninja": true
+  },
+
+  // ### Package manager (optional)
+  {
+    "type": "vcpkg",
+    "when": { "packageManager": "vcpkg (recommended)" },
+    "dependsOn": ["cmake"]
+  },
+  {
+    "type": "conan",
+    "when": { "packageManager": "Conan" },
+    "dependsOn": ["cmake"]
+  },
+
+  // ### Git and GitHub (optional)
+  // Cloning a project is one of its questions. project-install runs vcpkg install or conan install in it.
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Code editor (optional)
+  // clangd reads compile_commands.json, which CMake writes when CMAKE_EXPORT_COMPILE_COMMANDS is on.
+  {
+    "type": "vscode",
+    "extensions": ["llvm-vs-code-extensions.vscode-clangd", "ms-vscode.cmake-tools"],
+    "settings": {
+      "cmake.generator": "Ninja",
+      "cmake.configureSettings": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" },
+      "[c]": { "editor.formatOnSave": true },
+      "[cpp]": { "editor.formatOnSave": true }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["llvm-vs-code-extensions.vscode-clangd", "ms-vscode.cmake-tools"],
+    "settings": {
+      "cmake.generator": "Ninja",
+      "cmake.configureSettings": { "CMAKE_EXPORT_COMPILE_COMMANDS": "ON" },
+      "[c]": { "editor.formatOnSave": true },
+      "[cpp]": { "editor.formatOnSave": true }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "clion",
+    "when": { "editor": "CLion" }
+  },
+
+  // ### AI coding agent (optional)
+  {
+    "type": "claude-code",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "codex",
+    "when": { "aiAgent": "Codex" }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "cmb", "value": "cmake --build build" },
+      { "alias": "ctt", "value": "ctest --test-dir build --output-on-failure" }
+    ],
+    "when": { "shellAliases": true }
+  },
+  {
+    "type": "alias",
+    "alias": "cmc",
+    "value": "cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
+    "when": { "shellAliases": true, "packageManager": "vcpkg (recommended)" }
+  },
+  {
+    "type": "alias",
+    "alias": "cmc",
+    "value": "cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
+    "when": { "shellAliases": true, "packageManager": { "not": "vcpkg (recommended)" } }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "cpp-ready-vcpkg",
+    "level": "success",
+    "title": "Ready to compile",
+    "message": "Your compiler, CMake, Ninja and vcpkg (in `~/vcpkg`) are installed. Open a new terminal, then start a project that uses the fmt library:\n  `mkdir hello && cd hello`\n  `vcpkg new --application && vcpkg add port fmt`\n\nAdd a CMakeLists.txt with `find_package(fmt CONFIG REQUIRED)`, then build it with vcpkg's toolchain:\n  `cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake`\n  `cmake --build build`",
+    "when": { "packageManager": "vcpkg (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "cpp-ready-conan",
+    "level": "success",
+    "title": "Ready to compile",
+    "message": "Your compiler, CMake, Ninja and Conan are installed, with a build profile in `~/.conan2/profiles/default`. Open a new terminal and let Conan write a starter project:\n  `mkdir hello && cd hello`\n  `conan new cmake_exe -d name=hello -d version=0.1`\n  `conan build . --build=missing`",
+    "when": { "packageManager": "Conan" }
+  },
+  {
+    "type": "notice",
+    "name": "cpp-ready",
+    "level": "success",
+    "title": "Ready to compile",
+    "message": "Your compiler, CMake and Ninja are installed. Open a new terminal, go to a folder with a CMakeLists.txt and build it:\n  `cmake -S . -B build -G Ninja`\n  `cmake --build build`",
+    "when": { "packageManager": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

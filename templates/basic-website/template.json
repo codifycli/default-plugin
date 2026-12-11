@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "basic-website",
+  "displayName": "Website starter",
+  "description": "Start your own portfolio, resume, blog, docs or landing page from a proven starter, and put it online for free if you like.",
+  "version": "1.6.1",
+  "category": "web-development",
+  "documentId": "7bcda2ef-823e-4d91-aa05-5bb4a34387a6"
+}

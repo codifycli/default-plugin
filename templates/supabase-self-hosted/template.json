@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "supabase-self-hosted",
+  "displayName": "Self-hosted Supabase",
+  "description": "Run your own Supabase on Docker in one step, with fresh secrets and API keys generated for you. Works on macOS and Linux.",
+  "version": "1.0.0",
+  "category": "backend",
+  "tags": [
+    "supabase",
+    "postgres",
+    "docker",
+    "self-hosting",
+    "backend"
+  ],
+  "documentId": "aa845aa5-1f36-4bbc-bf07-58a2755dd41e"
+}

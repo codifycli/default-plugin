@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "cpp-full",
+  "displayName": "C and C++ developer setup",
+  "description": "Get a computer ready to write, build and debug C and C++ programs, with the libraries your projects need.",
+  "version": "1.1.0",
+  "category": "languages",
+  "tags": [
+    "c",
+    "c++",
+    "cmake",
+    "vcpkg",
+    "conan"
+  ],
+  "documentId": "9a7cde8e-d9e6-4d9e-a1cf-b6d64b7cf4b1"
+}

@@ -1,0 +1,68 @@
+[
+  // ### OpenClaw personal assistant
+  // Installs Node.js and OpenClaw and sets up an assistant you DM on Telegram. It can browse the web (headless),
+  // run scheduled jobs such as a morning briefing, and load extra skills from ~/openclaw-skills.
+
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "telegramToken",
+    "label": "Telegram bot token",
+    "description": "Message @BotFather on Telegram, send /newbot and copy the token it gives you.",
+    "valueType": "text",
+    "sensitive": true
+  },
+  {
+    "type": "variable",
+    "name": "telegramUserId",
+    "label": "Your numeric Telegram user ID",
+    "description": "Only this user can DM the assistant. @userinfobot tells you yours.",
+    "valueType": "text"
+  },
+  {
+    "type": "variable",
+    "name": "workspace",
+    "label": "Where should the assistant keep its files?",
+    "valueType": "text",
+    "default": "~/openclaw-workspace"
+  },
+
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts"
+  },
+  {
+    "type": "openclaw",
+    "dependsOn": ["nvm"],
+    "settings": {
+      "gateway": { "mode": "local", "port": 18789, "bind": "loopback" },
+      "agents": {
+        "defaults": {
+          "model": "anthropic/claude-sonnet-5-5",
+          "workspace": "${{ workspace }}",
+          "maxConcurrent": 4
+        }
+      },
+      "channels": {
+        "telegram": {
+          "botToken": "${{ telegramToken }}",
+          "dmPolicy": "allowlist",
+          "allowFrom": ["${{ telegramUserId }}"]
+        }
+      },
+      "tools": { "allow": ["exec", "read", "write", "web_search", "browser", "skills"] },
+      "skills": { "load": { "extraDirs": ["~/openclaw-skills"] } },
+      "browser": { "enabled": true, "headless": true },
+      // Cron jobs themselves live in ~/.openclaw/cron/jobs.json
+      "cron": { "enabled": true }
+    }
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your assistant is on call",
+    "message": "Start it with `openclaw` and say hi to your Telegram bot. Want a 7am briefing? Ask it to schedule one, or add a job to ~/.openclaw/cron/jobs.json."
+  }
+]

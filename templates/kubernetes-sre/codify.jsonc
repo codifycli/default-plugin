@@ -1,0 +1,155 @@
+[
+  {
+    "type": "homebrew",
+    "formulae": [
+      "git",
+      "kubectl",
+      "helm",
+      "k9s",
+      "jq",
+      "gh",
+      "htop",
+      "watch",
+      "wget",
+      "gnupg"
+    ],
+    "os": [
+      "macOS"
+    ]
+  },
+  {
+    "type": "apt",
+    "install": [
+      "git",
+      "kubectl",
+      "jq",
+      "htop",
+      "wget",
+      "gnupg",
+      "procps"
+    ],
+    "os": [
+      "linux"
+    ],
+    "distro": [
+      "debian-based"
+    ]
+  },
+  {
+    "type": "snap",
+    "install": [
+      {
+        "name": "helm",
+        "classic": true
+      },
+      {
+        "name": "k9s",
+        "classic": true
+      },
+      {
+        "name": "gh",
+        "classic": true
+      }
+    ],
+    "os": [
+      "linux"
+    ]
+  },
+  {
+    "type": "ssh-key",
+    "name": "default",
+    "keyType": "ed25519",
+    "passphrase": "",
+    "dependsOn": [
+      "homebrew",
+      "apt"
+    ]
+  },
+  {
+    "type": "ssh-config",
+    "hosts": [
+      {
+        "Host": "github.com",
+        "AddKeysToAgent": true,
+        "UseKeychain": true,
+        "IdentityFile": "~/.ssh/id_ed25519",
+        "IgnoreUnknown": "UseKeychain"
+      },
+      {
+        "Host": "*",
+        "AddKeysToAgent": true,
+        "UseKeychain": true,
+        "IdentityFile": "~/.ssh/id_ed25519",
+        "IgnoreUnknown": "UseKeychain"
+      }
+    ],
+    "dependsOn": [
+      "ssh-key.default"
+    ]
+  },
+  {
+    "type": "ssh-add",
+    "name": "macos",
+    "path": "~/.ssh/id_ed25519",
+    "appleUseKeychain": true,
+    "os": [
+      "macOS"
+    ],
+    "dependsOn": [
+      "ssh-config"
+    ]
+  },
+  {
+    "type": "ssh-add",
+    "name": "linux",
+    "path": "~/.ssh/id_ed25519",
+    "os": [
+      "linux"
+    ],
+    "dependsOn": [
+      "ssh-config"
+    ]
+  },
+  {
+    "type": "git",
+    "email": "you@example.com",
+    "username": "Your Name",
+    "dependsOn": [
+      "homebrew",
+      "apt"
+    ]
+  },
+  {
+    "type": "docker",
+    "dependsOn": [
+      "homebrew",
+      "apt"
+    ]
+  },
+  {
+    "type": "terraform",
+    "dependsOn": [
+      "homebrew",
+      "apt"
+    ]
+  },
+  {
+    "type": "aws-cli",
+    "dependsOn": [
+      "homebrew",
+      "apt"
+    ]
+  },
+  {
+    "type": "aws-profile",
+    "name": "default",
+    "profile": "default",
+    "awsAccessKeyId": "<Replace me here!>",
+    "awsSecretAccessKey": "<Replace me here!>",
+    "region": "us-east-1",
+    "output": "json",
+    "dependsOn": [
+      "aws-cli"
+    ]
+  }
+]

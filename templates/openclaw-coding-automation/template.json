@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "openclaw-coding-automation",
+  "displayName": "Openclaw - Coding Automation",
+  "description": "Hand off pull request reviews, test writing and refactors to AI agents you chat with on Discord.",
+  "version": "1.1.1",
+  "category": "data-ai",
+  "documentId": "0e5cb107-d137-4731-8679-81be70debb3e"
+}

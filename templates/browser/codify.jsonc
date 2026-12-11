@@ -1,0 +1,73 @@
+// ### Web browser
+//
+// Installs the browser you pick: Homebrew casks on macOS, snaps or Google's package on Linux.
+// Other templates include this one to offer a browser with a "None" answer.
+[
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Chrome has the most popular developer tools and is what most of your users browse with. Pick None if you already have the browser you want.",
+    "options": ["Google Chrome (recommended)", "Firefox", "Brave", "None"],
+    "default": "Google Chrome (recommended)"
+  },
+
+  // ### macOS
+  {
+    "type": "homebrew",
+    "name": "google-chrome",
+    "casks": ["google-chrome"],
+    "os": ["macOS"],
+    "when": { "browser": "Google Chrome (recommended)" }
+  },
+  {
+    "type": "homebrew",
+    "name": "firefox",
+    "casks": ["firefox"],
+    "os": ["macOS"],
+    "when": { "browser": "Firefox" }
+  },
+  {
+    "type": "homebrew",
+    "name": "brave",
+    "casks": ["brave-browser"],
+    "os": ["macOS"],
+    "when": { "browser": "Brave" }
+  },
+
+  // ### Linux
+  // Google only ships Chrome as a .deb for x86_64. Firefox and Brave come from the Snap Store.
+  {
+    "type": "action",
+    "name": "google-chrome-linux",
+    "condition": "command -v google-chrome",
+    "action": "curl -fsSL -o /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get install -y /tmp/google-chrome.deb && rm -f /tmp/google-chrome.deb",
+    "requiresRoot": true,
+    "os": ["linux"],
+    "distro": ["debian-based"],
+    "when": { "browser": "Google Chrome (recommended)" }
+  },
+  {
+    "type": "snap",
+    "name": "firefox",
+    "install": ["firefox"],
+    "os": ["linux"],
+    "when": { "browser": "Firefox" }
+  },
+  {
+    "type": "snap",
+    "name": "brave",
+    "install": ["brave"],
+    "os": ["linux"],
+    "when": { "browser": "Brave" }
+  },
+
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your browser is ready",
+    "message": "Open it from your applications. Cmd+Option+I (Ctrl+Shift+I on Linux) opens the developer tools.",
+    "when": { "browser": { "not": "None" } }
+  }
+]

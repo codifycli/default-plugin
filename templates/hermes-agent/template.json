@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "hermes-agent",
+  "displayName": "Hermes Agent – development setup",
+  "description": "Clone Hermes Agent and provision its pinned Python 3.14, Node and pnpm toolchain, ready for `source ./activate && hermes`.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "hermes",
+    "nous-research",
+    "ai-agent",
+    "python"
+  ],
+  "documentId": "ce6757ba-a7c3-4b6d-96bb-f60257de6c5f"
+}

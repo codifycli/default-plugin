@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "n8n",
+  "displayName": "n8n workflow automation",
+  "description": "Run your own n8n on your computer to automate work between apps and AI models, with your workflows kept between restarts.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "n8n",
+    "automation",
+    "docker",
+    "self-hosted"
+  ],
+  "documentId": "2e4628a2-4fd7-43c2-a5a3-c5c80e9fca37"
+}

@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "react-essentials",
+  "displayName": "React essentials",
+  "description": "Start building React web apps, or pick up an existing React project and run it locally.",
+  "version": "1.5.0",
+  "category": "web-development",
+  "documentId": "42162719-99cf-4d99-88d4-2b3b1ae14957"
+}

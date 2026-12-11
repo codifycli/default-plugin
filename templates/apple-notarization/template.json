@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "apple-notarization",
+  "displayName": "Sign and notarize Mac apps",
+  "description": "Get your Developer ID certificate and notarytool login set up so the Mac apps you share open without Gatekeeper warnings.",
+  "version": "1.0.0",
+  "category": "mobile",
+  "tags": [
+    "macos",
+    "notarization",
+    "code-signing",
+    "apple",
+    "gatekeeper"
+  ],
+  "documentId": "2f4f5c3a-d3e2-4612-b5a0-f66fe918f765"
+}

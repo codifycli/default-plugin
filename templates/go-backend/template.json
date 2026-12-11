@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "go-backend",
+  "displayName": "Go Backend",
+  "description": "Get a computer ready to build, debug and hot reload backend services and APIs written in Go.",
+  "version": "1.5.0",
+  "category": "backend",
+  "documentId": "c2c59dc2-f5f7-43d7-a895-2c2ef6ff2227"
+}

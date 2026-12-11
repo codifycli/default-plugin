@@ -1,0 +1,14 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "syncthing",
+  "displayName": "Sync folders between your devices (Syncthing)",
+  "description": "Keep a folder the same on all your computers, sent directly between them with no cloud service or account.",
+  "version": "1.0.0",
+  "tags": [
+    "syncthing",
+    "file-sync",
+    "backup",
+    "self-hosted"
+  ],
+  "documentId": "10429f79-3ca6-4d98-883a-6a4f02e4c0e1"
+}

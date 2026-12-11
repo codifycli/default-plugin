@@ -1,0 +1,19 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Codify template metadata",
+  "description": "templates/<name>/template.json: what the template's page shows. Published by scripts/sync-templates.ts.",
+  "type": "object",
+  "properties": {
+    "$schema": { "type": "string" },
+    "name": { "type": "string", "pattern": "^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$", "description": "The template's name (@codify/<name>). Must be the folder name." },
+    "displayName": { "type": "string", "minLength": 1, "description": "The title on the template page." },
+    "description": { "type": "string", "minLength": 1, "maxLength": 160, "description": "What the template does for the user, in one sentence (not the list of tools)." },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$", "description": "Raise it with every change to codify.jsonc, this file or README.md: the sync publishes this version." },
+    "category": { "type": "string", "description": "A category slug (list_template_categories of the Codify_Documents MCP server)." },
+    "tags": { "type": "array", "items": { "type": "string" }, "maxItems": 5, "description": "Search tags, lowercase." },
+    "changelog": { "type": "string", "description": "What changed in this version, for the user." },
+    "documentId": { "type": "string", "format": "uuid", "description": "The dashboard document the template is published from. Leave it out for a new template: the first sync creates one and prints its id." }
+  },
+  "required": ["name", "displayName", "description", "version"],
+  "additionalProperties": false
+}

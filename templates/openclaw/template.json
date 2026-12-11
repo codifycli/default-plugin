@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "openclaw",
+  "displayName": "OpenClaw – install or build from source",
+  "description": "Install the latest OpenClaw release, or clone and build the OpenClaw pnpm workspace from source for contributing.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "openclaw",
+    "ai-assistant",
+    "pnpm",
+    "nodejs"
+  ],
+  "documentId": "bcf91c7d-21cc-4738-aa39-e15593a3555e"
+}

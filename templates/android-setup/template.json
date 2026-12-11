@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "android-setup",
+  "displayName": "Android development",
+  "description": "Get a computer ready to build Android apps and run them on an emulator, with or without Android Studio.",
+  "version": "1.1.1",
+  "category": "mobile",
+  "documentId": "71b23712-4269-4b8f-8419-fe0b03b25b8e"
+}

@@ -1,0 +1,114 @@
+[
+  // ### freeCodeCamp local development
+  // Clones github.com/freeCodeCamp/freeCodeCamp, starts MongoDB (as a replica set) and
+  // Mailpit in Docker, installs the pnpm workspace and seeds a demo user, so
+  // `pnpm develop` gives you the full site on localhost:8000.
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should freeCodeCamp be cloned?",
+    "default": "~/projects/freeCodeCamp"
+  },
+  {
+    "type": "variable",
+    "name": "seedDatabase",
+    "valueType": "boolean",
+    "label": "Seed the database with a demo user?",
+    "description": "Runs `pnpm seed`, which builds the curriculum first. It takes a few minutes, but you can sign in right away.",
+    "default": true
+  },
+
+  // ### System packages
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "python3"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Docker (runs MongoDB and Mailpit)
+  {
+    "type": "docker"
+  },
+
+  // ### Node.js LTS (needs 26+) and pnpm
+  // pnpm switches itself to the version pinned in the repo's package.json.
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "pnpm",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Clone and configure
+  {
+    "type": "git-repository",
+    "name": "freecodecamp",
+    "repository": "https://github.com/freeCodeCamp/freeCodeCamp.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // The sample values work for local development; only real third-party keys need changing.
+  {
+    "type": "action",
+    "name": "fcc-env",
+    "action": "cp sample.env .env",
+    "condition": "[ -f .env ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["git-repository.freecodecamp"]
+  },
+
+  // ### Start MongoDB + Mailpit
+  // On Linux a fresh Docker install only lets root use the socket until you log in again, so this runs as root there.
+  {
+    "type": "action",
+    "name": "fcc-services-linux",
+    "action": "docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up -d --wait db mailpit && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up setup",
+    "condition": "curl -s -o /dev/null http://127.0.0.1:8025",
+    "requiresRoot": true,
+    "cwd": "${{ projectDirectory }}",
+    "os": ["linux"],
+    "dependsOn": ["docker", "git-repository.freecodecamp"]
+  },
+  {
+    "type": "action",
+    "name": "fcc-services-macos",
+    "action": "docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up -d --wait db mailpit && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up setup",
+    "condition": "curl -s -o /dev/null http://127.0.0.1:8025",
+    "cwd": "${{ projectDirectory }}",
+    "os": ["macOS"],
+    "dependsOn": ["docker", "git-repository.freecodecamp"]
+  },
+
+  // ### Install dependencies and seed
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "pnpm", "git-repository.freecodecamp"]
+  },
+  {
+    "type": "action",
+    "name": "fcc-seed",
+    "action": "pnpm seed && touch .git/codify-seeded",
+    "condition": "[ -f .git/codify-seeded ]",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "seedDatabase": true },
+    "dependsOn": ["project-install", "action.fcc-env", "action.fcc-services-linux", "action.fcc-services-macos"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "fcc-ready",
+    "level": "success",
+    "title": "freeCodeCamp is ready to develop",
+    "message": "Cloned to `${{ projectDirectory }}`, with MongoDB and Mailpit running in Docker.\n\nStart the API and the site:\n  `cd ${{ projectDirectory }} && pnpm develop`\nThen open http://localhost:8000 (API on :3000, test inbox on http://localhost:8025).\n\nAfter a reboot, start the database again with:\n  `docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up -d`\nOpen a new terminal first if `pnpm` isn't found yet."
+  }
+]

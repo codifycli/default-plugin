@@ -1,0 +1,222 @@
+// ### React essentials
+//
+// Everything you need to build React apps with Vite on macOS or Linux: Node.js LTS through nvm, pnpm and a
+// create-react-project alias, plus a few optional extras: Git and GitHub, a code editor, an AI coding agent, a web
+// browser and shell aliases. Git, the editor, the browser and shell aliases are only set up if you pick them, while
+// Claude Code is picked as the AI agent by default.
+//
+// Already have a project? Answer yes to the clone question and Codify clones it and installs its dependencies
+// (npm, pnpm, yarn or bun, from its lockfile).
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in. WebStorm is JetBrains' JavaScript IDE (a large download).",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test your apps in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: pd for pnpm dev, pb for pnpm build, pt for pnpm test, pn for pnpm, plus ll for a detailed file list.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setupProject",
+    "valueType": "boolean",
+    "label": "Clone an existing project and install its dependencies?",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "projectRepository",
+    "label": "Git URL of the project",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/web-app.git",
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should it be cloned?",
+    "default": "~/projects/web-app",
+    "when": { "setupProject": true }
+  },
+
+  // ### Build tools on Linux (native npm modules need them; macOS gets them with the Xcode Command Line Tools)
+  {
+    "type": "apt",
+    "install": ["curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
+  },
+
+  // ### Node.js
+  // Tracks the current LTS release: each apply installs a newer LTS when one is out.
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt"]
+  },
+  {
+    "type": "pnpm",
+    "dependsOn": ["nvm"]
+  },
+  {
+    "type": "alias",
+    "alias": "create-react-project",
+    "value": "pnpm create vite@latest --template react-ts"
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["dbaeumer.vscode-eslint","esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.tabSize": 2,
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["dbaeumer.vscode-eslint","esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.tabSize": 2,
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "webstorm",
+    "when": { "editor": "WebStorm" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "..", "value": "cd .." },
+      { "alias": "pn", "value": "pnpm" },
+      { "alias": "pd", "value": "pnpm dev" },
+      { "alias": "pb", "value": "pnpm build" },
+      { "alias": "pt", "value": "pnpm test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Your project (optional)
+  {
+    "type": "git-repository",
+    "name": "project",
+    "repository": "${{ projectRepository }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "setupProject": true },
+    "dependsOn": ["apt"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "when": { "setupProject": true },
+    "dependsOn": ["nvm", "pnpm", "git-repository.project"]
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "react-ready",
+    "level": "success",
+    "title": "Ready to React",
+    "message": "Node.js LTS and pnpm are installed.\n\nStart a new React + TypeScript app:\n  `create-react-project`\nThen `cd` into it and run `pnpm install && pnpm dev`.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet.",
+    "when": { "setupProject": false }
+  },
+  {
+    "type": "notice",
+    "name": "project-ready",
+    "level": "success",
+    "title": "Your project is ready",
+    "message": "`${{ projectRepository }}` is cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart it with the dev script in `package.json` (usually `pnpm dev` or `npm run dev`).\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet.",
+    "when": { "setupProject": true }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

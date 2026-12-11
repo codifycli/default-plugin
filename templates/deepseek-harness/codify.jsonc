@@ -1,0 +1,67 @@
+[
+  // ### DeepSeek Harness
+  // Clones github.com/deepseek-ai/deepseek-harness, installs its pnpm workspace
+  // and builds the Web UI artifacts so `pnpm dsh web` starts right away.
+  // Note: the project is a developer preview, so breaking changes are expected.
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should DeepSeek Harness be cloned?",
+    "default": "~/projects/deepseek-harness"
+  },
+
+  // ### System packages
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "python3"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Node.js LTS (needs 24.22.3+ or 26.13.1+) and pnpm
+  // pnpm switches itself to the version pinned in the repo's package.json.
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "pnpm",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Clone, install and build
+  {
+    "type": "git-repository",
+    "name": "deepseek-harness",
+    "repository": "https://github.com/deepseek-ai/deepseek-harness.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "pnpm", "git-repository.deepseek-harness"]
+  },
+  {
+    "type": "action",
+    "name": "dsh-build",
+    "action": "pnpm run build:artifacts",
+    "condition": "[ -f .dsh-build/client-build-environment.json ] && [ -d apps/web/dist ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "dsh-ready",
+    "level": "success",
+    "title": "DeepSeek Harness is ready",
+    "message": "Cloned and built in `${{ projectDirectory }}` with Node LTS and pnpm.\n\nStart the Web UI:\n  `cd ${{ projectDirectory }} && pnpm dsh web`\nThen open the `http://127.0.0.1:3080/?token=…` link it prints and add your DeepSeek API key.\n\nHacking on it? `pnpm run dev:web` rebuilds on every save.\nIt's a developer preview: `git pull && pnpm install && pnpm run build:artifacts` often.\nOpen a new terminal first if `pnpm` isn't found yet."
+  }
+]

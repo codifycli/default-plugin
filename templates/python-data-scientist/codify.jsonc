@@ -1,0 +1,225 @@
+// ### Python data science
+//
+// A lean data science workspace on macOS or Linux: Python 3.14 through uv, a project folder with a requirements.txt
+// and its own virtualenv holding JupyterLab, pandas, NumPy, matplotlib, seaborn and scikit-learn. Then a few optional
+// extras: an example repo, Git and GitHub, a code editor set up for notebooks, an AI coding agent and a web browser.
+// Git, the editor and the browser are only set up if you pick them; Claude Code is picked as the AI agent by default.
+// Without an editor you work in JupyterLab, which opens in the browser you already have.
+//
+// **After it's installed**
+// - `dsenv`: go to the workspace and activate its virtualenv
+// - `dslab`: start JupyterLab in the workspace on port 8888
+// - Add packages to `requirements.txt` and re-run `codify apply python-data-scientist` (or `pip install` after `dsenv`).
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Where should your data science workspace live?",
+    "description": "Codify writes a requirements.txt here and installs it into a virtualenv (.venv).",
+    "default": "~/projects/data-science"
+  },
+  {
+    "type": "variable",
+    "name": "exampleRepo",
+    "valueType": "enum",
+    "label": "Clone a popular data science repo to learn from?",
+    "description": "python-data-science-handbook: Jake VanderPlas's notebooks on NumPy, pandas, matplotlib and scikit-learn. They run on the workspace virtualenv.",
+    "options": ["None", "python-data-science-handbook"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "exampleRepoDirectory",
+    "label": "Where should it be cloned?",
+    "description": "Keep it inside the workspace so `dslab` (JupyterLab) can open its notebooks.",
+    "default": "${{ projectDirectory }}/PythonDataScienceHandbook",
+    "when": { "exampleRepo": "python-data-science-handbook" }
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you'd like to open notebooks next to your code. VS Code is free and gets set up for notebooks with the workspace .venv. Cursor is VS Code with AI built in. PyCharm is JetBrains' Python IDE (a large download). With None you use JupyterLab.",
+    "options": ["VS Code", "Cursor", "PyCharm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "JupyterLab runs in the browser you already have. Pick one if you'd like another. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+
+  // ### Python
+  // uv installs a prebuilt Python, so no compilers or build libraries are needed.
+  {
+    "type": "apt",
+    "install": ["git", "curl"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "uv",
+    "pythonVersions": ["3.14"],
+    "global": "3.14",
+    "dependsOn": ["apt"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Workspace
+  // A starter requirements.txt, written once so you can edit it freely. project-install creates `.venv` in the
+  // workspace and installs it, and re-installs whenever requirements.txt changes.
+  {
+    "type": "file",
+    "name": "requirements",
+    "path": "${{ projectDirectory }}/requirements.txt",
+    "onlyCreate": true,
+    "contents": "numpy\npandas\nmatplotlib\nseaborn\nscikit-learn\njupyterlab\nipykernel\n"
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pip"],
+    "virtualEnv": ".venv",
+    "dependsOn": ["uv", "file.requirements"]
+  },
+
+  // ### Example repo (optional)
+  // The Handbook's own requirements.txt pins 2016 versions that don't install on current Python, so it isn't
+  // installed: the notebooks use the workspace virtualenv.
+  {
+    "type": "xcode-tools",
+    "os": ["macOS"],
+    "when": { "exampleRepo": { "not": "None" } }
+  },
+  {
+    "type": "git-repository",
+    "name": "python-data-science-handbook",
+    "repository": "https://github.com/jakevdp/PythonDataScienceHandbook.git",
+    "directory": "${{ exampleRepoDirectory }}",
+    "when": { "exampleRepo": "python-data-science-handbook" },
+    "dependsOn": ["xcode-tools", "apt"]
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["ms-python.python","ms-toolsai.jupyter"],
+    "settings": {
+      "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+      "jupyter.askForKernelRestart": false,
+      "files.exclude": { "**/__pycache__": true, "**/.ipynb_checkpoints": true }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["ms-python.python","ms-toolsai.jupyter"],
+    "settings": {
+      "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+      "jupyter.askForKernelRestart": false,
+      "files.exclude": { "**/__pycache__": true, "**/.ipynb_checkpoints": true }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "pycharm",
+    "when": { "editor": "PyCharm" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shortcuts
+  {
+    "type": "alias",
+    "alias": "dsenv",
+    "value": "cd ${{ projectDirectory }} && . .venv/bin/activate",
+    "dependsOn": ["project-install"]
+  },
+  {
+    "type": "alias",
+    "alias": "dslab",
+    "value": "cd ${{ projectDirectory }} && .venv/bin/jupyter lab --port=8888 --no-browser",
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "workspace-ready",
+    "level": "success",
+    "title": "Your data science workspace is ready",
+    "message": "Python, JupyterLab and the data science stack are installed in `${{ projectDirectory }}/.venv`.\n\n- `dslab`: start JupyterLab, then open the URL it prints\n- `dsenv`: go to the workspace and activate the virtualenv\n\nAdd packages to `requirements.txt` and re-run `codify apply python-data-scientist`, or `pip install <name>` after `dsenv`.\nOpen a new terminal first if the aliases aren't found yet.",
+    "when": { "exampleRepo": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "handbook-ready",
+    "level": "success",
+    "title": "Your workspace and the Python Data Science Handbook are ready",
+    "message": "Python, JupyterLab and the data science stack are installed in `${{ projectDirectory }}/.venv`, and the Handbook is cloned to `${{ exampleRepoDirectory }}`.\n\n1. Run `dslab` and open the URL it prints\n2. Open `notebooks/Index.ipynb` in the Handbook folder to start\n\nA few chapters use extra packages (scikit-image, line_profiler, memory_profiler, pandas-datareader, netcdf4). Add them to `requirements.txt` and re-run `codify apply python-data-scientist` when you get there.\nOpen a new terminal first if the aliases aren't found yet.",
+    "when": { "exampleRepo": "python-data-science-handbook" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

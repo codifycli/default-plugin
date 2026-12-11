@@ -1,0 +1,13 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "macos-fast-dock",
+  "displayName": "Fast-hiding Dock for macOS",
+  "description": "Auto-hide the Dock and make it appear the instant your pointer hits the screen edge, with no half-second wait.",
+  "version": "1.0.0",
+  "tags": [
+    "macos",
+    "dock",
+    "productivity"
+  ],
+  "documentId": "d84eecd1-6f30-4a26-bee2-8edfb820f61a"
+}

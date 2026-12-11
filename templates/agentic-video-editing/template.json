@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "agentic-video-editing",
+  "displayName": "Agentic Video Editing",
+  "description": "Edit videos by asking Claude Code in plain language: cut silences, find scenes, transcribe and add captions.",
+  "version": "1.1.1",
+  "category": "ai-video-media",
+  "documentId": "1b9fc1a2-74f5-4486-b1df-734dac975b84"
+}

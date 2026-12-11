@@ -1,0 +1,155 @@
+// ### Agentic video editing
+// Gives Claude Code the command-line tools it needs to cut, transcribe, caption and render video:
+// ffmpeg, whisper.cpp, auto-editor, PySceneDetect, ImageMagick and SoX, plus an optional Remotion starter.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "desktopApps",
+    "label": "Which desktop apps do you want for reviewing the agent's edits?",
+    "description": "macOS only, installed as Homebrew casks. Pick none for a headless setup.",
+    "valueType": "multiEnum",
+    "options": ["vlc", "shotcut", "kdenlive", "handbrake-app"],
+    "default": ["vlc"]
+  },
+  {
+    "type": "variable",
+    "name": "whisperModel",
+    "label": "Which whisper.cpp speech model should be downloaded?",
+    "description": "Bigger models transcribe better and run slower. base.en is about 140 MB, small.en about 470 MB.",
+    "valueType": "enum",
+    "options": ["base.en", "small.en", "medium.en", "None"],
+    "default": "base.en"
+  },
+  {
+    "type": "variable",
+    "name": "remotionStarter",
+    "label": "Set up a Remotion starter project for programmatic video?",
+    "description": "Clones the Remotion hello world template and installs its dependencies.",
+    "valueType": "boolean",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "remotionDirectory",
+    "label": "Where should the Remotion project go?",
+    "default": "~/videos/remotion-studio",
+    "when": { "remotionStarter": true }
+  },
+  {
+    "type": "notice",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Before you start",
+    "message": "Claude Code will be allowed to run ffmpeg, whisper-cli, auto-editor and the other media tools without asking. Keep your source footage backed up and work on copies."
+  },
+
+  // ### Media command-line tools
+  {
+    "type": "homebrew",
+    "formulae": [
+      "ffmpeg",          // decode, cut, concat, filter and encode everything
+      "whisper.cpp",     // local speech-to-text for transcripts and captions
+      "imagemagick",     // thumbnails, title cards, frame processing
+      "sox",             // audio cleanup and normalization
+      "media-info",      // inspect codecs, bitrates and streams
+      "exiftool"         // read and write media metadata
+    ],
+    "casks": "${{ desktopApps }}",
+    "os": ["macOS"]
+  },
+  {
+    "type": "apt",
+    "install": ["ffmpeg", "imagemagick", "sox", "mediainfo", "libimage-exiftool-perl", "curl"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Python and Node
+  {
+    "type": "uv",
+    "pythonVersions": ["3.14"],
+    "global": "3.14",
+    "tools": [
+      "scenedetect",   // find shot boundaries to split footage into scenes
+      "auto-editor",   // cut silence and dead air automatically
+      "yt-dlp"         // pull reference footage and source clips
+    ]
+  },
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts"     // for Remotion and MCP servers
+  },
+
+  // ### Speech model for whisper.cpp
+  {
+    "type": "action",
+    "name": "whisper-model",
+    "condition": "[ -f ~/.whisper/ggml-${{ whisperModel }}.bin ]",
+    "action": "mkdir -p ~/.whisper && curl -fL -o ~/.whisper/ggml-${{ whisperModel }}.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-${{ whisperModel }}.bin",
+    "dependsOn": ["homebrew", "apt"],
+    "when": { "whisperModel": { "not": "None" } }
+  },
+
+  // ### Remotion starter project
+  {
+    "type": "git-repository",
+    "name": "remotion-starter",
+    "repository": "https://github.com/remotion-dev/template-helloworld.git",
+    "directory": "${{ remotionDirectory }}",
+    "when": { "remotionStarter": true }
+  },
+  {
+    "type": "project-install",
+    "name": "remotion-deps",
+    "directory": "${{ remotionDirectory }}",
+    "packageManagers": ["npm"],
+    "dependsOn": ["nvm", "git-repository.remotion-starter"],
+    "when": { "remotionStarter": true }
+  },
+
+  // ### Claude Code
+  {
+    "type": "claude-code",
+    "globalClaudeMd": "# Video editing\n\nYou are editing video with command-line tools. Follow these rules:\n\n- Never overwrite source footage. Write every output to a new file (for example `out/`), and keep originals read-only.\n- Inspect before editing: run `ffprobe -v error -show_format -show_streams -of json <file>` and read codecs, duration, resolution and frame rate first.\n- Prefer stream copy (`-c copy`) for cuts and concatenation when codecs match; only re-encode when filters are needed.\n- Default delivery encode: H.264 (`-c:v libx264 -crf 20 -preset medium -pix_fmt yuv420p`) with AAC audio (`-c:a aac -b:a 192k`) and `-movflags +faststart`.\n- Transcribe with whisper.cpp (`whisper-cli -m ~/.whisper/ggml-<model>.bin`) to get timestamps, and use the transcript to choose cut points. Generate captions as SRT.\n- Use `auto-editor` to remove silence and `scenedetect` to find shot changes before planning cuts.\n- For programmatic or templated videos (titles, lower thirds, data-driven clips), use Remotion.\n- Render a short low-resolution preview before a full-length render, and report the output path, duration and size when done.",
+    "settings": {
+      "permissions": {
+        "allow": [
+          "Bash(ffprobe *)",
+          "Bash(ffmpeg *)",
+          "Bash(mediainfo *)",
+          "Bash(exiftool *)",
+          "Bash(whisper-cli *)",
+          "Bash(auto-editor *)",
+          "Bash(scenedetect *)",
+          "Bash(magick *)",
+          "Bash(sox *)"
+        ],
+        "deny": ["Bash(rm -rf *)"]
+      }
+    }
+  },
+
+  // ### After apply
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your editing assistant is in the cutting room",
+    "message": "Run `claude` once to sign in, then open a folder of footage (`cd ~/Videos/my-project && claude`) and ask, for example:\n- \"Remove the silences from interview.mp4 and export it to out/\"\n- \"Transcribe talk.mov, burn in captions and make a 9:16 version\"\n- \"Split raw.mp4 into scenes and cut a 30 second highlight reel\""
+  },
+  {
+    "type": "notice",
+    "level": "info",
+    "title": "whisper.cpp on Linux",
+    "message": "apt doesn't ship whisper.cpp. Build it from https://github.com/ggml-org/whisper.cpp (`cmake -B build && cmake --build build`) and put `build/bin/whisper-cli` on your PATH. The model is already in ~/.whisper.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "level": "info",
+    "title": "Remotion starter",
+    "message": "Run `cd ${{ remotionDirectory }} && npm run dev` to open Remotion Studio, or start `claude` there and ask it to build a title card or a data-driven video.",
+    "when": { "remotionStarter": true }
+  }
+]

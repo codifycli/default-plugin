@@ -1,0 +1,267 @@
+// ### Coding starter
+//
+// Everything a new developer needs, whatever language they pick. Each question is a category you can skip:
+// languages, Git and GitHub, a code editor, an AI coding agent, a web browser and shell aliases.
+// Git and GitHub, the editor, the browser and shell aliases are only set up if you pick them. Claude Code is picked
+// as the AI agent by default.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "languages",
+    "valueType": "multiEnum",
+    "label": "Which languages do you want to set up?",
+    "description": "Pick any, or none to skip this. Each one gets its recommended version manager and editor support. You can add more later.",
+    "options": ["JavaScript", "Python", "Ruby", "Go", "Rust", "Java"],
+    "default": []
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for the languages you picked. Cursor is VS Code with AI built in. JetBrains installs the IDE made for each language you picked (IntelliJ IDEA if you picked none), each a large download.",
+    "options": ["VS Code", "Cursor", "JetBrains", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for the languages you picked (pd for pnpm dev, va to activate a Python venv, gor for go run .), plus ll and .. for everyday use.",
+    "default": false
+  },
+
+  // ### Build tools on Linux (macOS gets them with the Xcode Command Line Tools)
+  {
+    "type": "apt",
+    "install": ["curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Git, GitHub and your repository (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone). A cloned repo's dependencies are
+  // installed once the languages below are.
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Languages
+  {
+    "type": "nvm",
+    "nodeVersions": ["lts"],
+    "global": "lts",
+    "when": { "languages": "JavaScript" }
+  },
+  {
+    "type": "pnpm",
+    "when": { "languages": "JavaScript" },
+    "dependsOn": ["nvm"]
+  },
+  {
+    "type": "uv",
+    "pythonVersions": ["3.14"],
+    "global": "3.14",
+    "when": { "languages": "Python" }
+  },
+  {
+    "type": "rbenv",
+    "rubyVersions": ["latest"],
+    "global": "latest",
+    "when": { "languages": "Ruby" }
+  },
+  {
+    "type": "goenv",
+    "goVersions": ["latest"],
+    "global": "latest",
+    "packages": ["golang.org/x/tools/gopls@latest"],
+    "when": { "languages": "Go" }
+  },
+  {
+    "type": "rust",
+    "when": { "languages": "Rust" }
+  },
+  // jenv installs the JDK with Homebrew or apt
+  {
+    "type": "jenv",
+    "add": ["21"],
+    "global": "21",
+    "when": { "languages": "Java" }
+  },
+
+  // ### Editor: VS Code
+  {
+    "type": "vscode",
+    "extensions": ["eamodio.gitlens", "editorconfig.editorconfig"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "files.autoSave": "afterDelay",
+      "files.trimTrailingWhitespace": true,
+      "files.insertFinalNewline": true
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "javascript",
+    "extensions": ["dbaeumer.vscode-eslint", "esbenp.prettier-vscode"],
+    "when": { "editor": "VS Code", "languages": "JavaScript" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "python",
+    "extensions": ["ms-python.python", "charliermarsh.ruff"],
+    "when": { "editor": "VS Code", "languages": "Python" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "ruby",
+    "extensions": ["shopify.ruby-lsp"],
+    "when": { "editor": "VS Code", "languages": "Ruby" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "go",
+    "extensions": ["golang.go"],
+    "when": { "editor": "VS Code", "languages": "Go" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "rust",
+    "extensions": ["rust-lang.rust-analyzer"],
+    "when": { "editor": "VS Code", "languages": "Rust" },
+    "dependsOn": ["vscode"]
+  },
+  {
+    "type": "vscode-extensions",
+    "name": "java",
+    "extensions": ["vscjava.vscode-java-pack"],
+    "when": { "editor": "VS Code", "languages": "Java" },
+    "dependsOn": ["vscode"]
+  },
+
+  // ### Editor: Cursor
+  // Cursor suggests the extension for a language the first time you open one of its files.
+  {
+    "type": "cursor",
+    "extensions": ["eamodio.gitlens", "editorconfig.editorconfig"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "files.autoSave": "afterDelay",
+      "files.trimTrailingWhitespace": true,
+      "files.insertFinalNewline": true
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### Editor: JetBrains (one IDE per language)
+  { "type": "webstorm", "when": { "editor": "JetBrains", "languages": "JavaScript" } },
+  { "type": "pycharm", "when": { "editor": "JetBrains", "languages": "Python" } },
+  { "type": "rubymine", "when": { "editor": "JetBrains", "languages": "Ruby" } },
+  { "type": "goland", "when": { "editor": "JetBrains", "languages": "Go" } },
+  { "type": "rustrover", "when": { "editor": "JetBrains", "languages": "Rust" } },
+  // IntelliJ IDEA for Java, and as a general-purpose IDE when no language is picked
+  {
+    "type": "intellij-idea",
+    "when": {
+      "editor": "JetBrains",
+      "any": [
+        { "languages": "Java" },
+        { "languages": { "not": ["JavaScript", "Python", "Ruby", "Go", "Rust", "Java"] } }
+      ]
+    }
+  },
+
+  // ### AI coding agent
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "..", "value": "cd .." }
+    ],
+    "when": { "shellAliases": true }
+  },
+  { "type": "alias", "alias": "pd", "value": "pnpm dev", "when": { "shellAliases": true, "languages": "JavaScript" } },
+  { "type": "alias", "alias": "va", "value": "source .venv/bin/activate", "when": { "shellAliases": true, "languages": "Python" } },
+  { "type": "alias", "alias": "be", "value": "bundle exec", "when": { "shellAliases": true, "languages": "Ruby" } },
+  { "type": "alias", "alias": "gor", "value": "go run .", "when": { "shellAliases": true, "languages": "Go" } },
+  { "type": "alias", "alias": "cr", "value": "cargo run", "when": { "shellAliases": true, "languages": "Rust" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "new-terminal",
+    "level": "info",
+    "title": "Open a new terminal",
+    "message": "The languages, tools and aliases you picked are added to your shell's startup file, so open a new terminal window before you use them."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside a project folder and sign in with your Claude account the first time. Ask it to explain the code, fix a bug or build something new.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside a project folder and sign in with your ChatGPT account the first time. Ask it to explain the code, fix a bug or build something new.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

@@ -1,0 +1,159 @@
+// ### Git and GitHub
+//
+// Sets up Git with your name and email, installs the GitHub CLI and logs you in through the browser,
+// then creates an SSH key and uploads it to your GitHub account for you. No copying keys around.
+//
+// Optionally adds short Git aliases and clones one of your repositories with its dependencies installed.
+[
+  {
+    "type": "variable",
+    "name": "gitName",
+    "label": "Your name, as it should appear on your commits",
+    "description": "Ex: Ada Lovelace"
+  },
+  {
+    "type": "variable",
+    "name": "gitEmail",
+    "label": "The email of your GitHub account",
+    "description": "Commits made with this email are linked to your GitHub profile."
+  },
+  {
+    "type": "variable",
+    "name": "gitAliases",
+    "valueType": "boolean",
+    "label": "Add short Git aliases?",
+    "description": "gs for git status, ga for git add, gc for git commit -m, gp for git push, gl for a compact log, gco for git checkout and gb for git branch. Skip it if you already have your own aliases or prefer typing the full commands.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "cloneRepo",
+    "valueType": "boolean",
+    "label": "Clone one of your repositories?",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "repoUrl",
+    "label": "URL of the repository",
+    "description": "Ex: git@github.com:you/my-project.git",
+    "when": { "cloneRepo": true }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "label": "Folder to clone it into",
+    "default": "~/projects/my-project",
+    "when": { "cloneRepo": true }
+  },
+
+  // ### Git
+  {
+    "type": "git",
+    "username": "${{ gitName }}",
+    "email": "${{ gitEmail }}"
+  },
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "gs", "value": "git status" },
+      { "alias": "ga", "value": "git add" },
+      { "alias": "gc", "value": "git commit -m" },
+      { "alias": "gp", "value": "git push" },
+      { "alias": "gl", "value": "git log --oneline --graph --decorate" },
+      { "alias": "gco", "value": "git checkout" },
+      { "alias": "gb", "value": "git branch" }
+    ],
+    "when": { "gitAliases": true }
+  },
+
+  // ### GitHub CLI, logged in with permission to upload your SSH key
+  {
+    "type": "github-cli",
+    "gitProtocol": "ssh"
+  },
+  {
+    "type": "github-cli-auth",
+    "scopes": ["admin:public_key"],
+    "dependsOn": ["github-cli"]
+  },
+
+  // ### SSH key, added to the agent and uploaded to GitHub
+  {
+    "type": "ssh-key",
+    "keyType": "ed25519",
+    "passphrase": "",
+    "comment": "${{ gitEmail }}"
+  },
+  {
+    "type": "ssh-config",
+    "hosts": [
+      {
+        "Host": "github.com",
+        "AddKeysToAgent": true,
+        "UseKeychain": true,
+        "IdentityFile": "~/.ssh/id_ed25519",
+        "IgnoreUnknown": "UseKeychain"
+      }
+    ],
+    "dependsOn": ["ssh-key"]
+  },
+  {
+    "type": "ssh-add",
+    "name": "macos",
+    "path": "~/.ssh/id_ed25519",
+    "appleUseKeychain": true,
+    "os": ["macOS"],
+    "dependsOn": ["ssh-config"]
+  },
+  {
+    "type": "ssh-add",
+    "name": "linux",
+    "path": "~/.ssh/id_ed25519",
+    "os": ["linux"],
+    "dependsOn": ["ssh-config"]
+  },
+  {
+    "type": "github-cli-ssh-key",
+    "title": "Codify",
+    "keyFile": "~/.ssh/id_ed25519.pub",
+    "dependsOn": ["github-cli-auth", "ssh-key"]
+  },
+
+  // ### Your repository (optional)
+  // project-install picks the package manager from the repo's files and skips repos with nothing to install.
+  // It waits for the language tools of a template that includes this one (nvm, uv, ...), when there are any.
+  {
+    "type": "git-repository",
+    "name": "github-project",
+    "repository": "${{ repoUrl }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "cloneRepo": true },
+    "dependsOn": ["git", "ssh-config", "github-cli-ssh-key"]
+  },
+  {
+    "type": "project-install",
+    "name": "github-project",
+    "directory": "${{ projectDirectory }}",
+    "when": { "cloneRepo": true },
+    "dependsOn": ["git-repository.github-project", "nvm", "fnm", "pnpm", "uv", "pyenv", "rbenv", "goenv", "rust", "jenv"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "github-ready",
+    "level": "success",
+    "title": "You and GitHub are on speaking terms",
+    "message": "Git knows who you are, the GitHub CLI is logged in and your SSH key is on your GitHub account.\n\nCheck that GitHub accepts the key:\n  `ssh -T git@github.com`\nClone anything with `gh repo clone <owner>/<repo>`, or put a new project on GitHub with `gh repo create`.",
+    "when": { "cloneRepo": false }
+  },
+  {
+    "type": "notice",
+    "name": "github-project-ready",
+    "level": "success",
+    "title": "You and GitHub are on speaking terms",
+    "message": "Git knows who you are, the GitHub CLI is logged in and your SSH key is on your GitHub account.\n\n`${{ repoUrl }}` is cloned to `${{ projectDirectory }}`, with its dependencies installed if Codify recognized its package manager.\n  `cd ${{ projectDirectory }}`",
+    "when": { "cloneRepo": true }
+  }
+]
