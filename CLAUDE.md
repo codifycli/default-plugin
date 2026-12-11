@@ -402,7 +402,7 @@ The official `@codify/*` templates are kept here, one folder each, and this repo
 - **Every change needs a higher `version`** in `template.json`. The sync publishes that version when the config or
   the page changed and refuses an unchanged version; templates that didn't change are left alone.
 - **Sync**: `scripts/sync-templates.ts` (`npm run templates:sync -- [names...] [--dry-run]`) sends each template to
-  the API worker's `POST /v1/template-sync` (codify-infrastructure) with `TEMPLATE_SYNC_API_KEY`. The worker writes
+  the API worker's `PUT /v1/templates/:name` (codify-infrastructure) with `TEMPLATE_SYNC_API_KEY`. The worker writes
   `codify.jsonc` into the template's dashboard document (edits made on the dashboard are overwritten) and publishes
   as the document's owner, with the same checks as the dashboard.
 - **Workflow** `.github/workflows/sync-templates.yaml`: pull requests touching `templates/` get a dry run of the

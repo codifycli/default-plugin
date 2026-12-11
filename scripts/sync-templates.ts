@@ -8,7 +8,7 @@
  * Needs TEMPLATE_SYNC_API_KEY (from the deploy secrets, in .env for local runs). CODIFY_API_URL overrides the API
  * (default https://api.codifycli.com).
  *
- * Each template goes to the API worker's POST /v1/template-sync, which writes codify.jsonc into the template's dashboard
+ * Each template goes to the API worker's PUT /v1/templates/<name>, which writes codify.jsonc into the template's dashboard
  * document and publishes a new version when the config or the page (template.json, README.md) changed. A change
  * needs a higher version in template.json; a template that didn't change is left alone, so syncing everything is safe.
  */
@@ -40,12 +40,13 @@ function parseArgs(argv: string[]) {
 
 async function sync(apiUrl: string, apiKey: string, t: TemplateFiles, dryRun: boolean): Promise<SyncResult> {
   const m = t.metadata;
-  const response = await fetch(new URL('/v1/template-sync', apiUrl), {
-    method: 'POST',
+  const url = new URL(`/v1/templates/${encodeURIComponent(t.name)}`, apiUrl);
+  if (dryRun) url.searchParams.set('dryRun', 'true');
+  const response = await fetch(url, {
+    method: 'PUT',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       profile: PROFILE,
-      name: t.name,
       displayName: m.displayName,
       description: m.description,
       version: m.version,
@@ -55,7 +56,6 @@ async function sync(apiUrl: string, apiKey: string, t: TemplateFiles, dryRun: bo
       tags: m.tags ?? [],
       changelog: m.changelog ?? null,
       documentId: m.documentId ?? null,
-      dryRun,
     }),
   });
   const text = await response.text();
