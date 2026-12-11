@@ -18,6 +18,7 @@ import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { assertSafeDoubleQuotedShellValue, shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 const DOWNLOAD_URL = (platform: string) => `https://update.code.visualstudio.com/latest/${platform}/stable`;
@@ -203,7 +204,9 @@ export class VscodeResource extends Resource<VscodeConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-'));
 
     try {
-      await $.spawn(`curl -H "user-agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36" -SL ${shellArg(DOWNLOAD_URL('darwin-universal'))} -o vscode.zip`, { cwd: temporaryDir });
+      await downloadFile(DOWNLOAD_URL('darwin-universal'), path.join(temporaryDir, 'vscode.zip'), {
+        headers: { 'user-agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/88.0.4324.182 Safari/537.36' },
+      });
       await $.spawn('unzip -q vscode.zip', { cwd: temporaryDir });
 
       const { directory } = plan.desiredConfig;
@@ -228,7 +231,7 @@ export class VscodeResource extends Resource<VscodeConfig> {
       const vscodeDebPath = path.join(tmpDir, 'vscode.deb');
 
       try {
-        await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused ${shellArg(downloadLink)} -o ${shellArg(vscodeDebPath)}`);
+        await downloadFile(downloadLink, vscodeDebPath);
         await $.spawn('apt-get update -y', { requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive' } });
         await $.spawn('debconf-set-selections <<< "code code/add-microsoft-repo boolean true"', { requiresRoot: true });
         await $.spawn('apt-get install ./vscode.deb -y --fix-missing', { cwd: tmpDir, requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' } });
@@ -264,7 +267,7 @@ export class VscodeResource extends Resource<VscodeConfig> {
     const tarball = path.join(tmpDir, 'vscode.tar.gz');
 
     try {
-      await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused ${shellArg(DOWNLOAD_URL(isArm ? 'linux-arm64' : 'linux-x64'))} -o ${shellArg(tarball)}`);
+      await downloadFile(DOWNLOAD_URL(isArm ? 'linux-arm64' : 'linux-x64'), tarball);
       await $.spawn(`rm -rf ${shellArg(ARCH_INSTALL_DIR)} && mkdir -p ${shellArg(ARCH_INSTALL_DIR)}`, { requiresRoot: true });
       // The tarball holds one VSCode-linux-<arch> directory
       await $.spawn(`tar -xzf ${shellArg(tarball)} -C ${shellArg(ARCH_INSTALL_DIR)} --strip-components=1`, { requiresRoot: true });

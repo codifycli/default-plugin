@@ -27,6 +27,7 @@ import {
   removeOhMyZsh,
   setTheme,
   setUpdateMode,
+  syncP10kWizardGuard,
   UPDATE_MODES,
   zshrcPath,
 } from './zshrc.js';
@@ -161,13 +162,13 @@ export class OhMyZshResource extends Resource<OhMyZshConfig> {
     // An existing setup (dotfiles copied from another machine) keeps its place in .zshrc
     await editZshrc((content) => {
       if (!lines.sourced) {
-        return addBlock(content, ohMyZshBlock({ theme, updateMode, zsh: lines.zsh }));
+        return syncP10kWizardGuard(addBlock(content, ohMyZshBlock({ theme, updateMode, zsh: lines.zsh })));
       }
 
       let updated = content;
       if (theme) updated = setTheme(updated, theme);
       if (updateMode) updated = setUpdateMode(updated, updateMode);
-      return updated;
+      return syncP10kWizardGuard(updated);
     });
 
     Utils.log(`Set up Oh My Zsh in ${zshrcPath()}. Open a new terminal to use it.`);
@@ -175,7 +176,7 @@ export class OhMyZshResource extends Resource<OhMyZshConfig> {
 
   async modify(pc: ParameterChange<OhMyZshConfig>, _plan: ModifyPlan<OhMyZshConfig>): Promise<void> {
     if (pc.name === 'theme') {
-      await editZshrc((content) => setTheme(content, pc.newValue ?? DEFAULT_THEME));
+      await editZshrc((content) => syncP10kWizardGuard(setTheme(content, pc.newValue ?? DEFAULT_THEME)));
     }
 
     if (pc.name === 'updateMode' && pc.newValue) {

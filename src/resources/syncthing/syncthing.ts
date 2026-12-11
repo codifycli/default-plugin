@@ -41,6 +41,7 @@ import {
 } from './syncthing-linux.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArgs } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 const schema = z
   .object({
@@ -277,11 +278,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
     const $ = getPty();
 
     // Add the official Syncthing apt repository
-    await $.spawn('mkdir -p /etc/apt/keyrings', { interactive: true, requiresRoot: true });
-    await $.spawn(
-      'curl -L -o /etc/apt/keyrings/syncthing-archive-keyring.gpg https://syncthing.net/release-key.gpg',
-      { interactive: true, requiresRoot: true }
-    );
+    await downloadFile('https://syncthing.net/release-key.gpg', '/etc/apt/keyrings/syncthing-archive-keyring.gpg', { requiresRoot: true });
     await $.spawn(
       'bash -c \'echo "deb [signed-by=/etc/apt/keyrings/syncthing-archive-keyring.gpg] https://apt.syncthing.net/ syncthing stable" > /etc/apt/sources.list.d/syncthing.list\'',
       { interactive: true, requiresRoot: true }

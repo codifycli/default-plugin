@@ -33,6 +33,13 @@ const THEME_LINE = /^[\t ]*(?:export[\t ]+)?ZSH_THEME=(.*)$/gm;
 const PLUGINS_LINES = /^[\t ]*plugins=\(([^)]*)\)[^\n]*$/gm;
 const UPDATE_MODE_LINE = /^[\t ]*zstyle[\t ]+(["']?):omz:update\1[\t ]+mode[\t ]+(\S+)[^\n]*$/gm;
 const SOURCE_LINE = /^[\t ]*(?:source|\.)[\t ]+["']?(?:\$ZSH|\$\{ZSH\})\/oh-my-zsh\.sh["']?[^\n]*$/m;
+const P10K_WIZARD_GUARD_LINE = /^[\t ]*\[\[ \$TERM_PROGRAM == codify \]\] && POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true[^\n]*$/gm;
+
+/**
+ * powerlevel10k starts its configuration wizard at the first prompt of a shell when ~/.p10k.zsh doesn't exist yet. The
+ * shells Codify runs commands in (TERM_PROGRAM=codify) can't answer it, so Codify would hang on the next run.
+ */
+export const P10K_WIZARD_GUARD = '[[ $TERM_PROGRAM == codify ]] && POWERLEVEL9K_DISABLE_CONFIGURATION_WIZARD=true  # Codify\'s shells can\'t answer the powerlevel10k wizard';
 
 /** Path of the user's .zshrc (zsh reads it from $ZDOTDIR when it is set) */
 export function zshrcPath(): string {
@@ -76,6 +83,30 @@ export function addBlock(content: string, block: string): string {
 
 export function setTheme(content: string, theme: string): string {
   return replaceLastOrInsert(content, THEME_LINE, `ZSH_THEME="${theme}"`);
+}
+
+/** A powerlevel10k theme, written as "<folder>/powerlevel10k" (or "powerlevel10k" when copied into themes/) */
+export function isPowerlevel10kTheme(theme: string | undefined): boolean {
+  return theme !== undefined && /(?:^|\/)powerlevel10k$/.test(theme);
+}
+
+/**
+ * Adds the line that keeps the powerlevel10k configuration wizard out of Codify's shells when the theme is powerlevel10k
+ * (right before the source line, where p10k reads it), and removes it when the theme is something else.
+ */
+export function syncP10kWizardGuard(content: string): string {
+  const hasGuard = new RegExp(P10K_WIZARD_GUARD_LINE.source, 'm').test(content);
+  const needsGuard = isPowerlevel10kTheme(parseZshrc(content).theme);
+
+  if (needsGuard && !hasGuard) {
+    return replaceLastOrInsert(content, P10K_WIZARD_GUARD_LINE, P10K_WIZARD_GUARD);
+  }
+
+  if (!needsGuard && hasGuard) {
+    return content.replaceAll(new RegExp(P10K_WIZARD_GUARD_LINE.source + '\\n?', 'gm'), '');
+  }
+
+  return content;
 }
 
 export function setUpdateMode(content: string, mode: UpdateMode): string {
@@ -135,6 +166,7 @@ export function removeOhMyZsh(content: string): string {
     .replaceAll(THEME_LINE, '\u0000')
     .replaceAll(PLUGINS_LINES, '\u0000')
     .replaceAll(/^[\t ]*zstyle[\t ]+(["']?):omz:[^\n]*$/gm, '\u0000')
+    .replaceAll(P10K_WIZARD_GUARD_LINE, '\u0000')
     .replaceAll(new RegExp(SOURCE_LINE.source, 'gm'), '\u0000');
 
   // Drop the removed lines with their line break, then collapse the blank lines they leave behind

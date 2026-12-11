@@ -161,6 +161,17 @@ describe('Node version switching', () => {
     expect(cmd).not.toContain('nvm use');
   });
 
+  it('installs the version the project asks for only when applying', () => {
+    const f = files(['.nvmrc']);
+    const plan = buildNodeVersionSwitch(f)!;
+    expect(plan).not.toContain('install');
+
+    const apply = buildNodeVersionSwitch(f, { installNode: true })!;
+    expect(apply).toContain('fnm use --install-if-missing');
+    expect(apply).toContain('{ nvm use >/dev/null 2>&1 || nvm install >/dev/null; }');
+    expect(wrapCommand('npm install', '/p', 'npm', f, { installNode: true })).toContain('nvm install');
+  });
+
   it('is only added to Node.js commands', () => {
     const f = files(['.nvmrc']);
     expect(wrapCommand('npm install', '/p', 'npm', f)).toContain('fnm use');

@@ -43,6 +43,7 @@ import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { MacosSettingsResource } from './resources/macos/macos-settings/macos-settings-resource.js';
 import { GnomeSettingsResource } from './resources/gnome/gnome-settings/gnome-settings-resource.js';
+import { ModifierKeysResource } from './resources/modifier-keys/modifier-keys-resource.js';
 import { MacportsResource } from './resources/macports/macports.js';
 import { ClaudeCodeResource } from './resources/claude-code/claude-code.js';
 import { OpenClawResource } from './resources/openclaw/openclaw.js';
@@ -52,7 +53,12 @@ import { CodexProjectResource } from './resources/codex/codex-project/codex-proj
 import { CodexAppResource } from './resources/codex/codex-app/codex-app.js';
 import { OllamaResource } from './resources/ollama/ollama.js';
 import { PacmanResource } from './resources/pacman/pacman.js';
-import { PgcliResource } from './resources/pgcli/pgcli.js';
+import { PgcliResource } from './resources/postgres/pgcli/pgcli.js';
+import { PostgresResource } from './resources/postgres/postgres.js';
+import { MysqlResource } from './resources/mysql/mysql.js';
+import { MariadbResource } from './resources/mariadb/mariadb.js';
+import { RedisResource } from './resources/redis/redis.js';
+import { ValkeyResource } from './resources/valkey/valkey.js';
 import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
@@ -97,7 +103,13 @@ import { TartResource } from './resources/tart/tart.js';
 import { TartVmResource } from './resources/tart/tart-vm/tart-vm.js';
 import { UtmResource } from './resources/utm/utm.js';
 import { UtmVmResource } from './resources/utm/utm-vm/utm-vm.js';
+import { LibvirtResource } from './resources/libvirt/libvirt.js';
+import { LibvirtVmResource } from './resources/libvirt/libvirt-vm/libvirt-vm.js';
+import { VirtualBoxResource } from './resources/virtualbox/virtualbox.js';
+import { VirtualBoxVmResource } from './resources/virtualbox/virtualbox-vm/virtualbox-vm.js';
 import { TerraformResource } from './resources/terraform/terraform.js';
+import { DirenvResource } from './resources/direnv/direnv.js';
+import { GcloudResource } from './resources/gcloud/gcloud.js';
 import { CursorResource } from './resources/cursor/cursor.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
@@ -147,11 +159,18 @@ export function createResources(): Resource<any>[] {
     new AwsProfileResource(),
     new Ec2InstanceResource(),
     new TerraformResource(),
+    new DirenvResource(),
+    new GcloudResource(),
     new NvmResource(),
     new FnmResource(),
     new JenvResource(),
     new GoenvResource(),
     new PgcliResource(),
+    new PostgresResource(),
+    new MysqlResource(),
+    new MariadbResource(),
+    new RedisResource(),
+    new ValkeyResource(),
     new CursorResource(),
     new VscodeResource(),
     new SublimeTextResource(),
@@ -194,6 +213,7 @@ export function createResources(): Resource<any>[] {
     new MacportsResource(),
     new MacosSettingsResource(),
     new GnomeSettingsResource(),
+    new ModifierKeysResource(),
     new Npm(),
     new NpmLoginResource(),
     new DockerResource(),
@@ -208,6 +228,10 @@ export function createResources(): Resource<any>[] {
     new TartVmResource(),
     new UtmResource(),
     new UtmVmResource(),
+    new LibvirtResource(),
+    new LibvirtVmResource(),
+    new VirtualBoxResource(),
+    new VirtualBoxVmResource(),
     new ClaudeCodeResource(),
     new ClaudeCodeProjectResource(),
     new CodexResource(),

@@ -22,6 +22,7 @@ import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const CURSOR_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 const CURSOR_LOCAL_BIN_EXPORT = `export PATH="${CURSOR_LOCAL_BIN}:$PATH"`;
@@ -187,12 +188,10 @@ export class CursorResource extends Resource<CursorConfig> {
 
     const aptCheck = await $.spawnSafe('which apt-get');
     if (aptCheck.status === SpawnStatus.SUCCESS) {
+      // apt reads an armored key when the file ends in .asc, so gpg isn't needed
+      await downloadFile('https://downloads.cursor.com/keys/anysphere.asc', '/etc/apt/keyrings/cursor.asc', { requiresRoot: true });
       await $.spawn(
-        'bash -c "curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | tee /etc/apt/keyrings/cursor.gpg > /dev/null"',
-        { requiresRoot: true },
-      );
-      await $.spawn(
-        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
+        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.asc] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
         { requiresRoot: true },
       );
       await Utils.installViaPkgMgr('cursor');

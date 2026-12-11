@@ -1,4 +1,4 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, Resource, ResourceSettings, Utils, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
@@ -8,6 +8,7 @@ import plist from 'plist';
 import { Utils as LocalUtils } from '../../../utils/index.js';
 import { AndroidStudioPlist, AndroidStudioVersionData } from './types.js';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { downloadFile } from '../../../utils/download.js';
 
 export const schema = z.object({
   version: z
@@ -146,7 +147,7 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-android-'))
 
     try {
-      await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused --retry-all-errors ${shellArg(downloadLink.link)} -o android-studio.dmg`, { cwd: temporaryDir });
+      await downloadFile(downloadLink.link, path.join(temporaryDir, 'android-studio.dmg'));
       const mountedDir = '/Volumes/android-studio'
 
       const { data } = await $.spawn('hdiutil attach android-studio.dmg -mountpoint "/Volumes/android-studio"', { cwd: temporaryDir });
@@ -192,12 +193,7 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-android-'))
 
     try {
-      const { status: curlStatus } = await $.spawnSafe('curl --version');
-      if (curlStatus === SpawnStatus.SUCCESS) {
-        await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused --retry-all-errors ${shellArg(downloadLink.link)} -o android-studio.tar.gz`, { cwd: temporaryDir });
-      } else {
-        await $.spawn(`wget -q --tries=5 --waitretry=3 -O android-studio.tar.gz ${shellArg(downloadLink.link)}`, { cwd: temporaryDir });
-      }
+      await downloadFile(downloadLink.link, path.join(temporaryDir, 'android-studio.tar.gz'));
       await $.spawn(`tar -xzf android-studio.tar.gz`, { cwd: temporaryDir });
 
       // Remove existing install if present

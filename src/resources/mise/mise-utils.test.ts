@@ -232,6 +232,22 @@ describe('activation', () => {
   });
 });
 
+describe('hasMissingProjectTools', () => {
+  const project = '/home/u/web-app';
+  const json = JSON.stringify({ jq: [entry('1.8.0', false, `${project}/mise.toml`)] }, null, 2);
+
+  it('finds a missing tool of the project', () => {
+    expect(hasMissingProjectTools(json, project)).toBe(true);
+    expect(hasMissingProjectTools(JSON.stringify({ jq: [entry('1.8.0', false)] }), project)).toBe(false);
+  });
+
+  // mise's shell hook prints warnings around the JSON when the shell starts in the project
+  it('ignores the warnings mise prints around the JSON', () => {
+    const output = `mise WARN  missing: jq@1.8.0\n~/web-app: trusted\nmise WARN  missing: jq@1.8.0\n${json}\n`;
+    expect(hasMissingProjectTools(output, project)).toBe(true);
+  });
+});
+
 describe('binaryCandidates', () => {
   it('lists the binary in every PATH folder, in order, once', () => {
     expect(binaryCandidates('mise', '/Users/u/.local/bin:/opt/homebrew/bin:/usr/bin:/opt/homebrew/bin', '/Users/u'))

@@ -20,6 +20,7 @@ import path from 'node:path';
 import { AndroidEmulatorsParameter } from './android-emulators-parameter.js';
 import { AndroidSdkPackagesParameter } from './android-sdk-packages-parameter.js';
 import { exampleAndroidCliBasic, exampleAndroidCliFullSetup } from './examples.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z
   .object({
@@ -103,26 +104,19 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
   }
 
   async create(plan: CreatePlan<AndroidCliConfig>): Promise<void> {
-    const $ = getPty();
 
     const isArm = await Utils.isArmArch();
 
     if (Utils.isMacOS()) {
       const arch = isArm ? 'darwin_arm64' : 'darwin_x86_64';
-      await $.spawn(
-        `curl -fsSL https://dl.google.com/android/cli/latest/${arch}/install.sh | bash`,
-        { interactive: true }
-      );
+      await runInstallScript(`https://dl.google.com/android/cli/latest/${arch}/install.sh`, { shell: 'bash', interactive: true });
     } else {
       if (isArm) {
         throw new Error(
           'Android CLI does not support Linux ARM64. Only AMD64/x86_64 is supported on Linux.'
         );
       }
-      await $.spawn(
-        'curl -fsSL https://dl.google.com/android/cli/latest/linux_x86_64/install.sh | bash',
-        { interactive: true }
-      );
+      await runInstallScript('https://dl.google.com/android/cli/latest/linux_x86_64/install.sh', { shell: 'bash', interactive: true });
     }
 
     if (plan.desiredConfig.sdkPath) {

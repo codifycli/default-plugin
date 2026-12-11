@@ -7,6 +7,7 @@ import { globalVersionSchema, versionsArraySchema } from '../../../utils/version
 import { FnmDefaultVersionParameter } from './default-version-parameter.js';
 import { FnmNodeVersionsParameter } from './node-versions-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 const FNM_DIR = path.join(os.homedir(), '.fnm');
 const FNM_MULTISHELL_EXPORT = 'export FNM_MULTISHELL_PATH="${TMPDIR:-/tmp}/fnm_multishells"';
@@ -87,11 +88,10 @@ export class FnmResource extends Resource<FnmConfig> {
 
 async function install(): Promise<void> {
   if (Utils.isLinux()) {
-    await Utils.installViaPkgMgr('curl unzip');
+    await Utils.installViaPkgMgr('unzip');
   }
 
-  const $ = getPty();
-  await $.spawn('curl -fsSL https://fnm.vercel.app/install | bash', { interactive: true });
+  await runInstallScript('https://fnm.vercel.app/install', { shell: 'bash', interactive: true });
   await FileUtils.addToShellRc(FNM_MULTISHELL_EXPORT);
 }
 

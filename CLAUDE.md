@@ -368,6 +368,21 @@ await $.spawn('brew install --cask cursor', { ... });
 
 This applies to prerequisite checks too. When a resource needs a system dependency (e.g. `curl`, `git`, `make`), always install via `Utils.installViaPkgMgr` rather than spawning a package manager directly.
 
+**Downloads — never run `curl` or `wget` directly.** Minimal Linux installs (Debian/Ubuntu server and container
+images, fresh VMs) ship neither. Use the helpers in `src/utils/download.ts`:
+
+```typescript
+// A file: Node's fetch with retries, so it needs nothing installed. requiresRoot puts it in a root owned folder.
+await downloadFile(url, path.join(temporaryDir, 'tool.tar.gz'));
+await downloadFile(keyUrl, '/etc/apt/keyrings/tool.asc', { requiresRoot: true }); // apt reads .asc keys, no gpg needed
+
+// A `curl -fsSL <url> | sh` installer: installs curl first (the scripts download with it), then runs the script
+await runInstallScript('https://example.com/install.sh', { shell: 'bash', args: ['-y'], env: { FOO: '1' }, interactive: true });
+```
+
+`src/utils/download.test.ts` fails when a resource runs curl or wget. Code that only runs on macOS (which always has
+`/usr/bin/curl`) can be added to its `ALLOWED` list.
+
 **Linux distributions.** Resources support Debian-based (apt), Red Hat-based (dnf, yum) and Arch-based (pacman: Arch,
 Manjaro, EndeavourOS, CachyOS) systems. Check the family with `Utils.isDebianBased()`, `Utils.isRedhatBased()` and
 `Utils.isArchBased()`, or ask `Utils.getPackageManager()`. When a package is named differently on a package manager,

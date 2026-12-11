@@ -150,6 +150,8 @@ describe('other scripts', () => {
     const script = buildImportScript('/tmp/x/Debian.utm', 'Debian');
     expect(script).toContain('import new virtual machine from (POSIX file "/tmp/x/Debian.utm")');
     expect(script).toContain('set name of codifyConfig to "Debian"');
+    // UTM copies the whole bundle before it answers
+    expect(script.startsWith('with timeout of 3600 seconds')).toBe(true);
   });
 
   it('waits for the macOS install', () => {
@@ -270,6 +272,27 @@ describe('storage on another disk', () => {
 });
 
 describe('script variables', () => {
+  const allScripts = () => [
+    buildCreateScript({ name: 'U', guestOs: 'linux', backend: 'apple', isoPath: '/u.iso', diskSizeMiB: 1024 }),
+    buildInstallMacOSScript('X'),
+    buildImportScript('/a.utm', 'X'),
+    buildReadScript('X'),
+    buildUpdateScript('X', { cpuCores: 2, diskSizeMiB: 2048, memory: 1024 }),
+    buildAttachIsoScript('X', '/u.iso'),
+    buildStartScript('X'),
+    buildStopScript('X'),
+    buildDeleteScript('X'),
+    buildExportScript('X', '/b.utm'),
+    buildWaitForVmScript('X'),
+  ];
+
+  it('addresses UTM by its path, so its dictionary loads right after it is installed', () => {
+    for (const script of allScripts()) {
+      expect(script).toContain('tell application "/Applications/UTM.app"');
+      expect(script).not.toContain('tell application "UTM"');
+    }
+  });
+
   it('only declares codify prefixed variables, which no UTM dictionary term can shadow', () => {
     // A variable named like a term of UTM's dictionary (ex: "st") doesn't compile
     const scripts = [

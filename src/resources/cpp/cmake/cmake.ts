@@ -2,18 +2,16 @@ import {
   CreatePlan,
   DestroyPlan,
   ExampleConfig,
-  getPty,
   ModifyPlan,
   ParameterChange,
   Resource,
   ResourceSettings,
-  SpawnStatus,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { requiresOnMacOS } from '../../../utils/requires.js';
-import { detectSystemPackageManager, installPackages, SystemPackageManager, uninstallPackages } from '../system-packages.js';
+import { arePackagesInstalled, detectSystemPackageManager, installPackages, SystemPackageManager, uninstallPackages } from '../system-packages.js';
 
 export const schema = z.object({
   ninja: z
@@ -76,15 +74,15 @@ export class CmakeResource extends Resource<CmakeConfig> {
     };
   }
 
+  // Ask the package manager, not PATH: a cmake or ninja from somewhere else (pip, the official installer, a CI image)
+  // can't be removed with it, so modify and destroy would never converge.
   override async refresh(): Promise<Partial<CmakeConfig> | null> {
-    const $ = getPty();
-    const { status } = await $.spawnSafe('command -v cmake');
-    if (status !== SpawnStatus.SUCCESS) {
+    const pm = await detectSystemPackageManager();
+    if (!(await arePackagesInstalled(pm, ['cmake']))) {
       return null;
     }
 
-    const ninja = await $.spawnSafe('command -v ninja');
-    return { ninja: ninja.status === SpawnStatus.SUCCESS };
+    return { ninja: await arePackagesInstalled(pm, [ninjaPackage(pm)]) };
   }
 
   override async create(plan: CreatePlan<CmakeConfig>): Promise<void> {
