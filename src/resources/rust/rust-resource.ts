@@ -12,7 +12,7 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { CargoPackagesParameter } from './cargo-packages-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { requiresOnLinux, requiresOnMacOS } from '../../utils/requires.js';
 import { runInstallScript } from '../../utils/download.js';
 
 const schema = z
@@ -56,7 +56,7 @@ export class RustResource extends Resource<RustConfig> {
   getSettings(): ResourceSettings<RustConfig> {
     return {
       id: 'rust',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: [...requiresOnMacOS('xcode-tools'), ...requiresOnLinux('curl')],
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

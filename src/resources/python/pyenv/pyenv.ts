@@ -8,7 +8,7 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { globalVersionSchema, versionsArraySchema } from '../../../utils/version-aliases.js';
 import { PyenvGlobalParameter } from './global-parameter.js';
 import { PythonVersionsParameter } from './python-versions-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { requiresOnLinux, requiresOnMacOS } from '../../../utils/requires.js';
 import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
@@ -47,7 +47,7 @@ export class PyenvResource extends Resource<PyenvConfig> {
   getSettings(): ResourceSettings<PyenvConfig> {
     return {
       id: 'pyenv',
-      requires: requiresOnMacOS('homebrew', 'xcode-tools'),
+      requires: [...requiresOnMacOS('homebrew', 'xcode-tools'), ...requiresOnLinux('curl')],
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -21,6 +21,7 @@ import { AndroidEmulatorsParameter } from './android-emulators-parameter.js';
 import { AndroidSdkPackagesParameter } from './android-sdk-packages-parameter.js';
 import { exampleAndroidCliBasic, exampleAndroidCliFullSetup } from './examples.js';
 import { runInstallScript } from '../../../utils/download.js';
+import { requiresOnLinux } from '../../../utils/requires.js';
 
 export const schema = z
   .object({
@@ -59,6 +60,7 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
     return {
       id: 'android-cli',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: requiresOnLinux('curl'),
       schema,
       parameterSettings: {
         sdkPath: { type: 'directory', canModify: true },

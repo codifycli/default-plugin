@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { requiresOnLinux, requiresOnMacOS } from '../../utils/requires.js';
 import { exampleHuggingfaceFinetune } from './examples.js';
 import { HF_INSTALLER_ARGS, HF_INSTALLER_URL, HF_INSTALLER_MARKER, hfInstallMethod, venvFromHfPath } from './hf-install.js';
 import { runInstallScript } from '../../utils/download.js';
@@ -19,7 +19,7 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
   getSettings(): ResourceSettings<HuggingfaceCliConfig> {
     return {
       id: 'huggingface-cli',
-      requires: requiresOnMacOS('homebrew'),
+      requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')],
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],

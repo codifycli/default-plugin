@@ -15,7 +15,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import { HuggingfaceModelsParameter, huggingfaceModelSchema } from './huggingface-models-parameter.js';
 import { ModelsParameter } from './models-parameter.js';
 import { exampleHuggingfaceFinetune } from '../huggingface-cli/examples.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { requiresOnLinux, requiresOnMacOS } from '../../utils/requires.js';
 import { runInstallScript } from '../../utils/download.js';
 
 const schema = z
@@ -52,7 +52,7 @@ export class OllamaResource extends Resource<OllamaConfig> {
   getSettings(): ResourceSettings<OllamaConfig> {
     return {
       id: 'ollama',
-      requires: requiresOnMacOS('homebrew'),
+      requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')],
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // The hf CLI and its login are needed before huggingfaceModels are imported, uv for the llama.cpp conversion.

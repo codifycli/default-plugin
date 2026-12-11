@@ -13,6 +13,7 @@ import { ConanResource } from './resources/cpp/conan/conan.js';
 import { GccResource } from './resources/cpp/gcc/gcc.js';
 import { LlvmResource } from './resources/cpp/llvm/llvm.js';
 import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
+import { CurlResource } from './resources/curl/curl.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
@@ -138,6 +139,7 @@ export function createResources(): Resource<any>[] {
   return [
     new GitResource(),
     new XcodeToolsResource(),
+    new CurlResource(),
     new DeveloperIdCertificateResource(),
     new NotarytoolProfileResource(),
     new IosSimulatorResource(),
