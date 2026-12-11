@@ -73,7 +73,7 @@ export class LlvmResource extends Resource<LlvmConfig> {
         removeStatefulParametersFirst: true,
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'clang++', 'clang-format', 'clang-tidy', 'clangd', 'lldb', 'compiler', 'toolchain'],
         homepage: 'https://llvm.org',
         defaultConfig,

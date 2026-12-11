@@ -67,7 +67,7 @@ export class ConanResource extends Resource<ConanConfig> {
         remotes: { stateful: new ConanRemotesParameter(), order: 1, primary: true },
       },
       registry: {
-        category: ResourceCategory.PACKAGE_MANAGERS,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'libraries', 'conancenter', 'jfrog', 'artifactory'],
         homepage: 'https://conan.io',
         defaultConfig,

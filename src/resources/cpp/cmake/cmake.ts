@@ -64,7 +64,7 @@ export class CmakeResource extends Resource<CmakeConfig> {
         ninja: { type: 'boolean', default: false, canModify: true, primary: true },
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'build-system', 'cmakelists', 'ninja', 'make'],
         homepage: 'https://cmake.org',
         defaultConfig,

@@ -77,7 +77,7 @@ export class VcpkgResource extends Resource<VcpkgConfig> {
         removeStatefulParametersFirst: true,
       },
       registry: {
-        category: ResourceCategory.PACKAGE_MANAGERS,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'libraries', 'microsoft', 'manifest'],
         homepage: 'https://vcpkg.io',
         alternatives: ['conan'],
