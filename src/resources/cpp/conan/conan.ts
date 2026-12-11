@@ -13,7 +13,6 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { findConanInstaller } from './conan-utils.js';
 import { ConanRemotesParameter } from './remotes-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   remotes: z
@@ -58,7 +57,7 @@ export class ConanResource extends Resource<ConanConfig> {
   getSettings(): ResourceSettings<ConanConfig> {
     return {
       id: 'conan',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // conan profile detect reads the compiler, and uv or pipx install conan on Linux.
@@ -67,7 +66,7 @@ export class ConanResource extends Resource<ConanConfig> {
         remotes: { stateful: new ConanRemotesParameter(), order: 1, primary: true },
       },
       registry: {
-        category: ResourceCategory.PACKAGE_MANAGERS,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'libraries', 'conancenter', 'jfrog', 'artifactory'],
         homepage: 'https://conan.io',
         defaultConfig,
@@ -133,7 +132,7 @@ async function installOnLinux(): Promise<void> {
     const pipx = await $.spawnSafe('command -v pipx', { interactive: true });
     if (pipx.status !== SpawnStatus.SUCCESS) {
       Utils.log('Installing pipx to install conan in its own Python environment.');
-      await Utils.installViaPkgMgr('pipx');
+      await Utils.installViaPkgMgr('pipx', { [PackageManager.PACMAN]: { packageName: 'python-pipx' } });
     }
 
     await $.spawn('pipx install conan', { interactive: true });

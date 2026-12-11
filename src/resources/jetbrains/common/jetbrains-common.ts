@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { JetBrainsTarballProduct, installTarball, isTarballInstalled, uninstallTarball } from './jetbrains-tarball.js';
 
 /**
  * Static metadata describing a single JetBrains IDE product. Each product
@@ -24,6 +25,21 @@ export interface JetBrainsProductInfo {
   snapName: string;
   /** CLI command name available on Linux after the snap is installed, e.g. 'pycharm-community', 'clion'. */
   linuxCommand: string;
+  /**
+   * Product code of JetBrains' release API, for the tarball install on distributions without snap (Arch), e.g. 'CL'.
+   * IntelliJ IDEA and PyCharm use the unified editions (IIU, PCP): the Community ones stopped at 2025.3.
+   */
+  productCode: string;
+}
+
+function toTarballProduct(product: JetBrainsProductInfo): JetBrainsTarballProduct {
+  return {
+    displayName: product.macAppName,
+    installName: product.snapName,
+    launcher: product.macBinaryName,
+    linuxCommand: product.linuxCommand,
+    productCode: product.productCode,
+  };
 }
 
 export class JetBrainsCommon {
@@ -235,6 +251,14 @@ export class JetBrainsCommon {
 
   static async installLinux(product: JetBrainsProductInfo): Promise<void> {
     const $ = getPty();
+
+    // snapd isn't in Arch's official repositories: install JetBrains' tarball instead
+    if (Utils.isArchBased()) {
+      await installTarball(toTarballProduct(product));
+      await Utils.installViaPkgMgr('unzip');
+      return;
+    }
+
     const snapCheck = await $.spawnSafe('which snap');
     if (snapCheck.status !== SpawnStatus.SUCCESS) {
       await Utils.installViaPkgMgr('snapd');
@@ -248,6 +272,11 @@ export class JetBrainsCommon {
   }
 
   static async uninstallLinux(product: JetBrainsProductInfo): Promise<void> {
+    if (await isTarballInstalled(toTarballProduct(product))) {
+      await uninstallTarball(toTarballProduct(product));
+      return;
+    }
+
     const $ = getPty();
     await $.spawnSafe(`snap remove ${shellArg(product.snapName)}`, { requiresRoot: true });
   }

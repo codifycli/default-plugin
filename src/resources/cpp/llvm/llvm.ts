@@ -14,7 +14,6 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { LLVM_VERSIONS, llvmBasePackages, llvmPathLine, readLlvmPathLine } from './llvm-packages.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { CompilerVersionsParameter } from '../major-versions.js';
 import { arePackagesInstalled, detectSystemPackageManager, installPackages, uninstallPackages } from '../system-packages.js';
 
@@ -61,7 +60,7 @@ export class LlvmResource extends Resource<LlvmConfig> {
   getSettings(): ResourceSettings<LlvmConfig> {
     return {
       id: 'llvm',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -72,7 +71,7 @@ export class LlvmResource extends Resource<LlvmConfig> {
         removeStatefulParametersFirst: true,
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'clang++', 'clang-format', 'clang-tidy', 'clangd', 'lldb', 'compiler', 'toolchain'],
         homepage: 'https://llvm.org',
         defaultConfig,

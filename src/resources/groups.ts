@@ -19,6 +19,7 @@ import { RESOURCES_DIR } from './resource-declarations.js';
 export const CATEGORY_NAMES: Record<ResourceCategory, string> = {
   [ResourceCategory.PACKAGE_MANAGERS]: 'Package managers',
   [ResourceCategory.LANGUAGES_RUNTIMES]: 'Languages & runtimes',
+  [ResourceCategory.BUILD_TOOLS]: 'Compilers & build tools',
   [ResourceCategory.EDITORS_IDES]: 'Editors & IDEs',
   [ResourceCategory.AI_TOOLS]: 'AI tools',
   [ResourceCategory.GIT_GITHUB]: 'Git & GitHub',
@@ -26,8 +27,9 @@ export const CATEGORY_NAMES: Record<ResourceCategory, string> = {
   [ResourceCategory.SSH]: 'SSH',
   [ResourceCategory.CLOUD_INFRASTRUCTURE]: 'Cloud & infrastructure',
   [ResourceCategory.CONTAINERS_VMS]: 'Containers & VMs',
+  [ResourceCategory.DATABASES]: 'Databases',
   [ResourceCategory.MOBILE_DEVELOPMENT]: 'Mobile development',
-  [ResourceCategory.MACOS_SYSTEM]: 'macOS & system',
+  [ResourceCategory.SYSTEM_DESKTOP]: 'System & desktop',
   [ResourceCategory.PROJECTS_SCRIPTS]: 'Projects & scripts',
   [ResourceCategory.UTILITIES]: 'Utilities',
 };

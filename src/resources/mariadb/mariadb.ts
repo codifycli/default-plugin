@@ -49,7 +49,7 @@ export class MariadbResource extends MysqlFamilyResource {
       linuxDistros: [LinuxDistro.DEBIAN_BASED, LinuxDistro.RPM_BASED],
       schema,
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['mysql', 'database', 'sql', 'db', 'mariadbd'],
         homepage: 'https://mariadb.org',
         defaultConfig,

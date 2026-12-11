@@ -5,7 +5,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { AsdfPluginsParameter } from './plugins-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { downloadFile } from '../../utils/download.js';
 
@@ -56,7 +55,7 @@ export class AsdfResource extends Resource<AsdfConfig> {
   getSettings(): ResourceSettings<AsdfConfig> {
     return {
       id: 'asdf',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

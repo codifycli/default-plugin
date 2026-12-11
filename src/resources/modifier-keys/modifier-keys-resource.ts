@@ -221,7 +221,7 @@ export class ModifierKeysResource extends Resource<ModifierKeysConfig> {
         swap: { canModify: true, filterInStatelessMode: false, primary: true },
       },
       registry: {
-        category: ResourceCategory.MACOS_SYSTEM,
+        category: ResourceCategory.SYSTEM_DESKTOP,
         keywords: ['keyboard', 'remap', 'keymap', 'caps-lock', 'ctrl', 'cmd', 'super', 'alt', 'hidutil', 'xkb', 'swap'],
         defaultConfig,
         exampleConfigs: {

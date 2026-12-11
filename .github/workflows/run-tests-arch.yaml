@@ -1,0 +1,58 @@
+name: Test (Arch Linux)
+run-name: Test (Arch Linux)${{ inputs.tests && format(' - {0}', inputs.tests) || '' }}
+
+# Integration tests on Arch Linux, in the archlinux container. Containers have no systemd and no desktop, so the default
+# list leaves out resources that run services (docker, syncthing) or need a login session.
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Only these tests (space or comma separated): resource types (nvm), folders or files under test/. Empty runs the default Arch list.'
+        type: string
+        required: false
+        default: ''
+  schedule:
+    - cron: '30 1 * * *'  # Every day at 01:30 UTC
+
+env:
+  DEFAULT_TESTS: 'pacman aur git github-cli test/cpp virtualenv pyenv nvm fnm jenv vscode sublime-text'
+
+jobs:
+  arch:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 240
+
+    steps:
+      - name: Install the base system
+        run: |
+          pacman-key --init
+          pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed base-devel git sudo which nodejs npm
+
+      - uses: actions/checkout@v4
+
+      # The tests run commands with sudo and some tools refuse to run as root, so run them as a normal user with
+      # passwordless sudo, like a developer's machine.
+      - name: Create the test user
+        run: |
+          useradd -m -s /bin/bash codify
+          echo 'codify ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/codify
+          chmod 440 /etc/sudoers.d/codify
+          chown -R codify:codify "$GITHUB_WORKSPACE"
+
+      - run: sudo -u codify -H npm ci
+
+      - name: Select tests
+        id: select
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          files=$(sudo -u codify -H npx tsx scripts/select-tests.ts "${TESTS:-$DEFAULT_TESTS}")
+          echo "Running:"
+          echo "$files"
+          echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        # sudo resets the environment, so the workspace path is written into the command
+        run: sudo -u codify -H bash -lc 'cd "${{ github.workspace }}" && npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept'

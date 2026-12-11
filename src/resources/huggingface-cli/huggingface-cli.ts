@@ -4,7 +4,6 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { exampleHuggingfaceFinetune } from './examples.js';
 import { HF_INSTALLER_ARGS, HF_INSTALLER_URL, HF_INSTALLER_MARKER, hfInstallMethod, venvFromHfPath } from './hf-install.js';
 import { runInstallScript } from '../../utils/download.js';
@@ -19,10 +18,9 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
   getSettings(): ResourceSettings<HuggingfaceCliConfig> {
     return {
       id: 'huggingface-cli',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],
       registry: {
         category: ResourceCategory.AI_TOOLS,
         keywords: ['hf', 'hugging-face', 'models', 'datasets', 'llm', 'hub'],
@@ -96,9 +94,10 @@ export class HuggingfaceCliResource extends Resource<HuggingfaceCliConfig> {
     const $ = getPty();
 
 
-    // The installer creates a Python virtual environment. Debian and Ubuntu ship venv in a separate package.
+    // The installer creates a Python virtual environment. Debian and Ubuntu ship venv in a separate package, Arch's
+    // python package has it.
     if ((await $.spawnSafe('python3 -m venv --help')).status !== SpawnStatus.SUCCESS) {
-      await Utils.installViaPkgMgr(Utils.isDebianBased() ? 'python3-venv' : 'python3');
+      await Utils.installViaPkgMgr(Utils.isDebianBased() ? 'python3-venv' : 'python3', { [PackageManager.PACMAN]: { packageName: 'python' } });
     }
 
     // --no-modify-path: Codify adds ~/.local/bin to PATH itself when it's missing, so it says which file it changed.

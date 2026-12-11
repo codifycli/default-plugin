@@ -33,3 +33,4 @@ Removing a snap from the list uninstalls it on the next apply. Snaps that were n
 
 - Installing snaps needs root. Codify asks for your password when it needs it.
 - Browse available snaps at [snapcraft.io/store](https://snapcraft.io/store).
+- On Arch, snapd is only in the AUR, which Codify doesn't install from. Install it with an AUR helper (`yay -S snapd`) and enable `snapd.socket` first. For most software, [pacman](https://codifycli.com/resources/pacman) is the more natural fit on Arch.

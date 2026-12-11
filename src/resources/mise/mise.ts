@@ -71,6 +71,7 @@ export class MiseResource extends Resource<MiseConfig> {
     return {
       id: 'mise',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         tools: { stateful: new MiseToolsParameter(), order: 2, primary: true, destroyItems: true },

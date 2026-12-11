@@ -1,8 +1,9 @@
+import { PackageManager } from '@codifycli/plugin-core';
 import { describe, expect, it } from 'vitest';
 
 import { alterDatabaseSql, createDatabaseSql, shapeMysqlDatabase } from './databases-parameter.js';
 import { shapeSettings } from './mysql-family-resource.js';
-import { MARIADB, MYSQL, linuxServiceName, optionFilePath, parseBrewFormulae, parseDpkgServerPackages, pickFormula } from './mysql-family.js';
+import { MARIADB, MYSQL, linuxPackageManager, linuxServiceName, optionFilePath, parseBrewFormulae, parseDpkgServerPackages, pickFormula } from './mysql-family.js';
 import { adminCandidates } from './mysql-client.js';
 import {
   account,
@@ -96,6 +97,10 @@ describe('mysql install helpers', () => {
     expect(linuxServiceName(MYSQL, 'debian')).toBe('mysql');
     expect(linuxServiceName(MYSQL, 'rpm')).toBe('mysqld');
     expect(linuxServiceName(MARIADB, 'rpm')).toBe('mariadb');
+    expect(optionFilePath(MARIADB, 'arch')).toBe('/etc/my.cnf.d/99-codify.cnf');
+    expect(linuxServiceName(MARIADB, 'arch')).toBe('mariadb');
+    expect(linuxPackageManager('arch')).toBe(PackageManager.PACMAN);
+    expect(linuxPackageManager('rpm')).toBe(PackageManager.DNF);
   });
 
   it('logs in as root on Homebrew MySQL, else as the current user', () => {

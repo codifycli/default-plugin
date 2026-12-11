@@ -165,7 +165,7 @@ async function cpuArch(): Promise<CpuArch> {
 }
 
 function packageManager(layout: LinuxLayout): PackageManager {
-  return layout === 'debian' ? PackageManager.APT : PackageManager.DNF;
+  return { arch: PackageManager.PACMAN, debian: PackageManager.APT, rpm: PackageManager.DNF }[layout];
 }
 
 async function installPackages(layout: LinuxLayout, packages: string[]): Promise<void> {
@@ -173,7 +173,7 @@ async function installPackages(layout: LinuxLayout, packages: string[]): Promise
 }
 
 /**
- * Debian and Ubuntu run the libvirtd daemon. Fedora and RHEL split it into one daemon per driver, started by their
+ * Debian and Ubuntu run the libvirtd daemon. Fedora, RHEL and Arch split it into one daemon per driver, started by their
  * sockets (libvirtd is still there, but no longer the default).
  */
 async function enableDaemon(): Promise<void> {

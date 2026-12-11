@@ -12,7 +12,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
 
@@ -76,7 +75,7 @@ export class VenvProject extends Resource<VenvProjectConfig> {
   getSettings(): ResourceSettings<VenvProjectConfig> {
     return {
       id: 'venv-project',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { shapeDatabase } from './databases-parameter.js';
-import { parseBrewMajors, parseMajorDirectories, pgdgRepoRpmUrl, pickMajor, postgresPaths } from './postgres-install.js';
+import { parseBrewMajors, parseMajorDirectories, parsePacmanPostgresMajor, pgdgRepoRpmUrl, pickMajor, postgresPaths } from './postgres-install.js';
 import { extensionInstallHint, normalizePostgresSetting, quoteIdent, quoteLiteral, verifyPostgresPassword } from './postgres-sql.js';
 import { alterRoleSql, createRoleSql, shapeUser } from './users-parameter.js';
 import { schema } from './postgres.js';
@@ -41,6 +41,7 @@ describe('postgres SQL helpers', () => {
     expect(extensionInstallHint('vector', '18', 'debian')).toContain('postgresql-18-pgvector');
     expect(extensionInstallHint('vector', '18', 'brew')).toContain('pgvector');
     expect(extensionInstallHint('postgis', '17', 'rpm')).toContain('postgis35_17');
+    expect(extensionInstallHint('vector', '18', 'arch')).toContain('pacman resource: package pgvector');
     expect(extensionInstallHint('timescaledb', '17', 'rpm')).toContain('timescaledb');
   });
 });
@@ -67,6 +68,9 @@ describe('postgres install helpers', () => {
       socketDir: '/tmp',
     });
     expect(postgresPaths('debian', '18').service).toEqual({ systemd: 'postgresql@18-main' });
+    expect(postgresPaths('arch', '18')).toEqual({
+      bin: '/usr/bin', data: '/var/lib/postgres/data', service: { systemd: 'postgresql' }, socketDir: '/run/postgresql',
+    });
     expect(postgresPaths('rpm', '18').bin).toBe('/usr/pgsql-18/bin');
   });
 
@@ -128,5 +132,11 @@ describe('postgres schema', () => {
   it('only takes major versions', () => {
     expect(schema.safeParse({ version: '17' }).success).toBe(true);
     expect(schema.safeParse({ version: '17.2' }).success).toBe(false);
+  });
+
+  it('reads the major of Arch\'s postgresql package', () => {
+    expect(parsePacmanPostgresMajor('postgresql 18.1-1\n')).toBe('18');
+    expect(parsePacmanPostgresMajor('Repository      : extra\nName            : postgresql\nVersion         : 17.6-2\n')).toBe('17');
+    expect(parsePacmanPostgresMajor('error: package \'postgresql\' was not found')).toBeUndefined();
   });
 });

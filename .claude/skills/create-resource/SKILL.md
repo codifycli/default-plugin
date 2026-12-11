@@ -55,8 +55,8 @@ Then find the closest existing resource and copy its shape:
   add the id to `NO_PRIMARY_PARAMETERS` in `src/resources/primary-parameters.test.ts`.
 - **Destroy.** Package and version managers mark their item lists `destroyItems: true`; ones that are never removed
   themselves add `destroy: { mode: 'itemsOnly' }` (CLAUDE.md "destroyItems").
-- **Prerequisites.** `requires: requiresOnMacOS('homebrew')` when it installs with brew, `'xcode-tools'` when it runs git,
-  make or a compiler. `dependencies` only orders resources already in the config (CLAUDE.md "Requires").
+- **Prerequisites.** `requires: { macOS: ['homebrew'] }` when it installs with brew, `'xcode-tools'` when it runs git,
+  make or a compiler, and `linux: ['curl']` when it runs an install script. `dependencies` only orders resources already in the config (CLAUDE.md "Requires").
 - **What templates will need.** If a template would otherwise reach for an `action` (a raw shell script) to finish the
   job, that is a parameter this resource is missing. Add it here.
 

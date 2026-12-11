@@ -21,7 +21,6 @@ import {
   JetBrainsPluginsParameter,
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
@@ -31,6 +30,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'intellij-idea',
   snapName: 'intellij-idea-community',
   linuxCommand: 'intellij-idea-community',
+  productCode: 'IIU',
 };
 
 const schema = z
@@ -97,7 +97,7 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
   getSettings(): ResourceSettings<IntellijIdeaConfig> {
     return {
       id: 'intellij-idea',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

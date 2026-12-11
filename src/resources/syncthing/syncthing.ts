@@ -39,7 +39,6 @@ import {
   rpmInstallMethod,
   userUnitForBinary,
 } from './syncthing-linux.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArgs } from '../../utils/shell-escape.js';
 import { downloadFile } from '../../utils/download.js';
 
@@ -140,7 +139,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   getSettings(): ResourceSettings<SyncthingConfig> {
     return {
       id: 'syncthing',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -260,8 +259,11 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
       await this.installWithApt();
     } else if (Utils.isRedhatBased()) {
       await this.installWithDnf();
+    } else if (Utils.isArchBased()) {
+      // Arch's package is in extra and ships the systemd user unit
+      await Utils.installViaPkgMgr('syncthing', undefined, PackageManager.PACMAN);
     } else {
-      throw new Error('Unsupported Linux distribution. Syncthing can be installed on Debian based (Ubuntu, Debian, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.');
+      throw new Error('Unsupported Linux distribution. Syncthing can be installed on Debian based (Ubuntu, Debian, Mint), Red Hat based (Fedora, RHEL, Rocky, Alma) and Arch based (Arch, Manjaro, EndeavourOS) systems.');
     }
 
     const shouldLaunchAtStartup = config.launchAtStartup ?? true;
@@ -352,6 +354,11 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
       await $.spawnSafe('apt-get remove -y syncthing', { requiresRoot: true });
       await $.spawnSafe('rm -f /etc/apt/sources.list.d/syncthing.list', { requiresRoot: true });
       await $.spawnSafe('rm -f /etc/apt/keyrings/syncthing-archive-keyring.gpg', { requiresRoot: true });
+      return;
+    }
+
+    if (Utils.isArchBased()) {
+      await Utils.uninstallViaPkgMgr('syncthing', undefined, PackageManager.PACMAN);
       return;
     }
 

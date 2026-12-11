@@ -19,7 +19,7 @@ export class XcodeToolsResource extends Resource<XCodeToolsConfig> {
         disabled: true,
       },
       registry: {
-        category: ResourceCategory.MACOS_SYSTEM,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['command-line-tools', 'xcode-select', 'macos'],
       },
     }

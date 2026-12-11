@@ -9,7 +9,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../../../utils/requires.js';
 import { shellArg } from '../../../../utils/shell-escape.js';
 import { untildify } from '../../../../utils/untildify.js';
 
@@ -65,7 +64,7 @@ export class VirtualenvProject extends Resource<VirtualenvProjectConfig> {
   getSettings(): ResourceSettings<VirtualenvProjectConfig> {
     return {
       id: 'virtualenv-project',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

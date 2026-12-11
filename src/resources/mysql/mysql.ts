@@ -50,7 +50,7 @@ export class MysqlResource extends MysqlFamilyResource {
       linuxDistros: [LinuxDistro.UBUNTU, LinuxDistro.MINT, LinuxDistro.POP_OS, LinuxDistro.ELEMENTARY_OS, LinuxDistro.RPM_BASED],
       schema,
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['database', 'sql', 'db', 'mysqld', 'oracle'],
         homepage: 'https://www.mysql.com',
         alternatives: ['mariadb'],

@@ -135,6 +135,7 @@ export class CodexResource extends Resource<CodexConfig> {
     return {
       id: 'codex',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         config: { stateful: new CodexConfigParameter(), order: 1, primary: true },

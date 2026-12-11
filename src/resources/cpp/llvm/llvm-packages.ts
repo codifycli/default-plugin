@@ -17,6 +17,11 @@ export function llvmBasePackages(pm: SystemPackageManager): string[] {
     case 'yum': {
       return ['clang', 'clang-tools-extra', 'lld', 'lldb'];
     }
+
+    // Arch's clang has clang-format, clang-tidy and clangd.
+    case 'pacman': {
+      return ['clang', 'lld', 'lldb'];
+    }
   }
 }
 
@@ -38,6 +43,7 @@ export const LLVM_VERSIONS: CompilerVersions = {
       }
 
       case 'dnf':
+      case 'pacman':
       case 'yum': {
         return /^clang(\d+)$/;
       }
@@ -54,8 +60,9 @@ export const LLVM_VERSIONS: CompilerVersions = {
         return ['clang', 'clang-format', 'clang-tidy', 'clangd', 'lld', 'lldb'].map((name) => `${name}-${major}`);
       }
 
-      // Fedora's compat packages for older releases (clang18, llvm18).
+      // Fedora's and Arch's packages for older releases (clang18, llvm18).
       case 'dnf':
+      case 'pacman':
       case 'yum': {
         return [`clang${major}`, `llvm${major}`];
       }

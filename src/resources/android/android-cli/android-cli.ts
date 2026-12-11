@@ -59,6 +59,7 @@ export class AndroidCliResource extends Resource<AndroidCliConfig> {
     return {
       id: 'android-cli',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         sdkPath: { type: 'directory', canModify: true },

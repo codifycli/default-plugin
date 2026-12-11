@@ -9,7 +9,6 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { GCC_VERSIONS, gccBasePackages } from './gcc-packages.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { CompilerVersionsParameter } from '../major-versions.js';
 import { arePackagesInstalled, detectSystemPackageManager, installPackages, uninstallPackages } from '../system-packages.js';
 
@@ -50,7 +49,7 @@ export class GccResource extends Resource<GccConfig> {
   getSettings(): ResourceSettings<GccConfig> {
     return {
       id: 'gcc',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -60,7 +59,7 @@ export class GccResource extends Resource<GccConfig> {
         removeStatefulParametersFirst: true,
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'g++', 'compiler', 'gnu', 'build-essential', 'toolchain'],
         homepage: 'https://gcc.gnu.org',
         alternatives: ['llvm'],

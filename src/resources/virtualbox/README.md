@@ -11,6 +11,7 @@ Codify installs the latest stable release:
 - **macOS**: it downloads Oracle's installer for your Mac (`macOSArm64` on Apple silicon, `OSX` on Intel) and runs `VirtualBox.pkg` with `installer`. On Intel Macs, macOS asks you to allow Oracle's kernel extension in System Settings › Privacy & Security, followed by a restart.
 - **Debian, Ubuntu and Mint**: it adds Oracle's apt repository (`/etc/apt/sources.list.d/virtualbox.list`, with Oracle's key in `/etc/apt/keyrings`) and installs `virtualbox-7.2`. Before that it installs `gcc`, `make`, `perl` and your kernel's headers, which the package needs to build its kernel modules.
 - **Fedora, RHEL, Rocky and Alma**: the same with Oracle's dnf repository (`/etc/yum.repos.d/virtualbox.repo`), `VirtualBox-7.2` and `kernel-devel`.
+- **Arch, Manjaro and EndeavourOS**: Oracle has no Arch repository, so Codify installs Arch's own `virtualbox` package, which follows Oracle's releases within a few days. The kernel modules come prebuilt in `virtualbox-host-modules-arch` for Arch's standard kernel. For any other kernel (`linux-lts`, `linux-zen`, Manjaro's and CachyOS's kernels) Codify asks pacman which package the running kernel comes from, installs `virtualbox-host-dkms` and that package's headers, and DKMS builds the modules.
 
 On Linux it also adds you to the `vboxusers` group, which VMs need to use your USB devices.
 
@@ -31,7 +32,7 @@ On Linux it also adds you to the `vboxusers` group, which VMs need to use your U
 
 ## Destroying
 
-Destroying the resource refuses while VirtualBox still has VMs: destroy the [virtualbox-vm](https://codifycli.com/resources/virtualbox-vm) resources first, or delete the VMs in the app. On macOS it runs Oracle's uninstaller from the installer of the version you have. On Linux it removes the package and Oracle's repository.
+Destroying the resource refuses while VirtualBox still has VMs: destroy the [virtualbox-vm](https://codifycli.com/resources/virtualbox-vm) resources first, or delete the VMs in the app. On macOS it runs Oracle's uninstaller from the installer of the version you have. On Linux it removes the package and Oracle's repository (on Arch, the `virtualbox` package and its module package).
 
 ## Notes
 

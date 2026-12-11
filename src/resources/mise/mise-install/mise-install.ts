@@ -12,7 +12,6 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import path from 'node:path';
 
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { MISE_ENV } from '../mise-cli.js';
 import { hasMissingProjectTools, isTrusted, PROJECT_CONFIG_FILES } from '../mise-utils.js';
 
@@ -56,7 +55,7 @@ export class MiseInstallResource extends Resource<MiseInstallConfig> {
       id: 'mise-install',
       operatingSystems: [OS.Darwin, OS.Linux],
       // Some tools build from source (ruby, python on some systems)
-      requires: ['mise', ...requiresOnMacOS('xcode-tools')],
+      requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
       dependencies: ['mise', 'mise-tool', 'git-repository', 'git-repositories'],
       schema,
       parameterSettings: {

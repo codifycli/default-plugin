@@ -31,6 +31,7 @@ export class Pnpm extends Resource<PnpmConfig> {
     return {
       id: 'pnpm',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         version: { type: 'version' },

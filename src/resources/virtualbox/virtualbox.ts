@@ -19,20 +19,7 @@ import path from 'node:path';
 
 import { downloadFile } from '../../utils/download.js';
 import { shellArg } from '../../utils/shell-escape.js';
-import {
-  APT_KEY_PATH,
-  APT_SOURCE_PATH,
-  DNF_REPO_PATH,
-  DOWNLOAD_BASE,
-  KEY_URL,
-  aptSourceLine,
-  debianCodename,
-  hasExtensionPack,
-  linuxPackageName,
-  listVms,
-  macDmgName,
-  parseVersion,
-} from './virtualbox-utils.js';
+import { APT_KEY_PATH, APT_SOURCE_PATH, aptSourceLine, archHostModulePackages, debianCodename, DNF_REPO_PATH, DOWNLOAD_BASE, hasExtensionPack, KEY_URL, linuxPackageName, listVms, macDmgName, parseVersion } from './virtualbox-utils.js';
 
 const MAC_APP = '/Applications/VirtualBox.app';
 
@@ -154,7 +141,7 @@ async function installedVersion(): Promise<string> {
   return version;
 }
 
-function linuxLayout(): 'debian' | 'rpm' {
+function linuxLayout(): 'arch' | 'debian' | 'rpm' {
   if (Utils.isDebianBased()) {
     return 'debian';
   }
@@ -163,7 +150,11 @@ function linuxLayout(): 'debian' | 'rpm' {
     return 'rpm';
   }
 
-  throw new Error('VirtualBox can be installed on Debian based (Debian, Ubuntu, Mint) and Red Hat based (Fedora, RHEL, Rocky, Alma) systems.');
+  if (Utils.isArchBased()) {
+    return 'arch';
+  }
+
+  throw new Error('VirtualBox can be installed on Debian based (Debian, Ubuntu, Mint), Red Hat based (Fedora, RHEL, Rocky, Alma) and Arch based (Arch, Manjaro, EndeavourOS) systems.');
 }
 
 async function installOnLinux(version: string): Promise<void> {
@@ -174,7 +165,13 @@ async function installOnLinux(version: string): Promise<void> {
   const $ = getPty();
   const layout = linuxLayout();
 
-  if (layout === 'debian') {
+  if (layout === 'arch') {
+    // Oracle has no Arch repository: Arch packages VirtualBox itself, usually within days of Oracle's release
+    const kernel = await $.spawnSafe(`pacman -Qqo /usr/lib/modules/${os.release()}/vmlinuz`);
+    const modules = archHostModulePackages(kernel.status === SpawnStatus.SUCCESS ? kernel.data : undefined);
+    await Utils.installViaPkgMgr(['virtualbox', ...modules].join(' '), undefined, PackageManager.PACMAN);
+    await $.spawnSafe('modprobe vboxdrv', { requiresRoot: true });
+  } else if (layout === 'debian') {
     const codename = debianCodename(await fs.readFile('/etc/os-release', 'utf8'));
     if (!codename) {
       throw new Error('Unable to read the release codename from /etc/os-release, which the VirtualBox repository needs.');
@@ -266,7 +263,9 @@ async function checkKernelModule(): Promise<void> {
   const secureBoot = await $.spawnSafe('mokutil --sb-state');
   Utils.log(secureBoot.data.includes('enabled')
     ? 'VirtualBox is installed, but Secure Boot keeps its kernel module from loading, so VMs can\'t start yet. Sign the module and enroll the key at the next boot (see VirtualBox\'s Linux install notes), or turn off Secure Boot.'
-    : 'VirtualBox is installed, but its kernel module isn\'t loaded, so VMs can\'t start yet. Install the headers of your kernel and run `sudo /sbin/vboxconfig`.');
+    : Utils.isArchBased()
+      ? 'VirtualBox is installed, but its kernel module isn\'t loaded, so VMs can\'t start yet. If you just updated the kernel, restart; otherwise run `sudo modprobe vboxdrv`.'
+      : 'VirtualBox is installed, but its kernel module isn\'t loaded, so VMs can\'t start yet. Install the headers of your kernel and run `sudo /sbin/vboxconfig`.');
 }
 
 async function installExtensionPack(): Promise<void> {
@@ -290,6 +289,12 @@ async function uninstallExtensionPack(): Promise<void> {
 async function uninstallOnLinux(): Promise<void> {
   const $ = getPty();
   const layout = linuxLayout();
+
+  if (layout === 'arch') {
+    // Removes only the ones that are installed. No repository to remove.
+    await Utils.uninstallViaPkgMgr('virtualbox virtualbox-host-modules-arch virtualbox-host-dkms', undefined, PackageManager.PACMAN);
+    return;
+  }
 
   const query = layout === 'debian'
     ? await $.spawnSafe('dpkg-query -W -f \'${Package} ${Status}\\n\' \'virtualbox-*\'')

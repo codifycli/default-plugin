@@ -48,6 +48,7 @@ export class NvmResource extends Resource<NvmConfig> {
     return {
       id: 'nvm',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         global: { stateful: new NvmGlobalParameter(), order: 2, primary: true },

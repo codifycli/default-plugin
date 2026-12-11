@@ -21,7 +21,6 @@ import {
   JetBrainsPluginsParameter,
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
@@ -31,6 +30,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'rider',
   snapName: 'rider',
   linuxCommand: 'rider',
+  productCode: 'RD',
 };
 
 const schema = z
@@ -97,7 +97,7 @@ export class RiderResource extends Resource<RiderConfig> {
   getSettings(): ResourceSettings<RiderConfig> {
     return {
       id: 'rider',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

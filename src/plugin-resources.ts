@@ -4,6 +4,7 @@ import { AptResource } from './resources/apt/apt.js';
 import { AsdfResource } from './resources/asdf/asdf.js';
 import { AsdfInstallResource } from './resources/asdf/asdf-install/asdf-install.js';
 import { AsdfPluginResource } from './resources/asdf/asdf-plugin/asdf-plugin.js';
+import { AurResource } from './resources/aur/aur.js';
 import { AwsCliResource } from './resources/aws-cli/cli/aws-cli.js';
 import { AwsProfileResource } from './resources/aws-cli/profile/aws-profile.js';
 import { Ec2InstanceResource } from './resources/aws-cli/ec2-instance/ec2-instance.js';
@@ -12,6 +13,7 @@ import { ConanResource } from './resources/cpp/conan/conan.js';
 import { GccResource } from './resources/cpp/gcc/gcc.js';
 import { LlvmResource } from './resources/cpp/llvm/llvm.js';
 import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
+import { CurlResource } from './resources/curl/curl.js';
 import { DnfResource } from './resources/dnf/dnf.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
@@ -51,6 +53,7 @@ import { CodexResource } from './resources/codex/codex.js';
 import { CodexProjectResource } from './resources/codex/codex-project/codex-project.js';
 import { CodexAppResource } from './resources/codex/codex-app/codex-app.js';
 import { OllamaResource } from './resources/ollama/ollama.js';
+import { PacmanResource } from './resources/pacman/pacman.js';
 import { PgcliResource } from './resources/postgres/pgcli/pgcli.js';
 import { PostgresResource } from './resources/postgres/postgres.js';
 import { MysqlResource } from './resources/mysql/mysql.js';
@@ -136,6 +139,7 @@ export function createResources(): Resource<any>[] {
   return [
     new GitResource(),
     new XcodeToolsResource(),
+    new CurlResource(),
     new DeveloperIdCertificateResource(),
     new NotarytoolProfileResource(),
     new IosSimulatorResource(),
@@ -219,6 +223,8 @@ export function createResources(): Resource<any>[] {
     new AptResource(),
     new YumResource(),
     new DnfResource(),
+    new PacmanResource(),
+    new AurResource(),
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),

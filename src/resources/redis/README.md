@@ -6,7 +6,7 @@ This resource installs the Redis server, keeps it running in the background and 
 
 ## How it works
 
-Codify installs Homebrew's `redis` formula on macOS, the `redis-server` package on Debian and Ubuntu and `redis` on RHEL, Rocky and Alma. Fedora 41 and later and RHEL 10 ship Valkey in place of Redis; there, use the valkey resource, which works with the same clients.
+Codify installs Homebrew's `redis` formula on macOS, the `redis-server` package on Debian and Ubuntu and `redis` on RHEL, Rocky and Alma. Fedora 41 and later, RHEL 10 and Arch ship Valkey in place of Redis (on Arch, Redis is only in the AUR); there, use the valkey resource, which works with the same clients.
 
 Changes go to the running server with `CONFIG SET`, then `CONFIG REWRITE` saves them to its config file (`$(brew --prefix)/etc/redis.conf` on macOS, `/etc/redis/redis.conf` on Linux), so they're kept after a restart. Codify talks to the server with `redis-cli` and gives it the password through a file, never on the command line.
 

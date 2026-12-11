@@ -10,7 +10,6 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { arePackagesInstalled, detectSystemPackageManager, installPackages, SystemPackageManager, uninstallPackages } from '../system-packages.js';
 
 export const schema = z.object({
@@ -25,7 +24,7 @@ export const schema = z.object({
 export type CmakeConfig = z.infer<typeof schema>;
 
 export function ninjaPackage(pm: SystemPackageManager): string {
-  return pm === 'brew' ? 'ninja' : 'ninja-build';
+  return pm === 'brew' || pm === 'pacman' ? 'ninja' : 'ninja-build';
 }
 
 const defaultConfig: Partial<CmakeConfig> = {
@@ -55,14 +54,14 @@ export class CmakeResource extends Resource<CmakeConfig> {
   getSettings(): ResourceSettings<CmakeConfig> {
     return {
       id: 'cmake',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
         ninja: { type: 'boolean', default: false, canModify: true, primary: true },
       },
       registry: {
-        category: ResourceCategory.LANGUAGES_RUNTIMES,
+        category: ResourceCategory.BUILD_TOOLS,
         keywords: ['c', 'c++', 'cpp', 'build-system', 'cmakelists', 'ninja', 'make'],
         homepage: 'https://cmake.org',
         defaultConfig,

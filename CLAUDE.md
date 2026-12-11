@@ -383,6 +383,29 @@ await runInstallScript('https://example.com/install.sh', { shell: 'bash', args: 
 `src/utils/download.test.ts` fails when a resource runs curl or wget. Code that only runs on macOS (which always has
 `/usr/bin/curl`) can be added to its `ALLOWED` list.
 
+**Linux distributions.** Resources support Debian-based (apt), Red Hat-based (dnf, yum) and Arch-based (pacman: Arch,
+Manjaro, EndeavourOS, CachyOS) systems. Check the family with `Utils.isDebianBased()`, `Utils.isRedhatBased()` and
+`Utils.isArchBased()`, or ask `Utils.getPackageManager()`. When a package is named differently on a package manager,
+pass the name in that manager's options instead of branching:
+
+```typescript
+await Utils.installViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
+```
+
+- Resources install from Arch's official repositories, never the AUR (snapd, Cursor and Microsoft's VS Code are AUR
+  only: `snap` refuses with an explanation, Cursor uses its AppImage, VS Code and the JetBrains IDEs their tarballs).
+  AUR packages are only installed when the user lists them in the `aur` resource (yay or paru, installed from the AUR's
+  prebuilt `-bin` packages with `makepkg` + `pacman -U`). The helper runs sudo itself, so it gets the terminal
+  (`stdin: true`); makepkg refuses to run as root. The CLI asks before installing AUR packages declared in templates.
+- A third-party pacman repository is a section of `/etc/pacman.conf`: use `src/utils/pacman-repo.ts`
+  (`addPacmanRepo` / `removePacmanRepo` / `updatePacmanConf`) and install with `{ [PackageManager.PACMAN]: { sync: true } }`
+  so the new repository's database is downloaded (sublime-text does this).
+- plugin-core upgrades an Arch system (`pacman -Syu`) on the first install of a run: Arch doesn't support partial
+  upgrades. Never run `pacman -Sy <pkg>`.
+- The **Test (Arch Linux)** workflow runs integration tests in the `archlinux` container as a user with passwordless sudo
+  (`gh workflow run run-tests-arch.yaml --ref <branch> -f tests='pacman gcc'`). There is no systemd there, so resources
+  that start services (docker, syncthing) aren't in its default list.
+
 **Imports — `Utils` from plugin-core vs local utils:**
 
 Always import `Utils` from `@codifycli/plugin-core`, not from `../../utils` or `../../../utils`. The local `src/utils/` module contains macOS-specific helpers (`findApplication`, `isArmArch`, `isRosetta2Installed`, `downloadUrlIntoFile`, etc.) that are only needed when those specific capabilities are required. For everything else — OS detection, package management, shell utilities — use the plugin-core `Utils`.
@@ -401,8 +424,8 @@ The build process (`scripts/build.ts`) does:
 
 1. Removes `dist/` folder
 2. Runs Rollup to compile TypeScript → ES modules
-3. Forks the built plugin and queries it for all resource schemas. The forked process sees macOS on any OS
-   (`scripts/as-macos.mjs`), so `requires` and macOS only dependencies are in the metadata and deploys run on Linux
+3. Reads every resource's schema and metadata with `describeResources()` from plugin-core, straight from
+   `createResources()` (no CLI, IPC or shell). `requires` is kept per OS, so the metadata is the same whatever OS builds
 4. Merges each resource schema with base `ResourceSchema`
 5. Rebuilds with Rollup → CommonJS
 6. Writes `dist/schemas.json` containing all resource schemas
@@ -737,29 +760,39 @@ getSettings() {
 The framework automatically validates dependencies exist and orders execution. `dependencies` are soft: they only order
 resources that are already in the config.
 
-### Requires (Homebrew and Xcode Command Line Tools)
+### Requires (Homebrew, Xcode Command Line Tools, curl)
 
 Use `requires` for prerequisites that must exist. The CLI adds a default config for every required type the user didn't
-declare (transitively), so on macOS `xcode-tools` is only installed when something needs it (ex: `macos-settings` alone
-doesn't install it).
+declare (transitively) and applies it first, so on macOS `xcode-tools` is only installed when something needs it (ex:
+`macos-settings` alone doesn't install it).
+
+`requires` is a list (every OS) or a list per OS, keyed like a config's `os` field. Don't branch on the OS
+(`Utils.isMacOS() ? [...] : []`): the build collects `requires` for every OS with `describeResources()` (plugin-core),
+and the registry shows them per OS ("Requires homebrew on macOS and curl on Linux").
 
 ```typescript
-import { requiresOnMacOS } from '../../utils/requires.js';
-
 getSettings() {
   return {
-    id: 'cursor',
-    requires: requiresOnMacOS('homebrew'), // homebrew requires xcode-tools, so both are added
+    id: 'uv',
+    requires: { macOS: ['homebrew'], linux: ['curl'] }, // homebrew requires xcode-tools, so both are added on macOS
   }
 }
+
+requires: ['mise'],                                     // every OS
+requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
 ```
 
-- `requiresOnMacOS('homebrew')`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
-- `requiresOnMacOS('xcode-tools')`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
-  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog.
+- `macOS: ['homebrew']`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
+- `macOS: ['xcode-tools']`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
+  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog. `xcode-tools` doesn't exist on Linux.
+- `linux: ['curl']`: the resource runs an install script (`runInstallScript`). The scripts download with curl and
+  minimal Linux installs don't have it.
 - Resources that only write files, run `defaults` or download binaries/dmg/pkg require nothing.
-- Always use the helper (or an `Utils.isMacOS()` conditional): `xcode-tools` doesn't exist on Linux.
-- `src/utils/requires.test.ts` scans the resource sources and fails if a resource uses brew or git without declaring it.
+- A required type is also applied before the resource, so don't repeat it in `dependencies`. `dependencies` stay a plain
+  list on every OS: they only order resources that are in the config.
+- `src/utils/requires.test.ts` reads every resource's requires with `describeResources()` and fails if a resource uses
+  brew or git without requiring homebrew / xcode-tools on macOS, or runs an install script without requiring curl on
+  Linux.
 
 ### Return Semantics in refresh()
 

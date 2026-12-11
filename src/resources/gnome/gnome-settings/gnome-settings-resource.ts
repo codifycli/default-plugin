@@ -334,7 +334,7 @@ export class GnomeSettingsResource extends Resource<GnomeSettingsConfig> {
         mode: 'never',
       },
       registry: {
-        category: ResourceCategory.MACOS_SYSTEM,
+        category: ResourceCategory.SYSTEM_DESKTOP,
         keywords: ['linux', 'gsettings', 'ubuntu', 'fedora', 'dark-mode', 'theme', 'dock', 'touchpad', 'preferences'],
         defaultConfig,
         exampleConfigs: {

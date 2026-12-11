@@ -1,4 +1,4 @@
-import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
+import { ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import * as fs from 'node:fs';
 import os from 'node:os';
@@ -8,7 +8,6 @@ import { FileUtils } from '../../../utils/file-utils.js';
 import { globalVersionSchema, versionsArraySchema } from '../../../utils/version-aliases.js';
 import { PyenvGlobalParameter } from './global-parameter.js';
 import { PythonVersionsParameter } from './python-versions-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
@@ -47,7 +46,7 @@ export class PyenvResource extends Resource<PyenvConfig> {
   getSettings(): ResourceSettings<PyenvConfig> {
     return {
       id: 'pyenv',
-      requires: requiresOnMacOS('homebrew', 'xcode-tools'),
+      requires: { macOS: ['homebrew', 'xcode-tools'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -100,7 +99,10 @@ export class PyenvResource extends Resource<PyenvConfig> {
     if (Utils.isMacOS()) {
       await Utils.installViaPkgMgr('openssl readline sqlite3 xz tcl-tk@8 libb2 zstd zlib pkgconfig');
     } else if (Utils.isLinux()) {
-      await Utils.installViaPkgMgr('curl make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev curl git libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev');
+      // Python's build dependencies, from pyenv's wiki. Arch's packages ship their headers.
+      await Utils.installViaPkgMgr('curl make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev curl git libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev', {
+        [PackageManager.PACMAN]: { packageName: 'curl git base-devel openssl zlib xz tk' },
+      });
     }
 
     await runInstallScript('https://pyenv.run', { shell: 'bash', interactive: true })

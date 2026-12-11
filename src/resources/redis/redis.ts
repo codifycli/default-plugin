@@ -43,7 +43,7 @@ export class RedisResource extends RedisFamilyResource {
       linuxDistros: [LinuxDistro.DEBIAN_BASED, LinuxDistro.RPM_BASED],
       schema,
       registry: {
-        category: ResourceCategory.UTILITIES,
+        category: ResourceCategory.DATABASES,
         keywords: ['cache', 'key-value', 'database', 'queue', 'redis-server', 'redis-cli'],
         homepage: 'https://redis.io',
         alternatives: ['valkey'],

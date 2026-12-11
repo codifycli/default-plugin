@@ -578,7 +578,7 @@ export class MacosSettingsResource extends Resource<MacosSettingsConfig> {
         mode: 'never',
       },
       registry: {
-        category: ResourceCategory.MACOS_SYSTEM,
+        category: ResourceCategory.SYSTEM_DESKTOP,
         keywords: ['defaults', 'dock', 'finder', 'desktop', 'preferences', 'dark-mode', 'light-mode', 'theme'],
         defaultConfig,
         exampleConfigs: {

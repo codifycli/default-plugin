@@ -10,6 +10,7 @@ On macOS, Syncthing is installed with Homebrew. On Linux it depends on the distr
 
 - Debian and Ubuntu: Codify adds Syncthing's apt repository and installs it from there.
 - Fedora: the `syncthing` package from Fedora's own repositories, with dnf.
+- Arch and Arch-based distributions: the `syncthing` package from Arch's repositories, with pacman.
 - RHEL, Rocky Linux, AlmaLinux and CentOS Stream 10: Codify enables [EPEL](https://docs.fedoraproject.org/en-US/epel/) and installs the package from there. EPEL stays enabled afterwards.
 - Versions 8 and 9 of those, where EPEL has no Syncthing package: Codify downloads the latest stable release from syncthing.net, checks its SHA-256 checksum and installs it to `/usr/local/bin/syncthing`, with the systemd user unit from the release in `/etc/systemd/user/`. If `syncthing` is already available from dnf (another repository you set up), Codify uses that instead.
 

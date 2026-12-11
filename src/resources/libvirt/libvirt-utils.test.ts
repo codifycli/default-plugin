@@ -24,6 +24,8 @@ describe('libvirt utils', () => {
     expect(libvirtPackages('debian', 'arm64')).not.toContain('qemu-system-x86');
     expect(libvirtPackages('rpm', 'x64')).toEqual(['qemu-kvm', 'qemu-img', 'libvirt', 'virt-install', 'xorriso']);
     expect(libvirtPackages('rpm', 'arm64')).toContain('edk2-aarch64');
+    expect(libvirtPackages('arch', 'x64')).toEqual(['qemu-base', 'libvirt', 'virt-install', 'dnsmasq', 'xorriso']);
+    expect(libvirtPackages('arch', 'arm64')).toContain('edk2-aarch64');
   });
 
   it('uses the read only socket for reads', () => {

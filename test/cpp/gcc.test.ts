@@ -27,27 +27,44 @@ describe('gcc tests', async () => {
   });
 
   it('Can add and remove extra GCC versions', { timeout: 1_800_000 }, async () => {
+    // Arch only packages a few older GCC releases (gcc14, gcc13...), so use the two newest it has there
+    const [first, second] = Utils.isArchBased() ? await archGccVersions() : ['12', '13'];
+
     // The GitHub runners come with GCC 13 (and 14 and 15) installed, which would make adding 13 a no-op. Remove it
     // first so the modify step really installs it.
-    await (Utils.isMacOS()
-      ? testSpawn('brew uninstall --ignore-dependencies gcc@13')
-      : testSpawn('env DEBIAN_FRONTEND=noninteractive apt-get remove -y g++-13', { requiresRoot: true }));
+    if (!Utils.isArchBased()) {
+      await (Utils.isMacOS()
+        ? testSpawn('brew uninstall --ignore-dependencies gcc@13')
+        : testSpawn('env DEBIAN_FRONTEND=noninteractive apt-get remove -y g++-13', { requiresRoot: true }));
+    }
 
-    await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: ['12'] }], {
+    await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: [first] }], {
       skipUninstall: Utils.isLinux(),
       validateApply: async () => {
-        expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+        expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
       },
       testModify: {
-        modifiedConfigs: [{ type: 'gcc', versions: ['12', '13'] }],
+        modifiedConfigs: [{ type: 'gcc', versions: [first, second] }],
         validateModify: async () => {
-          expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
-          expect(await testSpawn('g++-13 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+          expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
+          expect(await testSpawn(`g++-${second} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
       },
       validateDestroy: async () => {
-        expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.ERROR });
+        expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.ERROR });
       },
     });
   });
 });
+
+/** Arch only packages a few older GCC releases (gcc14, gcc13...): the two newest it has. */
+async function archGccVersions(): Promise<[string, string]> {
+  const { data } = await testSpawn("pacman -Ssq '^gcc[0-9]+$'");
+  const majors = data.split('\n').map((l) => l.trim().match(/^gcc(\d+)$/)?.[1]).filter((m): m is string => m !== undefined)
+    .sort((a, b) => Number(b) - Number(a));
+  if (majors.length < 2) {
+    throw new Error(`Expected two versioned gcc packages in the Arch repositories, found: ${majors.join(', ')}`);
+  }
+
+  return [majors[0], majors[1]];
+}

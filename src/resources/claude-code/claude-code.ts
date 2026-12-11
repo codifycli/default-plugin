@@ -129,6 +129,7 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
     return {
       id: 'claude-code',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         globalClaudeMd: { canModify: true, primary: true },
