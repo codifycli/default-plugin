@@ -15,6 +15,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { skipSshKeyFlag } from './gh-login.js';
 
 export const schema = z
   .object({
@@ -135,7 +136,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
     if (plan.desiredConfig.interactiveLogin) {
       // Keys are managed by the ssh-key and github-cli-ssh-key resources: don't let gh generate or upload one.
       const protocolFlag = plan.desiredConfig.gitProtocol ? ` --git-protocol ${shellArg(plan.desiredConfig.gitProtocol)}` : '';
-      await $.spawn(`gh auth login --web --skip-ssh-key${protocolFlag}`, { interactive: true, stdin: true });
+      await $.spawn(`gh auth login --web${await skipSshKeyFlag()}${protocolFlag}`, { interactive: true, stdin: true });
     }
   }
 
