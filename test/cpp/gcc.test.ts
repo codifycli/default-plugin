@@ -26,21 +26,35 @@ describe('gcc tests', async () => {
   });
 
   it('Can add and remove extra GCC versions', { timeout: 1_800_000 }, async () => {
-    await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: ['12'] }], {
+    const [first, second] = Utils.isArchBased() ? await archGccVersions() : ['12', '13'];
+
+    await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: [first] }], {
       skipUninstall: Utils.isLinux(),
       validateApply: async () => {
-        expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+        expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
       },
       testModify: {
-        modifiedConfigs: [{ type: 'gcc', versions: ['12', '13'] }],
+        modifiedConfigs: [{ type: 'gcc', versions: [first, second] }],
         validateModify: async () => {
-          expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
-          expect(await testSpawn('g++-13 --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+          expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
+          expect(await testSpawn(`g++-${second} --version`)).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
       },
       validateDestroy: async () => {
-        expect(await testSpawn('g++-12 --version')).toMatchObject({ status: SpawnStatus.ERROR });
+        expect(await testSpawn(`g++-${first} --version`)).toMatchObject({ status: SpawnStatus.ERROR });
       },
     });
   });
 });
+
+/** Arch only packages a few older GCC releases (gcc14, gcc13...): the two newest it has. */
+async function archGccVersions(): Promise<[string, string]> {
+  const { data } = await testSpawn("pacman -Ssq '^gcc[0-9]+$'");
+  const majors = data.split('\n').map((l) => l.trim().match(/^gcc(\d+)$/)?.[1]).filter((m): m is string => m !== undefined)
+    .sort((a, b) => Number(b) - Number(a));
+  if (majors.length < 2) {
+    throw new Error(`Expected two versioned gcc packages in the Arch repositories, found: ${majors.join(', ')}`);
+  }
+
+  return [majors[0], majors[1]];
+}

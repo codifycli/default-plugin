@@ -6,7 +6,7 @@ This resource installs IntelliJ IDEA with the plugins and memory settings you ch
 
 ## How it works
 
-On macOS, IntelliJ IDEA is installed with the `intellij-idea` Homebrew cask. On Linux, it's installed with `snap install intellij-idea-community --classic` (Codify installs `snapd` first if needed).
+On macOS, IntelliJ IDEA is installed with the `intellij-idea` Homebrew cask. On Linux, it's installed with `snap install intellij-idea-community --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/intellij-idea-community`, links `intellij-idea-community` into `/usr/local/bin` and adds a launcher entry. It installs the current IntelliJ IDEA release there, since JetBrains folded the Community edition into it after 2025.3.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.

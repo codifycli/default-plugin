@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'intellij-idea',
   snapName: 'intellij-idea-community',
   linuxCommand: 'intellij-idea-community',
+  productCode: 'IIU',
 };
 
 const schema = z

@@ -16,6 +16,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { PACMAN_CONF, addPacmanRepo, removePacmanRepo, updatePacmanConf } from '../../utils/pacman-repo.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArgs } from '../../utils/shell-escape.js';
 import { SublimePackagesParameter } from './packages-parameter.js';
@@ -37,6 +38,11 @@ Signed-By: ${APT_KEY_PATH}
 const RPM_KEY_URL = 'https://download.sublimetext.com/sublimehq-rpm-pub.gpg';
 const RPM_REPO_URL = (arch: string) => `https://download.sublimetext.com/rpm/stable/${arch}/sublime-text.repo`;
 const RPM_REPO_PATH = '/etc/yum.repos.d/sublime-text.repo';
+
+// https://www.sublimetext.com/docs/linux_repositories.html#pacman
+const PACMAN_REPO = 'sublime-text';
+const PACMAN_KEY_ID = '8A8F901A';
+const PACMAN_SERVER = (arch: string) => `https://download.sublimetext.com/arch/stable/${arch}`;
 
 const schema = z.object({
   packages: z
@@ -133,11 +139,14 @@ export class SublimeTextResource extends Resource<SublimeTextConfig> {
       await this.addAptRepository();
     } else if (Utils.isRedhatBased()) {
       await this.addRpmRepository();
+    } else if (Utils.isArchBased()) {
+      await this.addPacmanRepository();
     } else {
-      throw new Error('Unsupported Linux distribution. Sublime Text can be installed on Debian based (Ubuntu, Debian, Mint) and Red Hat based (Fedora, RHEL, CentOS) systems.');
+      throw new Error('Unsupported Linux distribution. Sublime Text can be installed on Debian based (Ubuntu, Debian, Mint), Red Hat based (Fedora, RHEL, CentOS) and Arch based (Arch, Manjaro, EndeavourOS) systems.');
     }
 
-    await Utils.installViaPkgMgr(LINUX_PACKAGE);
+    // sync: the new repository's database hasn't been downloaded yet
+    await Utils.installViaPkgMgr(LINUX_PACKAGE, { [PackageManager.PACMAN]: { sync: true } });
   }
 
   async destroy(_plan: DestroyPlan<SublimeTextConfig>): Promise<void> {
@@ -154,6 +163,31 @@ export class SublimeTextResource extends Resource<SublimeTextConfig> {
     const $ = getPty();
     await Utils.uninstallViaPkgMgr(LINUX_PACKAGE);
     await $.spawn(`rm -f ${shellArgs([APT_SOURCES_PATH, APT_KEY_PATH, RPM_REPO_PATH])}`, { requiresRoot: true });
+
+    if (Utils.isArchBased()) {
+      Utils.log(`Removing the [${PACMAN_REPO}] repository from ${PACMAN_CONF}.`);
+      await updatePacmanConf((conf) => removePacmanRepo(conf, PACMAN_REPO));
+      await $.spawnSafe(`pacman-key --delete ${PACMAN_KEY_ID}`, { requiresRoot: true });
+    }
+  }
+
+  private async addPacmanRepository(): Promise<void> {
+    const $ = getPty();
+    const arch = (await Utils.isArmArch()) ? 'aarch64' : 'x86_64';
+
+    // Trust Sublime HQ's signing key, then add its repository to pacman.conf
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-sublime-'));
+    const keyFile = path.join(tmpDir, 'sublimehq-pub.gpg');
+    try {
+      await FileUtils.downloadFile(APT_KEY_URL, keyFile);
+      await $.spawn(`pacman-key --add ${shellArgs([keyFile])}`, { requiresRoot: true });
+      await $.spawn(`pacman-key --lsign-key ${PACMAN_KEY_ID}`, { requiresRoot: true });
+    } finally {
+      await fs.rm(tmpDir, { force: true, recursive: true });
+    }
+
+    Utils.log(`Adding the [${PACMAN_REPO}] repository to ${PACMAN_CONF}.`);
+    await updatePacmanConf((conf) => addPacmanRepo(conf, PACMAN_REPO, PACMAN_SERVER(arch)));
   }
 
   private async addAptRepository(): Promise<void> {

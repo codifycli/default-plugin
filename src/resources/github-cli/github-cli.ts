@@ -1,15 +1,4 @@
-import {
-  CreatePlan,
-  DestroyPlan,
-  ModifyPlan,
-  ParameterChange,
-  Resource,
-  ResourceSettings,
-  SpawnStatus,
-  Utils,
-  getPty,
-  z,
-} from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ModifyPlan, ParameterChange, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { exampleGithubCliBasic, exampleGithubCliFull } from './examples.js';
@@ -130,7 +119,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
 
   async create(plan: CreatePlan<GithubCliConfig>): Promise<void> {
     const $ = getPty();
-    await Utils.installViaPkgMgr('gh');
+    await Utils.installViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
     await this.applyConfig(plan.desiredConfig);
     if (plan.desiredConfig.interactiveLogin) {
       // Keys are managed by the ssh-key and github-cli-ssh-key resources: don't let gh generate or upload one.
@@ -148,7 +137,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   }
 
   async destroy(_plan: DestroyPlan<GithubCliConfig>): Promise<void> {
-    await Utils.uninstallViaPkgMgr('gh');
+    await Utils.uninstallViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
   }
 
   private async applyConfig(config: Partial<GithubCliConfig>): Promise<void> {

@@ -1,4 +1,4 @@
-import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, Utils, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, Utils, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { requiresOnMacOS } from '../../../utils/requires.js';
 
@@ -53,10 +53,10 @@ export class Virtualenv extends Resource<VirtualenvConfig> {
   }
 
   async create(plan: CreatePlan<VirtualenvConfig>): Promise<void> {
-    await Utils.installViaPkgMgr('virtualenv');
+    await Utils.installViaPkgMgr('virtualenv', { [PackageManager.PACMAN]: { packageName: 'python-virtualenv' } });
   }
 
   async destroy(plan: DestroyPlan<VirtualenvConfig>): Promise<void> {
-    await Utils.uninstallViaPkgMgr('virtualenv');
+    await Utils.uninstallViaPkgMgr('virtualenv', { [PackageManager.PACMAN]: { packageName: 'python-virtualenv' } });
   }
 }

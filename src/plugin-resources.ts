@@ -50,6 +50,7 @@ import { CodexResource } from './resources/codex/codex.js';
 import { CodexProjectResource } from './resources/codex/codex-project/codex-project.js';
 import { CodexAppResource } from './resources/codex/codex-app/codex-app.js';
 import { OllamaResource } from './resources/ollama/ollama.js';
+import { PacmanResource } from './resources/pacman/pacman.js';
 import { PgcliResource } from './resources/pgcli/pgcli.js';
 import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
@@ -199,6 +200,7 @@ export function createResources(): Resource<any>[] {
     new AptResource(),
     new YumResource(),
     new DnfResource(),
+    new PacmanResource(),
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),

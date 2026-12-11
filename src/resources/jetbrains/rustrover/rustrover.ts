@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'rustrover',
   snapName: 'rustrover',
   linuxCommand: 'rustrover',
+  productCode: 'RR',
 };
 
 const schema = z

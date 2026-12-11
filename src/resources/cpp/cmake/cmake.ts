@@ -27,7 +27,7 @@ export const schema = z.object({
 export type CmakeConfig = z.infer<typeof schema>;
 
 export function ninjaPackage(pm: SystemPackageManager): string {
-  return pm === 'brew' ? 'ninja' : 'ninja-build';
+  return pm === 'brew' || pm === 'pacman' ? 'ninja' : 'ninja-build';
 }
 
 const defaultConfig: Partial<CmakeConfig> = {

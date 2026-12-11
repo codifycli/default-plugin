@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'rubymine',
   snapName: 'rubymine',
   linuxCommand: 'rubymine',
+  productCode: 'RM',
 };
 
 const schema = z

@@ -22,6 +22,30 @@ import { assertSafeDoubleQuotedShellValue, shellArg } from '../../utils/shell-es
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 const DOWNLOAD_URL = (platform: string) => `https://update.code.visualstudio.com/latest/${platform}/stable`;
 
+const UNSUPPORTED_DISTRO = 'Unsupported Linux distribution. VS Code is installed on Debian-based (Ubuntu, Debian, Mint), Red Hat-based (RHEL, CentOS, Fedora) and Arch-based (Arch, Manjaro, EndeavourOS) systems.';
+
+/** Where Microsoft's tarball is unpacked on Arch, with `code` linked into /usr/local/bin (the AUR package's layout). */
+export const ARCH_INSTALL_DIR = '/opt/visual-studio-code';
+const ARCH_CODE_LINK = '/usr/local/bin/code';
+const ARCH_DESKTOP_FILE = path.join(os.homedir(), '.local/share/applications/code.desktop');
+
+export function archDesktopEntry(): string {
+  return [
+    '[Desktop Entry]',
+    'Name=Visual Studio Code',
+    'Comment=Code Editing. Redefined.',
+    'GenericName=Text Editor',
+    `Exec=${ARCH_INSTALL_DIR}/code %F`,
+    `Icon=${ARCH_INSTALL_DIR}/resources/app/resources/linux/code.png`,
+    'Type=Application',
+    'StartupNotify=false',
+    'StartupWMClass=Code',
+    'Categories=TextEditor;Development;IDE;',
+    'MimeType=text/plain;inode/directory;',
+    '',
+  ].join('\n');
+}
+
 function getVscodeBinDir(directory: string): string {
   return path.join(directory, VSCODE_APPLICATION_NAME, 'Contents', 'Resources', 'app', 'bin');
 }
@@ -141,8 +165,11 @@ export class VscodeResource extends Resource<VscodeConfig> {
         await $.spawnSafe('apt-get remove code -y', { requiresRoot: true });
       } else if (Utils.isRedhatBased()) {
         await $.spawnSafe('dnf remove code -y', { requiresRoot: true });
+      } else if (Utils.isArchBased()) {
+        await $.spawnSafe(`rm -rf ${shellArg(ARCH_INSTALL_DIR)} ${shellArg(ARCH_CODE_LINK)}`, { requiresRoot: true });
+        await fs.rm(ARCH_DESKTOP_FILE, { force: true });
       } else {
-        throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian, Mint) and RedHat-based (RHEL, CentOS) systems are supported.');
+        throw new Error(UNSUPPORTED_DISTRO);
       }
 
       await $.spawnSafe(`rm -rf ${shellArg(path.join(os.homedir(), '.config/Code'))}`);
@@ -219,7 +246,36 @@ export class VscodeResource extends Resource<VscodeConfig> {
       return;
     }
 
-    throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian, Mint) and RedHat-based (RHEL, CentOS) systems are supported.');
+    if (Utils.isArchBased()) {
+      await this.installArch(isArm);
+      return;
+    }
+
+    throw new Error(UNSUPPORTED_DISTRO);
+  }
+
+  /**
+   * Arch's repositories only have Code - OSS (`code`), which uses Open VSX instead of Microsoft's extension
+   * marketplace. So install Microsoft's build from its tarball, like the visual-studio-code-bin AUR package does.
+   */
+  private async installArch(isArm: boolean): Promise<void> {
+    const $ = getPty();
+    const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-'));
+    const tarball = path.join(tmpDir, 'vscode.tar.gz');
+
+    try {
+      await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused ${shellArg(DOWNLOAD_URL(isArm ? 'linux-arm64' : 'linux-x64'))} -o ${shellArg(tarball)}`);
+      await $.spawn(`rm -rf ${shellArg(ARCH_INSTALL_DIR)} && mkdir -p ${shellArg(ARCH_INSTALL_DIR)}`, { requiresRoot: true });
+      // The tarball holds one VSCode-linux-<arch> directory
+      await $.spawn(`tar -xzf ${shellArg(tarball)} -C ${shellArg(ARCH_INSTALL_DIR)} --strip-components=1`, { requiresRoot: true });
+      await $.spawn(`ln -sf ${shellArg(`${ARCH_INSTALL_DIR}/bin/code`)} ${shellArg(ARCH_CODE_LINK)}`, { requiresRoot: true });
+    } finally {
+      await fs.rm(tmpDir, { recursive: true, force: true });
+    }
+
+    // So VS Code shows up in the application launcher
+    await fs.mkdir(path.dirname(ARCH_DESKTOP_FILE), { recursive: true });
+    await fs.writeFile(ARCH_DESKTOP_FILE, archDesktopEntry());
   }
 
 }

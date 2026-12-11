@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'rider',
   snapName: 'rider',
   linuxCommand: 'rider',
+  productCode: 'RD',
 };
 
 const schema = z

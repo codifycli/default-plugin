@@ -31,6 +31,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'clion',
   snapName: 'clion',
   linuxCommand: 'clion',
+  productCode: 'CL',
 };
 
 const schema = z

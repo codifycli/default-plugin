@@ -133,7 +133,7 @@ async function installOnLinux(): Promise<void> {
     const pipx = await $.spawnSafe('command -v pipx', { interactive: true });
     if (pipx.status !== SpawnStatus.SUCCESS) {
       Utils.log('Installing pipx to install conan in its own Python environment.');
-      await Utils.installViaPkgMgr('pipx');
+      await Utils.installViaPkgMgr('pipx', { [PackageManager.PACMAN]: { packageName: 'python-pipx' } });
     }
 
     await $.spawn('pipx install conan', { interactive: true });
