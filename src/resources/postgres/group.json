@@ -1,0 +1,11 @@
+{
+  "id": "postgres",
+  "name": "PostgreSQL",
+  "homepage": "https://www.postgresql.org",
+  "description": "PostgreSQL is an open source relational database. Apps store their data in its tables and query it with SQL, and it handles JSON, full text search and, with extensions like pgvector and PostGIS, embeddings and maps. Rails, Django, Prisma and most web frameworks support it, so developers usually run a copy on their own machine that matches production.",
+  "howItFits": "postgres installs the server, runs it in the background and creates the databases, roles and extensions your apps need. pgcli is an optional client for querying it with auto-completion. psql, the standard client, comes with the server.",
+  "resources": [
+    "postgres",
+    "pgcli"
+  ]
+}
