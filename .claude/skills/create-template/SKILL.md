@@ -138,13 +138,22 @@ template and every change to an existing one.
 The long description is how people decide to trust a template. It explains every step, so someone without Codify
 could do the same by hand and check what the template will change.
 
-38. **Write for beginners.** Don't assume the reader knows git, SSH, a package manager or a terminal. Explain the main
+38. **The intro follows the template's job, most important first, like a news story.**
+    - **Goal templates** get something done (a website online, a server launched, an app running: basic-website,
+      cloudflare-site, ec2-box, n8n, uptime-kuma). Open with the outcome and what the template handles for you, then
+      the most useful detail (free hosting, what it costs), then the options and extras. Don't teach the technology
+      in the intro: explain a tool only in the step that needs it.
+      Example (basic-website): "Get your own website running and online in one go. This template installs everything
+      your site needs to run on your computer, sets it up from a pre-made starter, and can put it online for free."
+    - **Technology templates** set up a language or tool (Python, Node.js, Go, C++, Rails). Open by explaining the
+      technology to someone who has never used it (rule 39), then what the template installs.
+39. **Write for beginners.** Don't assume the reader knows git, SSH, a package manager or a terminal. Explain the main
     tool in a sentence or two (what GitHub is, what an SSH key's public and private halves are), and terms like `~`
     the first time they come up.
-39. **Focus on the template's subject.** Leave out background steps the reader doesn't need to trust it (the Xcode
+40. **Focus on the template's subject.** Leave out background steps the reader doesn't need to trust it (the Xcode
     Command Line Tools, Homebrew being added, `known_hosts`).
-40. **Keep it short.** A couple of short intro paragraphs, then the steps. One to three sentences per step.
-41. **Structure:**
+41. **Keep it short.** A couple of short intro paragraphs, then the steps. One to three sentences per step.
+42. **Structure:**
     - Intro: what the tool is, then one sentence on what the template does and which questions it asks.
     - `### What it does`: a numbered list in apply order. Each step starts with a short bold action ("**Creates the
       key**"), says what changes on the machine (files, settings, accounts) and when it's skipped, then shows the
@@ -154,25 +163,25 @@ could do the same by hand and check what the template will change.
     - `### Before you apply` only when the user has to do something first.
     - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
       other services).
-42. **Describe the published template.** Read its config with `get_document` (the document id is in
+43. **Describe the published template.** Read its config with `get_document` (the document id is in
     `list_my_templates`), not a local copy: the seed file in `codify-dashboard/scripts/templates/` is out of date.
     Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
     writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
     confirm a claim, soften it or leave it out.
-43. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
+44. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
     values, an SSH config block), not only the command.
-44. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
+45. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
     command into the commands a person would type and fill in the default answers (`~/supabase-project`).
-45. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
+46. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
     (as good as admin rights), uninstalling Docker (every container's data goes with it), scripts that can't be
     undone. The Uninstalling section says what to back up first and what stays behind.
-46. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
+47. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
     do, instead of repeating their steps.
-47. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
+48. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
     template's main job stays in focus.
-48. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
+49. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
     are fixed in the same publish (`update_document` first) and mentioned in the changelog.
-49. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
+50. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
     sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
     The intro is where these slip in most. Watch for lists of three problems and neat closing lines:
     - "Installing databases directly gets messy: versions pile up, they run in the background all the time, and
