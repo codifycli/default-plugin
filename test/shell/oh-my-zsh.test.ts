@@ -12,9 +12,12 @@ async function exists(p: string): Promise<boolean> {
   return fs.access(p).then(() => true, () => false);
 }
 
-// Runs in a new interactive zsh, so ~/.zshrc (and Oh My Zsh) is loaded
+// Runs in a new interactive zsh, so ~/.zshrc (and Oh My Zsh) is loaded. skip_global_compinit stops Debian and Ubuntu's
+// /etc/zsh/zshrc from running its own compinit, which asks "Ignore insecure directories and continue [y] or abort
+// compinit [n]?" on runners with group writable completion directories and waits for an answer forever. Oh My Zsh runs
+// compinit itself (and skips insecure directories without asking).
 async function zsh(command: string): Promise<string> {
-  const { data } = await testSpawn(`zsh -i -c '${command}'`);
+  const { data } = await testSpawn(`skip_global_compinit=1 zsh -i -c '${command}'`);
   return data.trim();
 }
 
@@ -65,8 +68,10 @@ describe('Oh My Zsh resource integration tests', () => {
         }],
         validateModify: async () => {
           const zshrc = await fs.readFile(ZSHRC, 'utf8');
-          // Built-in plugins before the custom ones, custom ones in the order they were added
-          expect(zshrc).toContain('plugins=(git z zsh-autosuggestions zsh-syntax-highlighting)');
+          // Built-in plugins before the custom ones, custom ones in the order they were added. docker stays: the test
+          // plans without state, so a plugin left out of the config is one Codify doesn't manage (only `codify apply`
+          // with state turns off a plugin removed from the config).
+          expect(zshrc).toContain('plugins=(git docker z zsh-autosuggestions zsh-syntax-highlighting)');
           expect(zshrc).toContain('ZSH_THEME="powerlevel10k/powerlevel10k"');
           expect(zshrc).toContain('zstyle \':omz:update\' mode reminder');
           expect(await exists(path.join(OMZ_DIR, 'custom/plugins/zsh-syntax-highlighting/.git'))).toBe(true);

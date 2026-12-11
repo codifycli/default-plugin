@@ -4,6 +4,8 @@
  * schema.
  */
 
+import { UTM_APP_PATH } from '../utm.js';
+
 export type GuestOs = 'linux' | 'macOS';
 export type Backend = 'apple' | 'qemu';
 
@@ -19,6 +21,13 @@ function integer(value: number, label: string): string {
 
   return String(value);
 }
+
+/**
+ * Opens a tell block. UTM is addressed by its path, not its name: right after Homebrew installs it, Launch Services
+ * may not know "UTM" yet, and AppleScript then compiles without UTM's dictionary ("make new virtual machine" fails
+ * with "Expected end of line but found class name").
+ */
+export const TELL_UTM = `tell application ${appleScriptString(UTM_APP_PATH)}`;
 
 function vmSpecifier(name: string): string {
   return `virtual machine named ${appleScriptString(name)}`;
@@ -87,7 +96,7 @@ export function buildCreateScript(options: CreateVmOptions): string {
   }
 
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  make new virtual machine with properties {backend:${backend}, configuration:{${configuration.join(', ')}}}`,
     'end tell',
   ].join('\n');
@@ -100,7 +109,7 @@ export function buildCreateScript(options: CreateVmOptions): string {
 export function buildInstallMacOSScript(name: string): string {
   return [
     'with timeout of 86400 seconds',
-    '  tell application "UTM"',
+    `  ${TELL_UTM}`,
     `    set codifyVm to ${vmSpecifier(name)}`,
     '    install codifyVm',
     '    set codifyLastLogged to -1',
@@ -119,15 +128,20 @@ export function buildInstallMacOSScript(name: string): string {
   ].join('\n');
 }
 
-/** Imports a .utm bundle (UTM copies it into its own storage) and renames the copy. */
+/**
+ * Imports a .utm bundle (UTM copies it into its own storage) and renames the copy. Copying a large VM takes longer than
+ * AppleScript's default timeout of 2 minutes.
+ */
 export function buildImportScript(bundlePath: string, name: string): string {
   return [
-    'tell application "UTM"',
-    `  set codifyVm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
-    '  set codifyConfig to configuration of codifyVm',
-    `  set name of codifyConfig to ${appleScriptString(name)}`,
-    '  update configuration of codifyVm with codifyConfig',
-    'end tell',
+    'with timeout of 3600 seconds',
+    `  ${TELL_UTM}`,
+    `    set codifyVm to import new virtual machine from (POSIX file ${appleScriptString(bundlePath)})`,
+    '    set codifyConfig to configuration of codifyVm',
+    `    set name of codifyConfig to ${appleScriptString(name)}`,
+    '    update configuration of codifyVm with codifyConfig',
+    '  end tell',
+    'end timeout',
   ].join('\n');
 }
 
@@ -156,7 +170,7 @@ export function linuxConfigEdits(backend: Backend): PlistEdit[] {
 export function buildExportScript(name: string, bundlePath: string): string {
   return [
     'with timeout of 86400 seconds',
-    '  tell application "UTM"',
+    `  ${TELL_UTM}`,
     `    export ${vmSpecifier(name)} to (POSIX file ${appleScriptString(bundlePath)})`,
     '  end tell',
     'end timeout',
@@ -166,7 +180,7 @@ export function buildExportScript(name: string, bundlePath: string): string {
 /** Waits up to `timeoutSeconds` for UTM to list a VM, e.g. one just opened with `open`. Fails when it doesn't. */
 export function buildWaitForVmScript(name: string, timeoutSeconds = 60): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  repeat ${integer(timeoutSeconds, 'timeoutSeconds')} times`,
     `    if exists ${vmSpecifier(name)} then return`,
     '    delay 1',
@@ -187,7 +201,7 @@ export function vmBundleName(name: string): string {
  */
 export function buildReadScript(name: string): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  if not (exists ${vmSpecifier(name)}) then return "missing=true"`,
     `  set codifyVm to ${vmSpecifier(name)}`,
     '  set codifyConfig to configuration of codifyVm',
@@ -226,7 +240,7 @@ export interface UpdateVmOptions {
 /** Changes the hardware of a stopped VM. */
 export function buildUpdateScript(name: string, options: UpdateVmOptions): string {
   const lines = [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set codifyVm to ${vmSpecifier(name)}`,
     '  set codifyConfig to configuration of codifyVm',
   ];
@@ -272,7 +286,7 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
  */
 export function buildAttachIsoScript(name: string, isoPath: string): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set codifyVm to ${vmSpecifier(name)}`,
     '  set codifyConfig to configuration of codifyVm',
     '  set codifyDrives to drives of codifyConfig',
@@ -318,7 +332,7 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
   }
 
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set codifyVm to ${vmSpecifier(name)}`,
     `  ${start}`,
     'end tell',
@@ -331,7 +345,7 @@ export function buildStartScript(name: string, account?: MacOSAccount): string {
  */
 export function buildStopScript(name: string, { force = false, timeoutSeconds = 120 } = {}): string {
   const lines = [
-    'tell application "UTM"',
+    TELL_UTM,
     `  set codifyVm to ${vmSpecifier(name)}`,
     '  if status of codifyVm is stopped then return',
   ];
@@ -362,7 +376,7 @@ export function buildStopScript(name: string, { force = false, timeoutSeconds = 
 /** Deletes the VM and all of its data. */
 export function buildDeleteScript(name: string): string {
   return [
-    'tell application "UTM"',
+    TELL_UTM,
     `  if exists ${vmSpecifier(name)} then delete ${vmSpecifier(name)}`,
     'end tell',
   ].join('\n');

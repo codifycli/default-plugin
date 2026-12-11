@@ -26,23 +26,28 @@ describe('Open WebUI integration tests', async () => {
       { type: 'ollama' },
       { type: 'open-webui' },
     ], {
+      // Uninstalled below: open-webui has to go before uv, and fullTest would uninstall the modified config last
+      skipUninstall: true,
       validateApply: async () => {
         expect(await testSpawn('which open-webui')).toMatchObject({ status: SpawnStatus.SUCCESS });
         expect(await waitForHttp('http://127.0.0.1:8080/health', 600_000)).toBe(true);
       },
       testModify: {
+        // Only the resource that changes: the modify phase rejects noop plans
         modifiedConfigs: [
-          { type: 'uv' },
-          { type: 'ollama' },
           { type: 'open-webui', port: 3005 },
         ],
         validateModify: async () => {
           expect(await waitForHttp('http://127.0.0.1:3005/health', 600_000)).toBe(true);
         },
       },
-      validateDestroy: async () => {
-        expect(await testSpawn('which open-webui')).toMatchObject({ status: SpawnStatus.ERROR });
-      },
     });
+
+    await PluginTester.uninstall(pluginPath, [
+      { type: 'open-webui', port: 3005 },
+      { type: 'ollama' },
+      { type: 'uv' },
+    ]);
+    expect(await testSpawn('which open-webui')).toMatchObject({ status: SpawnStatus.ERROR });
   });
 });

@@ -110,7 +110,7 @@ export class MiseInstallResource extends Resource<MiseInstallConfig> {
       return null;
     }
 
-    const missing = await $.spawnSafe('mise ls --missing --json', { cwd: directory });
+    const missing = await $.spawnSafe('mise ls --missing --json 2>/dev/null', { cwd: directory });
     if (missing.status === SpawnStatus.ERROR || hasMissingProjectTools(missing.data, directory)) {
       return null;
     }

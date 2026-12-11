@@ -51,6 +51,15 @@ const LOG_FILE = path.join(DATA_DIR, 'open-webui.log');
 const LAUNCH_AGENT_PATH = path.join(os.homedir(), 'Library', 'LaunchAgents', `${LAUNCH_AGENT_LABEL}.plist`);
 const SYSTEMD_UNIT_PATH = path.join(os.homedir(), '.config', 'systemd', 'user', SYSTEMD_UNIT_NAME);
 
+/** The first start sets up the database and downloads an embedding model. Usually under a minute. */
+const STARTUP_TIMEOUT_MS = 10 * 60 * 1000;
+
+/*
+ * systemctl pipes long output (show-environment, status) through less when it runs in a terminal, and the plugin's
+ * commands run in a pty: less waits for a key forever.
+ */
+const SYSTEMCTL = 'systemctl --user --no-pager';
+
 const defaultConfig: Partial<OpenWebuiConfig> = {
   port: DEFAULT_PORT,
 };
@@ -126,7 +135,7 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
     await this.stopService();
     await fs.rm(Utils.isMacOS() ? LAUNCH_AGENT_PATH : SYSTEMD_UNIT_PATH, { force: true });
     if (!Utils.isMacOS()) {
-      await $.spawnSafe('systemctl --user daemon-reload');
+      await $.spawnSafe(`${SYSTEMCTL} daemon-reload`);
     }
 
     await $.spawn('uv tool uninstall open-webui', { interactive: true });
@@ -144,34 +153,72 @@ export class OpenWebuiResource extends Resource<OpenWebuiConfig> {
     if (Utils.isMacOS()) {
       await fs.mkdir(path.dirname(LAUNCH_AGENT_PATH), { recursive: true });
       await fs.writeFile(LAUNCH_AGENT_PATH, buildLaunchAgentPlist(options));
-      await $.spawnSafe(`launchctl bootout gui/$(id -u)/${LAUNCH_AGENT_LABEL}`);
+      await this.bootoutLaunchAgent();
       await $.spawn(`launchctl bootstrap gui/$(id -u) ${shellArg(LAUNCH_AGENT_PATH)}`);
-    } else if (await hasSystemd() && (await $.spawnSafe('systemctl --user show-environment')).status === SpawnStatus.SUCCESS) {
+    } else if (await hasSystemd() && (await $.spawnSafe(`${SYSTEMCTL} show-environment`)).status === SpawnStatus.SUCCESS) {
       await fs.mkdir(path.dirname(SYSTEMD_UNIT_PATH), { recursive: true });
       await fs.writeFile(SYSTEMD_UNIT_PATH, buildSystemdUnit(options));
-      await $.spawn('systemctl --user daemon-reload');
-      await $.spawn(`systemctl --user enable --now ${SYSTEMD_UNIT_NAME}`);
+      await $.spawn(`${SYSTEMCTL} daemon-reload`);
+      await $.spawn(`${SYSTEMCTL} enable --now ${SYSTEMD_UNIT_NAME}`);
     } else {
       // WSL without systemd: run it in the background until the next restart.
       const env = Object.entries(serviceEnvironment(options)).map(([key, value]) => `${key}=${shellArg(value)}`).join(' ');
-      await $.spawn(`${env} setsid nohup ${shellArgs(serveArgs(options))} >> ${shellArg(LOG_FILE)} 2>&1 < /dev/null &`);
+      await $.spawn(`cd ${shellArg(DATA_DIR)} && ${env} setsid nohup ${shellArgs(serveArgs(options))} >> ${shellArg(LOG_FILE)} 2>&1 < /dev/null &`);
       Utils.log('systemd is not running, so Open WebUI was started in the background. Start it again after a restart with `open-webui serve`.');
     }
 
-    Utils.log(`Open WebUI is starting at http://localhost:${port}. The first start takes a minute or two. The first account you create there is the admin.`);
+    await this.waitUntilReady(port);
+    Utils.log(`Open WebUI is running at http://localhost:${port}. The first account you create there is the admin.`);
+  }
+
+  private async waitUntilReady(port: number): Promise<void> {
+    const deadline = Date.now() + STARTUP_TIMEOUT_MS;
+    while (Date.now() < deadline) {
+      // eslint-disable-next-line no-await-in-loop
+      const ready = await fetch(`http://127.0.0.1:${port}/health`, { signal: AbortSignal.timeout(5000) })
+        .then((response) => response.ok)
+        .catch(() => false);
+      if (ready) {
+        return;
+      }
+
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 3000));
+    }
+
+    const log = await fs.readFile(LOG_FILE, 'utf8').catch(() => '');
+    throw new Error(`Open WebUI didn't start on port ${port} within ${STARTUP_TIMEOUT_MS / 60_000} minutes. The end of ${LOG_FILE}:\n${log.split('\n').slice(-30).join('\n')}`);
+  }
+
+  /*
+   * launchctl bootout returns before launchd has finished stopping the server. A bootstrap right after it fails with
+   * "Bootstrap failed: 5: Input/output error", so wait until launchd no longer knows the agent.
+   */
+  private async bootoutLaunchAgent(): Promise<void> {
+    const $ = getPty();
+    const target = `gui/$(id -u)/${LAUNCH_AGENT_LABEL}`;
+    await $.spawnSafe(`launchctl bootout ${target}`);
+
+    const deadline = Date.now() + 30_000;
+    // eslint-disable-next-line no-await-in-loop
+    while (Date.now() < deadline && (await $.spawnSafe(`launchctl print ${target} > /dev/null 2>&1`)).status === SpawnStatus.SUCCESS) {
+      // eslint-disable-next-line no-await-in-loop
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
   }
 
   private async stopService(): Promise<void> {
     const $ = getPty();
     if (Utils.isMacOS()) {
-      await $.spawnSafe(`launchctl bootout gui/$(id -u)/${LAUNCH_AGENT_LABEL}`);
+      await this.bootoutLaunchAgent();
       return;
     }
 
     if (await FileUtils.fileExists(SYSTEMD_UNIT_PATH)) {
-      await $.spawnSafe(`systemctl --user disable --now ${SYSTEMD_UNIT_NAME}`);
+      await $.spawnSafe(`${SYSTEMCTL} disable --now ${SYSTEMD_UNIT_NAME}`);
     }
 
-    await $.spawnSafe('pkill -f "open-webui serve"');
+    // The brackets keep pkill from matching the shell that runs it
+    await $.spawnSafe('pkill -f "open-webui [s]erve"');
   }
 }

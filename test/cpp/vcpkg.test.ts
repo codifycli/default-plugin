@@ -21,9 +21,8 @@ describe('vcpkg tests', async () => {
         expect((await testSpawn('vcpkg list')).data).toContain('fmt:');
       },
       testModify: {
+        // Only the resource that changes: the modify phase rejects noop plans.
         modifiedConfigs: [
-          { type: 'gcc' },
-          { type: 'cmake', ninja: true },
           { type: 'vcpkg', packages: ['fmt', 'nlohmann-json'] },
         ],
         validateModify: async () => {
@@ -36,6 +35,8 @@ describe('vcpkg tests', async () => {
 
     await PluginTester.uninstall(pluginPath, [{ type: 'vcpkg', packages: ['fmt', 'nlohmann-json'] }]);
     expect(fs.existsSync(path.join(os.homedir(), 'vcpkg'))).toBe(false);
-    expect(await testSpawn('vcpkg version')).toMatchObject({ status: SpawnStatus.ERROR });
+    // The GitHub runner images ship their own vcpkg, so check that Codify's is gone from the shell instead
+    expect((await testSpawn('command -v vcpkg || true')).data).not.toContain(path.join(os.homedir(), 'vcpkg'));
+    expect((await testSpawn('echo $VCPKG_ROOT')).data.trim()).not.toBe(path.join(os.homedir(), 'vcpkg'));
   });
 });

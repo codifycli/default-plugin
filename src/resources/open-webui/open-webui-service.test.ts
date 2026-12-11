@@ -21,6 +21,10 @@ describe('buildLaunchAgentPlist', () => {
     expect(plist).toContain('<key>OLLAMA_BASE_URL</key>\n    <string>http://127.0.0.1:11434</string>');
   });
 
+  it('runs in the data folder, where open-webui writes its secret key', () => {
+    expect(plist).toContain('<key>WorkingDirectory</key>\n  <string>/Users/me/.open-webui</string>');
+  });
+
   it('starts at login and restarts', () => {
     expect(plist).toContain('<key>RunAtLoad</key>\n  <true/>');
     expect(plist).toContain('<key>KeepAlive</key>\n  <true/>');
@@ -32,6 +36,7 @@ describe('buildSystemdUnit', () => {
     const unit = buildSystemdUnit({ ...options, bin: '/home/me/.local/bin/open-webui', dataDir: '/home/me/.open-webui' });
     expect(unit).toContain('ExecStart=/home/me/.local/bin/open-webui serve --host 127.0.0.1 --port 3000');
     expect(unit).toContain('Environment="DATA_DIR=/home/me/.open-webui"');
+    expect(unit).toContain('WorkingDirectory=/home/me/.open-webui');
     expect(unit).toContain('WantedBy=default.target');
   });
 });
