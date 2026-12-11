@@ -100,6 +100,10 @@ import { TartResource } from './resources/tart/tart.js';
 import { TartVmResource } from './resources/tart/tart-vm/tart-vm.js';
 import { UtmResource } from './resources/utm/utm.js';
 import { UtmVmResource } from './resources/utm/utm-vm/utm-vm.js';
+import { LibvirtResource } from './resources/libvirt/libvirt.js';
+import { LibvirtVmResource } from './resources/libvirt/libvirt-vm/libvirt-vm.js';
+import { VirtualBoxResource } from './resources/virtualbox/virtualbox.js';
+import { VirtualBoxVmResource } from './resources/virtualbox/virtualbox-vm/virtualbox-vm.js';
 import { TerraformResource } from './resources/terraform/terraform.js';
 import { DirenvResource } from './resources/direnv/direnv.js';
 import { GcloudResource } from './resources/gcloud/gcloud.js';
@@ -218,6 +222,10 @@ export function createResources(): Resource<any>[] {
     new TartVmResource(),
     new UtmResource(),
     new UtmVmResource(),
+    new LibvirtResource(),
+    new LibvirtVmResource(),
+    new VirtualBoxResource(),
+    new VirtualBoxVmResource(),
     new ClaudeCodeResource(),
     new ClaudeCodeProjectResource(),
     new CodexResource(),

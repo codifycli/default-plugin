@@ -1,0 +1,11 @@
+{
+  "id": "virtualbox",
+  "name": "VirtualBox",
+  "homepage": "https://www.virtualbox.org",
+  "description": "VirtualBox is Oracle's free app for running other operating systems in a window on macOS, Linux and Windows. Each virtual machine gets its own virtual disk, memory and screen, so you can run Ubuntu, Windows or an old setup next to your own system. Everything the app does can also be done with its VBoxManage command.",
+  "howItFits": "virtualbox installs the app and VBoxManage from Oracle's packages. Each virtualbox-vm then creates one VM: it installs Linux or Windows from an ISO without any clicks, or imports an .ova appliance, and sets its memory, CPUs, disk size and an SSH port.",
+  "resources": [
+    "virtualbox",
+    "virtualbox-vm"
+  ]
+}
