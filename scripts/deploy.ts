@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
+import { iconProblems, resourceIcons } from '../src/resources/icons.js';
 import { assertLatestSchemas, CORE_TYPES } from './core-schemas.js';
 
 const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
@@ -153,7 +154,8 @@ const versionRow = await client.from('registry_plugin_versions').upsert({
   .select()
   .throwOnError();
 
-await uploadResources(isBeta);
+const iconUrls = await uploadIcons();
+await uploadResources(isBeta, iconUrls);
 
 if (isBeta) {
   // Generate embeddings for prerelease resources so the AI agent can find them via semantic search
@@ -195,10 +197,45 @@ if (!isBeta) {
   }
 }
 
+/**
+ * Uploads each resource's icon.svg (src/resources/icons.ts) to plugins.codifycli.com/<name>/icons/<hash>.svg and
+ * returns type -> URL. Named by content, so a URL never changes what it shows and icons already there are skipped.
+ */
+async function uploadIcons(): Promise<Map<string, string>> {
+  const icons = resourceIcons();
+  const urls = new Map<string, string>();
+  const uploaded = new Set<string>();
+
+  for (const [type, icon] of icons) {
+    const problems = iconProblems(icon.svg);
+    if (problems.length > 0) {
+      throw new Error(`src/resources/${icon.file} (${type}) ${problems.join(', ')}`);
+    }
+
+    const iconUrl = `https://plugins.codifycli.com/${name}/icons/${icon.hash}.svg`;
+    urls.set(type, iconUrl);
+    if (uploaded.has(icon.hash)) {
+      continue;
+    }
+
+    uploaded.add(icon.hash);
+    const existing = await fetch(iconUrl, { method: 'HEAD' }).catch(() => null);
+    if (existing?.ok) {
+      continue;
+    }
+
+    console.log(`Uploading icon ${icon.file}`);
+    run(`${SOURCE_ZSHRC}npx wrangler r2 object put plugins/${name}/icons/${icon.hash}.svg --file=${path.join(RESOURCES_DIR, icon.file)} --content-type=image/svg+xml --cache-control="public, max-age=31536000, immutable" --remote`);
+  }
+
+  console.log(`${urls.size} resources have an icon (${uploaded.size} files)`);
+  return urls;
+}
+
 // Completions are not refreshed here: the Completions workflow (.github/workflows/completions.yml) regenerates
 // them daily, and can be run by hand from the Actions tab.
 
-async function uploadResources(prerelease: boolean) {
+async function uploadResources(prerelease: boolean, iconUrls: Map<string, string>) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
   const Catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> } = require('../dist/catalog.json');
 
@@ -253,6 +290,8 @@ async function uploadResources(prerelease: boolean) {
       category: metadata?.category ?? null,
       keywords: metadata?.keywords ?? [],
       homepage: metadata?.homepage ?? null,
+      // The tool's logo (icon.svg next to the README); the pages show letters without one
+      icon_url: iconUrls.get(type) ?? null,
       alternatives: metadata?.alternatives ?? [],
       group_slug: metadata?.group ?? null,
       requires: metadata?.requires ?? [],

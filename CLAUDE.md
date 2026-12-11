@@ -803,6 +803,18 @@ config and the example configs. The README covers what they can't:
   descriptions), no "not X but Y", no filler or marketing words. Plain Markdown only (no MDX components or frontmatter).
 - Check every claim against the code.
 
+### Icons
+
+Each resource folder can have an `icon.svg`: the tool's logo, shown on a white tile on the registry pages (main-site
+and the dashboard). Resources without one use the closest `icon.svg` in a parent folder (`github-cli-auth` uses
+`github-cli/icon.svg`, every `git/` resource the Git logo), else letters. Most come from Simple Icons (CC0, brand
+colors): `curl -o icon.svg https://cdn.simpleicons.org/<slug>`. Leave it out when the tool has no logo there (asdf,
+VS Code, OpenSSH): letters look better than a lookalike.
+
+`src/resources/icons.ts` finds them and `icons.test.ts` checks that each is a small plain SVG (no scripts, styles,
+links or images, under 8 KB). The deploy uploads them to `plugins.codifycli.com/<name>/icons/<hash>.svg` (named by
+content, skipped when already there) and stores the URL in `registry_resources.icon_url`.
+
 ### Categories, groups and registry metadata
 
 Every resource sets its registry metadata in the `registry` group of `getSettings()`:
