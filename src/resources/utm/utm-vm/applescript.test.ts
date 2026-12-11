@@ -8,7 +8,6 @@ import {
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
-  buildReloadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
@@ -164,6 +163,8 @@ describe('other scripts', () => {
     expect(script).toContain('if not (exists virtual machine named "Ubuntu") then return "missing=true"');
     expect(script).toContain('if codifyStatus is started then set codifyStatusText to "started"');
     expect(script).toContain('set codifyFile to file of codifyVm');
+    // Older UTM versions have no `file`: the read must not fail for it
+    expect(script).toMatch(/try\n\s+set codifyFile to file of codifyVm\n\s+set codifyFilePath to POSIX path of codifyFile\n\s+end try/);
     expect(script).toContain('POSIX path of codifyFile');
   });
 });
@@ -272,7 +273,6 @@ describe('script variables', () => {
       buildStopScript('X', { force: true }),
       buildDeleteScript('X'),
       buildExportScript('X', '/b.utm'),
-      buildReloadScript('X'),
       buildWaitForVmScript('X'),
     ].join('\n');
     const declared = [...scripts.matchAll(/^\s*(?:set|repeat with) (\w+) (?:to|from)\b/gm)].map((m) => m[1]);
@@ -303,11 +303,5 @@ describe('Linux VMs', () => {
       ['Virtualization.Audio', '-bool', 'true'],
       ['Virtualization.AudioInput', '-bool', 'false'],
     ]);
-  });
-
-  it('reloads the configuration with the raw event, so older UTM versions still compile it', () => {
-    const script = buildReloadScript('Ubuntu');
-    expect(script).toContain('«event UTMcReLd» codifyVm');
-    expect(script).toContain('return "unsupported"');
   });
 });

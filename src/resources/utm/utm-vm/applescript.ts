@@ -131,24 +131,6 @@ export function buildImportScript(bundlePath: string, name: string): string {
   ].join('\n');
 }
 
-/**
- * Makes UTM read a VM's configuration again from its bundle, after Codify edited config.plist. Prints "reloaded", or
- * "unsupported" for UTM versions without the command (it's sent by its raw code so the script compiles on them).
- */
-export function buildReloadScript(name: string): string {
-  return [
-    'tell application "UTM"',
-    `  set codifyVm to ${vmSpecifier(name)}`,
-    '  try',
-    '    «event UTMcReLd» codifyVm',
-    '    return "reloaded"',
-    '  on error',
-    '    return "unsupported"',
-    '  end try',
-    'end tell',
-  ].join('\n');
-}
-
 export type PlistEdit = readonly [key: string, type: '-array' | '-bool' | '-string', value?: string];
 
 /**
@@ -221,9 +203,14 @@ export function buildReadScript(name: string): string {
     '  set codifyOutput to codifyOutput & "status=" & codifyStatusText & linefeed',
     '  set codifyOutput to codifyOutput & "memory=" & (memory of codifyConfig) & linefeed',
     '  set codifyOutput to codifyOutput & "cpuCores=" & (cpu cores of codifyConfig) & linefeed',
-    // Get the file first: in one expression AppleScript asks UTM for its POSIX path, which UTM can't answer (-1700)
-    '  set codifyFile to file of codifyVm',
-    '  set codifyOutput to codifyOutput & "file=" & (POSIX path of codifyFile)',
+    // Older UTM versions don't have `file` (-1728), and in one expression AppleScript asks UTM for its POSIX path,
+    // which UTM can't answer (-1700): get it first, and leave it empty when it can't be read
+    '  set codifyFilePath to ""',
+    '  try',
+    '    set codifyFile to file of codifyVm',
+    '    set codifyFilePath to POSIX path of codifyFile',
+    '  end try',
+    '  set codifyOutput to codifyOutput & "file=" & codifyFilePath',
     '  return codifyOutput',
     'end tell',
   ].join('\n');

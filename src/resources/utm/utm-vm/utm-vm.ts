@@ -33,7 +33,6 @@ import {
   buildImportScript,
   buildInstallMacOSScript,
   buildReadScript,
-  buildReloadScript,
   buildStartScript,
   buildStopScript,
   buildUpdateScript,
@@ -43,6 +42,7 @@ import {
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
+  PlistEdit,
   linuxConfigEdits,
   parseVmState,
   vmBundleName,
@@ -356,13 +356,20 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       ipswPath,
     }));
 
-    if (guestOs === 'linux') {
-      await setUpLinuxVm(config.vmName, backend);
-    }
+    // The new disk is sparse and nearly empty, so taking the VM out of UTM to edit or move it is quick. When that
+    // fails, the half made VM is removed so the next apply starts over.
+    const edits = guestOs === 'linux' ? linuxConfigEdits(backend) : [];
+    if (storage || edits.length > 0) {
+      try {
+        await rebuildVm(config.vmName, edits, storage);
+      } catch (error) {
+        await runAppleScript(buildDeleteScript(config.vmName)).catch(() => {});
+        if (storage) {
+          await fs.rm(path.join(storage, vmBundleName(config.vmName)), { recursive: true, force: true });
+        }
 
-    // The new disk is sparse and nearly empty, so moving it now is quick. The install then fills it on the other disk.
-    if (storage) {
-      await moveToStorage(config.vmName, storage);
+        throw error;
+      }
     }
 
     if (guestOs === 'macOS') {
@@ -476,24 +483,34 @@ async function runOsascript(script: string) {
 }
 
 /**
- * Removes the serial port of a new Linux VM and, on Apple Virtualization, turns on its keyboard, mouse and sound
- * (linuxConfigEdits). UTM's scripting can't, so Codify edits the VM's config.plist and has UTM read it again.
+ * Takes a new, stopped VM out of UTM's storage to change it. UTM exports it (a sparse copy) to the storage folder, or
+ * to a temporary one, and deletes the original. Codify edits its config.plist there (linuxConfigEdits: UTM's scripting
+ * can't set those devices), then UTM opens it where it is (storage folder, a shortcut like a .utm opened from Finder)
+ * or imports it back into its own storage. UTM never needs to report where the VM's files are, which older versions
+ * can't.
  */
-async function setUpLinuxVm(name: string, backend: 'apple' | 'qemu'): Promise<void> {
-  const { data } = await runAppleScript(buildReadScript(name));
-  const file = parseVmState(data)?.file;
-  if (!file) {
-    throw new Error(`Unable to find the files of the "${name}" VM.`);
-  }
+async function rebuildVm(name: string, edits: PlistEdit[], storage: null | string): Promise<void> {
+  const temporaryDir = storage ? null : await fs.mkdtemp(path.join(os.tmpdir(), 'codify-utm-'));
+  const bundle = path.join(storage ?? temporaryDir!, vmBundleName(name));
+  try {
+    await runAppleScript(buildExportScript(name, bundle));
+    await runAppleScript(buildDeleteScript(name));
 
-  const plist = path.join(file, 'config.plist');
-  for (const [key, type, value] of linuxConfigEdits(backend)) {
-    await getPty().spawn(['plutil -replace', key, type, value, shellArg(plist)].filter(Boolean).join(' '));
-  }
+    const plist = path.join(bundle, 'config.plist');
+    for (const [key, type, value] of edits) {
+      await getPty().spawn(['plutil -replace', key, type, value, shellArg(plist)].filter(Boolean).join(' '));
+    }
 
-  const { data: reload } = await runAppleScript(buildReloadScript(name));
-  if (!reload.includes('reloaded')) {
-    Utils.log(`This UTM version can't reload a VM's settings. If "${name}" shows a black window or ignores the keyboard and mouse, update UTM, or in UTM right click the VM > Edit: remove the serial port and turn on the keyboard and mouse (Input).`);
+    if (storage) {
+      await openInUtm(name, bundle);
+      Utils.log(`Stored the "${name}" VM in ${bundle}.`);
+    } else {
+      await runAppleScript(buildImportScript(bundle, name));
+    }
+  } finally {
+    if (temporaryDir) {
+      await fs.rm(temporaryDir, { recursive: true, force: true });
+    }
   }
 }
 
@@ -548,18 +565,6 @@ async function prepareStorage(config: UtmVmConfig): Promise<null | string> {
   }
 
   return dir;
-}
-
-/**
- * Moves a new, stopped VM from UTM's storage to the storage folder: UTM exports it there (a sparse copy), deletes the
- * original and opens the copy as a shortcut, like a .utm opened from Finder.
- */
-async function moveToStorage(name: string, storage: string): Promise<void> {
-  const bundle = path.join(storage, vmBundleName(name));
-  await runAppleScript(buildExportScript(name, bundle));
-  await runAppleScript(buildDeleteScript(name));
-  await openInUtm(name, bundle);
-  Utils.log(`Stored the "${name}" VM in ${bundle}.`);
 }
 
 /** Adds a .utm bundle to UTM's list where it is, and waits until UTM lists it under `name`. */
