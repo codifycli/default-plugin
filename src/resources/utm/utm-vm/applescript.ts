@@ -79,11 +79,11 @@ export function buildCreateScript(options: CreateVmOptions): string {
   drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
   configuration.push(`drives:{${drives.join(', ')}}`);
 
-  // Scripted Linux VMs start headless, with a serial console and no display. Set them up like the UTM wizard does:
-  // a display and no serial port. With a serial port the boot menu and the kernel's console can go there, so the
-  // window stays black. macOS guests already get a display.
+  // Scripted Linux VMs start headless, with a serial console and no display: add a display like the UTM wizard does.
+  // The serial port is removed afterwards (linuxConfigEdits): `serial ports` in this record compiles to UTM's
+  // "serial port" class, and UTM then rejects the whole configuration. macOS guests already get a display.
   if (guestOs === 'linux') {
-    configuration.push('displays:{{dynamic resolution:true}}', 'serial ports:{}');
+    configuration.push('displays:{{dynamic resolution:true}}');
   }
 
   return [
@@ -131,34 +131,26 @@ export function buildImportScript(bundlePath: string, name: string): string {
   ].join('\n');
 }
 
-/**
- * Makes UTM read a VM's configuration again from its bundle, after Codify edited config.plist. Prints "reloaded", or
- * "unsupported" for UTM versions without the command (it's sent by its raw code so the script compiles on them).
- */
-export function buildReloadScript(name: string): string {
-  return [
-    'tell application "UTM"',
-    `  set codifyVm to ${vmSpecifier(name)}`,
-    '  try',
-    '    «event UTMcReLd» codifyVm',
-    '    return "reloaded"',
-    '  on error',
-    '    return "unsupported"',
-    '  end try',
-    'end tell',
-  ].join('\n');
-}
+export type PlistEdit = readonly [key: string, type: '-array' | '-bool' | '-string', value?: string];
 
 /**
- * `plutil` edits that give a scripted Apple Virtualization Linux VM the input and sound devices of the UTM wizard.
- * UTM's scripting creates it with keyboard and pointer disabled, so the VM window takes no input at all.
+ * `plutil -replace` edits that set up a scripted Linux VM like the UTM wizard does. UTM's scripting gives it a serial
+ * port, where the boot menu and the kernel's console can go so the window stays black, and on Apple Virtualization no
+ * keyboard or pointer, so the window takes no input.
  */
-export const APPLE_LINUX_DEVICE_EDITS: ReadonlyArray<readonly [key: string, type: '-bool' | '-string', value: string]> = [
-  ['Virtualization.Keyboard', '-string', 'Generic'],
-  ['Virtualization.Pointer', '-string', 'Mouse'],
-  ['Virtualization.Audio', '-bool', 'true'],
-  ['Virtualization.AudioInput', '-bool', 'false'],
-];
+export function linuxConfigEdits(backend: Backend): PlistEdit[] {
+  const edits: PlistEdit[] = [['Serial', '-array']];
+  if (backend === 'apple') {
+    edits.push(
+      ['Virtualization.Keyboard', '-string', 'Generic'],
+      ['Virtualization.Pointer', '-string', 'Mouse'],
+      ['Virtualization.Audio', '-bool', 'true'],
+      ['Virtualization.AudioInput', '-bool', 'false'],
+    );
+  }
+
+  return edits;
+}
 
 /** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
 export function buildExportScript(name: string, bundlePath: string): string {
@@ -211,7 +203,14 @@ export function buildReadScript(name: string): string {
     '  set codifyOutput to codifyOutput & "status=" & codifyStatusText & linefeed',
     '  set codifyOutput to codifyOutput & "memory=" & (memory of codifyConfig) & linefeed',
     '  set codifyOutput to codifyOutput & "cpuCores=" & (cpu cores of codifyConfig) & linefeed',
-    '  set codifyOutput to codifyOutput & "file=" & (POSIX path of (file of codifyVm))',
+    // Older UTM versions don't have `file` (-1728), and in one expression AppleScript asks UTM for its POSIX path,
+    // which UTM can't answer (-1700): get it first, and leave it empty when it can't be read
+    '  set codifyFilePath to ""',
+    '  try',
+    '    set codifyFile to file of codifyVm',
+    '    set codifyFilePath to POSIX path of codifyFile',
+    '  end try',
+    '  set codifyOutput to codifyOutput & "file=" & codifyFilePath',
     '  return codifyOutput',
     'end tell',
   ].join('\n');
@@ -250,7 +249,8 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
       '    set codifyDrive to item codifyIndex of codifyDrives',
       '    set codifySourcePath to ""',
       '    try',
-      '      set codifySourcePath to POSIX path of (source of codifyDrive)',
+      '      set codifySource to source of codifyDrive',
+      '      set codifySourcePath to POSIX path of codifySource',
       '    end try',
       '    if not (removable of codifyDrive) and codifySourcePath does not end with ".fd" then',
       `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), guest size:${size}}`,
@@ -263,6 +263,30 @@ export function buildUpdateScript(name: string, options: UpdateVmOptions): strin
 
   lines.push('  update configuration of codifyVm with codifyConfig', 'end tell');
   return lines.join('\n');
+}
+
+/**
+ * Puts an installer ISO in the VM's removable drive. UTM keeps the image of a removable drive in its registry, not in
+ * config.plist, so a VM that was exported and deleted (to edit its config.plist or move it to another disk) comes back
+ * with an empty drive and nothing to boot from.
+ */
+export function buildAttachIsoScript(name: string, isoPath: string): string {
+  return [
+    'tell application "UTM"',
+    `  set codifyVm to ${vmSpecifier(name)}`,
+    '  set codifyConfig to configuration of codifyVm',
+    '  set codifyDrives to drives of codifyConfig',
+    '  repeat with codifyIndex from 1 to count of codifyDrives',
+    '    set codifyDrive to item codifyIndex of codifyDrives',
+    '    if removable of codifyDrive then',
+    `      set item codifyIndex of codifyDrives to {id:(id of codifyDrive), source:(POSIX file ${appleScriptString(isoPath)})}`,
+    '      exit repeat',
+    '    end if',
+    '  end repeat',
+    '  set drives of codifyConfig to codifyDrives',
+    '  update configuration of codifyVm with codifyConfig',
+    'end tell',
+  ].join('\n');
 }
 
 export interface MacOSAccount {

@@ -73,7 +73,7 @@ A VM's disk takes as much space as the system you install in it, so 30 to 130 GB
 }
 ```
 
-UTM can only create a VM in its own storage, so Codify creates it there, has UTM export it to `<storageDirectory>/<vmName>.utm` and deletes the original. At that point the disk is still empty, and UTM copies it sparsely, so this takes seconds. Codify then opens the bundle in UTM, which lists it like a `.utm` you opened from Finder (with a small arrow on its icon). The install then writes to the other drive. ISOs and IPSWs downloaded from a URL go to the same folder, and so does an `importFrom` download, which UTM then opens in place without copying it.
+UTM can only create a VM in its own storage, so Codify creates it there, has UTM export it to `<storageDirectory>/<vmName>.utm` and deletes the original. UTM keeps the ISO in the VM's CD drive in its own records rather than in the bundle, so it forgets it along with the original, and Codify puts it back. At that point the disk is still empty, and UTM copies it sparsely, so this takes seconds. Codify then opens the bundle in UTM, which lists it like a `.utm` you opened from Finder (with a small arrow on its icon). The install then writes to the other drive. ISOs and IPSWs downloaded from a URL go to the same folder, and so does an `importFrom` download, which UTM then opens in place without copying it.
 
 When the drive isn't plugged in, the apply stops before downloading anything. Later, UTM shows the VM as unavailable while the drive is unplugged and finds it again once it's back. With `guestOs` macOS and no `ipsw`, UTM still downloads the restore image to its own cache on the main disk; pass an `ipsw` URL to download it to the other drive instead.
 
