@@ -97,7 +97,7 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
   getSettings(): ResourceSettings<IntellijIdeaConfig> {
     return {
       id: 'intellij-idea',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

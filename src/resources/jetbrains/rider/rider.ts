@@ -97,7 +97,7 @@ export class RiderResource extends Resource<RiderConfig> {
   getSettings(): ResourceSettings<RiderConfig> {
     return {
       id: 'rider',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

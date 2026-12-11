@@ -61,7 +61,7 @@ export class RbenvResource extends Resource<RbenvConfig> {
   getSettings(): ResourceSettings<RbenvConfig> {
     return {
       id: 'rbenv',
-      requires: { macOS: ['homebrew', 'xcode-tools'] },
+      requires: { macOS: ['homebrew', 'xcode-tools'], linux: ['git', 'curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -97,7 +97,7 @@ export class RubyMineResource extends Resource<RubyMineConfig> {
   getSettings(): ResourceSettings<RubyMineConfig> {
     return {
       id: 'rubymine',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

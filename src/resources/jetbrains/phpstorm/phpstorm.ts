@@ -97,7 +97,7 @@ export class PhpStormResource extends Resource<PhpStormConfig> {
   getSettings(): ResourceSettings<PhpStormConfig> {
     return {
       id: 'phpstorm',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

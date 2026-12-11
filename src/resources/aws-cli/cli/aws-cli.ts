@@ -20,6 +20,7 @@ export class AwsCliResource extends Resource<AwsCliConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'aws-cli',
+      requires: { linux: ['unzip'] },
       registry: {
         category: ResourceCategory.CLOUD_INFRASTRUCTURE,
         keywords: ['aws', 'amazon'],

@@ -22,7 +22,7 @@ export class JenvResource extends Resource<JenvConfig> {
   getSettings(): ResourceSettings<JenvConfig> {
     return {
       id: 'jenv',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['git'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

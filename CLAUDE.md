@@ -760,7 +760,7 @@ getSettings() {
 The framework automatically validates dependencies exist and orders execution. `dependencies` are soft: they only order
 resources that are already in the config.
 
-### Requires (Homebrew, Xcode Command Line Tools, curl)
+### Requires (Homebrew, Xcode Command Line Tools, curl, git, unzip)
 
 Use `requires` for prerequisites that must exist. The CLI adds a default config for every required type the user didn't
 declare (transitively) and applies it first, so on macOS `xcode-tools` is only installed when something needs it (ex:
@@ -787,12 +787,16 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog. `xcode-tools` doesn't exist on Linux.
 - `linux: ['curl']`: the resource runs an install script (`runInstallScript`). The scripts download with curl and
   minimal Linux installs don't have it.
+- `linux: ['git']`: the resource runs `git` on Linux (clones itself like rbenv and jenv, or clones repositories).
+  The `git` resource installs it with the package manager. Minimal Linux installs don't have it.
+- `linux: ['unzip']`: the resource unpacks a `.zip` on Linux (aws-cli, terraform, fnm, the JetBrains IDEs). The
+  `unzip` resource installs it, like `curl` it is never removed.
 - Resources that only write files, run `defaults` or download binaries/dmg/pkg require nothing.
 - A required type is also applied before the resource, so don't repeat it in `dependencies`. `dependencies` stay a plain
   list on every OS: they only order resources that are in the config.
 - `src/utils/requires.test.ts` reads every resource's requires with `describeResources()` and fails if a resource uses
-  brew or git without requiring homebrew / xcode-tools on macOS, or runs an install script without requiring curl on
-  Linux.
+  brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
+  curl, git without requiring git, or unzip without requiring unzip.
 
 ### Return Semantics in refresh()
 

@@ -75,7 +75,7 @@ export class GoenvResource extends Resource<GoenvConfig> {
   getSettings(): ResourceSettings<GoenvConfig> {
     return {
       id: 'goenv',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['git', 'curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

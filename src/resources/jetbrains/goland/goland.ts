@@ -97,7 +97,7 @@ export class GoLandResource extends Resource<GoLandConfig> {
   getSettings(): ResourceSettings<GoLandConfig> {
     return {
       id: 'goland',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

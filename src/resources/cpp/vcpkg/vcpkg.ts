@@ -63,7 +63,7 @@ export class VcpkgResource extends Resource<VcpkgConfig> {
   getSettings(): ResourceSettings<VcpkgConfig> {
     return {
       id: 'vcpkg',
-      requires: { macOS: ['xcode-tools'] },
+      requires: { macOS: ['xcode-tools'], linux: ['git', 'curl', 'unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // Ports are built from source with CMake and the compiler.

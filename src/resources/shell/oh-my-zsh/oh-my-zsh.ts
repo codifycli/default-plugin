@@ -108,7 +108,7 @@ export class OhMyZshResource extends Resource<OhMyZshConfig> {
     return {
       id: 'oh-my-zsh',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: { macOS: ['xcode-tools'] },
+      requires: { macOS: ['xcode-tools'], linux: ['git'] },
       schema,
       parameterSettings: {
         theme: { canModify: true, primary: true },
