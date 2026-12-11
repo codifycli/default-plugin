@@ -317,6 +317,11 @@ nobody sees it (`src/utils/console-log.test.ts` fails). `codifySpawn` registers 
 (the CLI prints `Running command: ...` and can stop them) and sends their stdout and stderr to stdout.
 `MIN_SUPPORTED_CLI_VERSION` (`src/index.ts`) keeps older CLIs, which show all plugin stdout, from getting this plugin.
 
+**Long output you parse goes through a file.** During an apply each command runs in its own PTY, and node-pty gives the
+reader 200 ms after the shell exits before closing it, so the end of a long output is sometimes lost (2 runs in 20 of
+`nvm ls-remote`, where the newest releases are last). Read lists of hundreds of lines with `spawnToFile(command, options)`
+(`src/utils/spawn-to-file.ts`), which sends stdout to a temporary file. Short outputs (a version, a path) are fine.
+
 **File Operations:**
 ```typescript
 await FileUtils.addToStartupFile(lineToAdd)
