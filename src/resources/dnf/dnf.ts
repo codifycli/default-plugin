@@ -51,6 +51,8 @@ export class DnfResource extends Resource<DnfConfig> {
     return {
       id: 'dnf',
       operatingSystems: [OS.Linux],
+      // By name, not LinuxDistro.RPM_BASED: openSUSE uses zypper, and older CLIs don't match families
+      linuxDistros: [LinuxDistro.FEDORA, LinuxDistro.RHEL, LinuxDistro.CENTOS, LinuxDistro.AMAZON_LINUX],
       schema,
       parameterSettings: {
         install: { stateful: new DnfInstallParameter(), primary: true, destroyItems: true },
