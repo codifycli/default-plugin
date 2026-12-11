@@ -21,6 +21,16 @@ describe('utm-vm schema rules', () => {
     expect(issues({ vmName: 'Debian', importFrom: 'https://example.com/debian.utm.zip', cpuCores: 2 })).toEqual([]);
   });
 
+  it('creates Windows VMs with QEMU from an ISO', () => {
+    expect(issues({ vmName: 'Windows 11', guestOs: 'windows', iso: '~/Downloads/Win11_Arm64.iso' })).toEqual([]);
+    expect(issues({ vmName: 'w', guestOs: 'windows', iso: 'x.iso', backend: 'qemu', architecture: 'x86_64' })).toEqual([]);
+    // architecture without backend is fine for Windows, which is always QEMU
+    expect(issues({ vmName: 'w', guestOs: 'windows', iso: 'x.iso', architecture: 'x86_64' })).toEqual([]);
+    expect(issues({ vmName: 'w', guestOs: 'windows' })).toEqual(['iso']);
+    expect(issues({ vmName: 'w', guestOs: 'windows', iso: 'x.iso', backend: 'apple' })).toEqual(['backend']);
+    expect(issues({ vmName: 'w', guestOs: 'windows', iso: 'x.iso', ipsw: 'y.ipsw' })).toEqual(['ipsw']);
+  });
+
   it('needs the apple backend for macOS', () => {
     expect(issues({ vmName: 'a', guestOs: 'macOS', backend: 'qemu' })).toEqual(['backend']);
   });

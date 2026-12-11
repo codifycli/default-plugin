@@ -32,6 +32,7 @@ import {
   buildDeleteScript,
   buildExportScript,
   buildImportScript,
+  buildInstallGuestToolsScript,
   buildInstallMacOSScript,
   buildReadScript,
   buildStartScript,
@@ -44,7 +45,7 @@ import {
   isDiskImageName,
   isUrl,
   PlistEdit,
-  linuxConfigEdits,
+  guestConfigEdits,
   parseVmState,
   vmBundleName,
 } from './applescript.js';
@@ -60,13 +61,13 @@ const schema = z
       .min(1)
       .describe('Name of the virtual machine in UTM, e.g. "Ubuntu". It identifies the VM, so renaming it creates a new one.'),
     guestOs: z
-      .enum(['linux', 'macOS'])
+      .enum(['linux', 'macOS', 'windows'])
       .optional()
-      .describe('Operating system to install: "linux" (default) boots the installer in `iso`, "macOS" installs macOS from `ipsw` without any clicks (Apple silicon only). Only used when the VM is created.'),
+      .describe('Operating system to install: "linux" (default) boots the installer in `iso` (Arch, Ubuntu, Debian, Fedora...), "windows" boots the Windows installer in `iso` with QEMU, a TPM and UTM\'s drivers, "macOS" installs macOS from `ipsw` without any clicks (Apple silicon only). Only used when the VM is created.'),
     backend: z
       .enum(['apple', 'qemu'])
       .optional()
-      .describe('"apple" (default) uses Apple Virtualization: fast, and runs guests built for your Mac\'s CPU. "qemu" emulates any architecture (e.g. x86_64 Linux on Apple silicon), more slowly. macOS guests need "apple". Only used when the VM is created.'),
+      .describe('"apple" (default for Linux and macOS) uses Apple Virtualization: fast, and runs guests built for your Mac\'s CPU. "qemu" (default for Windows) can also emulate another architecture (e.g. x86_64 Linux on Apple silicon), more slowly. macOS guests need "apple", Windows guests "qemu". Only used when the VM is created.'),
     architecture: z
       .string()
       .regex(/^[\w-]+$/)
@@ -75,7 +76,7 @@ const schema = z
     iso: z
       .string()
       .optional()
-      .describe('Installer ISO for a Linux VM, as a path or an https URL. URLs are downloaded to ~/Downloads first. Attached as a removable drive, so the VM boots the installer. Only used when the VM is created.'),
+      .describe('Installer ISO for a Linux or Windows VM, as a path or an https URL. URLs are downloaded to ~/Downloads first. Attached as a removable drive, so the VM boots the installer. Required for Windows: on Apple silicon use the Windows 11 for Arm ISO from microsoft.com/software-download/windows11arm64. Only used when the VM is created.'),
     ipsw: z
       .string()
       .optional()
@@ -89,7 +90,7 @@ const schema = z
       .int()
       .min(512)
       .optional()
-      .describe('Memory in MiB, e.g. 8192 for 8 GB. Defaults to UTM\'s default. Changing it needs the VM shut down.'),
+      .describe('Memory in MiB, e.g. 8192 for 8 GB. Defaults to UTM\'s default, and to 4096 for Windows, which needs at least that. Changing it needs the VM shut down.'),
     cpuCores: z
       .number()
       .int()
@@ -101,7 +102,7 @@ const schema = z
       .int()
       .min(8)
       .optional()
-      .describe('Size of the main disk in GB. Defaults to 64 for Linux and 128 for macOS. Disks of QEMU VMs can grow later (never shrink); for Apple Virtualization VMs it is only used when the VM is created.'),
+      .describe('Size of the main disk in GB. Defaults to 64 for Linux and Windows and 128 for macOS. Disks of QEMU VMs can grow later (never shrink); for Apple Virtualization VMs it is only used when the VM is created.'),
     storageDirectory: z
       .string()
       .optional()
@@ -123,16 +124,26 @@ const schema = z
   })
   .superRefine((config, ctx) => {
     const isMacOS = config.guestOs === 'macOS';
+    const isWindows = config.guestOs === 'windows';
     if (isMacOS && config.backend === 'qemu') {
       ctx.addIssue({ code: 'custom', path: ['backend'], message: 'macOS VMs need the apple backend' });
     }
 
-    if (config.architecture && config.backend !== 'qemu') {
-      ctx.addIssue({ code: 'custom', path: ['architecture'], message: 'architecture only applies to QEMU VMs (backend "qemu")' });
+    if (isWindows && config.backend === 'apple') {
+      ctx.addIssue({ code: 'custom', path: ['backend'], message: 'Windows VMs need the qemu backend: Apple Virtualization can\'t run Windows' });
+    }
+
+    if (isWindows && !config.iso) {
+      ctx.addIssue({ code: 'custom', path: ['iso'], message: 'Windows VMs need the Windows installer ISO in iso' });
+    }
+
+    const isQemu = config.backend === 'qemu' || (isWindows && config.backend === undefined);
+    if (config.architecture && !isQemu) {
+      ctx.addIssue({ code: 'custom', path: ['architecture'], message: 'architecture only applies to QEMU VMs (backend "qemu", or a Windows VM)' });
     }
 
     if (config.iso && isMacOS) {
-      ctx.addIssue({ code: 'custom', path: ['iso'], message: 'iso is for Linux VMs. Use ipsw for macOS' });
+      ctx.addIssue({ code: 'custom', path: ['iso'], message: 'iso is for Linux and Windows VMs. Use ipsw for macOS' });
     }
 
     for (const key of ['ipsw', 'macosAccount'] as const) {
@@ -150,7 +161,7 @@ const schema = z
     }
   })
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/utm/utm-vm/README.md' })
-  .describe('Creates a UTM virtual machine on a Mac: installs macOS from an IPSW without any clicks, boots a Linux installer ISO, or imports a ready-made .utm. Sets its memory, CPU cores and disk size and can start or stop it. Rules: macOS VMs need the apple backend; iso is for Linux, ipsw and macosAccount for macOS; importFrom can\'t be combined with the install options. macOS only.');
+  .describe('Creates a UTM virtual machine on a Mac: installs macOS from an IPSW without any clicks, boots a Linux (Ubuntu, Arch, Debian...) or Windows 11 installer ISO, or imports a ready-made .utm. Sets its memory, CPU cores and disk size and can start or stop it. Rules: macOS VMs need the apple backend and Windows VMs the qemu backend; iso is for Linux and Windows (required for Windows), ipsw and macosAccount for macOS; importFrom can\'t be combined with the install options. macOS only.');
 
 export type UtmVmConfig = z.infer<typeof schema>;
 
@@ -236,7 +247,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       },
       registry: {
         category: ResourceCategory.CONTAINERS_VMS,
-        keywords: ['virtual-machine', 'vm', 'qemu', 'virtualization', 'ubuntu', 'linux', 'macos', 'ipsw', 'iso'],
+        keywords: ['virtual-machine', 'vm', 'qemu', 'virtualization', 'ubuntu', 'arch', 'linux', 'windows', 'windows-11', 'macos', 'ipsw', 'iso'],
         homepage: 'https://docs.getutm.app/scripting/scripting/',
         alternatives: ['tart-vm'],
         defaultConfig,
@@ -335,14 +346,15 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
 
   private async installVm(config: UtmVmConfig, storage: null | string): Promise<void> {
     const guestOs = config.guestOs ?? 'linux';
-    const backend = config.backend ?? 'apple';
+    const isWindows = guestOs === 'windows';
+    const backend = config.backend ?? (isWindows ? 'qemu' : 'apple');
     const isArm = await Utils.isArmArch();
 
     if (guestOs === 'macOS' && !isArm) {
       throw new Error('macOS virtual machines need a Mac with Apple silicon.');
     }
 
-    const isoPath = config.iso ? await resolveInstaller(config.iso, 'linux.iso', storage) : undefined;
+    const isoPath = config.iso ? await resolveInstaller(config.iso, isWindows ? 'windows.iso' : 'linux.iso', storage) : undefined;
     const ipswPath = config.ipsw ? await resolveInstaller(config.ipsw, 'macos.ipsw', storage) : undefined;
 
     await runAppleScript(buildCreateScript({
@@ -350,7 +362,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       guestOs,
       backend,
       architecture: backend === 'qemu' ? config.architecture ?? defaultArchitecture(isArm) : undefined,
-      memory: config.memory,
+      memory: config.memory ?? (isWindows ? 4096 : undefined),
       cpuCores: config.cpuCores,
       diskSizeMiB: (config.diskSize ?? (guestOs === 'macOS' ? 128 : 64)) * 1024,
       isoPath,
@@ -359,7 +371,7 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
 
     // The new disk is sparse and nearly empty, so taking the VM out of UTM to edit or move it is quick. When that
     // fails, the half made VM is removed so the next apply starts over.
-    const edits = guestOs === 'linux' ? linuxConfigEdits(backend) : [];
+    const edits = guestConfigEdits(guestOs, backend);
     if (storage || edits.length > 0) {
       try {
         await rebuildVm(config.vmName, edits, storage);
@@ -373,6 +385,16 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
         }
 
         throw error;
+      }
+    }
+
+    if (isWindows) {
+      // UTM downloads the tools (about 100 MB) once and reuses them. Without them Windows still installs, with no
+      // network until the drivers are there, so a failed download doesn't fail the VM
+      try {
+        await runAppleScript(buildInstallGuestToolsScript(config.vmName));
+      } catch (error) {
+        Utils.log(`Couldn't add UTM's guest tools (the drivers for Windows) to the "${config.vmName}" VM: ${(error as Error).message.split('\n').at(-1)}. In UTM, choose the VM's CD/DVD menu > Install Windows Guest Support Tools.`);
       }
     }
 

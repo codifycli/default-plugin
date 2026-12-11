@@ -18,7 +18,9 @@ import {
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
-  linuxConfigEdits,
+  guestConfigEdits,
+  buildInstallGuestToolsScript,
+  windowsDisplayHardware,
   parseVmState,
   vmBundleName,
 } from './applescript.js';
@@ -328,13 +330,58 @@ describe('Linux VMs', () => {
   });
 
   it('removes the serial port of every Linux VM and adds input devices on Apple Virtualization', () => {
-    expect(linuxConfigEdits('qemu')).toEqual([['Serial', '-array']]);
-    expect(linuxConfigEdits('apple')).toEqual([
+    expect(guestConfigEdits('linux', 'qemu')).toEqual([['Serial', '-array']]);
+    expect(guestConfigEdits('linux', 'apple')).toEqual([
       ['Serial', '-array'],
       ['Virtualization.Keyboard', '-string', 'Generic'],
       ['Virtualization.Pointer', '-string', 'Mouse'],
       ['Virtualization.Audio', '-bool', 'true'],
       ['Virtualization.AudioInput', '-bool', 'false'],
     ]);
+  });
+});
+
+describe('Windows VMs', () => {
+  const windows = (architecture: string) => buildCreateScript({
+    name: 'Windows 11',
+    guestOs: 'windows',
+    backend: 'qemu',
+    architecture,
+    memory: 8192,
+    diskSizeMiB: 65_536,
+    isoPath: '/Users/me/Downloads/Win11_Arm64.iso',
+  });
+
+  it('sets up a VM like UTM\'s wizard does for Windows on Apple silicon', () => {
+    expect(windows('aarch64')).toContain('make new virtual machine with properties {backend:qemu, configuration:{name:"Windows 11", architecture:"aarch64", memory:8192, tpm:true, rtc local time:true, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/Win11_Arm64.iso")}, {guest size:65536, interface:NVMe}, {removable:true}}, displays:{{hardware:"virtio-ramfb-gl", dynamic resolution:true}}, sound devices:{{hardware:"intel-hda"}}}}');
+  });
+
+  it('keeps the default disk interface and a VGA card on Intel', () => {
+    const script = windows('x86_64');
+    expect(script).toContain('{guest size:65536}, {removable:true}');
+    expect(script).not.toContain('NVMe');
+    expect(script).toContain('displays:{{hardware:"virtio-vga-gl", dynamic resolution:true}}');
+  });
+
+  it('needs QEMU', () => {
+    expect(() => buildCreateScript({ name: 'W', guestOs: 'windows', backend: 'apple', diskSizeMiB: 1024 }))
+      .toThrow(/qemu backend/);
+  });
+
+  it('removes the serial port, and leaves macOS VMs alone', () => {
+    expect(guestConfigEdits('windows', 'qemu')).toEqual([['Serial', '-array']]);
+    expect(guestConfigEdits('macOS', 'apple')).toEqual([]);
+  });
+
+  it('mounts UTM\'s guest tools', () => {
+    const script = buildInstallGuestToolsScript('Windows 11');
+    expect(script).toContain('install guest tools virtual machine named "Windows 11"');
+    expect(script).toContain('with timeout of 3600 seconds');
+    expect(script).toContain('tell application "/Applications/UTM.app"');
+  });
+
+  it('picks the GL display card for the architecture', () => {
+    expect(windowsDisplayHardware('aarch64')).toBe('virtio-ramfb-gl');
+    expect(windowsDisplayHardware('x86_64')).toBe('virtio-vga-gl');
   });
 });
