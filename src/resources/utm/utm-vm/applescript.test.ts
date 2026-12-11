@@ -18,6 +18,7 @@ import {
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
+  linuxConfigEdits,
   parseVmState,
   vmBundleName,
 } from './applescript.js';
@@ -46,7 +47,7 @@ describe('buildCreateScript', () => {
       isoPath: '/Users/me/Downloads/ubuntu.iso',
     });
 
-    expect(script).toContain('make new virtual machine with properties {backend:apple, configuration:{name:"Ubuntu", memory:8192, cpu cores:4, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/ubuntu.iso")}, {guest size:65536}}, displays:{{dynamic resolution:true}}, serial ports:{}}}');
+    expect(script).toContain('make new virtual machine with properties {backend:apple, configuration:{name:"Ubuntu", memory:8192, cpu cores:4, drives:{{removable:true, source:(POSIX file "/Users/me/Downloads/ubuntu.iso")}, {guest size:65536}}, displays:{{dynamic resolution:true}}}}');
     expect(script).not.toContain('architecture');
     expect(script).not.toContain('os:macOS');
   });
@@ -56,7 +57,7 @@ describe('buildCreateScript', () => {
       name: 'Intel Debian', guestOs: 'linux', backend: 'qemu', architecture: 'x86_64', diskSizeMiB: 32_768,
     });
 
-    expect(script).toContain('{backend:qemu, configuration:{name:"Intel Debian", architecture:"x86_64", drives:{{guest size:32768}}, displays:{{dynamic resolution:true}}, serial ports:{}}}');
+    expect(script).toContain('{backend:qemu, configuration:{name:"Intel Debian", architecture:"x86_64", drives:{{guest size:32768}}, displays:{{dynamic resolution:true}}}}');
   });
 
   it('creates a macOS VM from an IPSW, or from the latest one when none is given', () => {
@@ -284,14 +285,24 @@ describe('script variables', () => {
 });
 
 describe('Linux VMs', () => {
-  it('gives Linux VMs a display and no serial port, like the UTM wizard', () => {
+  it('gives Linux VMs a display', () => {
     for (const backend of ['apple', 'qemu'] as const) {
       const script = buildCreateScript({ name: 'U', guestOs: 'linux', backend, architecture: 'aarch64', diskSizeMiB: 1024 });
       expect(script).toContain('displays:{{dynamic resolution:true}}');
-      expect(script).toContain('serial ports:{}');
+      // In the record, `serial ports` compiles to UTM's "serial port" class and UTM rejects the configuration
+      expect(script).not.toMatch(/serial port/);
     }
+  });
 
-    expect(buildCreateScript({ name: 'M', guestOs: 'macOS', backend: 'apple', diskSizeMiB: 1024 })).not.toContain('serial ports');
+  it('removes the serial port of every Linux VM and adds input devices on Apple Virtualization', () => {
+    expect(linuxConfigEdits('qemu')).toEqual([['Serial', '-array']]);
+    expect(linuxConfigEdits('apple')).toEqual([
+      ['Serial', '-array'],
+      ['Virtualization.Keyboard', '-string', 'Generic'],
+      ['Virtualization.Pointer', '-string', 'Mouse'],
+      ['Virtualization.Audio', '-bool', 'true'],
+      ['Virtualization.AudioInput', '-bool', 'false'],
+    ]);
   });
 
   it('reloads the configuration with the raw event, so older UTM versions still compile it', () => {

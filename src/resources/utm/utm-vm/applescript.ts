@@ -79,11 +79,11 @@ export function buildCreateScript(options: CreateVmOptions): string {
   drives.push(`{guest size:${integer(options.diskSizeMiB, 'diskSize')}}`);
   configuration.push(`drives:{${drives.join(', ')}}`);
 
-  // Scripted Linux VMs start headless, with a serial console and no display. Set them up like the UTM wizard does:
-  // a display and no serial port. With a serial port the boot menu and the kernel's console can go there, so the
-  // window stays black. macOS guests already get a display.
+  // Scripted Linux VMs start headless, with a serial console and no display: add a display like the UTM wizard does.
+  // The serial port is removed afterwards (linuxConfigEdits): `serial ports` in this record compiles to UTM's
+  // "serial port" class, and UTM then rejects the whole configuration. macOS guests already get a display.
   if (guestOs === 'linux') {
-    configuration.push('displays:{{dynamic resolution:true}}', 'serial ports:{}');
+    configuration.push('displays:{{dynamic resolution:true}}');
   }
 
   return [
@@ -149,16 +149,26 @@ export function buildReloadScript(name: string): string {
   ].join('\n');
 }
 
+export type PlistEdit = readonly [key: string, type: '-array' | '-bool' | '-string', value?: string];
+
 /**
- * `plutil` edits that give a scripted Apple Virtualization Linux VM the input and sound devices of the UTM wizard.
- * UTM's scripting creates it with keyboard and pointer disabled, so the VM window takes no input at all.
+ * `plutil -replace` edits that set up a scripted Linux VM like the UTM wizard does. UTM's scripting gives it a serial
+ * port, where the boot menu and the kernel's console can go so the window stays black, and on Apple Virtualization no
+ * keyboard or pointer, so the window takes no input.
  */
-export const APPLE_LINUX_DEVICE_EDITS: ReadonlyArray<readonly [key: string, type: '-bool' | '-string', value: string]> = [
-  ['Virtualization.Keyboard', '-string', 'Generic'],
-  ['Virtualization.Pointer', '-string', 'Mouse'],
-  ['Virtualization.Audio', '-bool', 'true'],
-  ['Virtualization.AudioInput', '-bool', 'false'],
-];
+export function linuxConfigEdits(backend: Backend): PlistEdit[] {
+  const edits: PlistEdit[] = [['Serial', '-array']];
+  if (backend === 'apple') {
+    edits.push(
+      ['Virtualization.Keyboard', '-string', 'Generic'],
+      ['Virtualization.Pointer', '-string', 'Mouse'],
+      ['Virtualization.Audio', '-bool', 'true'],
+      ['Virtualization.AudioInput', '-bool', 'false'],
+    );
+  }
+
+  return edits;
+}
 
 /** Copies a stopped VM and all of its data to a .utm bundle at `bundlePath` (sparse, so empty disk space isn't copied). */
 export function buildExportScript(name: string, bundlePath: string): string {

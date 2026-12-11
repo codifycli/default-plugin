@@ -26,7 +26,6 @@ import {
 import { shellArg } from '../../../utils/shell-escape.js';
 import { UTM_APP_PATH } from '../utm.js';
 import {
-  APPLE_LINUX_DEVICE_EDITS,
   MacOSAccount,
   buildCreateScript,
   buildDeleteScript,
@@ -44,6 +43,7 @@ import {
   fileNameFromUrl,
   isDiskImageName,
   isUrl,
+  linuxConfigEdits,
   parseVmState,
   vmBundleName,
 } from './applescript.js';
@@ -356,8 +356,8 @@ export class UtmVmResource extends Resource<UtmVmConfig> {
       ipswPath,
     }));
 
-    if (guestOs === 'linux' && backend === 'apple') {
-      await addInputDevices(config.vmName);
+    if (guestOs === 'linux') {
+      await setUpLinuxVm(config.vmName, backend);
     }
 
     // The new disk is sparse and nearly empty, so moving it now is quick. The install then fills it on the other disk.
@@ -476,10 +476,10 @@ async function runOsascript(script: string) {
 }
 
 /**
- * Turns on the keyboard, mouse and sound of a new Apple Virtualization Linux VM: UTM's scripting can't, so Codify
- * edits the VM's config.plist and has UTM read it again.
+ * Removes the serial port of a new Linux VM and, on Apple Virtualization, turns on its keyboard, mouse and sound
+ * (linuxConfigEdits). UTM's scripting can't, so Codify edits the VM's config.plist and has UTM read it again.
  */
-async function addInputDevices(name: string): Promise<void> {
+async function setUpLinuxVm(name: string, backend: 'apple' | 'qemu'): Promise<void> {
   const { data } = await runAppleScript(buildReadScript(name));
   const file = parseVmState(data)?.file;
   if (!file) {
@@ -487,13 +487,13 @@ async function addInputDevices(name: string): Promise<void> {
   }
 
   const plist = path.join(file, 'config.plist');
-  for (const [key, type, value] of APPLE_LINUX_DEVICE_EDITS) {
-    await getPty().spawn(`plutil -replace ${key} ${type} ${value} ${shellArg(plist)}`);
+  for (const [key, type, value] of linuxConfigEdits(backend)) {
+    await getPty().spawn(['plutil -replace', key, type, value, shellArg(plist)].filter(Boolean).join(' '));
   }
 
   const { data: reload } = await runAppleScript(buildReloadScript(name));
   if (!reload.includes('reloaded')) {
-    Utils.log(`This UTM version can't reload a VM's settings. If "${name}" ignores the keyboard and mouse, turn them on in UTM: right click the VM > Edit > Input, or update UTM.`);
+    Utils.log(`This UTM version can't reload a VM's settings. If "${name}" shows a black window or ignores the keyboard and mouse, update UTM, or in UTM right click the VM > Edit: remove the serial port and turn on the keyboard and mouse (Input).`);
   }
 }
 
