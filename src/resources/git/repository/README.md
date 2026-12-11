@@ -30,7 +30,7 @@ For SSH URLs, Codify adds the host's key to `~/.ssh/known_hosts` before the firs
 
 ## Destroying
 
-Codify never deletes a cloned repository, because it may hold work that isn't pushed. Destroying fails with a message asking you to delete the folder yourself.
+Codify never deletes a cloned repository, because it may hold work that isn't pushed. `codify uninstall` and `codify destroy` leave it where it is and say so, and the rest of the uninstall goes ahead. Delete the folder yourself when you no longer need it.
 
 ## Notes
 

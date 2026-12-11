@@ -92,6 +92,11 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
       import: {
         disabled: true,
       },
+      // A clone may hold work that isn't pushed: Codify never deletes it. CLIs that know the mode leave it out of a
+      // destroy (with a warning that it's kept); older ones call destroy(), which says to delete the folder by hand.
+      destroy: {
+        mode: 'never',
+      },
       registry: {
         category: ResourceCategory.GIT_GITHUB,
         keywords: ['clone', 'repo'],
