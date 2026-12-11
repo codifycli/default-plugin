@@ -7,7 +7,6 @@ import path from 'node:path';
 import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-parameter.js';
 import { runInstallScript } from '../../../utils/download.js';
-import { requiresOnLinux } from '../../../utils/requires.js';
 
 export const schema = z.object({
   version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
@@ -32,7 +31,7 @@ export class Pnpm extends Resource<PnpmConfig> {
     return {
       id: 'pnpm',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnLinux('curl'),
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         version: { type: 'version' },

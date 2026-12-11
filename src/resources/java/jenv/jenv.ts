@@ -9,7 +9,6 @@ import {
   JAVA_VERSION_INTEGER,
 } from './java-versions-parameter.js';
 import os from 'node:os';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   add: z.array(z.string()).optional().describe('JDKs to register with jenv: a JAVA_HOME path, or a major version (8, 11, 17, 21, 22) that Codify installs with Homebrew first.'),
@@ -23,10 +22,9 @@ export class JenvResource extends Resource<JenvConfig> {
   getSettings(): ResourceSettings<JenvConfig> {
     return {
       id: 'jenv',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: Utils.isMacOS() ? ['homebrew'] : [],
       parameterSettings: {
         add: { stateful: new JenvAddParameter(), order: 1, primary: true },
         global: { stateful: new JenvGlobalParameter(), order: 2, primary: true },

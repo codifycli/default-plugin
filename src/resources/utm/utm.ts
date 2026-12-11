@@ -10,7 +10,6 @@ import {
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
-import { requiresOnMacOS } from '../../utils/requires.js';
 
 export const UTM_APP_PATH = '/Applications/UTM.app';
 const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
@@ -53,7 +52,7 @@ export class UtmResource extends Resource<UtmConfig> {
   getSettings(): ResourceSettings<UtmConfig> {
     return {
       id: 'utm',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin],
       schema,
       registry: {

@@ -424,8 +424,8 @@ The build process (`scripts/build.ts`) does:
 
 1. Removes `dist/` folder
 2. Runs Rollup to compile TypeScript → ES modules
-3. Forks the built plugin and queries it for all resource schemas. The forked process sees macOS on any OS
-   (`scripts/as-macos.mjs`), so `requires` and macOS only dependencies are in the metadata and deploys run on Linux
+3. Reads every resource's schema and metadata with `describeResources()` from plugin-core, straight from
+   `createResources()` (no CLI, IPC or shell). `requires` is kept per OS, so the metadata is the same whatever OS builds
 4. Merges each resource schema with base `ResourceSchema`
 5. Rebuilds with Rollup → CommonJS
 6. Writes `dist/schemas.json` containing all resource schemas
@@ -760,33 +760,39 @@ getSettings() {
 The framework automatically validates dependencies exist and orders execution. `dependencies` are soft: they only order
 resources that are already in the config.
 
-### Requires (Homebrew and Xcode Command Line Tools)
+### Requires (Homebrew, Xcode Command Line Tools, curl)
 
 Use `requires` for prerequisites that must exist. The CLI adds a default config for every required type the user didn't
-declare (transitively), so on macOS `xcode-tools` is only installed when something needs it (ex: `macos-settings` alone
-doesn't install it).
+declare (transitively) and applies it first, so on macOS `xcode-tools` is only installed when something needs it (ex:
+`macos-settings` alone doesn't install it).
+
+`requires` is a list (every OS) or a list per OS, keyed like a config's `os` field. Don't branch on the OS
+(`Utils.isMacOS() ? [...] : []`): the build collects `requires` for every OS with `describeResources()` (plugin-core),
+and the registry shows them per OS ("Requires homebrew on macOS and curl on Linux").
 
 ```typescript
-import { requiresOnMacOS } from '../../utils/requires.js';
-
 getSettings() {
   return {
-    id: 'cursor',
-    requires: requiresOnMacOS('homebrew'), // homebrew requires xcode-tools, so both are added
+    id: 'uv',
+    requires: { macOS: ['homebrew'], linux: ['curl'] }, // homebrew requires xcode-tools, so both are added on macOS
   }
 }
+
+requires: ['mise'],                                     // every OS
+requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
 ```
 
-- `requiresOnMacOS('homebrew')`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
-- `requiresOnMacOS('xcode-tools')`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
-  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog.
+- `macOS: ['homebrew']`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
+- `macOS: ['xcode-tools']`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
+  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog. `xcode-tools` doesn't exist on Linux.
+- `linux: ['curl']`: the resource runs an install script (`runInstallScript`). The scripts download with curl and
+  minimal Linux installs don't have it.
 - Resources that only write files, run `defaults` or download binaries/dmg/pkg require nothing.
-- Always use the helper (or an `Utils.isMacOS()` conditional): `xcode-tools` doesn't exist on Linux.
-- `requiresOnLinux('curl')`: the resource runs an install script (`runInstallScript`) on Linux. The scripts download
-  with curl and minimal Linux installs don't have it. Combine both helpers when needed:
-  `requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')]`.
-- `src/utils/requires.test.ts` scans the resource sources and fails if a resource uses brew or git without declaring it,
-  or runs an install script without requiring curl.
+- A required type is also applied before the resource, so don't repeat it in `dependencies`. `dependencies` stay a plain
+  list on every OS: they only order resources that are in the config.
+- `src/utils/requires.test.ts` reads every resource's requires with `describeResources()` and fails if a resource uses
+  brew or git without requiring homebrew / xcode-tools on macOS, or runs an install script without requiring curl on
+  Linux.
 
 ### Return Semantics in refresh()
 

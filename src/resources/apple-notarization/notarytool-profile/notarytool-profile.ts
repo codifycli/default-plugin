@@ -12,7 +12,6 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import os from 'node:os';
 
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleNotarizationSetup } from '../examples.js';
 import { NOTARYTOOL_KEYCHAIN_SERVICE, notarytoolAccount, parseHistoryResult } from '../notarization-utils.js';
@@ -77,7 +76,7 @@ export class NotarytoolProfileResource extends Resource<NotarytoolProfileConfig>
       id: 'notarytool-profile',
       operatingSystems: [OS.Darwin],
       schema,
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       dependencies: ['xcode-tools', 'xcodes'],
       // notarytool can't show what a profile holds, so these are only used to create it.
       parameterSettings: {

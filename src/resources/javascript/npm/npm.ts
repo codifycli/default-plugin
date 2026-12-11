@@ -3,7 +3,6 @@ import { ExampleConfig, Resource, ResourceSettings, getPty, z } from '@codifycli
 import { OS, ResourceConfig } from '@codifycli/schemas'
 
 import { NpmInstallParameter } from './global-install.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   globalInstall: z.array(z.string().describe('Package name, optionally with a version specifier (e.g. "typescript" or "typescript@5.4.0")')).optional().describe('Packages to install globally (e.g. ["typescript", "nodemon@3.1.10"]). Add @version to pin a version.'),
@@ -45,7 +44,7 @@ export class Npm extends Resource<NpmConfig> {
   getSettings(): ResourceSettings<NpmConfig> {
     return {
       id: 'npm',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

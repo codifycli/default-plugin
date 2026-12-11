@@ -12,7 +12,6 @@ import {
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 
 import { PipInstallFilesParameter } from './install-files.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
 
@@ -77,7 +76,7 @@ export class Pip extends Resource<PipResourceConfig> {
   getSettings(): ResourceSettings<PipResourceConfig> {
     return {
       id: 'pip',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -1,43 +1,15 @@
 import { JSONSchema } from '@apidevtools/json-schema-ref-parser';
-import { Ajv } from 'ajv';
-import { findUndescribedFields, VerbosityLevel } from '@codifycli/plugin-core';
-import { SequentialPty } from '@codifycli/plugin-core';
-import { IpcMessage, IpcMessageSchema, MessageStatus, ResourceDefinition, ResourceSchema } from '@codifycli/schemas';
+import { describeResources, findUndescribedFields, SequentialPty, VerbosityLevel } from '@codifycli/plugin-core';
+import { ResourceSchema } from '@codifycli/schemas';
 import mergeJsonSchemas from 'merge-json-schemas';
-import { ChildProcess, fork } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import * as url from 'node:url';
 
+import { MIN_SUPPORTED_CLI_VERSION } from '../src/min-cli-version.js';
+import { createResources } from '../src/plugin-resources.js';
 import { CATEGORY_NAMES, loadGroups, symmetricAlternatives } from '../src/resources/groups.js';
 import { CORE_SCHEMAS, CORE_TYPES } from './core-schemas.js';
-
-const ajv = new Ajv({
-  strict: true
-});
-const ipcMessageValidator = ajv.compile(IpcMessageSchema);
-
-function sendMessageAndAwaitResponse(process: ChildProcess, message: IpcMessage): Promise<any> {
-  return new Promise((resolve, reject) => {
-    process.on('message', (response: IpcMessage) => {
-      if (!ipcMessageValidator(response)) {
-        throw new Error(`Invalid message from plugin. ${JSON.stringify(message, null, 2)}`);
-      }
-
-      // Wait for the message response. Other messages such as sudoRequest may be sent before the response returns
-      if (response.cmd === message.cmd + '_Response') {
-        if (response.status === MessageStatus.SUCCESS) {
-          resolve(response.data)
-        } else {
-          reject(new Error(String(response.data)))
-        }
-      }
-    });
-
-    // Send message last to ensure listeners are all registered
-    process.send(message);
-  });
-}
 
 VerbosityLevel.set(3);
 const $ = new SequentialPty();
@@ -45,42 +17,20 @@ const $ = new SequentialPty();
 await $.spawn('rm -rf ./dist')
 await $.spawn('npm run rollup -- -f es', { interactive: true });
 
-const plugin = fork(
-  './dist/index.js',
-  [],
-  {
-    // Use default true to test plugins in secure mode (un-able to request sudo directly)
-    detached: true,
-    env: { ...process.env },
-    // As on macOS, whatever OS builds (scripts/as-macos.mjs): the registry shows `requires` and dependencies as they are
-    // on macOS, so deploys can run on Linux
-    execArgv: ['--import', 'tsx/esm', '--import', './scripts/as-macos.mjs'],
-  },
-)
-
-const initializeResult = await sendMessageAndAwaitResponse(plugin, {
-  cmd: 'initialize',
-  data: {}
-})
-
-const { resourceDefinitions, minSupportedCliVersion } = initializeResult;
-const resourceTypes = resourceDefinitions.map((i) => i.type);
+// The resources' settings, read straight from getSettings() (no CLI, IPC or shell). `requires` is kept for every OS, so
+// the metadata is the same whatever OS builds.
+const descriptions = describeResources('default', createResources());
 
 const schemasMap = new Map<string, JSONSchema>()
 const metadataList: Record<string, unknown>[] = [];
-for (const type of resourceTypes) {
-  const resourceInfo = await sendMessageAndAwaitResponse(plugin, {
-    cmd: 'getResourceInfo',
-    data: { type }
-  })
-
-  schemasMap.set(type, resourceInfo.schema);
+for (const { info } of descriptions) {
+  const { type } = info;
+  schemasMap.set(type, info.schema as JSONSchema);
 
   // The registry fields (category, keywords, defaultConfig, ...) are flattened into the metadata the deploy uploads
-  const { schema: _schema, registry, ...metadataWithoutSchema } = resourceInfo;
+  const { schema: _schema, registry, ...metadataWithoutSchema } = info;
   if (!registry?.category) {
     console.error(`${type} has no category. Set registry.category and registry.keywords in its getSettings().`);
-    plugin.kill(9);
     process.exit(1);
   }
 
@@ -89,13 +39,14 @@ for (const type of resourceTypes) {
 
 // Groups (folders with a group.json) and alternatives, which are declared on one side and shown on both
 const groups = loadGroups();
+const descriptionsByType = new Map(descriptions.map((description) => [description.definition.type, description]));
 const alternatives = symmetricAlternatives(Object.fromEntries(metadataList.map((m) => [m.type as string, m.alternatives as string[] | undefined])));
 for (const metadata of metadataList) {
   const type = metadata.type as string;
   metadata.group = groups.find((group) => group.resources.includes(type))?.id ?? null;
-  // homebrew / xcode-tools (requiresOnMacOS): the plugin process sees macOS on any OS (scripts/as-macos.mjs)
-  const definition = resourceDefinitions.find((definition: ResourceDefinition) => definition.type === type);
-  metadata.requires = definition?.requires ?? [];
+  const { definition, requires } = descriptionsByType.get(type)!;
+  // Per OS: { "macOS": ["homebrew"], "linux": ["curl"] }. The registry pages show "Requires homebrew on macOS"
+  metadata.requires = requires;
   // Editors show the primary parameters (and the required ones) first, the rest under "More options"
   metadata.primaryParameters = definition?.primaryParameters ?? [];
   metadata.import = definition?.import ?? null;
@@ -104,12 +55,12 @@ for (const metadata of metadataList) {
 }
 
 // "How they fit together": the members each member needs (dependencies and requires inside the group)
-const definitionsByType = new Map<string, ResourceDefinition>(resourceDefinitions.map((definition: ResourceDefinition) => [definition.type, definition]));
 const groupsOutput = groups.map(({ folder: _folder, ...group }) => ({
   ...group,
   needs: Object.fromEntries(group.resources.map((type) => {
-    const definition = definitionsByType.get(type);
-    const needed = [...(definition?.dependencies ?? []), ...(definition?.requires ?? [])];
+    const description = descriptionsByType.get(type);
+    // Required on any OS
+    const needed = [...(description?.definition.dependencies ?? []), ...Object.values(description?.requires ?? {}).flat()];
     return [type, group.resources.filter((member) => member !== type && needed.includes(member))];
   })),
 }));
@@ -119,7 +70,6 @@ const undescribed = [...schemasMap.entries()]
   .flatMap(([type, schema]) => findUndescribedFields(schema as Record<string, unknown>).map((field) => `${type}: ${field}`));
 if (undescribed.length > 0) {
   console.error(`The following schema fields are missing a description. Add a .describe() (after any checks like .min()):\n${undescribed.join('\n')}`);
-  plugin.kill(9);
   process.exit(1);
 }
 
@@ -187,10 +137,9 @@ fs.writeFileSync(catalogOutputPath, JSON.stringify({ categories: CATEGORY_NAMES,
 console.log('Successfully wrote categories and groups to ./dist/catalog.json')
 
 const pluginManifestPath = path.resolve(distFolder, 'plugin-manifest.json');
-fs.writeFileSync(pluginManifestPath, JSON.stringify({ minSupportedCliVersion: minSupportedCliVersion ?? null }, null, 2));
+fs.writeFileSync(pluginManifestPath, JSON.stringify({ minSupportedCliVersion: MIN_SUPPORTED_CLI_VERSION ?? null }, null, 2));
 console.log('Successfully wrote plugin manifest to ./dist/plugin-manifest.json')
 
 
-plugin.kill(9);
 process.exit(0);
 

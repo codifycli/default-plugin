@@ -17,7 +17,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { PACMAN_CONF, addPacmanRepo, removePacmanRepo, updatePacmanConf } from '../../utils/pacman-repo.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArgs } from '../../utils/shell-escape.js';
 import { SublimePackagesParameter } from './packages-parameter.js';
 import { SublimeSettingsParameter } from './settings-parameter.js';
@@ -98,7 +97,7 @@ export class SublimeTextResource extends Resource<SublimeTextConfig> {
     return {
       id: 'sublime-text',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       schema,
       parameterSettings: {
         packages: { stateful: new SublimePackagesParameter(), order: 1, primary: true, destroyItems: true },

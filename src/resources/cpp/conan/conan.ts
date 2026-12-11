@@ -13,7 +13,6 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { findConanInstaller } from './conan-utils.js';
 import { ConanRemotesParameter } from './remotes-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   remotes: z
@@ -58,7 +57,7 @@ export class ConanResource extends Resource<ConanConfig> {
   getSettings(): ResourceSettings<ConanConfig> {
     return {
       id: 'conan',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // conan profile detect reads the compiler, and uv or pipx install conan on Linux.

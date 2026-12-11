@@ -17,7 +17,6 @@ import path from 'node:path';
 import { UvGlobalParameter } from './global-parameter.js';
 import { UvPythonVersionsParameter } from './python-versions-parameter.js';
 import { UvToolsParameter } from './tools-parameter.js';
-import { requiresOnLinux, requiresOnMacOS } from '../../../utils/requires.js';
 import { runInstallScript } from '../../../utils/download.js';
 
 const UV_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
@@ -72,7 +71,7 @@ export class UvResource extends Resource<UvConfig> {
   getSettings(): ResourceSettings<UvConfig> {
     return {
       id: 'uv',
-      requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')],
+      requires: { macOS: ['homebrew'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -80,7 +79,6 @@ export class UvResource extends Resource<UvConfig> {
         global: { stateful: new UvGlobalParameter(), order: 2, primary: true },
         tools: { stateful: new UvToolsParameter(), order: 3, primary: true, destroyItems: true },
       },
-      dependencies: [...(Utils.isMacOS() ? ['homebrew'] : [])],
       destroy: {
         removeStatefulParametersFirst: true,
       },

@@ -18,7 +18,6 @@ import { activationLine, activationShell, binaryCandidates, hasActivation, parse
 import { MiseSettingsParameter } from './settings-parameter.js';
 import { MiseToolsParameter } from './tools-parameter.js';
 import { runInstallScript } from '../../utils/download.js';
-import { requiresOnLinux } from '../../utils/requires.js';
 
 const LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 
@@ -72,7 +71,7 @@ export class MiseResource extends Resource<MiseConfig> {
     return {
       id: 'mise',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnLinux('curl'),
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         tools: { stateful: new MiseToolsParameter(), order: 2, primary: true, destroyItems: true },

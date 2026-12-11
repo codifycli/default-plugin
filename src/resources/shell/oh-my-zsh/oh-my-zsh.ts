@@ -16,7 +16,6 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { CustomReposParameter } from './custom-repos-parameter.js';
 import { OhMyZshPluginsParameter } from './plugins-parameter.js';
@@ -109,7 +108,7 @@ export class OhMyZshResource extends Resource<OhMyZshConfig> {
     return {
       id: 'oh-my-zsh',
       operatingSystems: [OS.Darwin, OS.Linux],
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       schema,
       parameterSettings: {
         theme: { canModify: true, primary: true },

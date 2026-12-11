@@ -21,7 +21,6 @@ import {
   JetBrainsPluginsParameter,
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
@@ -98,7 +97,7 @@ export class RubyMineResource extends Resource<RubyMineConfig> {
   getSettings(): ResourceSettings<RubyMineConfig> {
     return {
       id: 'rubymine',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

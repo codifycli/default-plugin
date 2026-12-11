@@ -16,7 +16,6 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { OpenClawSettingsParameter } from './settings-parameter.js';
-import { requiresOnLinux, requiresOnMacOS } from '../../utils/requires.js';
 import { runInstallScript } from '../../utils/download.js';
 
 // ── Per-section schemas matching docs.openclaw.ai/gateway/configuration-reference ──
@@ -447,7 +446,7 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   getSettings(): ResourceSettings<OpenClawConfig> {
     return {
       id: 'openclaw',
-      requires: [...requiresOnMacOS('xcode-tools'), ...requiresOnLinux('curl')],
+      requires: { macOS: ['xcode-tools'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

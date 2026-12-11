@@ -39,7 +39,6 @@ import {
   rpmInstallMethod,
   userUnitForBinary,
 } from './syncthing-linux.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { shellArgs } from '../../utils/shell-escape.js';
 import { downloadFile } from '../../utils/download.js';
 
@@ -140,7 +139,7 @@ export class SyncthingResource extends Resource<SyncthingConfig> {
   getSettings(): ResourceSettings<SyncthingConfig> {
     return {
       id: 'syncthing',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

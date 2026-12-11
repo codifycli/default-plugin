@@ -6,7 +6,6 @@ import path from 'node:path';
 import { globalVersionSchema, versionsArraySchema } from '../../../utils/version-aliases.js';
 import { FnmDefaultVersionParameter } from './default-version-parameter.js';
 import { FnmNodeVersionsParameter } from './node-versions-parameter.js';
-import { requiresOnLinux, requiresOnMacOS } from '../../../utils/requires.js';
 import { runInstallScript } from '../../../utils/download.js';
 
 const FNM_DIR = path.join(os.homedir(), '.fnm');
@@ -50,7 +49,7 @@ export class FnmResource extends Resource<FnmConfig> {
   getSettings(): ResourceSettings<FnmConfig> {
     return {
       id: 'fnm',
-      requires: [...requiresOnMacOS('homebrew'), ...requiresOnLinux('curl')],
+      requires: { macOS: ['homebrew'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

@@ -16,7 +16,6 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import {
   DirenvSettingsChange,
   HOOK_REGEX,
@@ -70,10 +69,9 @@ export class DirenvResource extends Resource<DirenvConfig> {
   getSettings(): ResourceSettings<DirenvConfig> {
     return {
       id: 'direnv',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
-      dependencies: [...Utils.isMacOS() ? ['homebrew'] : []],
       parameterSettings: {
         loadDotenv: { type: 'boolean', canModify: true, primary: true },
         trustedDirectories: { canModify: true, itemType: 'directory', primary: true },

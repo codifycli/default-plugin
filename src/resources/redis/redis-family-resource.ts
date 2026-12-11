@@ -14,7 +14,6 @@ import {
   setConfig,
   uninstallServer,
 } from './redis-family.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
 import { isAutoStartEnabled, setAutoStart } from '../../utils/services.js';
 
 /** Settings managed by their own parameter */
@@ -102,7 +101,7 @@ function settingsEqual(desired: Record<string, unknown>, current: Record<string,
 /** Settings shared by redis and valkey. Each resource adds its id, schema and registry metadata. */
 export function redisFamilySettings(): Omit<ResourceSettings<RedisFamilyConfig>, 'id' | 'operatingSystems' | 'schema'> {
   return {
-    requires: requiresOnMacOS('homebrew'),
+    requires: { macOS: ['homebrew'] },
     dependencies: ['homebrew'],
     parameterSettings: {
       autoStart: { type: 'boolean', canModify: true, default: true },
