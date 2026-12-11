@@ -19,6 +19,7 @@ import path from 'node:path';
 import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { userInDockerGroup } from './docker-access.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
   acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
@@ -236,19 +237,8 @@ export class DockerResource extends Resource<DockerConfig> {
       { requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' } }
     );
 
-    // Add Docker's official GPG key
-    await $.spawn(
-      'install -m 0755 -d /etc/apt/keyrings',
-      { requiresRoot: true }
-    );
-    await $.spawn(
-      `bash -c 'curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --batch --yes --dearmor -o /etc/apt/keyrings/docker.gpg'`,
-      { requiresRoot: true }
-    );
-    await $.spawn(
-      'chmod a+r /etc/apt/keyrings/docker.gpg',
-      { requiresRoot: true }
-    );
+    // Add Docker's official GPG key. apt reads an armored key when the file ends in .asc, so gpg isn't needed
+    await downloadFile('https://download.docker.com/linux/ubuntu/gpg', '/etc/apt/keyrings/docker.asc', { requiresRoot: true });
 
     // Set up the repository
     const archResult = await $.spawn('dpkg --print-architecture');
@@ -261,7 +251,7 @@ export class DockerResource extends Resource<DockerConfig> {
     const distro = await this.getDebianDistro($);
 
     await $.spawn(
-      `bash -c 'echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/${distro} $(lsb_release -cs 2>/dev/null) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null'`,
+      `bash -c 'echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${distro} $(lsb_release -cs 2>/dev/null) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null'`,
       { requiresRoot: true }
     );
 
@@ -336,7 +326,7 @@ export class DockerResource extends Resource<DockerConfig> {
 
     // Remove Docker repository and GPG key
     await $.spawnSafe('rm -f /etc/apt/sources.list.d/docker.list', { requiresRoot: true });
-    await $.spawnSafe('rm -f /etc/apt/keyrings/docker.gpg', { requiresRoot: true });
+    await $.spawnSafe('rm -f /etc/apt/keyrings/docker.asc /etc/apt/keyrings/docker.gpg', { requiresRoot: true });
 
     // Remove Docker data directories
     await $.spawnSafe('rm -rf /var/lib/docker', { requiresRoot: true });

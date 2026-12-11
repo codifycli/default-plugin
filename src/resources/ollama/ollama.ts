@@ -16,6 +16,7 @@ import { HuggingfaceModelsParameter, huggingfaceModelSchema } from './huggingfac
 import { ModelsParameter } from './models-parameter.js';
 import { exampleHuggingfaceFinetune } from '../huggingface-cli/examples.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { runInstallScript } from '../../utils/download.js';
 
 const schema = z
   .object({
@@ -131,19 +132,10 @@ export class OllamaResource extends Resource<OllamaConfig> {
   // ── Linux ──────────────────────────────────────────────────────────────────
 
   private async installOnLinux(): Promise<void> {
-    const $ = getPty();
-
-    const curlCheck = await $.spawnSafe('which curl');
-    if (curlCheck.status === SpawnStatus.ERROR) {
-      await Utils.installViaPkgMgr('curl');
-    }
 
     // The official install script installs the binary, creates the `ollama`
     // system user, and registers + starts a systemd service automatically.
-    await $.spawn(
-      'bash -c "curl -fsSL https://ollama.com/install.sh | sh"',
-      { interactive: true, requiresRoot: true }
-    );
+    await runInstallScript('https://ollama.com/install.sh', { interactive: true, requiresRoot: true });
   }
 
   private async uninstallOnLinux(): Promise<void> {

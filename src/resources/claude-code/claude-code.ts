@@ -8,7 +8,6 @@ import {
   ParameterChange,
   Resource,
   ResourceSettings,
-  getPty,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -18,6 +17,7 @@ import path from 'node:path';
 
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
+import { runInstallScript } from '../../utils/download.js';
 
 const CLAUDE_DIR = path.join(os.homedir(), '.claude');
 const CLAUDE_MD_PATH = path.join(CLAUDE_DIR, 'CLAUDE.md');
@@ -177,7 +177,6 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
   }
 
   async create(plan: CreatePlan<ClaudeCodeConfig>): Promise<void> {
-    const $ = getPty();
 
     // The installer drops `claude` into ~/.local/bin but never adds that
     // directory to the user's shell rc, so `claude` is not found in new shells.
@@ -185,10 +184,7 @@ export class ClaudeCodeResource extends Resource<ClaudeCodeConfig> {
     // the shell rc below. No-ops if the directory is already on PATH.
     await fs.mkdir(LOCAL_BIN, { recursive: true });
 
-    await $.spawn(
-      'bash -c "curl -fsSL https://claude.ai/install.sh | bash"',
-      { interactive: true },
-    );
+    await runInstallScript('https://claude.ai/install.sh', { shell: 'bash', interactive: true });
 
     await FileUtils.addPathToShellRc(LOCAL_BIN, false);
 

@@ -9,6 +9,7 @@ import { globalVersionSchema, versionsArraySchema } from '../../../utils/version
 import { PyenvGlobalParameter } from './global-parameter.js';
 import { PythonVersionsParameter } from './python-versions-parameter.js';
 import { requiresOnMacOS } from '../../../utils/requires.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
   pythonVersions: versionsArraySchema(['latest'], 'Python versions to install (e.g. ["3.13", "3.12.8"]). A partial version like 3.12 matches any 3.12 release.').optional(),
@@ -102,7 +103,7 @@ export class PyenvResource extends Resource<PyenvConfig> {
       await Utils.installViaPkgMgr('curl make build-essential libssl-dev zlib1g-dev libbz2-dev libreadline-dev libsqlite3-dev curl git libncursesw5-dev xz-utils tk-dev libxml2-dev libxmlsec1-dev libffi-dev liblzma-dev');
     }
 
-    await $.spawn('curl https://pyenv.run | bash', { interactive: true })
+    await runInstallScript('https://pyenv.run', { shell: 'bash', interactive: true })
 
     // Add to startup script
     await this.addPyenvInitialization();

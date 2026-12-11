@@ -17,6 +17,7 @@ import path from 'node:path';
 
 import { OpenClawSettingsParameter } from './settings-parameter.js';
 import { requiresOnMacOS } from '../../utils/requires.js';
+import { runInstallScript } from '../../utils/download.js';
 
 // ── Per-section schemas matching docs.openclaw.ai/gateway/configuration-reference ──
 
@@ -487,10 +488,11 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   async create(_plan: CreatePlan<OpenClawConfig>): Promise<void> {
     const $ = getPty();
 
-    await $.spawn(
-      'bash -c "curl -fsSL https://openclaw.ai/install.sh | bash -s -- --no-onboard --no-prompt"',
-      { interactive: true },
-    );
+    await runInstallScript('https://openclaw.ai/install.sh', {
+      shell: 'bash',
+      args: ['--no-onboard', '--no-prompt'],
+      interactive: true,
+    });
 
     // Ensure PATH is updated so subsequent lifecycle methods can call `openclaw`
     const localBin = path.join(os.homedir(), '.local', 'bin');

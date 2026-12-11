@@ -21,6 +21,7 @@ import {
 } from './huggingface-models.js';
 import { ensureOllamaServerRunning, listInstalledModels } from './ollama-server.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const huggingfaceModelSchema = z.object({
   repo: z.string()
@@ -351,7 +352,10 @@ async function convertWithLlamaCpp(modelDir: string, workDir: string): Promise<s
   if (!(await fs.stat(path.join(LLAMA_CPP_FOLDER, 'convert_hf_to_gguf.py')).catch(() => null))) {
     await fs.rm(LLAMA_CPP_FOLDER, { recursive: true, force: true });
     await fs.mkdir(LLAMA_CPP_FOLDER, { recursive: true });
-    await $.spawn(`curl -fsSL ${shellArg(LLAMA_CPP_TARBALL_URL)} | tar -xz --strip-components=1 -C ${shellArg(LLAMA_CPP_FOLDER)}`, { interactive: true });
+    const tarball = path.join(workDir, 'llama.cpp.tar.gz');
+    await downloadFile(LLAMA_CPP_TARBALL_URL, tarball);
+    await $.spawn(`tar -xzf ${shellArg(tarball)} --strip-components=1 -C ${shellArg(LLAMA_CPP_FOLDER)}`);
+    await fs.rm(tarball, { force: true });
   }
 
   const outFile = path.join(workDir, 'model-f16.gguf');

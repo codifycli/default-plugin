@@ -17,6 +17,7 @@ import semver from 'semver';
 import { HashicorpReleaseInfo, HashicorpReleasesAPIResponse, TerraformVersionInfo } from './terraform-types.js';
 import { codifySpawn } from '../../utils/codify-spawn.js';
 import { assertSafeUnquotedPath, shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
   directory: z.string().optional().describe('Directory to install the terraform binary into. Defaults to /usr/local/bin.'),
@@ -139,19 +140,14 @@ ${JSON.stringify(releaseInfo, null, 2)}
     // Create a temporary tmp dir
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'terraform-'));
 
-    // Ensure curl and unzip are available (not installed by default on some Linux distros)
-    const curlCheck = await $.spawnSafe('which curl');
-    if (curlCheck.status === SpawnStatus.ERROR) {
-      await Utils.installViaPkgMgr('curl');
-    }
-
+    // unzip isn't installed by default on some Linux distros
     const unzipCheck = await $.spawnSafe('which unzip');
     if (unzipCheck.status === SpawnStatus.ERROR) {
       await Utils.installViaPkgMgr('unzip');
     }
 
     // Download and unzip the terraform binary
-    await $.spawn(`curl -fsSL ${shellArg(downloadUrl)} -o terraform.zip`, { cwd: temporaryDir });
+    await downloadFile(downloadUrl, path.join(temporaryDir, 'terraform.zip'));
     await $.spawn('unzip -q terraform.zip', { cwd: temporaryDir });
 
     // Ensure that /usr/local/bin exists. If not then create it

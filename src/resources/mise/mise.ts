@@ -5,7 +5,6 @@ import {
   getPty,
   Resource,
   ResourceSettings,
-  SpawnStatus,
   Utils,
   z,
 } from '@codifycli/plugin-core';
@@ -18,6 +17,7 @@ import path from 'node:path';
 import { activationLine, activationShell, binaryCandidates, hasActivation, parsePathOutput, TOOL_SPEC_REGEX } from './mise-utils.js';
 import { MiseSettingsParameter } from './settings-parameter.js';
 import { MiseToolsParameter } from './tools-parameter.js';
+import { runInstallScript } from '../../utils/download.js';
 
 const LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 
@@ -101,12 +101,7 @@ export class MiseResource extends Resource<MiseConfig> {
   // slower and larger. The installer asks nothing and puts the binary in ~/.local/bin/mise (macOS ships curl, tar and
   // shasum, which is all it needs).
   async create(plan: CreatePlan<MiseConfig>): Promise<void> {
-    const $ = getPty();
-    if ((await $.spawnSafe('which curl')).status === SpawnStatus.ERROR) {
-      await Utils.installViaPkgMgr('curl');
-    }
-
-    await $.spawn('curl -fsSL https://mise.run | sh');
+    await runInstallScript('https://mise.run');
     await FileUtils.addPathToShellRc(LOCAL_BIN, true);
     await addActivation();
   }
