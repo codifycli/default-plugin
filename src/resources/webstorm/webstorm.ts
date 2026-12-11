@@ -95,7 +95,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
   getSettings(): ResourceSettings<WebStormConfig> {
     return {
       id: 'webstorm',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

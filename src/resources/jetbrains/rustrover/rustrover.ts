@@ -97,7 +97,7 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
   getSettings(): ResourceSettings<RustRoverConfig> {
     return {
       id: 'rustrover',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

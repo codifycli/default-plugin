@@ -1,6 +1,6 @@
 ---
 name: create-template
-description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description, or publish one with the Codify and Codify_Documents MCP servers.
+description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description or long description (readme), or publish one with the Codify and Codify_Documents MCP servers.
 ---
 
 # Creating Codify templates
@@ -104,8 +104,9 @@ template and every change to an existing one.
 29. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
     not what it installs: "Get a Mac ready to build iPhone and iPad apps and test them on a simulator", not "Xcode,
     SwiftLint, CocoaPods...". The resource list is shown elsewhere.
-30. **The long description is the header comment at the top of the config.** It explains the tool to someone who has
-    never heard of it, what the template does step by step, the questions it asks, and what happens after.
+30. **The long description is the `readme` passed to `publish_template`** (the template page's overview). The
+    header comment at the top of the config is only a fallback when no readme is passed. Write it as in
+    [Long description](#long-description) below.
 31. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
     steps). The dashboard renders comments as Markdown.
 32. **Write like a person** (use the humanizer skill): no em or en dashes, no marketing words, no "not X but Y".
@@ -123,19 +124,104 @@ template and every change to an existing one.
     1. `update_document` (or `create_document` for a new template) with the full config.
     2. `list_my_templates` for the next version.
     3. `publish_template` with the display name, the short description, the category (from
-       `list_template_categories`) and the existing tags. Pass the category and tags every time.
-    4. Don't republish a template that has a README on its page unless you pass the README too.
+       `list_template_categories`) and the existing tags. Pass the category and tags every time: leaving them out
+       drops them. `list_my_templates` doesn't return them, so read them first (Supabase MCP, project
+       `codify_dashboard`): `select display_name, description, category, tags from registry_templates where
+       profile_name = 'codify' and name = '<name>'`.
+    4. Always pass the `readme`. Publishing without it leaves the page without the step by step description.
 36. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
     work until they are.
 37. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
+
+## Long description
+
+The long description is how people decide to trust a template. It explains every step, so someone without Codify
+could do the same by hand and check what the template will change.
+
+38. **Write for beginners.** Don't assume the reader knows git, SSH, a package manager or a terminal. Explain the main
+    tool in a sentence or two (what GitHub is, what an SSH key's public and private halves are), and terms like `~`
+    the first time they come up.
+39. **Focus on the template's subject.** Leave out background steps the reader doesn't need to trust it (the Xcode
+    Command Line Tools, Homebrew being added, `known_hosts`).
+40. **Keep it short.** A couple of short intro paragraphs, then the steps. One to three sentences per step.
+41. **Structure:**
+    - Intro: what the tool is, then one sentence on what the template does and which questions it asks.
+    - `### What it does`: a numbered list in apply order. Each step starts with a short bold action ("**Creates the
+      key**"), says what changes on the machine (files, settings, accounts) and when it's skipped, then shows the
+      command or file contents a person would use to do it by hand. Use the real paths and commands from the
+      resource code, with placeholder values (`Ada Lovelace`, `you/my-project`) for answers.
+    - Optional steps say so ("if you asked for one").
+    - `### Before you apply` only when the user has to do something first.
+    - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
+      other services).
+42. **Describe the published template.** Read its config with `get_document` (the document id is in
+    `list_my_templates`), not a local copy: the seed file in `codify-dashboard/scripts/templates/` is out of date.
+    Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
+    writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
+    confirm a claim, soften it or leave it out.
+43. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
+    values, an SSH config block), not only the command.
+44. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
+    command into the commands a person would type and fill in the default answers (`~/supabase-project`).
+45. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
+    (as good as admin rights), uninstalling Docker (every container's data goes with it), scripts that can't be
+    undone. The Uninstalling section says what to back up first and what stays behind.
+46. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
+    do, instead of repeating their steps.
+47. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
+    template's main job stays in focus.
+48. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
+    are fixed in the same publish (`update_document` first) and mentioned in the changelog.
+49. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
+    sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
+    The intro is where these slip in most. Watch for lists of three problems and neat closing lines:
+    - "Installing databases directly gets messy: versions pile up, they run in the background all the time, and
+      removing them cleanly is a chore." became "You could install PostgreSQL or MySQL directly, but then it runs in
+      the background all the time and is hard to remove completely."
+    - "One command starts it, and removing it leaves nothing behind." became "...and deleting the container gets rid
+      of it." Say the plain fact once instead of a balanced pair.
+
+Example (`@codify/github`, shortened):
+
+````markdown
+GitHub is a website where developers store their code and work on it together. Git is the program on your computer
+that tracks changes to your code and sends them to GitHub. Before your computer can download or upload code there,
+GitHub needs to know it's really you, and it no longer accepts your account password for that.
+
+An SSH key solves this. It comes in two halves. The public key is like a lock: you give it to GitHub, and it's fine
+if others see it. The private key is the only key that opens that lock, so it stays on your computer and you never
+share it. When you connect, your computer proves it holds the private key and GitHub lets you in.
+
+This template sets up Git, creates an SSH key and adds it to your GitHub account for you. It asks for your name and
+email, and can also download one of your projects.
+
+### What it does
+
+3. **Creates the key** in `~/.ssh` (`~` is your home folder). `id_ed25519` is private, `id_ed25519.pub` is public,
+   and your email is added as a label. An existing key with that name is kept.
+   ```bash
+   ssh-keygen -t ed25519 -C "ada@example.com" -f ~/.ssh/id_ed25519 -N ""
+   ```
+
+6. **Adds the public key to your GitHub account** with the title "Codify". You'll find it under **Settings › SSH and
+   GPG keys**. Skipped if GitHub already has it.
+   ```bash
+   gh ssh-key add ~/.ssh/id_ed25519.pub --title Codify
+   ```
+
+### Uninstalling
+
+`codify uninstall @codify/github` removes the key from your GitHub account and your computer, logs out and removes
+the GitHub CLI, clears your Git name and email, and renames `~/.ssh/config` to `~/.ssh/config_deleted_by_codify`. A
+downloaded project is never deleted.
+````
 
 ## Template skeleton
 
 ```jsonc
 // ### <Display name>
 //
-// <What the tool is, for someone who has never heard of it.>
-// <What this template does, step by step, and which questions it asks.>
+// <A short summary of what the template sets up. The page's long description is the readme passed when publishing.>
 [
   // ### Questions
   {

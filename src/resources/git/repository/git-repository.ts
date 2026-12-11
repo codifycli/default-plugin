@@ -44,7 +44,7 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
-      requires: { macOS: ['xcode-tools'] },
+      requires: { macOS: ['xcode-tools'], linux: ['git'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

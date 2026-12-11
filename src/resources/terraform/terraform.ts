@@ -58,6 +58,7 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
+      requires: { linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

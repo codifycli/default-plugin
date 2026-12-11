@@ -16,6 +16,11 @@ const BREW_EXCEPTIONS = new Set([
   'homebrew/homebrew.ts', // is homebrew
 ]);
 
+// Resources that run git on Linux without requiring the git resource
+const GIT_EXCEPTIONS = new Set([
+  'git/git/git-resource.ts', // is git
+]);
+
 function resourceFiles(dir = RESOURCES_DIR): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
     const full = path.join(dir, e.name);
@@ -38,12 +43,17 @@ function subclassType(source: string): string {
   return subclass?.match(/\bid: '([^']+)'/)?.[1] ?? '';
 }
 
-function resources(): Array<{ file: string; source: string; requires: string[]; linuxRequires: string[] }> {
+type ResourceInfo = { file: string; source: string; requires: string[]; linuxRequires: string[] };
+
+/** Resources that run on macOS (the macOS checks), or every resource with `all` (the Linux checks) */
+function resources(all = false): ResourceInfo[] {
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
     .filter(({ source }) => /extends Resource</.test(source))
     // Linux-only resources never run on macOS, where these requirements apply (ex: aur clones with git)
-    .filter(({ source }) => !/operatingSystems:\s*\[\s*OS\.Linux\s*\]/.test(source))
+    .filter(({ source }) => all || !/operatingSystems:\s*\[\s*OS\.Linux\s*\]/.test(source))
+    // macOS-only resources never run on Linux
+    .filter(({ source }) => !all || !/operatingSystems:\s*\[\s*OS\.Darwin\s*\]/.test(source))
     .map(({ full, source }) => {
       const folderSources = fs.readdirSync(path.dirname(full))
         .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
@@ -86,7 +96,25 @@ describe('requires', () => {
     },
   );
 
-  it.each(resources().map((r) => [r.file, r] as const))(
+  it.each(resources(true).filter((r) => !GIT_EXCEPTIONS.has(r.file)).map((r) => [r.file, r] as const))(
+    '%s requires git on Linux if it runs git',
+    (_, { source, linuxRequires }) => {
+      if (/spawn(Safe)?\(\s*[`'"]git /.test(source)) {
+        expect(linuxRequires).toContain('git');
+      }
+    },
+  );
+
+  it.each(resources(true).filter((r) => r.file !== 'unzip/unzip.ts').map((r) => [r.file, r] as const))(
+    '%s requires unzip on Linux if it runs unzip',
+    (_, { source, linuxRequires }) => {
+      if (/spawn(Safe)?\(\s*[`'"]unzip /.test(source) || /installViaPkgMgr\(\s*'unzip'/.test(source)) {
+        expect(linuxRequires).toContain('unzip');
+      }
+    },
+  );
+
+  it.each(resources(true).map((r) => [r.file, r] as const))(
     '%s requires curl on Linux if it runs an install script',
     (_, { source, linuxRequires }) => {
       if (/runInstallScript\(/.test(source)) {

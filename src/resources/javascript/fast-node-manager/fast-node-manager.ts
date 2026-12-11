@@ -49,7 +49,7 @@ export class FnmResource extends Resource<FnmConfig> {
   getSettings(): ResourceSettings<FnmConfig> {
     return {
       id: 'fnm',
-      requires: { macOS: ['homebrew'], linux: ['curl'] },
+      requires: { macOS: ['homebrew'], linux: ['curl', 'unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

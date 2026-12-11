@@ -97,7 +97,7 @@ export class PyCharmResource extends Resource<PyCharmConfig> {
   getSettings(): ResourceSettings<PyCharmConfig> {
     return {
       id: 'pycharm',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

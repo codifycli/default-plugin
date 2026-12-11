@@ -54,6 +54,7 @@ export class AurResource extends Resource<AurConfig> {
   override getSettings(): ResourceSettings<AurConfig> {
     return {
       id: 'aur',
+      requires: { linux: ['git'] },
       operatingSystems: [OS.Linux],
       schema,
       dependencies: ['pacman'],

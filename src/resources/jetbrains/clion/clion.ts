@@ -97,7 +97,7 @@ export class ClionResource extends Resource<ClionConfig> {
   getSettings(): ResourceSettings<ClionConfig> {
     return {
       id: 'clion',
-      requires: { macOS: ['homebrew'] },
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {

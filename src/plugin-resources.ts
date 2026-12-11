@@ -59,6 +59,7 @@ import { PostgresResource } from './resources/postgres/postgres.js';
 import { MysqlResource } from './resources/mysql/mysql.js';
 import { MariadbResource } from './resources/mariadb/mariadb.js';
 import { RedisResource } from './resources/redis/redis.js';
+import { UnzipResource } from './resources/unzip/unzip.js';
 import { ValkeyResource } from './resources/valkey/valkey.js';
 import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
@@ -140,6 +141,7 @@ export function createResources(): Resource<any>[] {
     new GitResource(),
     new XcodeToolsResource(),
     new CurlResource(),
+    new UnzipResource(),
     new DeveloperIdCertificateResource(),
     new NotarytoolProfileResource(),
     new IosSimulatorResource(),

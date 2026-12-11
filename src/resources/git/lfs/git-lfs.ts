@@ -28,7 +28,7 @@ export class GitLfsResource extends Resource<GitLfsConfig> {
   getSettings(): ResourceSettings<GitLfsConfig> {
     return {
       id: 'git-lfs',
-      requires: { macOS: ['homebrew', 'xcode-tools'] },
+      requires: { macOS: ['homebrew', 'xcode-tools'], linux: ['git'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
