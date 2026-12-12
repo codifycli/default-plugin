@@ -16,16 +16,16 @@ This resource installs all three, puts Composer's global `vendor/bin` folder on 
 ]
 ```
 
-PHP comes from your package manager, together with the extensions frameworks expect:
+PHP comes from your package manager, together with the extensions frameworks expect and the SQLite, MySQL and PostgreSQL drivers:
 
 | Package manager | Packages |
 |-----------------|----------|
 | Homebrew (macOS) | `php` (the extensions are built in) |
-| apt | `php-cli php-mbstring php-xml php-curl php-zip php-intl php-bcmath php-sqlite3` |
-| dnf, yum | `php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process` |
-| pacman | `php php-sqlite` |
+| apt | `php-cli php-mbstring php-xml php-curl php-zip php-intl php-bcmath php-sqlite3 php-mysql php-pgsql` |
+| dnf, yum | `php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process php-mysqlnd php-pgsql` |
+| pacman | `php php-sqlite php-pgsql` |
 
-Arch ships most extensions switched off. Codify uncomments `extension=bcmath`, `iconv`, `pdo_sqlite` and `sqlite3` in `/etc/php/php.ini`, which is what a new Laravel app needs to run on its default SQLite database.
+Arch ships most extensions switched off. Codify uncomments the `extension=` lines for `bcmath`, `iconv`, `mysqli`, `pdo_mysql`, `pdo_pgsql`, `pdo_sqlite`, `pgsql` and `sqlite3` in `/etc/php/php.ini`, so a new Laravel app runs on SQLite, MySQL or PostgreSQL.
 
 Composer is installed with the same package manager. RHEL and its clones only have a composer package when EPEL is turned on, so when the install fails Codify downloads Composer's official installer, checks it against the signature Composer publishes and installs it to `/usr/local/bin/composer`.
 

@@ -50,6 +50,11 @@ export async function uninstallComposer(): Promise<void> {
   await (Utils.isMacOS()
     ? Utils.uninstallViaPkgMgr('composer', undefined, PackageManager.BREW)
     : Utils.uninstallViaPkgMgr('composer'));
+
+  const { data, status } = await getPty().spawnSafe('command -v composer', { interactive: true });
+  if (status === SpawnStatus.SUCCESS && data.trim()) {
+    Utils.log(`Leaving Composer at ${data.trim()}: it wasn't installed by your package manager or by Codify. Remove it the way you installed it.`);
+  }
 }
 
 async function installWithOfficialInstaller(): Promise<void> {

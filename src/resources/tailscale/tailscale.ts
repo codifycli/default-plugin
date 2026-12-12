@@ -43,7 +43,7 @@ export const schema = z.object({
   authKey: z.string().optional()
     .describe('An auth key from the Tailscale admin console (Settings, Keys) to sign in without a browser, for servers and VMs. Only used when signing in.'),
   hostname: z.string().regex(HOSTNAME_REGEX).optional()
-    .describe('The name this computer has on your Tailscale network, e.g. "work-laptop". Letters, digits and dashes. Defaults to the computer\'s own name.'),
+    .describe('The name this computer has on your Tailscale network, e.g. "work-laptop". Letters, digits and dashes. Empty uses the computer\'s own name.'),
   acceptRoutes: z.boolean().optional()
     .describe('Reach the subnets other devices advertise, such as a home or office network behind a Tailscale subnet router (--accept-routes).'),
   ssh: z.boolean().optional()

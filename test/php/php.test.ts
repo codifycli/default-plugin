@@ -3,12 +3,24 @@ import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import { ResourceOperation } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { TestUtils } from '../test-utils.js';
 
 describe('php resource integration tests', async () => {
   const pluginPath = path.resolve('./src/index.ts');
+
+  // The GitHub runners come with PHP and Composer (PHP from Ondřej Surý's PPA on Linux, Homebrew on macOS). Remove them
+  // so the test installs PHP itself and the destroy can check that it's gone.
+  beforeAll(async () => {
+    if (TestUtils.isMacOS()) {
+      await testSpawn('brew uninstall --ignore-dependencies --force composer php');
+    } else {
+      await testSpawn("env DEBIAN_FRONTEND=noninteractive apt-get remove -y --purge 'php*' composer", { requiresRoot: true });
+    }
+
+    await testSpawn('rm -f /usr/bin/composer /usr/local/bin/composer', { requiresRoot: true });
+  }, 300_000);
 
   it('Installs PHP, Composer and global tools, changes the tools and uninstalls it', { timeout: 900000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{
@@ -38,7 +50,8 @@ describe('php resource integration tests', async () => {
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
           expect(await testSpawn('phpstan --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
-          expect(await testSpawn('laravel --version')).toMatchObject({ status: SpawnStatus.ERROR });
+          // Declarative: packages that are no longer listed stay installed
+          expect(await testSpawn('laravel --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
       },
       validateDestroy: async () => {

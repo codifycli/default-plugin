@@ -2,22 +2,23 @@ import { PackageManager } from '@codifycli/plugin-core';
 
 /**
  * The packages that make up PHP on each package manager: the CLI plus the extensions Composer and frameworks like
- * Laravel and Symfony expect (mbstring, xml, curl, zip, intl, bcmath, SQLite). Homebrew's php has them built in.
+ * Laravel and Symfony expect (mbstring, xml, curl, zip, intl, bcmath) and the SQLite, MySQL and PostgreSQL drivers.
+ * Homebrew's php has them built in.
  */
 export const PHP_PACKAGES: Partial<Record<PackageManager, string>> = {
   [PackageManager.BREW]: 'php',
-  [PackageManager.APT]: 'php-cli php-mbstring php-xml php-curl php-zip php-intl php-bcmath php-sqlite3',
-  [PackageManager.DNF]: 'php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process',
-  [PackageManager.YUM]: 'php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process',
-  [PackageManager.PACMAN]: 'php php-sqlite',
+  [PackageManager.APT]: 'php-cli php-mbstring php-xml php-curl php-zip php-intl php-bcmath php-sqlite3 php-mysql php-pgsql',
+  [PackageManager.DNF]: 'php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process php-mysqlnd php-pgsql',
+  [PackageManager.YUM]: 'php-cli php-mbstring php-xml php-pdo php-intl php-bcmath php-process php-mysqlnd php-pgsql',
+  [PackageManager.PACMAN]: 'php php-sqlite php-pgsql',
 };
 
 /**
  * Arch's php ships most extensions as shared modules that are commented out in /etc/php/php.ini. These are the ones
- * Composer projects need most (SQLite for Laravel's default database, iconv, bcmath).
+ * Composer projects need most (the database drivers, iconv, bcmath).
  */
 export const ARCH_PHP_INI = '/etc/php/php.ini';
-export const ARCH_EXTENSIONS = ['bcmath', 'iconv', 'pdo_sqlite', 'sqlite3'];
+export const ARCH_EXTENSIONS = ['bcmath', 'iconv', 'mysqli', 'pdo_mysql', 'pdo_pgsql', 'pdo_sqlite', 'pgsql', 'sqlite3'];
 
 /** Uncomments `;extension=<name>` lines in a php.ini. Lines that are already on, or not there, are left alone. */
 export function enableIniExtensions(contents: string, extensions: string[]): string {

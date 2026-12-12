@@ -14,7 +14,8 @@ export const LINUX_REPOSITORY_FILES = [
   '/etc/yum.repos.d/tailscale.repo',
 ];
 
-export const HOSTNAME_REGEX = /^[\dA-Za-z][\dA-Za-z-]{0,62}$/;
+/** A DNS label, or empty for the computer's own name */
+export const HOSTNAME_REGEX = /^(?:[\dA-Za-z][\dA-Za-z-]{0,62})?$/;
 
 export interface TailscaleSettings {
   acceptRoutes?: boolean;
@@ -41,7 +42,7 @@ export function parseJsonObject(output: string): Record<string, unknown> | null 
 
 /**
  * Reads the settings Codify manages from `tailscale debug prefs`. An empty Hostname means Tailscale uses the
- * computer's own name, reported as undefined.
+ * computer's own name.
  */
 export function parsePrefs(output: string, username: string): TailscaleSettings | null {
   const prefs = parseJsonObject(output);
@@ -49,9 +50,8 @@ export function parsePrefs(output: string, username: string): TailscaleSettings 
     return null;
   }
 
-  const hostname = typeof prefs.Hostname === 'string' && prefs.Hostname ? prefs.Hostname : undefined;
   return {
-    hostname,
+    hostname: typeof prefs.Hostname === 'string' ? prefs.Hostname : '',
     acceptRoutes: Boolean(prefs.RouteAll),
     ssh: Boolean(prefs.RunSSH),
     operator: prefs.OperatorUser === username,

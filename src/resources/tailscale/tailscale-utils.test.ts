@@ -25,9 +25,9 @@ describe('tailscale utils', () => {
     });
   });
 
-  it('reports an empty hostname as unset and another operator as false', () => {
+  it('reports an empty hostname and another operator', () => {
     const prefs = PREFS.replace('"work-laptop"', '""');
-    expect(parsePrefs(prefs, 'grace')).toMatchObject({ hostname: undefined, operator: false });
+    expect(parsePrefs(prefs, 'grace')).toMatchObject({ hostname: '', operator: false });
   });
 
   it('ignores lines printed around the JSON', () => {
@@ -59,6 +59,7 @@ describe('tailscale utils', () => {
 
   it('accepts DNS style host names only', () => {
     expect(HOSTNAME_REGEX.test('work-laptop')).toBe(true);
+    expect(HOSTNAME_REGEX.test('')).toBe(true);
     expect(HOSTNAME_REGEX.test('-laptop')).toBe(false);
     expect(HOSTNAME_REGEX.test('my laptop')).toBe(false);
     expect(HOSTNAME_REGEX.test('a'.repeat(64))).toBe(false);
