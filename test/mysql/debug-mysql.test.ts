@@ -14,8 +14,8 @@ describe('mysql debug', () => {
     };
     const sql = 'SELECT user, host, plugin FROM mysql.user; SELECT PLUGIN_NAME, PLUGIN_STATUS, LOAD_OPTION FROM information_schema.PLUGINS WHERE PLUGIN_NAME LIKE \'%socket%\'; SELECT * FROM mysql.plugin;';
 
-    await root('ls -la /etc/mysql /etc/mysql/conf.d /etc/mysql/mysql.conf.d; cat /etc/mysql/my.cnf /etc/mysql/mysql.conf.d/*.cnf /etc/mysql/conf.d/*.cnf 2>&1');
-    await root('systemctl cat mysql; systemctl show mysql -p ExecStart -p ExecStartPre');
+    await root('ls /etc/mysql/mysql.conf.d; grep -rhv "^#" /etc/mysql/mysql.conf.d | grep . ');
+    await root('systemctl --no-pager cat mysql; systemctl --no-pager show mysql -p ExecStart -p ExecStartPre');
     await root('systemctl enable --now mysql');
     await root(`mysql -u root -e "${sql}"`);
     await root('mysql -u root -e "INSTALL PLUGIN auth_socket SONAME \'auth_socket.so\';"');
