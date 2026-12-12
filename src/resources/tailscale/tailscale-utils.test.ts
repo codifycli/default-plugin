@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { HOSTNAME_REGEX, linuxOnlySettings, parseBackendState, parseJsonObject, parsePrefs, setFlags } from './tailscale-utils.js';
+import { HOSTNAME_REGEX, linuxOnlySettings, macZipUrl, parseBackendState, parseJsonObject, parsePrefs, setFlags } from './tailscale-utils.js';
 
 const PREFS = `{
   "ControlURL": "https://controlplane.tailscale.com",
@@ -55,6 +55,14 @@ describe('tailscale utils', () => {
   it('finds settings that only work on Linux', () => {
     expect(linuxOnlySettings({ ssh: true, operator: false, acceptRoutes: true })).toEqual(['ssh']);
     expect(linuxOnlySettings({ hostname: 'x' })).toEqual([]);
+  });
+
+  it('finds the newest macOS zip on the stable track page', () => {
+    const html = '<a href="Tailscale-1.104.2-macos.zip">Tailscale-1.104.2-macos.zip</a>\n'
+      + '<a href="Tailscale-1.106.5-macos.zip">Tailscale-1.106.5-macos.zip</a>\n'
+      + '<a href="Tailscale-1.106.5-macos.pkg">Tailscale-1.106.5-macos.pkg</a>';
+    expect(macZipUrl(html)).toBe('https://pkgs.tailscale.com/stable/Tailscale-1.106.5-macos.zip');
+    expect(macZipUrl('<html>no packages</html>')).toBeUndefined();
   });
 
   it('accepts DNS style host names only', () => {

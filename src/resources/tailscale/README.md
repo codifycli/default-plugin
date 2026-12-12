@@ -24,7 +24,7 @@ This resource installs Tailscale, starts it, signs the computer in and sets the 
 ]
 ```
 
-**macOS.** Codify downloads Tailscale's standalone app (`https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg`, the variant Tailscale recommends) and installs it with `sudo installer -pkg Tailscale.pkg -target /`. The first time the app opens, macOS asks you to allow its VPN configuration and network extension. Codify opens the app and waits for you while you click Allow. The CLI is inside the app, at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`. Codify runs it with `TAILSCALE_BE_CLI=1` so it acts as the CLI.
+**macOS.** Codify installs Tailscale's standalone app, the variant Tailscale recommends. It downloads the newest `Tailscale-<version>-macos.zip` listed on https://pkgs.tailscale.com/stable/ and copies `Tailscale.app` into `/Applications` (the same app as the `.pkg` there, without the installer scripts). The first time the app opens, macOS asks you to allow its VPN configuration and network extension. Codify opens the app and waits for you while you click Allow. The CLI is inside the app, at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`. Codify runs it with `TAILSCALE_BE_CLI=1` so it acts as the CLI.
 
 **Linux.** Codify runs Tailscale's install script (`curl -fsSL https://tailscale.com/install.sh | sh`), which adds Tailscale's apt or dnf repository and installs the `tailscale` package from it, so updates come with your normal system updates. On Arch it installs `tailscale` from the official repositories. Then it starts the daemon and turns it on at boot:
 

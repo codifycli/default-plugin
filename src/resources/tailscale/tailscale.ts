@@ -29,9 +29,10 @@ import {
   MAC_APP_PATH,
   MAC_CLI_ENV,
   MAC_CLI_PATH,
-  MAC_PKG_URL,
+  STABLE_TRACK_URL,
   TailscaleSettings,
   linuxOnlySettings,
+  macZipUrl,
   parseBackendState,
   parsePrefs,
   setFlags,
@@ -191,9 +192,17 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
 
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-tailscale-'));
     try {
-      const pkg = path.join(temporaryDir, 'Tailscale.pkg');
-      await downloadFile(MAC_PKG_URL, pkg);
-      await $.spawn(`installer -pkg ${shellArg(pkg)} -target /`, { requiresRoot: true });
+      const listing = path.join(temporaryDir, 'stable.html');
+      await downloadFile(STABLE_TRACK_URL, listing);
+      const url = macZipUrl(await fs.readFile(listing, 'utf8'));
+      if (!url) {
+        throw new Error(`Couldn't find the Tailscale app for macOS on ${STABLE_TRACK_URL}. Install it from https://tailscale.com/download/mac and apply again.`);
+      }
+
+      const zip = path.join(temporaryDir, 'Tailscale.zip');
+      await downloadFile(url, zip);
+      await $.spawn(`ditto -x -k ${shellArg(zip)} ${shellArg(temporaryDir)}`);
+      await $.spawn(`ditto ${shellArg(path.join(temporaryDir, 'Tailscale.app'))} ${shellArg(MAC_APP_PATH)}`, { requiresRoot: true });
     } finally {
       await fs.rm(temporaryDir, { recursive: true, force: true });
     }

@@ -1,7 +1,10 @@
 import { shellArg } from '../../utils/shell-escape.js';
 
-/** Tailscale's standalone macOS app (the variant Tailscale recommends), from its own package server */
-export const MAC_PKG_URL = 'https://pkgs.tailscale.com/stable/Tailscale-latest-macos.pkg';
+/**
+ * Tailscale's standalone macOS app (the variant Tailscale recommends) comes from its package server as a .pkg or a .zip
+ * of the same app. Codify uses the zip: the .pkg's install scripts open the app and wait for it.
+ */
+export const STABLE_TRACK_URL = 'https://pkgs.tailscale.com/stable/';
 export const MAC_APP_PATH = '/Applications/Tailscale.app';
 /** The CLI ships inside the app. TAILSCALE_BE_CLI=1 makes it act as the CLI instead of opening the app. */
 export const MAC_CLI_PATH = `${MAC_APP_PATH}/Contents/MacOS/Tailscale`;
@@ -15,6 +18,26 @@ export const LINUX_REPOSITORY_FILES = [
 ];
 
 /** A DNS label, or empty for the computer's own name */
+/** The URL of the newest macOS zip listed on the stable track's page (Tailscale-1.106.5-macos.zip) */
+export function macZipUrl(listingHtml: string): string | undefined {
+  const versions = [...listingHtml.matchAll(/Tailscale-(\d+(?:\.\d+)+)-macos\.zip/g)].map((m) => m[1]);
+  const newest = versions.sort(compareVersions).at(-1);
+  return newest ? `${STABLE_TRACK_URL}Tailscale-${newest}-macos.zip` : undefined;
+}
+
+function compareVersions(a: string, b: string): number {
+  const left = a.split('.').map(Number);
+  const right = b.split('.').map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+
+  return 0;
+}
+
 export const HOSTNAME_REGEX = /^(?:[\dA-Za-z][\dA-Za-z-]{0,62})?$/;
 
 export interface TailscaleSettings {
