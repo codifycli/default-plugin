@@ -53,7 +53,7 @@ describe('UTM VM tests', { skip: !Utils.isMacOS() || Boolean(process.env.CI) }, 
     });
   });
 
-  it('Can start and stop an Apple Virtualization VM', { timeout: 600_000, skip: process.arch !== 'arm64' }, async () => {
+  it('Can start and stop an Apple Virtualization VM', { timeout: 600_000, skip: process.arch !== 'arm64' || Boolean(process.env.CI) }, async () => {
     await PluginTester.fullTest(pluginPath, [
       { type: 'utm' },
       {
