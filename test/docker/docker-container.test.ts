@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import * as path from 'node:path';
-import { SpawnStatus } from '@codifycli/plugin-core';
+import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 
-// Installs Docker itself (the docker resource), on a machine that can run the Docker daemon
-describe('Test docker-container', async () => {
+// Installs Docker itself (the docker resource), on a machine that can run the Docker daemon. GitHub's macOS runners are
+// virtual machines without nested virtualization, so Docker Desktop can't start there.
+describe('Test docker-container', { skip: Utils.isMacOS() && Boolean(process.env.CI) }, async () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   // sg reaches the daemon when the user was added to the docker group in this login session
