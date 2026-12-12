@@ -4,7 +4,8 @@ import * as path from 'node:path';
 import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 
 // The first run asks for permission to control UTM (System Settings > Privacy & Security > Automation): allow it.
-describe('UTM VM tests', { skip: !Utils.isMacOS() }, async () => {
+// Skipped on CI: nobody can answer that prompt on a GitHub runner (and its VMs can't run Apple Virtualization VMs).
+describe('UTM VM tests', { skip: !Utils.isMacOS() || Boolean(process.env.CI) }, async () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Can create, resize and delete a QEMU Linux VM', { timeout: 600_000 }, async () => {
@@ -52,7 +53,7 @@ describe('UTM VM tests', { skip: !Utils.isMacOS() }, async () => {
     });
   });
 
-  it('Can start and stop an Apple Virtualization VM', { timeout: 600_000, skip: process.arch !== 'arm64' }, async () => {
+  it('Can start and stop an Apple Virtualization VM', { timeout: 600_000, skip: process.arch !== 'arm64' || Boolean(process.env.CI) }, async () => {
     await PluginTester.fullTest(pluginPath, [
       { type: 'utm' },
       {

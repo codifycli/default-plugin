@@ -1,7 +1,7 @@
 import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import * as path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 // Codify's admin account: root on Homebrew, an account named like the current user on Linux
 const admin = (sql: string) => testSpawn(`mysql ${Utils.isMacOS() ? '-u root' : ''} --batch --skip-column-names -e "${sql}"`);
@@ -10,6 +10,14 @@ describe('MySQL integration tests', async () => {
   const pluginPath = path.resolve('./src/index.ts');
   // Debian has no MySQL packages
   const unsupported = Utils.isLinux() && await Utils.isDebian();
+
+  // The GitHub Ubuntu runners come with MySQL installed and a password on root, which Codify can't log in with
+  // (that's what rootPassword is for). Remove it on CI so the tests start from a clean install.
+  beforeAll(async () => {
+    if (!unsupported && Utils.isLinux() && process.env.CI && Utils.isDebianBased()) {
+      await testSpawn('systemctl stop mysql; DEBIAN_FRONTEND=noninteractive apt-get purge -y "mysql-server*" "mysql-client*"; rm -rf /var/lib/mysql /var/log/mysql', { requiresRoot: true });
+    }
+  }, 300_000);
 
   it.skipIf(unsupported)('Installs MySQL with databases, users and settings', { timeout: 900_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{
