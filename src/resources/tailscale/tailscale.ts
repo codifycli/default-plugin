@@ -121,11 +121,15 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
       return null;
     }
 
+    // The CLI talks to the daemon (the app on macOS). If it isn't running, nothing but the install can be read.
+    if (!(await this.isDaemonStarted())) {
+      return { connect: false };
+    }
+
     const $ = getPty();
     const options = this.cliOptions();
-    // The CLI talks to the daemon (the app on macOS). If it isn't running, nothing but the install can be read.
-    const status = await $.spawnSafe(`${this.cli()} status --json --peers=false`, options);
-    const prefs = await $.spawnSafe(`${this.cli()} debug prefs`, options);
+    const status = await $.spawnSafe(this.cli('status --json --peers=false'), options);
+    const prefs = await $.spawnSafe(this.cli('debug prefs'), options);
 
     const settings = prefs.status === SpawnStatus.SUCCESS ? parsePrefs(prefs.data, username()) : null;
     return {
@@ -176,7 +180,9 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
   override async destroy(_plan: DestroyPlan<TailscaleConfig>): Promise<void> {
     const $ = getPty();
     // Signing out first expires this computer's key, so a removed install can't be used to reach the tailnet
-    await $.spawnSafe(`${this.cli()} logout`, this.cliOptions(true));
+    if (await this.isDaemonStarted()) {
+      await $.spawnSafe(this.cli('logout'), this.cliOptions(true));
+    }
 
     await (Utils.isMacOS() ? this.uninstallOnMacOs() : this.uninstallOnLinux());
   }
@@ -247,8 +253,30 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
     return status === SpawnStatus.SUCCESS;
   }
 
-  private cli(): string {
-    return Utils.isMacOS() ? shellArg(MAC_CLI_PATH) : 'tailscale';
+  /**
+   * A tailscale command. On macOS the CLI waits without end when the app's network extension isn't running (not yet
+   * allowed, or the app was quit), so it gets a time limit in seconds (perl's alarm: macOS has no timeout command).
+   */
+  private cli(args: string, seconds = 10): string {
+    if (!Utils.isMacOS()) {
+      return `tailscale ${args}`;
+    }
+
+    const command = `${shellArg(MAC_CLI_PATH)} ${args}`;
+    return seconds > 0 ? `perl -e 'alarm shift; exec @ARGV or exit 1' ${seconds} ${command}` : command;
+  }
+
+  /**
+   * macOS: whether the app runs (its network extension only runs while the app does). On Linux the CLI fails right away
+   * when tailscaled isn't running, so there is nothing to check first.
+   */
+  private async isDaemonStarted(): Promise<boolean> {
+    if (!Utils.isMacOS()) {
+      return true;
+    }
+
+    const { status } = await getPty().spawnSafe('pgrep -xq Tailscale');
+    return status === SpawnStatus.SUCCESS;
   }
 
   /** The Linux CLI needs root to change settings until an operator is set. The macOS app checks nothing. */
@@ -257,7 +285,7 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
   }
 
   private async isReachable(): Promise<boolean> {
-    const { status } = await getPty().spawnSafe(`${this.cli()} status --json --peers=false`, this.cliOptions());
+    const { status } = await getPty().spawnSafe(this.cli('status --json --peers=false'), this.cliOptions());
     return status === SpawnStatus.SUCCESS;
   }
 
@@ -305,12 +333,12 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
       return;
     }
 
-    await getPty().spawn(`${this.cli()} set ${flags.join(' ')}`, this.cliOptions(true));
+    await getPty().spawn(this.cli(`set ${flags.join(' ')}`, 60), this.cliOptions(true));
   }
 
   private async up(authKey?: string): Promise<void> {
     const $ = getPty();
-    const { data } = await $.spawnSafe(`${this.cli()} status --json --peers=false`, this.cliOptions());
+    const { data } = await $.spawnSafe(this.cli('status --json --peers=false'), this.cliOptions());
     if (parseBackendState(data) === 'Running') {
       return;
     }
@@ -318,7 +346,8 @@ export class TailscaleResource extends Resource<TailscaleConfig> {
     // Settings were already applied with tailscale set, so up only signs in. Without a key it prints a login link
     // and waits until it's opened, so the user gets the terminal.
     const keyFlag = authKey ? ` --auth-key=${shellArg(authKey)}` : '';
-    await $.spawn(`${this.cli()} up${keyFlag}`, { ...this.cliOptions(true), stdin: !authKey });
+    // No time limit: it waits for the user to open the login link
+    await $.spawn(this.cli(`up${keyFlag}`, 0), { ...this.cliOptions(true), stdin: !authKey });
   }
 
   private assertSupported(config: Partial<TailscaleConfig>): void {
