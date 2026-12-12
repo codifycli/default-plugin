@@ -5,6 +5,7 @@ import path from 'node:path';
 import { ServiceRef, ensureServiceRunning, setAutoStart, waitFor } from '../../utils/services.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { withTempFile } from '../../utils/temp-file.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 
 /** Redis and Valkey (the Linux Foundation's fork of Redis 7.2) are installed and managed the same way */
 export interface RedisFlavor {
@@ -247,7 +248,7 @@ export interface RedisTarget {
 }
 
 function candidatePorts(target: RedisTarget): number[] {
-  return [...new Set([target.port, target.fallbackPort, DEFAULT_REDIS_PORT].filter((p): p is number => p !== undefined))];
+  return [...new Set([target.port, target.fallbackPort, DEFAULT_REDIS_PORT].filter((p): p is number => p !== undefined && p !== null))];
 }
 
 /** Whether a server answers PING without a password: 'pong', or 'auth' when it asks for one */
@@ -271,7 +272,8 @@ export async function probeServer(installation: RedisInstallation, target: Redis
  * The server and how to talk to it: the port in the config, else the default one, without a password, else with the
  * password in the config. null when it isn't installed, doesn't answer or has another password.
  */
-export async function findConnection(flavor: RedisFlavor, target: RedisTarget): Promise<RedisConnection | null> {
+export async function findConnection(flavor: RedisFlavor, input: RedisTarget): Promise<RedisConnection | null> {
+  const target = withoutNulls(input);
   const installation = await findInstallation(flavor);
   if (!installation) {
     return null;

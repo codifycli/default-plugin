@@ -4,6 +4,7 @@ import os from 'node:os';
 import { PostgresPaths, installedMajors, pathsFor, pickMajor, postgresLayout } from './postgres-install.js';
 import { quoteIdent, quoteLiteral } from './postgres-sql.js';
 import { ensureServiceRunning, lastJsonLine, waitFor } from '../../utils/services.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { withTempFile } from '../../utils/temp-file.js';
 
@@ -35,7 +36,8 @@ function psql(conn: Omit<PostgresConnection, 'port'> & { port: number }, databas
 }
 
 /** The server Codify manages and the port it answers on as the current user, or null (not installed, stopped) */
-export async function findConnection(target: PostgresTarget): Promise<PostgresConnection | null> {
+export async function findConnection(input: PostgresTarget): Promise<PostgresConnection | null> {
+  const target = withoutNulls(input);
   const major = pickMajor(await installedMajors(), target.version);
   if (!major) {
     return null;

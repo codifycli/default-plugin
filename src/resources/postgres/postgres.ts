@@ -26,6 +26,7 @@ import { RESERVED_POSTGRES_SETTINGS, quoteLiteral } from './postgres-sql.js';
 import { PostgresDatabasesParameter } from './databases-parameter.js';
 import { PostgresSettingsParameter, restartPostgres } from './settings-parameter.js';
 import { PostgresUsersParameter } from './users-parameter.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 
 const identifier = z.string().min(1).max(63);
 
@@ -150,7 +151,8 @@ export class PostgresResource extends Resource<PostgresConfig> {
     };
   }
 
-  async refresh(parameters: Partial<PostgresConfig>): Promise<Partial<PostgresConfig> | null> {
+  async refresh(input: Partial<PostgresConfig>): Promise<Partial<PostgresConfig> | null> {
+    const parameters = withoutNulls(input);
     const major = pickMajor(await installedMajors(), parameters.version);
     if (!major) {
       return null;
