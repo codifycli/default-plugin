@@ -1,0 +1,12 @@
+{
+  "id": "firebase",
+  "name": "Firebase",
+  "homepage": "https://firebase.google.com",
+  "description": "Firebase is Google's set of services for app developers: databases, logins, hosting, crash reports and App Distribution, which sends test builds of Android and iOS apps to testers by email without going through an app store. It's free to start, and everything is managed from the Firebase console or the firebase command line tool.",
+  "howItFits": "firebase-cli installs the firebase command and firebase-auth logs it in through the browser. firebase-app then creates a project, registers your Android app in it and walks you through turning on App Distribution. After that, a fastlane-lane can build the app and send it to your testers.",
+  "resources": [
+    "firebase-cli",
+    "firebase-auth",
+    "firebase-app"
+  ]
+}

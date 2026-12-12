@@ -1,0 +1,12 @@
+{
+  "id": "fastlane",
+  "name": "fastlane",
+  "homepage": "https://fastlane.tools",
+  "description": "fastlane is the most used tool for shipping iOS and Android apps. It turns the clicks of a release (build, sign, upload to TestFlight or Google Play, send to testers) into lanes you run with one command, from your Mac or a CI server. It's written in Ruby and lives in your project's fastlane folder.",
+  "howItFits": "fastlane-project adds fastlane to an app's project with ready lanes: ios testflight uploads a build to TestFlight, android firebase sends one to testers with Firebase App Distribution. fastlane-lane runs a lane, once or on every apply, which is how a template puts your app on your testers' phones. The fastlane resource installs the command itself, for running lanes or fastlane init by hand.",
+  "resources": [
+    "fastlane",
+    "fastlane-project",
+    "fastlane-lane"
+  ]
+}
