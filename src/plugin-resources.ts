@@ -117,6 +117,8 @@ import { VirtualBoxVmResource } from './resources/virtualbox/virtualbox-vm/virtu
 import { TerraformResource } from './resources/terraform/terraform.js';
 import { DirenvResource } from './resources/direnv/direnv.js';
 import { GcloudResource } from './resources/gcloud/gcloud.js';
+import { PhpResource } from './resources/php/php.js';
+import { TailscaleResource } from './resources/tailscale/tailscale.js';
 import { CursorResource } from './resources/cursor/cursor.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
@@ -170,6 +172,8 @@ export function createResources(): Resource<any>[] {
     new TerraformResource(),
     new DirenvResource(),
     new GcloudResource(),
+    new PhpResource(),
+    new TailscaleResource(),
     new NvmResource(),
     new FnmResource(),
     new JenvResource(),
