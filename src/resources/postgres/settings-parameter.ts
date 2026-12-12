@@ -20,7 +20,7 @@ export class PostgresSettingsParameter extends StatefulParameter<PostgresConfig,
     return {
       type: 'object',
       isEqual: (desired: Settings, current: Settings) => Object.keys({ ...desired, ...current }).every((key) =>
-        desired[key] !== undefined && current[key] !== undefined
+        desired?.[key] !== undefined && current?.[key] !== undefined
         && normalizePostgresSetting(desired[key]) === normalizePostgresSetting(current[key])),
     };
   }

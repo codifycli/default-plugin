@@ -7,6 +7,7 @@ import { account, clientOptionFile } from './mysql-sql.js';
 import { ensureServiceRunning, lastJsonLine, waitFor } from '../../utils/services.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { withTempFile } from '../../utils/temp-file.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 
 /** Who Codify logs in as: the current OS user over the socket, or root with a password */
 export interface MysqlCredentials {
@@ -61,7 +62,8 @@ export async function canLogIn(installation: MysqlInstallation, user: string, pa
 }
 
 /** The server and an account Codify can administer it with, or null (not installed, stopped, no account) */
-export async function findConnection(flavor: MysqlFlavor, target: MysqlTarget): Promise<MysqlConnection | null> {
+export async function findConnection(flavor: MysqlFlavor, input: MysqlTarget): Promise<MysqlConnection | null> {
+  const target = withoutNulls(input);
   const installation = await findInstallation(flavor, target.version);
   if (!installation) {
     return null;
@@ -88,7 +90,17 @@ export async function connectForApply(flavor: MysqlFlavor, target: MysqlTarget):
   await ensureServiceRunning(installation.service);
 
   if (installation.layout !== 'brew') {
-    await waitFor(async () => (await runAsRoot(installation, 'SELECT 1;', target.rootPassword)).status === SpawnStatus.SUCCESS, flavor.name);
+    // A server that refuses root's login is running: say so instead of waiting for it to start
+    let loggedIn = false;
+    await waitFor(async () => {
+      const { data, status } = await runAsRoot(installation, 'SELECT 1;', target.rootPassword);
+      loggedIn = status === SpawnStatus.SUCCESS;
+      return loggedIn || isAccessDenied(data);
+    }, flavor.name);
+    if (!loggedIn) {
+      throw new Error(`Codify can't log in to ${flavor.name} as root. If root has a password, set rootPassword to it.`);
+    }
+
     await ensureAdminAccount(installation, target.rootPassword);
   } else {
     await waitFor(async () => (await findConnection(flavor, target)) !== null, flavor.name);
@@ -100,6 +112,11 @@ export async function connectForApply(flavor: MysqlFlavor, target: MysqlTarget):
   }
 
   return connection;
+}
+
+/** The client's answer when the server is up but refuses the login (ERROR 1045, 1698) */
+export function isAccessDenied(output: string): boolean {
+  return /ERROR (1045|1698)\b|Access denied for user/.test(output);
 }
 
 /** As the root OS user: root logs in over the socket (auth_socket, unix_socket), or with its password */

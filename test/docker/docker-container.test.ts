@@ -94,6 +94,7 @@ describe('Test docker-container', async () => {
       volumes: ['codify-test-alpine:/data'],
     };
 
+    let destroyed = false;
     try {
       // Destroys the container on its own first, so Docker is still there to check the volume
       await PluginTester.fullTest(pluginPath, [{ type: 'docker' }, alpine], {
@@ -110,8 +111,12 @@ describe('Test docker-container', async () => {
           expect(await docker('docker volume inspect codify-test-alpine')).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
       });
+      destroyed = true;
     } finally {
-      await PluginTester.uninstall(pluginPath, [alpine]);
+      if (!destroyed) {
+        await PluginTester.uninstall(pluginPath, [alpine]);
+      }
+
       await docker('docker volume rm codify-test-alpine');
       await PluginTester.uninstall(pluginPath, [{ type: 'docker' }]);
     }
