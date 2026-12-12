@@ -1,0 +1,11 @@
+{
+  "id": "app-store-connect",
+  "name": "App Store Connect",
+  "homepage": "https://developer.apple.com/app-store-connect/",
+  "description": "App Store Connect is Apple's website for publishing iPhone, iPad and Mac apps: you create the app's page there, upload builds, send them to testers with TestFlight and submit them to the App Store. It needs a paid Apple Developer Program membership. Tools like fastlane and Xcode talk to it with an API key instead of your Apple ID password.",
+  "howItFits": "app-store-connect-api-key comes first: it walks you through creating an API key with the Admin role and saves it where fastlane and Xcode find it. app-store-connect-app then uses the key to register the app's bundle ID and walks you through creating the app itself, the one step Apple keeps in the browser. After that, a fastlane-lane can build the app and upload it to TestFlight.",
+  "resources": [
+    "app-store-connect-api-key",
+    "app-store-connect-app"
+  ]
+}

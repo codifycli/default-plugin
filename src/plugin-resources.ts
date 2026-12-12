@@ -125,6 +125,17 @@ import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
 import { WebStormResource } from './resources/webstorm/webstorm.js';
 import { IosSimulatorResource } from './resources/ios/ios-simulator/ios-simulator.js';
+import { AndroidAppResource } from './resources/android/android-app/android-app.js';
+import { FlutterAppResource } from './resources/flutter-app/flutter-app.js';
+import { IosAppResource } from './resources/ios/ios-app/ios-app.js';
+import { AppStoreConnectApiKeyResource } from './resources/app-store-connect/app-store-connect-api-key/app-store-connect-api-key.js';
+import { AppStoreConnectAppResource } from './resources/app-store-connect/app-store-connect-app/app-store-connect-app.js';
+import { FastlaneResource } from './resources/fastlane/fastlane.js';
+import { FastlaneLaneResource } from './resources/fastlane/fastlane-lane/fastlane-lane.js';
+import { FastlaneProjectResource } from './resources/fastlane/fastlane-project/fastlane-project.js';
+import { FirebaseAppResource } from './resources/firebase/firebase-app/firebase-app.js';
+import { FirebaseAuthResource } from './resources/firebase/firebase-auth/firebase-auth.js';
+import { FirebaseCliResource } from './resources/firebase/firebase-cli.js';
 import { DeveloperIdCertificateResource } from './resources/apple-notarization/developer-id-certificate/developer-id-certificate.js';
 import { NotarytoolProfileResource } from './resources/apple-notarization/notarytool-profile/notarytool-profile.js';
 import { XcodeToolsResource } from './resources/xcode-tools/xcode-tools.js';
@@ -151,6 +162,17 @@ export function createResources(): Resource<any>[] {
     new CurlResource(),
     new UnzipResource(),
     new DeveloperIdCertificateResource(),
+    new AppStoreConnectApiKeyResource(),
+    new AppStoreConnectAppResource(),
+    new FastlaneResource(),
+    new FastlaneProjectResource(),
+    new FastlaneLaneResource(),
+    new FirebaseCliResource(),
+    new FirebaseAuthResource(),
+    new FirebaseAppResource(),
+    new IosAppResource(),
+    new AndroidAppResource(),
+    new FlutterAppResource(),
     new NotarytoolProfileResource(),
     new IosSimulatorResource(),
     new XcodesResource(),
