@@ -299,6 +299,7 @@ export async function uninstallServer(installation: MysqlInstallation): Promise<
     await Utils.uninstallViaPkgMgr(installation.formula!, undefined, PackageManager.BREW);
     await fs.rm(installation.dataDir, { force: true, recursive: true });
     await fs.rm(installation.optionFile, { force: true });
+    await removeStockMyCnf(installation);
     await FileUtils.removeLineFromShellRc(`export PATH="${installation.bin}:$PATH"`);
   } else {
     for (const pkg of installation.packages) {
@@ -310,6 +311,36 @@ export async function uninstallServer(installation: MysqlInstallation): Promise<
   }
 
   Utils.log(`Deleted the ${installation.flavor.name} data directory ${installation.dataDir}.`);
+}
+
+/**
+ * Whether a Homebrew my.cnf only holds what the formulae write (MySQL: bind-address and mysqlx-bind-address, MariaDB:
+ * [client-server] and an !includedir) plus the !includedir Codify adds. brew uninstall keeps it, and MariaDB's server
+ * refuses to start with MySQL's mysqlx-bind-address in it.
+ */
+export function isStockBrewMyCnf(contents: string, includeDir: string): boolean {
+  const allowed = [
+    /^\[(mysqld|client-server|client)\]$/,
+    /^(mysqlx-)?bind-address\s*=\s*127\.0\.0\.1$/,
+  ];
+
+  return contents.split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('#') && !l.startsWith(';'))
+    .every((l) => l === `!includedir ${includeDir}` || allowed.some((re) => re.test(l)));
+}
+
+/** Removes Homebrew's my.cnf after an uninstall when nobody changed it, so the other flavor can be installed */
+async function removeStockMyCnf(installation: MysqlInstallation): Promise<void> {
+  const includeDir = path.dirname(installation.optionFile);
+  const myCnf = path.join(path.dirname(includeDir), 'my.cnf');
+  const contents = await fs.readFile(myCnf, 'utf8').catch(() => null);
+  if (contents === null || !isStockBrewMyCnf(contents, includeDir)) {
+    return;
+  }
+
+  await fs.rm(myCnf, { force: true });
+  Utils.log(`Deleted ${myCnf}, the default ${installation.flavor.name} configuration Homebrew left behind.`);
 }
 
 /** The options in Codify's option file (port and settings) */

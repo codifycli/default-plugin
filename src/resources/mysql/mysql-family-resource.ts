@@ -16,6 +16,7 @@ import { MysqlFamilyConfig } from './mysql-schema.js';
 import { ServerSettingValue, normalizeOptionName, normalizeSettingValue, quoteString, versionMatches } from './mysql-sql.js';
 import { MysqlUsersParameter } from './users-parameter.js';
 import { isAutoStartEnabled, restartService, setAutoStart, waitFor } from '../../utils/services.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 
 /** Settings shared by mysql and mariadb. Each resource adds its id, schema, distros and registry metadata. */
 export function mysqlFamilySettings(flavor: MysqlFlavor): Omit<ResourceSettings<MysqlFamilyConfig>, 'id' | 'operatingSystems' | 'schema'> {
@@ -68,7 +69,8 @@ export function shapeSettings(options: Record<string, string>, desired?: Record<
 export abstract class MysqlFamilyResource extends Resource<MysqlFamilyConfig> {
   protected abstract readonly flavor: MysqlFlavor;
 
-  async refresh(parameters: Partial<MysqlFamilyConfig>): Promise<Partial<MysqlFamilyConfig> | null> {
+  async refresh(input: Partial<MysqlFamilyConfig>): Promise<Partial<MysqlFamilyConfig> | null> {
+    const parameters = withoutNulls(input);
     const installation = await findInstallation(this.flavor, parameters.version);
     if (!installation) {
       return null;

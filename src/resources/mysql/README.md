@@ -37,6 +37,8 @@ MySQL and MariaDB can't be installed together. They provide the same `mysqld` se
 
 `codify destroy mysql` asks which databases and users to drop, or whether to remove MySQL itself. Dropping a database deletes its data. Removing MySQL stops the server, uninstalls it and **deletes its data directory** (`$(brew --prefix)/var/mysql` on macOS, `/var/lib/mysql` on Linux), every database in it included.
 
+On macOS, Homebrew keeps `$(brew --prefix)/etc/my.cnf` after an uninstall. Codify deletes it when it still holds only the defaults the formula wrote, so installing MariaDB later doesn't read MySQL's settings. A my.cnf you edited stays.
+
 ## Notes
 
 - Codify doesn't move a server to another version. When the installed version isn't the one in `version`, the apply stops with an error: back up your databases, destroy mysql and apply again.

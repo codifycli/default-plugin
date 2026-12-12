@@ -15,6 +15,7 @@ import {
   uninstallServer,
 } from './redis-family.js';
 import { isAutoStartEnabled, setAutoStart } from '../../utils/services.js';
+import { withoutNulls } from '../../utils/without-nulls.js';
 
 /** Settings managed by their own parameter */
 const RESERVED_SETTINGS = new Set(['port', 'requirepass']);
@@ -116,7 +117,8 @@ export function redisFamilySettings(): Omit<ResourceSettings<RedisFamilyConfig>,
 export abstract class RedisFamilyResource extends Resource<RedisFamilyConfig> {
   protected abstract readonly flavor: RedisFlavor;
 
-  async refresh(parameters: Partial<RedisFamilyConfig>): Promise<Partial<RedisFamilyConfig> | null> {
+  async refresh(input: Partial<RedisFamilyConfig>): Promise<Partial<RedisFamilyConfig> | null> {
+    const parameters = withoutNulls(input);
     const installation = await findInstallation(this.flavor);
     if (!installation) {
       return null;

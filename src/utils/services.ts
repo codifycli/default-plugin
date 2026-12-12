@@ -16,9 +16,9 @@ export interface BrewServiceInfo {
   running: boolean;
 }
 
-/** Parses `brew services info <formula> --json` */
+/** Parses `brew services info <formula> --json` (Homebrew pretty prints it over many lines) */
 export function parseBrewServiceInfo(output: string): BrewServiceInfo | null {
-  const json = lastJsonLine(output);
+  const json = lastJson(output);
   const info = Array.isArray(json) ? json[0] : json;
   if (!info || typeof info !== 'object') {
     return null;
@@ -42,6 +42,30 @@ export function lastJsonLine(output: string): unknown {
       return JSON.parse(line);
     } catch {
       // Not this line
+    }
+  }
+
+  return undefined;
+}
+
+/**
+ * The last JSON value in a command's output, on one line or pretty printed over several (`brew services info --json`).
+ * Lines before it (rc files, warnings) are skipped.
+ */
+export function lastJson(output: string): unknown {
+  // The widest block that parses, ending at the last closing line: a line inside pretty printed JSON ("{}", "[1]")
+  // can parse on its own
+  const lines = output.split(/\r?\n/).map((l) => l.trim());
+  const starts = lines.flatMap((l, i) => (l.startsWith('[') || l.startsWith('{') ? [i] : []));
+  const ends = lines.flatMap((l, i) => (l.endsWith(']') || l.endsWith('}') ? [i] : []));
+
+  for (const end of ends.reverse()) {
+    for (const start of starts.filter((s) => s <= end)) {
+      try {
+        return JSON.parse(lines.slice(start, end + 1).join('\n'));
+      } catch {
+        // Not this block
+      }
     }
   }
 
