@@ -48,6 +48,7 @@ import { ModifierKeysResource } from './resources/modifier-keys/modifier-keys-re
 import { MacportsResource } from './resources/macports/macports.js';
 import { ClaudeCodeResource } from './resources/claude-code/claude-code.js';
 import { OpenClawResource } from './resources/openclaw/openclaw.js';
+import { HermesAgentResource } from './resources/hermes-agent/hermes-agent.js';
 import { ClaudeCodeProjectResource } from './resources/claude-code/claude-code-project/claude-code-project.js';
 import { CodexResource } from './resources/codex/codex.js';
 import { CodexProjectResource } from './resources/codex/codex-project/codex-project.js';
@@ -264,6 +265,7 @@ export function createResources(): Resource<any>[] {
     new SyncthingFolderResource(),
     new RbenvResource(),
     new OpenClawResource(),
+    new HermesAgentResource(),
     new RustResource(),
     new GccResource(),
     new LlvmResource(),
