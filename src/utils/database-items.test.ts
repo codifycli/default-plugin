@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { diffItems, pickDeclared } from './database-items.js';
-import { lastJsonLine, parseBrewServiceInfo } from './services.js';
+import { lastJson, lastJsonLine, parseBrewServiceInfo } from './services.js';
 
 describe('diffItems', () => {
   const same = (a: { name: string }, b: { name: string }) => a.name === b.name;
@@ -35,6 +35,39 @@ describe('service helpers', () => {
   it('reads brew services info', () => {
     expect(parseBrewServiceInfo('[{"name":"redis","running":true,"registered":false}]')).toEqual({ registered: false, running: true });
     expect(parseBrewServiceInfo('nothing')).toBeNull();
+  });
+
+  it('reads brew services info pretty printed over several lines', () => {
+    // As printed by brew services info valkey --json on a GitHub macOS runner, after the shell rc's output
+    const output = [
+      '[oh-my-zsh] Insecure completion-dependent directories detected',
+      '[',
+      '  {',
+      '    "name": "valkey",',
+      '    "service_name": "sh.brew.valkey",',
+      '    "running": true,',
+      '    "loaded": true,',
+      '    "pid": 76685,',
+      '    "status": "started",',
+      '    "file": "/Users/runner/Library/LaunchAgents/sh.brew.valkey.plist",',
+      '    "registered": true,',
+      '    "interval": null,',
+      '    "cron": null',
+      '  }',
+      ']',
+      '',
+    ].join('\r\n');
+
+    expect(parseBrewServiceInfo(output)).toEqual({ registered: true, running: true });
+    expect(parseBrewServiceInfo(output.replace('"registered": true', '"registered": false').replace('"running": true', '"running": false')))
+      .toEqual({ registered: false, running: false });
+  });
+
+  it('finds pretty printed JSON in noisy output', () => {
+    expect(lastJson('Warning: x\n{\n  "a": [\n    1\n  ]\n}\ndone')).toEqual({ a: [1] });
+    expect(lastJson('{"a":1}\n')).toEqual({ a: 1 });
+    expect(lastJson('[\n  {"a": []},\n  {}\n]')).toEqual([{ a: [] }, {}]);
+    expect(lastJson('[note] {\nnot json\n}')).toBeUndefined();
   });
 
   it('finds the JSON line in noisy output', () => {

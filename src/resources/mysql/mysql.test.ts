@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 
 import { alterDatabaseSql, createDatabaseSql, shapeMysqlDatabase } from './databases-parameter.js';
 import { shapeSettings } from './mysql-family-resource.js';
-import { MARIADB, MYSQL, linuxPackageManager, linuxServiceName, optionFilePath, parseBrewFormulae, parseDpkgServerPackages, pickFormula } from './mysql-family.js';
+import { MARIADB, MYSQL, isStockBrewMyCnf, linuxPackageManager, linuxServiceName, optionFilePath, parseBrewFormulae, parseDpkgServerPackages, pickFormula } from './mysql-family.js';
 import { adminCandidates } from './mysql-client.js';
 import {
   account,
@@ -71,6 +71,18 @@ describe('mysql SQL helpers', () => {
 });
 
 describe('mysql install helpers', () => {
+  it('recognizes the my.cnf Homebrew leaves after an uninstall', () => {
+    const dir = '/opt/homebrew/etc/my.cnf.d';
+    const mysql = '# Default Homebrew MySQL server config\n[mysqld]\n# Only allow connections from localhost\nbind-address = 127.0.0.1\nmysqlx-bind-address = 127.0.0.1\n';
+    const mariadb = '#\n# This group is read both by the client and the server\n#\n[client-server]\n\n#\n# include *.cnf from the config directory\n#\n!includedir /opt/homebrew/etc/my.cnf.d\n';
+
+    expect(isStockBrewMyCnf(mysql, dir)).toBe(true);
+    expect(isStockBrewMyCnf(`${mysql}!includedir ${dir}\n`, dir)).toBe(true);
+    expect(isStockBrewMyCnf(mariadb, dir)).toBe(true);
+    expect(isStockBrewMyCnf(`${mysql}max_connections = 500\n`, dir)).toBe(false);
+    expect(isStockBrewMyCnf(`${mysql}!includedir /somewhere/else\n`, dir)).toBe(false);
+  });
+
   it('finds the formulae of each flavor', () => {
     const list = 'mysql@8.4\nmysql\nmariadb@11.8\nmysql-client\npgcli';
     expect(parseBrewFormulae(list, MYSQL)).toEqual(['mysql@8.4', 'mysql']);
