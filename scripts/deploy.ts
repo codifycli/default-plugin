@@ -298,6 +298,8 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
       dependencies: metadata?.dependencies ?? [],
       // Editors show these (and the required parameters) first and the other optional ones under "More options"
       primary_parameters: metadata?.primaryParameters ?? [],
+      // Parameters with suggestions from the user's machine: the editor asks the connected CLI for them
+      suggest_parameters: metadata?.suggestParameters ?? [],
     }, { onConflict: 'type,plugin_id,prerelease' })
       .select()
       .throwOnError();

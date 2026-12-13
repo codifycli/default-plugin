@@ -64,7 +64,7 @@ export class RemoteFileResource extends Resource<FileConfig> {
       allowMultiple: true,
       schema,
       parameterSettings: {
-        path: { type: 'directory' },
+        path: { type: 'file' },
         remote: { type: 'string', canModify: true },
         onlyCreate: { type: 'boolean', setting: true, default: false },
         hash: { type: 'string', canModify: true },

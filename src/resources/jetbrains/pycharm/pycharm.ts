@@ -101,7 +101,7 @@ export class PyCharmResource extends Resource<PyCharmConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settingsZip: { type: 'string', setting: true },
+        settingsZip: { type: 'file', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<PyCharmConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },

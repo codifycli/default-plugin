@@ -50,7 +50,7 @@ export class FileResource extends Resource<FileConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        path: { type: 'directory' },
+        path: { type: 'file' },
         contents: { canModify: true },
         onlyCreate: { type: 'boolean', setting: true },
       },

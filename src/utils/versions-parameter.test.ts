@@ -204,4 +204,18 @@ describe('GlobalVersionParameter', () => {
     expect(await new FakeGlobalParameter(versions, '22.11.0').refresh('>=22', {})).toBe('>=22');
     expect(await new FakeGlobalParameter(versions, '22.11.0').refresh('>=24', {})).toBe('22.11.0');
   });
+
+  it('matches a named default with the tool\'s own matching', async () => {
+    const versions = new FakeVersionsParameter(['pypy3.10.7'], { latest: null, lts: null });
+    expect(await new FakeGlobalParameter(versions, 'pypy3.10.7').refresh('pypy3.10', {})).toBe('pypy3.10');
+    expect(await new FakeGlobalParameter(versions, 'pypy3.10.7').refresh('pypy3.9', {})).toBe('pypy3.10.7');
+    expect(await new FakeGlobalParameter(versions, 'system').refresh('system', {})).toBe('system');
+  });
+
+  it('suggests the listed versions, then the installed ones, then the keywords', async () => {
+    const versions = new FakeVersionsParameter(['20.11.1', '22.12.0'], { latest: null, lts: null });
+    const { suggest } = new FakeGlobalParameter(versions, null).getSettings();
+    expect(await suggest!('', { versions: ['20', '>=22.12'] })).toEqual(['20', '>=22.12', '22.12.0', '20.11.1', 'latest', 'lts', 'current']);
+    expect(await suggest!('22', { versions: ['20'] })).toEqual(['22.12.0']);
+  });
 });

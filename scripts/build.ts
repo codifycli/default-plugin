@@ -9,6 +9,7 @@ import * as url from 'node:url';
 import { MIN_SUPPORTED_CLI_VERSION } from '../src/min-cli-version.js';
 import { createResources } from '../src/plugin-resources.js';
 import { CATEGORY_NAMES, loadGroups, symmetricAlternatives } from '../src/resources/groups.js';
+import { suggestParameters } from '../src/utils/suggest-parameters.js';
 import { CORE_SCHEMAS, CORE_TYPES } from './core-schemas.js';
 
 VerbosityLevel.set(3);
@@ -19,7 +20,9 @@ await $.spawn('npm run rollup -- -f es', { interactive: true });
 
 // The resources' settings, read straight from getSettings() (no CLI, IPC or shell). `requires` is kept for every OS, so
 // the metadata is the same whatever OS builds.
-const descriptions = describeResources('default', createResources());
+const resources = createResources();
+const descriptions = describeResources('default', resources);
+const resourcesByType = new Map(resources.map((r) => [r.getSettings().id, r]));
 
 const schemasMap = new Map<string, JSONSchema>()
 const metadataList: Record<string, unknown>[] = [];
@@ -49,6 +52,8 @@ for (const metadata of metadataList) {
   metadata.requires = requires;
   // Editors show the primary parameters (and the required ones) first, the rest under "More options"
   metadata.primaryParameters = definition?.primaryParameters ?? [];
+  // The dashboard's editor asks the connected CLI for these (folders, installed versions), stored completions or not
+  metadata.suggestParameters = suggestParameters(resourcesByType.get(type)!);
   metadata.import = definition?.import ?? null;
   metadata.destroy = definition?.destroy ?? null;
   metadata.alternatives = alternatives[type] ?? [];

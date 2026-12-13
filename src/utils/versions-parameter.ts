@@ -82,9 +82,22 @@ export abstract class VersionsParameter<C extends StringIndexedObject> extends A
     return null;
   }
 
+  /**
+   * Whether an installed version is the one a named entry (pyenv's pypy3.10, rbenv's jruby-9) refers to, by the tool's
+   * own matching. For the sibling global / default parameter.
+   */
+  async matchesNamed(desired: string, installed: string, config: Partial<C>): Promise<boolean> {
+    return (await this.matchInstalled(desired, [installed], config)) === installed;
+  }
+
   /** The installed versions (concrete), [] when there are none. For the sibling global / default parameter. */
   async installedVersions(config: Partial<C>): Promise<string[]> {
     return (await this.listInstalled(config)) ?? [];
+  }
+
+  /** The keywords this list accepts, for suggestions: `latest`, `lts` where supported, then `current`. */
+  get keywords(): string[] {
+    return [...this.supportedAliases, 'current'];
   }
 
   /** The keyword `current` falls back to when nothing is installed: `lts` when the tool has LTS releases. */

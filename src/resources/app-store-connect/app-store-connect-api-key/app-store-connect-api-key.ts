@@ -77,7 +77,7 @@ export class AppStoreConnectApiKeyResource extends Resource<AppStoreConnectApiKe
       schema,
       parameterSettings: {
         // Only used to set the key up: the saved key is what's tracked
-        keyPath: { setting: true },
+        keyPath: { type: 'file', setting: true },
         keyId: { setting: true },
         issuerId: { setting: true, primary: true },
       },
