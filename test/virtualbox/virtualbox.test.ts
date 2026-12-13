@@ -30,8 +30,8 @@ describe('VirtualBox tests', async () => {
         expect(info).toContain('VMState="poweroff"');
       },
       testModify: {
+        // Only the VM changes: an unchanged virtualbox would plan as a noop, which the modify phase rejects
         modifiedConfigs: [
-          { type: 'virtualbox' },
           {
             type: 'virtualbox-vm',
             vmName: 'codify-test-vbox',

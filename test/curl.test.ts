@@ -11,6 +11,8 @@ describe('curl integration tests', () => {
     await PluginTester.fullTest(pluginPath, [{ type: 'curl' }], {
       // Destroying curl does nothing: the system depends on it
       skipUninstall: true,
+      // Import is turned off for this resource (it isn't something to capture into a config)
+      skipImport: true,
       validateApply: async () => {
         expect((await testSpawn('curl --version')).data).toContain('curl');
       },

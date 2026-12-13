@@ -1,7 +1,14 @@
 import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 export const DOWNLOAD_BASE = 'https://download.virtualbox.org/virtualbox';
-export const KEY_URL = 'https://www.virtualbox.org/download/oracle_vbox_2016.asc';
+/**
+ * Oracle's signing key. The website's copy is the documented one, but it answers 410 Gone to some machines (GitHub's
+ * runners), so the copy next to the apt repository is tried after it.
+ */
+export const KEY_URLS = [
+  'https://www.virtualbox.org/download/oracle_vbox_2016.asc',
+  `${DOWNLOAD_BASE}/debian/oracle_vbox_2016.asc`,
+];
 export const APT_KEY_PATH = '/etc/apt/keyrings/oracle-virtualbox-2016.asc';
 export const APT_SOURCE_PATH = '/etc/apt/sources.list.d/virtualbox.list';
 export const DNF_REPO_PATH = '/etc/yum.repos.d/virtualbox.repo';

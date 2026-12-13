@@ -11,6 +11,8 @@ describe('unzip integration tests', () => {
     await PluginTester.fullTest(pluginPath, [{ type: 'unzip' }], {
       // Destroying unzip does nothing: other software may use it
       skipUninstall: true,
+      // Import is turned off for this resource (it isn't something to capture into a config)
+      skipImport: true,
       validateApply: async () => {
         expect((await testSpawn('unzip -v')).data).toContain('UnZip');
       },

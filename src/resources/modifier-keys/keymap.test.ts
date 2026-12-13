@@ -40,6 +40,10 @@ describe('mergeRemaps', () => {
   it('replaces the swap list when it is declared', () => {
     expect(mergeRemaps({ swap: ['command-control'] }, { swap: ['option-command'] })).toEqual({ swap: ['option-command'] });
     expect(mergeRemaps({ swap: ['command-control'] }, { swap: [] })).toEqual({});
+    // The plan removes a "swap": [] and passes null
+    expect(mergeRemaps({ capsLock: 'escape', swap: ['command-control'] }, { capsLock: 'control', swap: null as never }))
+      .toEqual({ capsLock: 'control' });
+    expect(mergeRemaps({ capsLock: 'escape', swap: ['command-control'] }, { capsLock: null as never })).toEqual({ swap: ['command-control'] });
   });
 
   it('drops a kept remap that conflicts with the config', () => {

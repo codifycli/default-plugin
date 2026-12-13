@@ -243,7 +243,8 @@ export class LibvirtVmResource extends Resource<LibvirtVmConfig> {
       throw new Error(`Give the "${config.vmName}" VM an image (a cloud image) or an iso (an installer) to create it from.`);
     }
 
-    if (!(await FileUtils.fileExists('/dev/kvm'))) {
+    // A character device: fileExists() only answers true for regular files
+    if (!(await FileUtils.exists('/dev/kvm'))) {
       throw new Error('This machine has no /dev/kvm, so libvirt can\'t run VMs with hardware virtualization. Turn on '
         + 'virtualization (VT-x or AMD-V) in the BIOS, or nested virtualization when this machine is itself a VM.');
     }

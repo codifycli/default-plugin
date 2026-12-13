@@ -104,12 +104,13 @@ export function findConflict(remaps: Remaps): null | string {
  * conflicts with a declared one is dropped (the config wins).
  */
 export function mergeRemaps(current: Remaps, desired: Partial<Remaps>): Remaps {
+  // A parameter the plan removes is null ("swap": [] is planned as a removal), and means "none"
   const declaredCaps = desired.capsLock !== undefined;
   const declaredSwap = desired.swap !== undefined;
   const swapsCapsLock = (s: Swap) => swapKeys(s).includes('capsLock');
 
-  let capsLock = declaredCaps ? desired.capsLock : current.capsLock;
-  let swap = declaredSwap ? [...desired.swap!] : [...(current.swap ?? [])];
+  let capsLock = declaredCaps ? desired.capsLock ?? undefined : current.capsLock;
+  let swap = declaredSwap ? [...(desired.swap ?? [])] : [...(current.swap ?? [])];
 
   if (declaredSwap && !declaredCaps && swap.some(swapsCapsLock)) {
     capsLock = undefined;
