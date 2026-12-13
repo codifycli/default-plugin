@@ -1,5 +1,6 @@
 import { SpawnStatus } from '@codifycli/plugin-core';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
+import { PluginProcess } from '@codifycli/plugin-test/dist/plugin-process';
 import { ResourceOperation } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -49,13 +50,30 @@ describe('nerd-fonts resource integration tests', async () => {
           expect((await fontFiles('NerdFontsSymbolsOnly', 'SymbolsNerdFont')).length).toBeGreaterThan(0);
         },
       },
-      validateDestroy: async () => {
-        expect(await fontFiles('Hack', 'HackNerdFont')).toEqual([]);
-        expect(await fontFiles('NerdFontsSymbolsOnly', 'SymbolsNerdFont')).toEqual([]);
-        if (!isMacOS) {
-          await expect(fs.stat(fontDirectory('Hack'))).rejects.toThrow();
-        }
-      },
+      // nerd-fonts is destroyed item by item (destroy mode itemsOnly): the plan is a modify that removes the fonts, so
+      // PluginTester.uninstall (which expects a destroy) can't run it
+      skipUninstall: true,
     });
+
+    const plugin = new PluginProcess(pluginPath);
+    try {
+      await plugin.initialize();
+      const plan = await plugin.plan({
+        core: { type: 'nerd-fonts' },
+        desired: undefined,
+        isStateful: true,
+        state: { fonts: ['NerdFontsSymbolsOnly', 'Hack'] },
+      });
+      expect(plan.parameters).toContainEqual(expect.objectContaining({ name: 'fonts', operation: 'remove' }));
+      await plugin.apply({ planId: plan.planId });
+    } finally {
+      plugin.kill();
+    }
+
+    expect(await fontFiles('Hack', 'HackNerdFont')).toEqual([]);
+    expect(await fontFiles('NerdFontsSymbolsOnly', 'SymbolsNerdFont')).toEqual([]);
+    if (!isMacOS) {
+      await expect(fs.stat(fontDirectory('Hack'))).rejects.toThrow();
+    }
   });
 });
