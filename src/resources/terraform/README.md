@@ -17,7 +17,13 @@ Codify picks the build for your OS and CPU from HashiCorp's release list, downlo
 ]
 ```
 
-Changing `version` installs that release on the next apply.
+Changing `version` installs that release on the next apply. `version` also takes:
+
+- a range like `">=1.4"`: a Terraform you already have is kept when it's inside the range, otherwise Codify installs the newest release inside it. The plan shows which one
+- `"latest"`: the newest release, upgraded when HashiCorp publishes a new one
+- `"current"`: keeps whatever Terraform you have, and installs the newest release only if there's none
+
+`1.9` means the newest 1.9.x.
 
 ## Destroying
 

@@ -21,7 +21,7 @@ import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
   directory: z.string().optional().describe('Directory to install the terraform binary into. Defaults to /usr/local/bin.'),
-  version: z.string().optional().describe('Terraform version to install (e.g. 1.10.3). Defaults to the latest release.'),
+  version: z.string().optional().describe('Terraform version to install: a release (1.10.3, or 1.10 for the newest 1.10.x), a range like ">=1.4" (any installed version inside it is kept, otherwise the newest release inside it is installed), "latest" (upgraded when a new release is out) or "current" (keeps the installed version). Defaults to the latest release.'),
 })
   .describe('Installs the Terraform CLI, HashiCorp\'s infrastructure as code tool, optionally a specific version.');
 
@@ -67,12 +67,15 @@ export class TerraformResource extends Resource<TerraformConfig> {
         },
         version: {
           type: 'version',
+          // plugin-core resolves ranges and keywords with these before create, so create gets a release number
+          versions: { keywords: ['current', 'latest'], releases: () => this.listReleases() },
         }
       },
       refreshInput: {
         keys: ['directory', 'version'],
         defaultValues: {
-          version: 'latest',
+          // Any value makes refresh read the installed version (import writes it, destroy only checks it exists)
+          version: 'current',
         },
       },
       registry: {
@@ -109,12 +112,8 @@ export class TerraformResource extends Resource<TerraformConfig> {
       const versionJson = JSON.parse(versionQuery.data.trim().replaceAll('\n', '')) as TerraformVersionInfo;
       const installedVersion = versionJson.terraform_version;
 
-      if (parameters.version === 'latest') {
-        const latestInfo = await this.getLatestTerraformInfo();
-        results.version = semver.eq(installedVersion, latestInfo.version) ? 'latest' : installedVersion;
-      } else {
-        results.version = installedVersion;
-      }
+      // plugin-core reports it as "latest", ">=1.4" and so on when it fits the config
+      results.version = installedVersion;
     }
 
     return results;
@@ -126,6 +125,7 @@ export class TerraformResource extends Resource<TerraformConfig> {
     const directory = plan.desiredConfig.directory ?? '/usr/local/bin';
     const $ = getPty();
 
+    // A release number: plugin-core resolved latest, current and ranges with listReleases() during the plan
     const releaseInfo = await (version ? this.getReleaseInfo(version) : this.getLatestTerraformInfo());
     if (!releaseInfo) {
       throw new Error(`Resource ${this.getSettings().id} unable to resolve Terraform download url ${version}`);
@@ -196,6 +196,33 @@ ${JSON.stringify(releaseInfo, null, 2)}
       .sort((a, b) =>
         semver.rcompare(a.version, b.version)
       )[0];
+  }
+
+  /**
+   * Every stable Terraform release. HashiCorp's API returns 20 releases a page, newest first; `after` takes the
+   * creation time of the last one to get the next page.
+   */
+  private async listReleases(): Promise<string[]> {
+    const versions: string[] = [];
+    let after: null | string = null;
+
+    for (let page = 0; page < 30; page++) {
+      const url = `${TERRAFORM_RELEASES_API_URL}?limit=20${after ? `&after=${encodeURIComponent(after)}` : ''}`;
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`Unable to fetch the Terraform releases (${response.status})`);
+      }
+
+      const releases = await response.json() as HashicorpReleasesAPIResponse;
+      versions.push(...releases.filter((r) => !r.is_prerelease).map((r) => r.version));
+      if (releases.length < 20) {
+        break;
+      }
+
+      after = releases.at(-1)!.timestamp_created;
+    }
+
+    return versions;
   }
 
   private async getReleaseInfo(version: string): Promise<HashicorpReleaseInfo | null> {

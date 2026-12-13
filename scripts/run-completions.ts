@@ -15,6 +15,9 @@
  *   - The default export is either an async function returning string[] (a fetch completion),
  *     or byPopularity(values) from src/utils/completions.ts when the values are listed most used first,
  *     or `{ mirrorParameter: '$.other' }` (a mirror completion, served client side).
+ *   - Version parameters that declare `versions` (plugin-core) get their keywords (current, latest, lts) added here,
+ *     from the resource's settings, so the scripts only return releases. A version parameter without a script gets a
+ *     completion with only its keywords.
  *   - An optional `export const runner = 'macos'` runs the script on the macOS job instead of
  *     the Linux one, for completions that need a macOS only CLI (xcrun, xcodes, ...).
  */
@@ -27,6 +30,9 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import * as url from 'node:url';
 
+import { ParsedParameterSetting, ParsedResourceSettings } from '@codifycli/plugin-core';
+
+import { createResources } from '../src/plugin-resources.js';
 import type { RankedCompletions } from '../src/utils/completions.js';
 
 const RUNNERS = ['linux', 'macos'] as const;
@@ -97,6 +103,7 @@ async function loadModules(): Promise<CompletionModule[]> {
   }).sort();
 
   const modules: CompletionModule[] = [];
+  const keywords = versionKeywords();
   for (const file of files) {
     const filename = path.basename(file, '.ts');
     const dotIndex = filename.indexOf('.');
@@ -117,7 +124,10 @@ async function loadModules(): Promise<CompletionModule[]> {
     }
 
     if (typeof mod.default === 'function') {
-      modules.push({ file, resourceType, parameterPath, runner: moduleRunner, kind: 'fetch', fetch: mod.default });
+      const extra = keywords.get(`${resourceType} ${parameterPath}`) ?? [];
+      keywords.delete(`${resourceType} ${parameterPath}`);
+      const fetch = extra.length === 0 ? mod.default : withKeywords(mod.default, extra);
+      modules.push({ file, resourceType, parameterPath, runner: moduleRunner, kind: 'fetch', fetch });
     } else if (typeof mod.default?.mirrorParameter === 'string') {
       modules.push({
         file, resourceType, parameterPath, runner: moduleRunner, kind: 'mirror', mirrorParameter: mod.default.mirrorParameter,
@@ -127,7 +137,45 @@ async function loadModules(): Promise<CompletionModule[]> {
     }
   }
 
+  // Version parameters without a script still get their keywords
+  for (const [key, extra] of keywords) {
+    const [resourceType, parameterPath] = key.split(' ');
+    modules.push({
+      file: `(keywords of ${resourceType} ${parameterPath})`,
+      resourceType,
+      parameterPath,
+      runner: 'linux',
+      kind: 'fetch',
+      fetch: async () => extra,
+    });
+  }
+
   return modules;
+}
+
+/**
+ * The keywords of every version parameter that declares `versions` (`nvm $.nodeVersions` → current, latest, lts),
+ * keyed by `<resource type> <parameter path>`.
+ */
+function versionKeywords(): Map<string, string[]> {
+  const result = new Map<string, string[]>();
+  for (const resource of createResources()) {
+    const settings = new ParsedResourceSettings(resource.getSettings());
+    for (const [name, setting] of Object.entries(settings.parameterSettings as Record<string, ParsedParameterSetting>)) {
+      if (setting.versions?.declared) {
+        result.set(`${settings.id} $.${name}`, setting.versions.keywords);
+      }
+    }
+  }
+
+  return result;
+}
+
+function withKeywords(fetch: () => Promise<string[] | RankedCompletions>, extra: string[]) {
+  return async (): Promise<string[] | RankedCompletions> => {
+    const result = await fetch();
+    return Array.isArray(result) ? [...extra, ...result] : { ...result, ranked: [...extra, ...result.ranked] };
+  };
 }
 
 // ---------------------------------------------------------------------------

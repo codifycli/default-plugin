@@ -85,6 +85,45 @@ describe('VersionsParameter', () => {
   });
 });
 
+describe('VersionsParameter: current and ranges', () => {
+  it('current is met by any installed version and installs the LTS only when nothing is', async () => {
+    const p = new FakeVersionsParameter(['20.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    expect(await p.refresh(['current'], {})).toEqual(['current']);
+
+    await p.addItem('current', plan(['current']));
+    expect(p.installs).toEqual([]);
+
+    const empty = new FakeVersionsParameter([], { latest: '25.2.1', lts: '24.11.1' });
+    await empty.addItem('current', plan(['current']));
+    expect(empty.installs).toEqual(['24.11.1']);
+  });
+
+  it('a range is met by the newest installed version inside it', async () => {
+    const p = new FakeVersionsParameter(['20.11.1', '22.12.0', '24.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    expect(await p.refresh(['>=22.12'], {})).toEqual(['20.11.1', '22.12.0', '>=22.12']);
+    expect(await p.refresh(['>=26'], {})).toEqual(['20.11.1', '22.12.0', '24.11.1']);
+  });
+
+  it('installs the LTS (else latest) release for a range nothing fits', async () => {
+    const p = new FakeVersionsParameter(['20.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    await p.addItem('>=22.12', plan(['>=22.12']));
+    expect(p.installs).toEqual(['24.11.1']);
+
+    const onlyLatest = new FakeVersionsParameter(['20.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    await onlyLatest.addItem('>=25', plan(['>=25']));
+    expect(onlyLatest.installs).toEqual(['25.2.1']);
+
+    const none = new FakeVersionsParameter(['20.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    await expect(none.addItem('^21', plan(['^21']))).rejects.toThrow('Unable to find a release for "^21"');
+  });
+
+  it('removes the version a range or current matched', async () => {
+    const p = new FakeVersionsParameter(['20.11.1', '22.12.0'], { latest: '25.2.1', lts: '24.11.1' });
+    await p.removeItem('>=22', plan([], ['>=22']));
+    expect(p.uninstalls).toEqual(['22.12.0']);
+  });
+});
+
 describe('parseNodeReleaseList', () => {
   it('parses fnm list and list-remote output', () => {
     expect(parseNodeReleaseList('* v22.11.0 default, lts-latest\n* v25.2.1\n* system')).toEqual([
@@ -145,5 +184,30 @@ describe('GlobalVersionParameter', () => {
     await global.modify('latest', 'lts', { desiredConfig: {} } as unknown as Plan<FakeConfig>);
     await global.add('22', { desiredConfig: {} } as unknown as Plan<FakeConfig>);
     expect(global.sets).toEqual(['25.2.1', '22']);
+  });
+
+  it('current keeps the default unless a range of the versions list rules it out', async () => {
+    const versions = new FakeVersionsParameter(['20.11.1', '24.11.1'], { latest: '25.2.1', lts: '24.11.1' });
+    expect(await new FakeGlobalParameter(versions, '20.11.1').refresh('current', {})).toBe('current');
+    expect(await new FakeGlobalParameter(versions, '20.11.1').refresh('current', { versions: ['>=22.12'] })).toBe('20.11.1');
+    expect(await new FakeGlobalParameter(versions, '24.11.1').refresh('current', { versions: ['>=22.12'] })).toBe('current');
+
+    const global = new FakeGlobalParameter(versions, '20.11.1');
+    await global.modify('current', '20.11.1', { desiredConfig: { versions: ['>=22.12'] } } as unknown as Plan<FakeConfig>);
+    expect(global.sets).toEqual(['24.11.1']);
+  });
+
+  it('current sets the newest installed version when there is no default', async () => {
+    const versions = new FakeVersionsParameter(['20.11.1', '22.12.0'], { latest: '25.2.1', lts: '24.11.1' });
+    const global = new FakeGlobalParameter(versions, null);
+    await global.add('current', { desiredConfig: {} } as unknown as Plan<FakeConfig>);
+    expect(global.sets).toEqual(['22.12.0']);
+  });
+
+  it('matches versions by segment and ranges by semver', async () => {
+    const versions = new FakeVersionsParameter(['22.11.0'], { latest: '25.2.1', lts: '24.11.1' });
+    expect(await new FakeGlobalParameter(versions, '22.11.0').refresh('22', {})).toBe('22');
+    expect(await new FakeGlobalParameter(versions, '22.11.0').refresh('>=22', {})).toBe('>=22');
+    expect(await new FakeGlobalParameter(versions, '22.11.0').refresh('>=24', {})).toBe('22.11.0');
   });
 });

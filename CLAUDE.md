@@ -641,15 +641,36 @@ The CLI shows parameters with labels made from their names (`nodeVersions` => "N
 "SSH key path", `backoffMs` => "Backoff (ms)"). When that reads wrong, set a title on the field:
 `.meta({ title: 'CLAUDE.md' })`. The dashboard's forms use the same title.
 
-### "latest" / "lts" Keywords for Version-List Parameters
+### Version Keywords and Ranges
+
+Every parameter with `type: 'version'` (or a list with `itemType: 'version'`) is matched by plugin-core (3.4+):
+release numbers by segment (`1.10` is any 1.10.x), npm style ranges (`>=1.4`, `^22`) and the keywords `current`
+(whatever is installed), `latest` and `lts` (the newest (LTS) release, rolling). After refresh, plugin-core reports an
+installed version that fits the config with the config's wording, so plan converges and `codify import` keeps a range
+the system fits (one it doesn't becomes the installed version). Declare `versions` on the parameter to accept keywords
+and ranges explicitly: plugin-core validates them, the completions runner adds the keywords to the suggestions, and
+with `releases` the plan resolves what nothing installed fits to a release, so `create` only receives release numbers
+(terraform does this). Refresh only reports the installed version.
+
+| In the config | Plan | Import |
+|---|---|---|
+| `1.10.3` / `1.10` | install it if it's missing | kept if installed, else the installed version |
+| `>=1.4` | nothing if an installed version fits, else install the newest (LTS) release inside it | kept if something fits, else the installed version |
+| `current` | nothing if anything is installed, else install the newest LTS (else newest) release | kept if anything is installed |
+| `lts` / `latest` | upgrade when a newer release is out | kept while on the newest, else the installed version |
+
+Destroy (and `codify uninstall` of a template) removes the version an entry matched, also for `current` and ranges.
 
 When a resource manages a list of installed versions (nvm, fnm, pyenv, rbenv, goenv, asdf-plugin, xcodes), extend
 `VersionsParameter` from `src/utils/versions-parameter.ts` instead of `ArrayStatefulParameter`. It implements the
-`latest` / `lts` keywords once; subclasses only describe how to talk to their CLI.
+keywords and ranges once (it declares `versions` for them); subclasses only describe how to talk to their CLI.
 
-**Semantics are rolling:** every plan resolves a keyword to the newest release available right now. If that release
-isn't installed, the plan proposes installing it (older installs are kept). Once installed, `refresh()` relabels it
-with the keyword so the plan converges. Import without a config returns concrete versions.
+**`latest` / `lts` are rolling:** every plan resolves a keyword to the newest release available right now. If that
+release isn't installed, the plan proposes installing it (older installs are kept). Once installed, `refresh()`
+relabels it with the keyword so the plan converges. Import without a config returns concrete versions. `current` and
+ranges are met by any installed version that fits; when none does they install through `lts` (else `latest`), or
+through `listAvailable()` for a range when the subclass implements it (needed for ranges with an upper bound, like
+`^20`).
 
 ```typescript
 export class MyVersionsParameter extends VersionsParameter<MyConfig> {
@@ -677,9 +698,12 @@ export class MyVersionsParameter extends VersionsParameter<MyConfig> {
   `src/utils/version-aliases.test.ts`; add parsing tests next to them rather than in integration tests.
 - The sibling global/default parameter extends `GlobalVersionParameter` (`src/utils/global-version-parameter.ts`) and
   only implements `readGlobal` / `setGlobal` / `remove`. It resolves keywords through the versions parameter so both
-  always agree on what a keyword means. Build its schema with `globalVersionSchema(supportedAliases, description)`.
-- Add the keywords as hardcoded first entries in the versions parameter's completions file. The global's completions
-  should mirror the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords carry over.
+  always agree on what a keyword means. `current` keeps the default unless a range of the versions list rules it out
+  (templates write the tool's minimum there, `[">=22.12"]`): then the newest installed version inside the ranges
+  becomes the default. Build its schema with `globalVersionSchema(supportedAliases, description)`.
+- The completions runner adds the keywords of parameters that declare `versions` (`current` included, which the CLI
+  leaves out of its suggestions and the dashboard ranks after `lts` / `latest`). The global's completions should mirror
+  the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords carry over.
 - Completion filenames must start with the resource **id** (`fnm.$.nodeVersions.ts`), not the folder name.
 
 ### defaultConfig and exampleConfigs
