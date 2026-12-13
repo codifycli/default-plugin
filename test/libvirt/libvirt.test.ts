@@ -38,56 +38,55 @@ describe('libvirt tests', { skip: !Utils.isLinux() }, async () => {
   });
 
   it.skipIf(!hasKvm)('Can create, change, start and delete a VM from a cloud image', { timeout: 1_200_000 }, async () => {
-    await PluginTester.fullTest(pluginPath, [
-      { type: 'libvirt' },
-      {
-        type: 'libvirt-vm',
-        vmName: 'codify-test-vm',
-        image,
-        osVariant: 'debian12',
-        memory: 1024,
-        cpus: 1,
-        diskSize: 4,
-        cloudInit: { packages: ['htop'] },
-        running: false,
-      },
-    ], {
-      validateApply: async () => {
-        expect((await virsh('domstate codify-test-vm')).data.trim()).toBe('shut off');
-        expect((await virsh('dumpxml --inactive codify-test-vm')).data).toContain("<memory unit='KiB'>1048576</memory>");
-        expect(await testSpawn('test -f /var/lib/libvirt/images/codify-test-vm.qcow2')).toMatchObject({ status: SpawnStatus.SUCCESS });
-        expect(await testSpawn('test -f /var/lib/libvirt/images/codify-test-vm-cloud-init.iso')).toMatchObject({ status: SpawnStatus.SUCCESS });
-      },
-      testModify: {
-        modifiedConfigs: [
-          { type: 'libvirt' },
-          {
-            type: 'libvirt-vm',
-            vmName: 'codify-test-vm',
-            image,
-            osVariant: 'debian12',
-            memory: 1536,
-            cpus: 2,
-            diskSize: 6,
-            cloudInit: { packages: ['htop'] },
-            running: true,
-            autostart: true,
-          },
-        ],
-        validateModify: async () => {
-          expect((await virsh('domstate codify-test-vm')).data.trim()).toBe('running');
-          const xml = (await virsh('dumpxml --inactive codify-test-vm')).data;
-          expect(xml).toContain("<memory unit='KiB'>1572864</memory>");
-          expect(xml).toMatch(/<vcpu[^>]*>2<\/vcpu>/);
-          expect((await virsh('domblkinfo codify-test-vm vda')).data).toMatch(/Capacity:\s+6442450944/);
-          expect((await virsh('dominfo codify-test-vm')).data).toMatch(/Autostart:\s+enable/);
+    const vm = {
+      type: 'libvirt-vm',
+      vmName: 'codify-test-vm',
+      image,
+      osVariant: 'debian12',
+      memory: 1024,
+      cpus: 1,
+      diskSize: 4,
+      cloudInit: { packages: ['htop'] },
+      running: false,
+    };
+    const changedVm = { ...vm, memory: 1536, cpus: 2, diskSize: 6, running: true, autostart: true };
+
+    let failed = false;
+    try {
+      // Uninstalled below: the VM has to go before libvirt
+      await PluginTester.fullTest(pluginPath, [{ type: 'libvirt' }, vm], {
+        skipUninstall: true,
+        validateApply: async () => {
+          expect((await virsh('domstate codify-test-vm')).data.trim()).toBe('shut off');
+          expect((await virsh('dumpxml --inactive codify-test-vm')).data).toContain("<memory unit='KiB'>1048576</memory>");
+          expect(await testSpawn('test -f /var/lib/libvirt/images/codify-test-vm.qcow2')).toMatchObject({ status: SpawnStatus.SUCCESS });
+          expect(await testSpawn('test -f /var/lib/libvirt/images/codify-test-vm-cloud-init.iso')).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
-      },
-      validateDestroy: async () => {
-        expect(await virsh('domstate codify-test-vm')).toMatchObject({ status: SpawnStatus.ERROR });
-        expect(await testSpawn('test -e /var/lib/libvirt/images/codify-test-vm.qcow2')).toMatchObject({ status: SpawnStatus.ERROR });
-        expect(await testSpawn('test -e /var/lib/libvirt/images/codify-test-vm-cloud-init.iso')).toMatchObject({ status: SpawnStatus.ERROR });
-      },
-    });
+        testModify: {
+          // Only the VM changes: an unchanged libvirt would plan as a noop, which the modify phase rejects
+          modifiedConfigs: [changedVm],
+          validateModify: async () => {
+            expect((await virsh('domstate codify-test-vm')).data.trim()).toBe('running');
+            const xml = (await virsh('dumpxml --inactive codify-test-vm')).data;
+            expect(xml).toContain("<memory unit='KiB'>1572864</memory>");
+            expect(xml).toMatch(/<vcpu[^>]*>2<\/vcpu>/);
+            expect((await virsh('domblkinfo codify-test-vm vda')).data).toMatch(/Capacity:\s+6442450944/);
+            expect((await virsh('dominfo codify-test-vm')).data).toMatch(/Autostart:\s+enable/);
+          },
+        },
+      });
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      await PluginTester.uninstall(pluginPath, [changedVm], failed ? undefined : {
+        validateDestroy: async () => {
+          expect(await virsh('domstate codify-test-vm')).toMatchObject({ status: SpawnStatus.ERROR });
+          expect(await testSpawn('test -e /var/lib/libvirt/images/codify-test-vm.qcow2')).toMatchObject({ status: SpawnStatus.ERROR });
+          expect(await testSpawn('test -e /var/lib/libvirt/images/codify-test-vm-cloud-init.iso')).toMatchObject({ status: SpawnStatus.ERROR });
+        },
+      });
+      await PluginTester.uninstall(pluginPath, [{ type: 'libvirt' }]);
+    }
   });
 });
