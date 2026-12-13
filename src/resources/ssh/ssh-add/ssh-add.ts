@@ -23,7 +23,7 @@ export class SshAddResource extends Resource<SshAddConfig> {
       schema,
       parameterSettings: {
         path: {
-          type: 'directory'
+          type: 'file'
         },
         appleUseKeychain: {
           type: 'boolean'

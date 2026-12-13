@@ -101,7 +101,7 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settingsZip: { type: 'string', setting: true },
+        settingsZip: { type: 'file', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<IntellijIdeaConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },

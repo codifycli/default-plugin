@@ -95,7 +95,7 @@ export class GithubCliSshKeyResource extends Resource<GithubCliSshKeyConfig> {
       dependencies: ['github-cli', 'github-cli-auth', 'ssh-key'],
       parameterSettings: {
         title: {},
-        keyFile: {},
+        keyFile: { type: 'file' },
         keyType: {},
       },
       allowMultiple: {

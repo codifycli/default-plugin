@@ -8,7 +8,7 @@ import {
 } from '@codifycli/plugin-core';
 import { StringIndexedObject } from '@codifycli/schemas';
 
-import { newestVersion } from './version-aliases.js';
+import { isStableVersion, newestVersion, stripV } from './version-aliases.js';
 import { VersionsParameter } from './versions-parameter.js';
 
 /**
@@ -38,6 +38,18 @@ export abstract class GlobalVersionParameter<C extends StringIndexedObject>
       // Not 'version': plugin-core would report `current` for any default, but `current` here also depends on the
       // ranges of the versions list (see refresh), so this parameter labels its own value.
       type: 'string',
+      // The versions typed into the versions list, then the ones installed, then the keywords
+      suggest: async (query, parameters) => {
+        const listed = parameters[this.versions.key];
+        const installed = await this.versions.installedVersions(parameters as Partial<C>).catch(() => [] as string[]);
+        const values = [
+          ...(Array.isArray(listed) ? listed.filter((v): v is string => typeof v === 'string') : []),
+          ...[...installed].reverse(),
+          ...this.versions.keywords,
+        ];
+        const q = query.toLowerCase();
+        return [...new Set(values)].filter((v) => v.toLowerCase().includes(q));
+      },
     };
   }
 
@@ -78,6 +90,11 @@ export abstract class GlobalVersionParameter<C extends StringIndexedObject>
     const insideRanges = this.ranges(config).every((range) => versionMatches(range, current));
     if (desired === 'current') {
       return insideRanges;
+    }
+
+    // Names (pypy3.10, miniconda3, jruby-9): only the tool knows what they cover, like in the versions list
+    if (!isVersionRange(desired) && !isStableVersion(stripV(desired))) {
+      return desired === current || this.versions.matchesNamed(desired, current, config);
     }
 
     return versionMatches(desired, current) && (!isVersionRange(desired) || insideRanges);

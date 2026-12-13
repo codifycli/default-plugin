@@ -542,8 +542,16 @@ parameterSettings: {
   // Boolean setting (not tracked in state)
   skipAlreadyInstalledCasks: { type: 'boolean', default: true, setting: true },
 
-  // Directory path (~ expansion + path aware comparison)
+  // Directory path (~ expansion + path aware comparison). Suggests the folders under what's typed
   directory: { type: 'directory' },
+
+  // File path (same expansion and comparison as directory). Suggests files and folders under what's typed: use it for
+  // keys, settings zips, symlink targets, anything that points at a file
+  keyFile: { type: 'file' },
+
+  // Your own suggestions from the user's machine (CLI prompts, the dashboard when a CLI is connected):
+  // what they typed and the other values of the resource being edited
+  profile: { suggest: async (query, parameters) => readAwsProfiles() },
 
   // Modifiable array of directories
   paths: { canModify: true, itemType: 'directory' },

@@ -106,7 +106,7 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
         awsAccessKeyId: { canModify: true },
         awsSecretAccessKey: { canModify: true, isSensitive: true },
         sso: { canModify: true },
-        csvCredentials: { type: 'directory', setting: true }, // Type setting means it won't be included in the plan calculation
+        csvCredentials: { type: 'file', setting: true }, // Type setting means it won't be included in the plan calculation
         output: { default: 'json', canModify: true },
         profile: { default: 'default', canModify: true },
         metadataServiceNumAttempts: { canModify: true, setting: true },

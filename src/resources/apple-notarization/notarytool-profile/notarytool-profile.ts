@@ -82,7 +82,7 @@ export class NotarytoolProfileResource extends Resource<NotarytoolProfileConfig>
       parameterSettings: {
         appleId: { setting: true, primary: true },
         teamId: { setting: true, primary: true },
-        keyPath: { type: 'directory', setting: true },
+        keyPath: { type: 'file', setting: true },
         keyId: { setting: true },
         issuer: { setting: true },
       },

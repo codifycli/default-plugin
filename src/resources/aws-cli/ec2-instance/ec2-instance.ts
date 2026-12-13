@@ -129,7 +129,7 @@ export class Ec2InstanceResource extends Resource<Ec2InstanceConfig> {
         instanceType: { default: 't3.micro', canModify: true, primary: true },
         image: { default: 'ubuntu-24.04', primary: true },
         state: { default: 'running', canModify: true },
-        sshPublicKey: { type: 'directory', setting: true, primary: true },
+        sshPublicKey: { type: 'file', setting: true, primary: true },
         userData: { setting: true, primary: true },
         // Read from the config, not from AWS: they are used to find or launch the instance
         profile: { setting: true },
