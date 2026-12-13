@@ -83,6 +83,8 @@ import { VercelProjectResource } from './resources/vercel/vercel-project/vercel-
 import { NetlifyResource } from './resources/netlify/netlify.js';
 import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-auth.js';
 import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
+import { NerdFontsResource } from './resources/nerd-fonts/nerd-fonts.js';
+import { StarshipResource } from './resources/starship/starship.js';
 import { ActionResource } from './resources/scripting/action.js';
 import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
 import { AliasResource } from './resources/shell/alias/alias-resource.js';
@@ -311,5 +313,7 @@ export function createResources(): Resource<any>[] {
     new NetlifyResource(),
     new NetlifyAuthResource(),
     new NetlifySiteResource(),
+    new NerdFontsResource(),
+    new StarshipResource(),
   ];
 }
