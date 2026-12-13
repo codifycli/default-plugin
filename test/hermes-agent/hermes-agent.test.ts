@@ -63,8 +63,10 @@ describe('hermes-agent resource integration tests', { timeout: 900_000 }, () => 
           const config = await readConfig();
           expect(config.model.default).toBe('anthropic/claude-sonnet-4.6');
           expect(config.approvals.mode).toBe('smart');
-          expect(config.timezone).toBeUndefined();
-          expect(config.mcp_servers['codify-test-fs']).toBeUndefined();
+          // Without state Codify only manages what the config declares: the timezone and the server the first
+          // config had are no longer declared, so they stay (the README's "keys you don't declare stay")
+          expect(config.timezone).toBe('America/New_York');
+          expect(config.mcp_servers['codify-test-fs'].command).toBe('npx');
           expect(config.mcp_servers['codify-test-remote'].url).toBe('https://mcp.example.com/mcp');
           expect(await readEnv()).toContain('CODIFY_TEST_KEY=second');
         },

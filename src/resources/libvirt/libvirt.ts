@@ -123,7 +123,7 @@ export class LibvirtResource extends Resource<LibvirtConfig> {
       await addUserToGroup();
     }
 
-    if (!(await FileUtils.fileExists('/dev/kvm'))) {
+    if (!(await FileUtils.exists('/dev/kvm'))) {
       Utils.log('This machine has no /dev/kvm, so VMs would be emulated instead of using hardware virtualization. '
         + 'Turn on virtualization (VT-x or AMD-V) in the BIOS, or nested virtualization when this machine is itself a VM.');
     }

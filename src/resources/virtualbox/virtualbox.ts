@@ -19,7 +19,7 @@ import path from 'node:path';
 
 import { downloadFile } from '../../utils/download.js';
 import { shellArg } from '../../utils/shell-escape.js';
-import { APT_KEY_PATH, APT_SOURCE_PATH, aptSourceLine, archHostModulePackages, debianCodename, DNF_REPO_PATH, DOWNLOAD_BASE, hasExtensionPack, KEY_URL, linuxPackageName, listVms, macDmgName, parseVersion } from './virtualbox-utils.js';
+import { APT_KEY_PATH, APT_SOURCE_PATH, aptSourceLine, archHostModulePackages, debianCodename, DNF_REPO_PATH, DOWNLOAD_BASE, hasExtensionPack, KEY_URLS, linuxPackageName, listVms, macDmgName, parseVersion } from './virtualbox-utils.js';
 
 const MAC_APP = '/Applications/VirtualBox.app';
 
@@ -180,7 +180,7 @@ async function installOnLinux(version: string): Promise<void> {
     // The kernel modules are built when the package installs, against the running kernel's headers
     await Utils.installViaPkgMgr('gcc make perl', undefined, PackageManager.APT);
     await installHeaders(`linux-headers-$(uname -r)`, PackageManager.APT);
-    await downloadFile(KEY_URL, APT_KEY_PATH, { requiresRoot: true });
+    await downloadKey();
     await writeRootFile(APT_SOURCE_PATH, aptSourceLine(codename) + '\n');
     Utils.log(`Added Oracle's VirtualBox repository to ${APT_SOURCE_PATH}.`);
     await Utils.installViaPkgMgr(linuxPackageName(version, 'debian'), undefined, PackageManager.APT);
@@ -200,6 +200,21 @@ async function installOnLinux(version: string): Promise<void> {
 }
 
 /** Headers for the running kernel. Cloud and custom kernels may have none in the repositories: the install goes on. */
+/** Oracle's apt signing key, from the first of KEY_URLS that answers */
+async function downloadKey(): Promise<void> {
+  let lastError: unknown;
+  for (const url of KEY_URLS) {
+    try {
+      await downloadFile(url, APT_KEY_PATH, { requiresRoot: true });
+      return;
+    } catch (error) {
+      lastError = error;
+    }
+  }
+
+  throw lastError;
+}
+
 async function installHeaders(pkg: string, manager: PackageManager): Promise<void> {
   try {
     await Utils.installViaPkgMgr(pkg, undefined, manager);
