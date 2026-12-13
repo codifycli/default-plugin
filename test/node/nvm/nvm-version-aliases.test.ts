@@ -30,3 +30,37 @@ describe('nvm latest / lts keywords', () => {
     });
   });
 });
+
+describe('nvm current and ranges', () => {
+  const pluginPath = path.resolve('./src/index.ts');
+
+  it('Keeps an existing default with current and only switches it when a range rules it out', { timeout: 500000 }, async () => {
+    // An older Node is installed and the default, like on a machine that already had nvm
+    await PluginTester.install(pluginPath, [{ type: 'nvm', nodeVersions: ['20'], global: '20' }]);
+
+    const keep = { type: 'nvm', nodeVersions: ['current'], global: 'current' };
+    await PluginTester.fullTest(pluginPath, [keep], {
+      skipUninstall: true,
+      validateApply: async () => {
+        expect((await testSpawn('node --version')).data.trim()).toMatch(/^v20\./);
+        await expectConverged(pluginPath, keep);
+      },
+      validateImport: (results) => {
+        expect(results[0]?.parameters.nodeVersions).toContain('current');
+        expect(results[0]?.parameters.global).toBe('current');
+      },
+    });
+
+    // A tool needs Node 22.12 or newer: the range installs a release inside it and current moves the default there
+    const needsNewer = { type: 'nvm', nodeVersions: ['current', '>=22.12'], global: 'current' };
+    await PluginTester.fullTest(pluginPath, [needsNewer], {
+      validateApply: async () => {
+        const version = (await testSpawn('node --version')).data.trim();
+        const [major, minor] = version.slice(1).split('.').map(Number);
+        expect(major > 22 || (major === 22 && minor >= 12)).toBe(true);
+        expect((await testSpawn('nvm ls --no-colors')).data).toMatch(/v20\./);
+        await expectConverged(pluginPath, needsNewer);
+      },
+    });
+  });
+});
