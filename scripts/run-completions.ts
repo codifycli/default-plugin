@@ -163,7 +163,8 @@ function versionKeywords(): Map<string, string[]> {
     const settings = new ParsedResourceSettings(resource.getSettings());
     for (const [name, setting] of Object.entries(settings.parameterSettings as Record<string, ParsedParameterSetting>)) {
       if (setting.versions?.declared) {
-        result.set(`${settings.id} $.${name}`, setting.versions.keywords);
+        // current and latest always work; lts only when the parameter has an lts hook
+        result.set(`${settings.id} $.${name}`, ['current', 'latest', ...(setting.versions.hasLts ? ['lts'] : [])]);
       }
     }
   }

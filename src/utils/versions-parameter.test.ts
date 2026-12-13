@@ -34,9 +34,14 @@ function plan(desired: string[] | null, current: string[] | null = null): Plan<F
 }
 
 describe('VersionsParameter', () => {
-  it('converges when keyword targets are installed', async () => {
+  it('reports installed versions as they are and gives plugin-core the newest releases', async () => {
+    // plugin-core labels them with the config's wording (lts, >=22.12, current) using these hooks
     const p = new FakeVersionsParameter(['22.11.0', '24.11.1', '25.2.1'], { latest: '25.2.1', lts: '24.11.1' });
-    expect(await p.refresh(['22', 'lts', 'latest'], {})).toEqual(['22', 'lts', 'latest']);
+    expect(await p.refresh(['22', 'lts', 'latest'], {})).toEqual(['22.11.0', '24.11.1', '25.2.1']);
+
+    const settings = p.getSettings();
+    expect(await settings.latest!({})).toBe('25.2.1');
+    expect(typeof settings.lts === 'function' && await settings.lts({})).toBe('24.11.1');
   });
 
   it('returns concrete versions for import', async () => {
@@ -44,13 +49,10 @@ describe('VersionsParameter', () => {
     expect(await p.refresh(null, {})).toEqual(['22.11.0', '25.2.1']);
   });
 
-  it('rolls forward: a new release un-matches the keyword and add installs the concrete release', async () => {
+  it('installs the concrete release when a keyword reaches it (the plan could not look it up)', async () => {
     const p = new FakeVersionsParameter(['25.2.1'], { latest: '26.0.0', lts: null });
-    expect(await p.refresh(['latest'], {})).toEqual(['25.2.1']);
-
     await p.addItem('latest', plan(['latest']));
     expect(p.installs).toEqual(['26.0.0']);
-    expect(await p.refresh(['latest'], {})).toEqual(['25.2.1', 'latest']);
   });
 
   it('never passes a keyword to install', async () => {
@@ -88,20 +90,12 @@ describe('VersionsParameter', () => {
 describe('VersionsParameter: current and ranges', () => {
   it('current is met by any installed version and installs the LTS only when nothing is', async () => {
     const p = new FakeVersionsParameter(['20.11.1'], { latest: '25.2.1', lts: '24.11.1' });
-    expect(await p.refresh(['current'], {})).toEqual(['current']);
-
     await p.addItem('current', plan(['current']));
     expect(p.installs).toEqual([]);
 
     const empty = new FakeVersionsParameter([], { latest: '25.2.1', lts: '24.11.1' });
     await empty.addItem('current', plan(['current']));
     expect(empty.installs).toEqual(['24.11.1']);
-  });
-
-  it('a range is met by the newest installed version inside it', async () => {
-    const p = new FakeVersionsParameter(['20.11.1', '22.12.0', '24.11.1'], { latest: '25.2.1', lts: '24.11.1' });
-    expect(await p.refresh(['>=22.12'], {})).toEqual(['20.11.1', '22.12.0', '>=22.12']);
-    expect(await p.refresh(['>=26'], {})).toEqual(['20.11.1', '22.12.0', '24.11.1']);
   });
 
   it('installs the LTS (else latest) release for a range nothing fits', async () => {

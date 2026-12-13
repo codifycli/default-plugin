@@ -9,7 +9,6 @@ export interface HashicorpReleaseInfo {
   }>,
   is_prerelease: boolean,
   name: string,
-  timestamp_created: string,
   version: string,
 }
 

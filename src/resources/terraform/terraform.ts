@@ -26,6 +26,7 @@ export const schema = z.object({
   .describe('Installs the Terraform CLI, HashiCorp\'s infrastructure as code tool, optionally a specific version.');
 
 const TERRAFORM_RELEASES_API_URL = 'https://api.releases.hashicorp.com/v1/releases/terraform';
+const TERRAFORM_RELEASES_INDEX_URL = 'https://releases.hashicorp.com/terraform/index.json';
 const TERRAFORM_RELEASE_INFO_API_URL = (version: string) => `https://api.releases.hashicorp.com/v1/releases/terraform/${version}`;
 
 export type TerraformConfig = z.infer<typeof schema>;
@@ -68,7 +69,9 @@ export class TerraformResource extends Resource<TerraformConfig> {
         version: {
           type: 'version',
           // plugin-core resolves ranges and keywords with these before create, so create gets a release number
-          versions: { keywords: ['current', 'latest'], releases: () => this.listReleases() },
+          latest: async () => (await this.getLatestTerraformInfo()).version,
+          exists: (version) => this.releaseExists(version),
+          releases: () => this.listReleases(),
         }
       },
       refreshInput: {
@@ -198,31 +201,20 @@ ${JSON.stringify(releaseInfo, null, 2)}
       )[0];
   }
 
-  /**
-   * Every stable Terraform release. HashiCorp's API returns 20 releases a page, newest first; `after` takes the
-   * creation time of the last one to get the next page.
-   */
+  /** Every Terraform release, from HashiCorp's index of the whole history (one request). */
   private async listReleases(): Promise<string[]> {
-    const versions: string[] = [];
-    let after: null | string = null;
-
-    for (let page = 0; page < 30; page++) {
-      const url = `${TERRAFORM_RELEASES_API_URL}?limit=20${after ? `&after=${encodeURIComponent(after)}` : ''}`;
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`Unable to fetch the Terraform releases (${response.status})`);
-      }
-
-      const releases = await response.json() as HashicorpReleasesAPIResponse;
-      versions.push(...releases.filter((r) => !r.is_prerelease).map((r) => r.version));
-      if (releases.length < 20) {
-        break;
-      }
-
-      after = releases.at(-1)!.timestamp_created;
+    const response = await fetch(TERRAFORM_RELEASES_INDEX_URL);
+    if (!response.ok) {
+      throw new Error(`Unable to fetch the Terraform releases (${response.status})`);
     }
 
-    return versions;
+    const index = await response.json() as { versions: Record<string, unknown> };
+    return Object.keys(index.versions);
+  }
+
+  private async releaseExists(version: string): Promise<boolean> {
+    const response = await fetch(TERRAFORM_RELEASE_INFO_API_URL(version));
+    return response.ok;
   }
 
   private async getReleaseInfo(version: string): Promise<HashicorpReleaseInfo | null> {

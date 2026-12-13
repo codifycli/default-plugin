@@ -12,6 +12,7 @@ import { StringIndexedObject } from '@codifycli/schemas';
 import {
   isClaimedBy,
   isVersionAlias,
+  isStableVersion,
   newestVersion,
   normalizeVersions,
   VersionAlias,
@@ -55,9 +56,10 @@ export abstract class VersionsParameter<C extends StringIndexedObject> extends A
     return {
       type: 'array',
       itemType: 'version',
-      // Validated by plugin-core, and read by the completions runner (it adds the keywords to the suggestions)
-      versions: { keywords: ['current', ...this.supportedAliases], ranges: true },
-      // refresh() relabels installed versions with the desired entries they satisfy, so strict equality is correct.
+      // plugin-core labels the installed versions with the config's wording (strict equality is then correct),
+      // resolves keywords with these hooks during the plan and caches the answers for an hour
+      latest: (config) => this.resolveAlias('latest', [], config),
+      ...(this.supportedAliases.includes('lts') ? { lts: (config: Partial<C>) => this.resolveAlias('lts', [], config) } : {}),
       isElementEqual: (desired: string, current: string) => desired === current,
     };
   }
@@ -101,9 +103,15 @@ export abstract class VersionsParameter<C extends StringIndexedObject> extends A
       return null;
     }
 
-    const entries = desired ?? [];
-    const matches = await this.resolveMatches(entries, installed, config);
-    return normalizeVersions(installed, entries, matches);
+    // plugin-core reports installed versions with the config's wording where they fit it (keywords, ranges, release
+    // numbers). Named entries (pyenv's pypy3.10) are matched here, since only the tool knows what they cover.
+    const named = (desired ?? []).filter((d) => !this.isAlias(d) && d !== 'current' && !isVersionRange(d) && !isStableVersion(d));
+    if (named.length === 0) {
+      return installed;
+    }
+
+    const matches = await this.resolveMatches(named, installed, config);
+    return normalizeVersions(installed, named, matches);
   }
 
   override async addItem(item: string, plan: Plan<C>): Promise<void> {

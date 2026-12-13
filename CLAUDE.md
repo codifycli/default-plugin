@@ -647,10 +647,19 @@ Every parameter with `type: 'version'` (or a list with `itemType: 'version'`) is
 release numbers by segment (`1.10` is any 1.10.x), npm style ranges (`>=1.4`, `^22`) and the keywords `current`
 (whatever is installed), `latest` and `lts` (the newest (LTS) release, rolling). After refresh, plugin-core reports an
 installed version that fits the config with the config's wording, so plan converges and `codify import` keeps a range
-the system fits (one it doesn't becomes the installed version). Declare `versions` on the parameter to accept keywords
-and ranges explicitly: plugin-core validates them, the completions runner adds the keywords to the suggestions, and
-with `releases` the plan resolves what nothing installed fits to a release, so `create` only receives release numbers
-(terraform does this). Refresh only reports the installed version.
+the system fits (one it doesn't becomes the installed version). Optional hooks on the parameter let plans look
+releases up (plugin-core caches the answers for an hour and starts `latest` / `lts` lookups during refresh):
+
+| Hook | What it adds |
+|---|---|
+| `releases: (config) => string[] \| { versions, lts?, latest? }` | resolves ranges and partial versions; answers the other questions when their hook is missing |
+| `latest: (config) => string` | `latest` upgrades, cheaply. Without any hook `latest` installs once and is kept like `current` |
+| `exists: (version, config) => boolean` | a release that doesn't exist fails the plan instead of the apply |
+| `lts: true` (from `releases`) or `(config) => string` | the `lts` keyword; without it `lts` fails validation |
+
+A lookup that fails (offline, or the tool that lists releases isn't installed yet) doesn't fail the plan: plugin-core
+resolves the value again right before applying it. Refresh only reports what's installed. Terraform has all hooks
+(HashiCorp's API for `latest` / `exists`, its `index.json` for `releases`).
 
 | In the config | Plan | Import |
 |---|---|---|
@@ -662,8 +671,9 @@ with `releases` the plan resolves what nothing installed fits to a release, so `
 Destroy (and `codify uninstall` of a template) removes the version an entry matched, also for `current` and ranges.
 
 When a resource manages a list of installed versions (nvm, fnm, pyenv, rbenv, goenv, asdf-plugin, xcodes), extend
-`VersionsParameter` from `src/utils/versions-parameter.ts` instead of `ArrayStatefulParameter`. It implements the
-keywords and ranges once (it declares `versions` for them); subclasses only describe how to talk to their CLI.
+`VersionsParameter` from `src/utils/versions-parameter.ts` instead of `ArrayStatefulParameter`. It gives plugin-core
+`latest` / `lts` hooks from `resolveAlias`, so plugin-core labels and caches; subclasses only describe how to talk to
+their CLI.
 
 **`latest` / `lts` are rolling:** every plan resolves a keyword to the newest release available right now. If that
 release isn't installed, the plan proposes installing it (older installs are kept). Once installed, `refresh()`
@@ -701,9 +711,10 @@ export class MyVersionsParameter extends VersionsParameter<MyConfig> {
   always agree on what a keyword means. `current` keeps the default unless a range of the versions list rules it out
   (templates write the tool's minimum there, `[">=22.12"]`): then the newest installed version inside the ranges
   becomes the default. Build its schema with `globalVersionSchema(supportedAliases, description)`.
-- The completions runner adds the keywords of parameters that declare `versions` (`current` included, which the CLI
-  leaves out of its suggestions and the dashboard ranks after `lts` / `latest`). The global's completions should mirror
-  the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords carry over.
+- The completions runner adds the keywords of version parameters with hooks (`current`, `latest`, and `lts` when there's
+  an `lts` hook; the CLI leaves `current` out of its suggestions and the dashboard ranks it after `lts` / `latest`). The
+  global's completions should mirror the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords
+  carry over.
 - Completion filenames must start with the resource **id** (`fnm.$.nodeVersions.ts`), not the folder name.
 
 ### defaultConfig and exampleConfigs
