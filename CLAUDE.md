@@ -951,7 +951,9 @@ Declare an alternative on one side only: the build lists it on both (fnm also sh
 `resources` must be exactly the resources in the folder, in setup order. Groups don't nest, so a resource is in at most
 one group. `src/resources/groups.test.ts` checks the metadata and the groups.
 
-The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, `import` and `destroy` to
+The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, `suggestParameters` (the parameters with
+suggestions from the user's machine: folders, files, versions, `suggest` hooks; the dashboard asks the connected CLI for
+them), `import` and `destroy` to
 `dist/metadata.json` (the deploy uploads them, the dashboard reads them) and writes
 `dist/catalog.json` with the category names and the groups. Each group there also has `needs`: for every member, the
 other members it depends on or requires (the diagram on the group page).

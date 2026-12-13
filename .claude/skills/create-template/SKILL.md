@@ -42,85 +42,88 @@ template and every change to an existing one.
     - Browser: `Google Chrome`, `Firefox`, `Brave`, `None` (default)
 11. **Follow-up questions use `when`** so they only appear when the earlier answer needs them (a repo URL after "Clone
     an existing project?").
+12. **Folders and files are `"valueType": "directory"` or `"file"`** (a project folder, a key or settings file): the
+    CLI and the dashboard suggest the folders (or files and folders) under what's typed. They behave like `text`
+    everywhere else, so a default like `"~/projects/${{ projectName }}"` still works.
 
 ## Composing templates
 
-12. **Reuse shared templates instead of copying their resources:**
+13. **Reuse shared templates instead of copying their resources:**
     - `@codify/github`: Git identity, GitHub CLI login, SSH key upload, Git aliases, optional repo clone
     - `@codify/browser`: it still names Chrome `"Google Chrome (recommended)"`, so include it twice: with
       `"variables": { "browser": "Google Chrome (recommended)" }` when `"browser": "Google Chrome"`, and with
       `"variables": { "browser": "${{ browser }}" }` when `"browser": ["Firefox", "Brave"]`
     - `@codify/android-setup`, `@codify/nodejs` and others where they fit
-13. **Never pass a value from a question that may have been skipped** (gated off by `when`) into an included
+14. **Never pass a value from a question that may have been skipped** (gated off by `when`) into an included
     template: the CLI fails to resolve it. Pass a literal (`"variables": { "cloneRepo": false }`) or a variable that
     is always asked (`browser`).
-14. **Only pass variables the included template declares**, or the apply fails with "The template has no variable ...".
-15. **Gate an included template on its question** (`"when": { "setUpGit": true }`). A skipped template's questions
+15. **Only pass variables the included template declares**, or the apply fails with "The template has no variable ...".
+16. **Gate an included template on its question** (`"when": { "setUpGit": true }`). A skipped template's questions
     aren't asked.
-16. **Single-instance resources** (homebrew, snap, apt, npm, aliases, vscode, cursor) can appear more than once only
+17. **Single-instance resources** (homebrew, snap, apt, npm, aliases, vscode, cursor) can appear more than once only
     when their `when`/`os` conditions never apply together. Same-type blocks coming from included templates are
     merged. The MCP validator ignores `when` and reports these as duplicates: validate those templates locally (see
     Workflow).
 
 ## Resources over actions
 
-17. **Use `action` rarely.** If a template needs something no resource does, open a PR on
+18. **Use `action` rarely.** If a template needs something no resource does, open a PR on
     `codifycli/default-plugin` that adds or extends a resource, so it is secure and tested (example: the
     `cloudflare-worker` Worker starters for `@codify/cloudflare-worker`). Don't publish the template until the plugin
     change is in production.
-18. **When an action can't be avoided**, give it a `condition` so it runs once, put it behind a question, and explain
+19. **When an action can't be avoided**, give it a `condition` so it runs once, put it behind a question, and explain
     it in a `//` comment. The template page lists it under "scripts".
-19. **Install a cloned project's dependencies with `project-install`**, never an action. It picks the package manager
+20. **Install a cloned project's dependencies with `project-install`**, never an action. It picks the package manager
     from the lockfile.
-20. **Use version keywords** (`lts`, `latest`) instead of pinned versions, which go stale.
+21. **Use version keywords** (`lts`, `latest`) instead of pinned versions, which go stale.
 
 ## OS handling
 
-21. **Mark OS-specific blocks with `os`** (`"macOS"`, `"linux"`) and `distro` for apt (`"debian-based"`). On Linux,
+22. **Mark OS-specific blocks with `os`** (`"macOS"`, `"linux"`) and `distro` for apt (`"debian-based"`). On Linux,
     templates that build native code install `curl` and `build-essential` with apt; macOS gets build tools with the
     Xcode Command Line Tools.
-22. **The published OS list is worked out automatically.** `os`-filtered blocks don't narrow it. A macOS-only or
+23. **The published OS list is worked out automatically.** `os`-filtered blocks don't narrow it. A macOS-only or
     Linux-only resource without a filter does. When every block is filtered, the template gets the union. A
     macOS-only template adds a `stage: "plan"` warning notice for Linux (see ios-development).
 
 ## Notices
 
-23. **End with a success notice**: where things were installed and the exact command to get started. One per variant,
+24. **End with a success notice**: where things were installed and the exact command to get started. One per variant,
     each with `when`. A little wit is fine.
-24. **A "Start Claude Code" / "Start Codex" notice** per AI agent option, gated on the agent question.
-25. **Use `"stage": "plan"` notices** for warnings before the apply: large downloads, browser logins, Apple ID
+25. **A "Start Claude Code" / "Start Codex" notice** per AI agent option, gated on the agent question.
+26. **Use `"stage": "plan"` notices** for warnings before the apply: large downloads, browser logins, Apple ID
     prompts, OS limits.
-26. **Notice text must read well whatever was picked.** No "Claude Code (recommended) is installed".
+27. **Notice text must read well whatever was picked.** No "Claude Code (recommended) is installed".
 
 ## Aliases
 
-27. **Short aliases for the stack** (`pd` for pnpm dev, `gor` for go run ., `wd` for wrangler dev), in an `aliases`
+28. **Short aliases for the stack** (`pd` for pnpm dev, `gor` for go run ., `wd` for wrangler dev), in an `aliases`
     block behind `"Add shell aliases?"` (default `false`). Describe them in the question's description.
-28. **Check aliases for clashes** with `@codify/github`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
+29. **Check aliases for clashes** with `@codify/github`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
     commands: Go's `gl` became `glint`, iOS's `pi` (the Pi agent's command) became `podi`.
 
 ## Descriptions and docs
 
-29. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
+30. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
     not what it installs: "Get a Mac ready to build iPhone and iPad apps and test them on a simulator", not "Xcode,
     SwiftLint, CocoaPods...". The resource list is shown elsewhere.
-30. **The long description is the `readme` passed to `publish_template`** (the template page's overview). The
+31. **The long description is the `readme` passed to `publish_template`** (the template page's overview). The
     header comment at the top of the config is only a fallback when no readme is passed. Write it as in
     [Long description](#long-description) below.
-31. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
+32. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
     steps). The dashboard renders comments as Markdown.
-32. **Write like a person** (use the humanizer skill): no em or en dashes, no marketing words, no "not X but Y".
+33. **Write like a person** (use the humanizer skill): no em or en dashes, no marketing words, no "not X but Y".
     Check every claim against the resource schemas.
 
 ## Workflow
 
-33. **Research before writing.** `search_templates` for templates to include, `search_resources` with every query
+34. **Research before writing.** `search_templates` for templates to include, `search_resources` with every query
     at once, then one `get_resource_schema` call with every type. Never guess parameter names.
-34. **Validate.** Run `validate_codify_config` on the full config. When it can't check the template (single-instance
+35. **Validate.** Run `validate_codify_config` on the full config. When it can't check the template (single-instance
     blocks gated by `when`, or plugin features not in production yet), build the plugin (`npm run build`) and
     validate against `dist/schemas.json` with ajv, matching each block's `type` to its schema. Pattern and enum
     failures on `${{ }}` placeholders are expected.
-35. **Publish:**
+36. **Publish:**
     1. `update_document` (or `create_document` for a new template) with the full config.
     2. `list_my_templates` for the next version.
     3. `publish_template` with the display name, the short description, the category (from
@@ -129,16 +132,16 @@ template and every change to an existing one.
        `codify_dashboard`): `select display_name, description, category, tags from registry_templates where
        profile_name = 'codify' and name = '<name>'`.
     4. Always pass the `readme`. Publishing without it leaves the page without the step by step description.
-36. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
+37. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
     work until they are.
-37. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
+38. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
 
 ## Long description
 
 The long description is how people decide to trust a template. It explains every step, so someone without Codify
 could do the same by hand and check what the template will change.
 
-38. **The intro follows the template's job, most important first, like a news story.**
+39. **The intro follows the template's job, most important first, like a news story.**
     - **Goal templates** get something done (a website online, a server launched, an app running: basic-website,
       cloudflare-site, ec2-box, n8n, uptime-kuma). Open with the outcome and what the template handles for you, then
       the most useful detail (free hosting, what it costs), then the options and extras. Don't teach the technology
@@ -146,14 +149,14 @@ could do the same by hand and check what the template will change.
       Example (basic-website): "Get your own website running and online in one go. This template installs everything
       your site needs to run on your computer, sets it up from a pre-made starter, and can put it online for free."
     - **Technology templates** set up a language or tool (Python, Node.js, Go, C++, Rails). Open by explaining the
-      technology to someone who has never used it (rule 39), then what the template installs.
-39. **Write for beginners.** Don't assume the reader knows git, SSH, a package manager or a terminal. Explain the main
+      technology to someone who has never used it (rule 40), then what the template installs.
+40. **Write for beginners.** Don't assume the reader knows git, SSH, a package manager or a terminal. Explain the main
     tool in a sentence or two (what GitHub is, what an SSH key's public and private halves are), and terms like `~`
     the first time they come up.
-40. **Focus on the template's subject.** Leave out background steps the reader doesn't need to trust it (the Xcode
+41. **Focus on the template's subject.** Leave out background steps the reader doesn't need to trust it (the Xcode
     Command Line Tools, Homebrew being added, `known_hosts`).
-41. **Keep it short.** A couple of short intro paragraphs, then the steps. One to three sentences per step.
-42. **Structure:**
+42. **Keep it short.** A couple of short intro paragraphs, then the steps. One to three sentences per step.
+43. **Structure:**
     - Intro: what the tool is, then one sentence on what the template does and which questions it asks.
     - `### What it does`: a numbered list in apply order. Each step starts with a short bold action ("**Creates the
       key**"), says what changes on the machine (files, settings, accounts) and when it's skipped, then shows the
@@ -163,25 +166,25 @@ could do the same by hand and check what the template will change.
     - `### Before you apply` only when the user has to do something first.
     - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
       other services).
-43. **Describe the published template.** Read its config with `get_document` (the document id is in
+44. **Describe the published template.** Read its config with `get_document` (the document id is in
     `list_my_templates`), not a local copy: the seed file in `codify-dashboard/scripts/templates/` is out of date.
     Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
     writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
     confirm a claim, soften it or leave it out.
-44. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
+45. **Show what gets written.** When a step changes a file, show the lines it writes (editor settings, `.env`
     values, an SSH config block), not only the command.
-45. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
+46. **Scripts (`action`) need the most explaining**, since they're what people trust least. Split a long one-line
     command into the commands a person would type and fill in the default answers (`~/supabase-project`).
-46. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
+47. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
     (as good as admin rights), uninstalling Docker (every container's data goes with it), scripts that can't be
     undone. The Uninstalling section says what to back up first and what stays behind.
-47. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
+48. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
     do, instead of repeating their steps.
-48. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
+49. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
     template's main job stays in focus.
-49. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
+50. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
     are fixed in the same publish (`update_document` first) and mentioned in the changelog.
-50. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
+51. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
     sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
     The intro is where these slip in most. Watch for lists of three problems and neat closing lines:
     - "Installing databases directly gets messy: versions pile up, they run in the background all the time, and
