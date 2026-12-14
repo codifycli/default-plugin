@@ -1,5 +1,6 @@
 import { ApplyNotes, CodifyCliSender, ExampleConfig, getPty, Resource, ResourceSettings, SpawnStatus, Utils, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
+import fs from 'node:fs/promises';
 import * as os from 'node:os';
 
 import { FileUtils } from '../../../utils/file-utils.js';
@@ -85,6 +86,15 @@ export class NvmResource extends Resource<NvmConfig> {
     const { data } = await $.spawn('echo $npm_config_prefix', { interactive: true })
     if (data.trim() !== '') {
       await FileUtils.addToStartupFile('unset npm_config_prefix');
+    }
+
+    // The installer refuses to run when NVM_DIR names a folder that doesn't exist, which happens in a shell that still
+    // has NVM_DIR from an nvm that was removed (ex: after `codify destroy nvm`, or a CI image that exports it).
+    // eslint-disable-next-line no-template-curly-in-string
+    const { data: nvmDirOutput } = await $.spawn('echo "${NVM_DIR:-}"', { interactive: true });
+    const nvmDir = nvmDirOutput.trim().split(/\r?\n/).at(-1)?.trim();
+    if (nvmDir) {
+      await fs.mkdir(untildify(nvmDir), { recursive: true });
     }
 
     // METHOD=script downloads nvm with curl. Otherwise the installer clones it with git whenever `command -v git`
