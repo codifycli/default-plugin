@@ -38,7 +38,7 @@ const exampleNodejs: ExampleConfig = {
   configs: [{
     type: 'asdf-plugin',
     plugin: 'nodejs',
-    versions: ['22.0.0', 'lts'],
+    versions: ['22.0.0', 'latest'],
   }]
 }
 

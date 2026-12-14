@@ -7,9 +7,11 @@ import {
   detectRepoFormat,
   isHuggingfaceRepo,
   llamaCppConvertCommand,
+  matchQuantizeType,
   modelNamesFromManifestPaths,
   normalizeModelName,
   parseRepoFileList,
+  parseSupportedQuantizeTypes,
   quantizationOf,
   readModelfileSettings,
   replaceModelfileSettings,
@@ -227,5 +229,40 @@ describe('llamaCppConvertCommand', () => {
       "uv run --no-project --python 3.12 --with-requirements '/home/me/.cache/codify/llama.cpp/requirements/requirements-convert_hf_to_gguf.txt' "
       + "python '/home/me/.cache/codify/llama.cpp/convert_hf_to_gguf.py' '/tmp/model' --outfile '/tmp/model-f16.gguf' --outtype f16"
     );
+  });
+
+  it('can write an 8 bit GGUF', () => {
+    expect(llamaCppConvertCommand('/llama.cpp', '/tmp/model', '/tmp/model-q8_0.gguf', 'q8_0')).toMatch(/--outtype q8_0$/);
+  });
+});
+
+describe('parseSupportedQuantizeTypes', () => {
+  it('reads the types Ollama lists when it rejects one', () => {
+    const output = 'Error: unsupported --quantize "q8_0": supported types are int4, int8, nvfp4, mxfp4, mxfp8\r\n';
+    expect(parseSupportedQuantizeTypes(output)).toEqual(['int4', 'int8', 'nvfp4', 'mxfp4', 'mxfp8']);
+  });
+
+  it('is undefined for other errors', () => {
+    expect(parseSupportedQuantizeTypes('Error: unsupported architecture "Foo"')).toBeUndefined();
+  });
+});
+
+describe('matchQuantizeType', () => {
+  const supported = ['int4', 'int8', 'nvfp4', 'mxfp4', 'mxfp8'];
+
+  it.each([
+    ['q8_0', 'int8'],
+    ['Q8_0', 'int8'],
+    ['q4_K_M', 'int4'],
+    ['q4_0', 'int4'],
+    ['int8', 'int8'],
+    ['MXFP4', 'mxfp4'],
+  ])('%s => %s', (quantization, expected) => {
+    expect(matchQuantizeType(quantization, supported)).toBe(expected);
+  });
+
+  it('is undefined without a close match', () => {
+    expect(matchQuantizeType('q5_K_M', supported)).toBeUndefined();
+    expect(matchQuantizeType('q8_0', ['q4_K_M'])).toBeUndefined();
   });
 });
