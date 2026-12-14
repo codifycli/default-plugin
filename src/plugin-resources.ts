@@ -83,6 +83,8 @@ import { VercelProjectResource } from './resources/vercel/vercel-project/vercel-
 import { NetlifyResource } from './resources/netlify/netlify.js';
 import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-auth.js';
 import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
+import { KubectlResource } from './resources/kubernetes/kubectl/kubectl.js';
+import { MinikubeResource } from './resources/kubernetes/minikube/minikube.js';
 import { NerdFontsResource } from './resources/nerd-fonts/nerd-fonts.js';
 import { StarshipResource } from './resources/starship/starship.js';
 import { ActionResource } from './resources/scripting/action.js';
@@ -315,5 +317,7 @@ export function createResources(): Resource<any>[] {
     new NetlifySiteResource(),
     new NerdFontsResource(),
     new StarshipResource(),
+    new KubectlResource(),
+    new MinikubeResource(),
   ];
 }
