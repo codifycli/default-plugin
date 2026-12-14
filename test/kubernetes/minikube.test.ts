@@ -4,13 +4,16 @@ import { ResourceOperation } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import * as path from 'node:path';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { TestUtils } from '../test-utils.js';
 
 describe('minikube resource integration tests', async () => {
   const pluginPath = path.resolve('./src/index.ts');
   const minikubeHome = path.join(os.homedir(), '.minikube');
+
+  // Right after the docker resource adds the user to the docker group, only sg reaches the daemon in this session
+  const minikube = (args: string) => testSpawn(`docker info >/dev/null 2>&1 && minikube ${args} || sg docker -c ${JSON.stringify(`minikube ${args}`)}`);
 
   // The Linux runners come with minikube in /usr/local/bin. Remove it (and any cluster) so the test installs it itself.
   beforeAll(async () => {
@@ -21,7 +24,18 @@ describe('minikube resource integration tests', async () => {
 
     await testSpawn('rm -f /usr/local/bin/minikube', { requiresRoot: true });
     await fs.rm(minikubeHome, { recursive: true, force: true });
-  }, 300_000);
+
+    // Docker for the docker driver (the newer Linux runner images don't come with it)
+    if (TestUtils.isLinux()) {
+      await PluginTester.install(pluginPath, [{ type: 'docker' }]);
+    }
+  }, 900_000);
+
+  afterAll(async () => {
+    if (TestUtils.isLinux()) {
+      await PluginTester.uninstall(pluginPath, [{ type: 'docker' }]);
+    }
+  }, 600_000);
 
   // The Linux runners have Docker. The macOS runners can't run Docker or virtual machines, so the cluster test is Linux only.
   it.skipIf(!TestUtils.isLinux())('Starts a cluster in Docker with an addon, stops it and deletes it', { timeout: 1_200_000 }, async () => {
@@ -33,17 +47,17 @@ describe('minikube resource integration tests', async () => {
       addons: ['metrics-server'],
     }], {
       validateApply: async () => {
-        expect(await testSpawn('minikube status')).toMatchObject({ status: SpawnStatus.SUCCESS });
+        expect(await minikube('status')).toMatchObject({ status: SpawnStatus.SUCCESS });
 
         const memory = await testSpawn('minikube config get memory');
         expect(memory.data.trim()).toBe('3g');
 
-        const addons = await testSpawn('minikube addons list -o json');
+        const addons = await minikube('addons list -o json');
         expect(JSON.parse(addons.data.slice(addons.data.indexOf('{')))['metrics-server'].Status).toBe('enabled');
 
         // minikube start points kubectl at the cluster
-        const context = await testSpawn('minikube kubectl -- config current-context');
-        expect(context.data).toContain('minikube');
+        const kubeconfig = await fs.readFile(path.join(os.homedir(), '.kube', 'config'), 'utf8');
+        expect(kubeconfig).toMatch(/^current-context: minikube$/m);
       },
       testModify: {
         modifiedConfigs: [{
@@ -57,7 +71,7 @@ describe('minikube resource integration tests', async () => {
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
           // minikube status exits with a non zero code for a stopped cluster
-          expect(await testSpawn('minikube status')).toMatchObject({ status: SpawnStatus.ERROR });
+          expect(await minikube('status')).toMatchObject({ status: SpawnStatus.ERROR });
 
           const memory = await testSpawn('minikube config get memory');
           expect(memory.data.trim()).toBe('4096');

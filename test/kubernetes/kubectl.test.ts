@@ -39,16 +39,17 @@ describe('kubectl resource integration tests', async () => {
   const kubeconfig = path.join(os.homedir(), '.kube', 'config');
   const backup = `${kubeconfig}.codify-test-backup`;
 
-  // The GitHub runners come with kubectl (in /usr/local/bin on Linux). Remove it so the test installs it itself and
-  // the destroy can check that it's gone.
+  // The GitHub runners can come with kubectl (the apt package in /usr/bin, or /usr/local/bin). Remove it so the test
+  // installs it itself and the destroy can check that it's gone.
   beforeAll(async () => {
     if (TestUtils.isMacOS()) {
       await testSpawn('brew uninstall --ignore-dependencies --force kubernetes-cli');
     } else {
       await testSpawn('snap remove kubectl', { requiresRoot: true });
+      await testSpawn('env DEBIAN_FRONTEND=noninteractive apt-get remove -y kubectl', { requiresRoot: true });
     }
 
-    await testSpawn('rm -f /usr/local/bin/kubectl', { requiresRoot: true });
+    await testSpawn('rm -f /usr/local/bin/kubectl /usr/bin/kubectl', { requiresRoot: true });
 
     await fs.mkdir(path.dirname(kubeconfig), { recursive: true });
     await fs.rename(kubeconfig, backup).catch(() => {});
