@@ -43,7 +43,7 @@ export const schema = z.object({
   memory: z.string().regex(MEMORY_REGEX).optional()
     .describe('Memory the cluster may use (minikube config set memory): megabytes, or a number with a unit, e.g. "4g" or "8192". Defaults to about a quarter of this computer\'s memory.'),
   kubernetesVersion: z.string().regex(/^(?:v?\d+\.\d+\.\d+|stable|latest)$/).optional()
-    .describe('Kubernetes version of new clusters (minikube config set kubernetes-version), e.g. "v1.34.0", or "stable" (the default) for the newest one minikube supports. Match the version your production cluster runs.'),
+    .describe('Kubernetes version of new clusters (minikube config set kubernetes-version), e.g. "v1.36.0", or "stable" (the default) for the newest one minikube supports. Match the version your production cluster runs.'),
   start: z.boolean().optional()
     .describe('Start the cluster (minikube start), which also points kubectl at it. false stops it (minikube stop). Defaults to true.'),
   addons: z.array(z.string().regex(ADDON_NAME_REGEX).describe('An addon name, e.g. "ingress".')).optional()
@@ -80,7 +80,7 @@ const exampleFull: ExampleConfig = {
   configs: [
     { type: 'docker' },
     { type: 'kubectl', shellCompletion: true },
-    { type: 'minikube', driver: 'docker', kubernetesVersion: 'v1.34.0', addons: ['ingress'] },
+    { type: 'minikube', driver: 'docker', kubernetesVersion: 'v1.36.0', addons: ['ingress'] },
   ],
 }
 
