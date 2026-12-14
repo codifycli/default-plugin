@@ -1,18 +1,6 @@
-<p align="center">
-  <img src=".github/assets/logo.svg" width="64" height="64" alt="Codify">
-</p>
+# Codify default plugin
 
-<h1 align="center">Codify default plugin</h1>
-
-<p align="center">
-  The resources behind <a href="https://github.com/codifycli/codify">Codify</a>, the ultimate installation tool.
-</p>
-
-<p align="center">
-  <a href="https://codifycli.com/resources">Resources</a> •
-  <a href="https://codifycli.com/docs/developer-guide">Developer guide</a> •
-  <a href="https://discord.com/invite/PfUYbb4GSM">Discord</a>
-</p>
+The resources behind [Codify](https://github.com/codifycli/codify), the ultimate installation tool.
 
 This plugin has the resources Codify installs on macOS and Linux: package managers, languages and version managers, editors, apps, shell settings and more. The CLI downloads it the first time it runs, so you don't install it yourself.
 
@@ -20,7 +8,7 @@ This plugin has the resources Codify installs on macOS and Linux: package manage
 
 Every resource is listed in the [registry](https://codifycli.com/resources) with its parameters and examples, and `codify browse --resources` searches them from your terminal.
 
-<img src=".github/assets/browse-resources.gif" alt="codify browse --resources searching for docker" width="800">
+![codify browse --resources searching for docker](.github/assets/browse-resources.gif)
 
 Missing a tool? Ask for it with the request form on the [resources page](https://codifycli.com/resources), or [open an issue](https://github.com/codifycli/default-plugin/issues).
 
