@@ -1,0 +1,11 @@
+{
+  "id": "kubernetes",
+  "name": "Kubernetes",
+  "homepage": "https://kubernetes.io",
+  "description": "Kubernetes runs apps packaged as containers across a group of servers, restarts them when they crash and spreads the traffic between copies. Most companies that run containers in production use it, often as a managed service like EKS, GKE or AKS. You talk to a cluster with kubectl, and minikube gives you a small cluster on your own computer to try things on before they reach a real one.",
+  "howItFits": "Install kubectl first: it is the command line for every cluster, local or in the cloud. Then add minikube, which starts a local cluster (in Docker by default, so add the docker resource too), turns on addons like ingress and points kubectl at it.",
+  "resources": [
+    "kubectl",
+    "minikube"
+  ]
+}
