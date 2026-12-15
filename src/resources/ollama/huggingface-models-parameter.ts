@@ -13,8 +13,10 @@ import {
   isHuggingfaceRepo,
   LLAMA_CPP_TARBALL_URL,
   llamaCppConvertCommand,
+  matchQuantizeType,
   normalizeModelName,
   parseRepoFileList,
+  parseSupportedQuantizeTypes,
   readModelfileSettings,
   replaceModelfileSettings,
   SAFETENSORS_EXCLUDES,
@@ -33,7 +35,7 @@ export const huggingfaceModelSchema = z.object({
   quantization: z.string()
     .regex(/^\w+$/)
     .optional()
-    .describe('For GGUF repos, the file to import, by quantization (e.g. "Q4_K_M", the default, or "Q8_0"). For safetensors weights, what `ollama create --quantize` converts them to (e.g. "q4_K_M" or "q8_0"); left out, they are kept at full precision.'),
+    .describe('For GGUF repos, the file to import, by quantization (e.g. "Q4_K_M", the default, or "Q8_0"). For safetensors weights, what `ollama create --quantize` converts them to (e.g. "int4" or "int8" on Ollama 0.34.1 and newer, "q4_K_M" or "q8_0" before; Codify uses the matching type of the installed Ollama); left out, they are kept at full precision.'),
   baseModel: z.string()
     .regex(/^[\w./:-]+$/)
     .optional()
@@ -214,20 +216,42 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
     const modelfilePath = path.join(workDir, 'Modelfile');
     await fs.writeFile(modelfilePath, buildModelfile(from, adapter, model));
 
-    const quantizeFlag = quantize ? ` --quantize ${shellArg(quantize)}` : '';
-    const createCommand = `ollama create ${shellArg(model.name)} -f ${shellArg(modelfilePath)}${quantizeFlag}`;
-    const create = await $.spawnSafe(createCommand, { interactive: true, cwd: workDir });
+    const createCommandFor = (type?: string) => `ollama create ${shellArg(model.name)} -f ${shellArg(modelfilePath)}`
+      + (type ? ` --quantize ${shellArg(type)}` : '');
+    let create = await $.spawnSafe(createCommandFor(quantize), { interactive: true, cwd: workDir });
+
+    // Ollama 0.34.1 and newer only take MLX types (int4, int8, ...). Use the one matching a llama.cpp style name.
+    const supportedTypes = quantize && create.status !== SpawnStatus.SUCCESS
+      ? parseSupportedQuantizeTypes(create.data)
+      : undefined;
+    if (quantize && supportedTypes) {
+      const type = matchQuantizeType(quantize, supportedTypes);
+      if (!type) {
+        throw new Error(`Ollama can't quantize to "${quantize}". Set quantization to one of: ${supportedTypes.join(', ')}.`);
+      }
+
+      create = await $.spawnSafe(createCommandFor(type), { interactive: true, cwd: workDir });
+    }
 
     if (create.status !== SpawnStatus.SUCCESS) {
       if (format.kind !== 'safetensors') {
         throw new Error(`ollama create failed for ${model.repo}:\n${create.data}`);
       }
 
-      // Ollama converts only some architectures. llama.cpp's converter knows many more.
-      Utils.log(`Ollama couldn't convert ${model.repo} itself. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`);
-      const gguf = await convertWithLlamaCpp(from, workDir);
+      // Ollama converts only some architectures, and quantizes safetensors only where it has MLX (not in its Linux
+      // build). llama.cpp's converter knows many more architectures and writes 8 bit GGUFs itself.
+      const cantQuantize = quantize !== undefined && /MLX runtime is not available|unsupported --quantize/i.test(create.data);
+      Utils.log(cantQuantize
+        ? `Ollama can't quantize ${model.repo} on this machine. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`
+        : `Ollama couldn't convert ${model.repo} itself. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`);
+
+      const eightBit = quantize !== undefined && /^(i?q8|int8)/i.test(quantize);
+      const gguf = await convertWithLlamaCpp(from, workDir, eightBit ? 'q8_0' : 'f16', cantQuantize
+        ? `Ollama can't quantize safetensors to "${quantize}" on this machine (it needs MLX, which Ollama ships for macOS)`
+        : 'Ollama can\'t convert this model\'s architecture');
       await fs.writeFile(modelfilePath, buildModelfile(gguf, undefined, model));
-      await $.spawn(createCommand, { interactive: true, cwd: workDir });
+      // Other quantizations go through `ollama create --quantize`, which Ollama 0.34.0 and older accept for GGUFs
+      await $.spawn(createCommandFor(eightBit ? undefined : quantize), { interactive: true, cwd: workDir });
     }
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
@@ -339,14 +363,14 @@ async function prepareBaseModel(base: string, dir: string): Promise<string> {
 const LLAMA_CPP_FOLDER = path.join(os.homedir(), '.cache', 'codify', 'llama.cpp');
 
 /**
- * Converts a safetensors model to a 16 bit GGUF with llama.cpp's convert_hf_to_gguf.py, run with uv so its Python
+ * Converts a safetensors model to a GGUF (16 or 8 bit) with llama.cpp's convert_hf_to_gguf.py, run with uv so its Python
  * dependencies (PyTorch, transformers) stay out of the user's Python. llama.cpp is kept for the next conversion.
  */
-async function convertWithLlamaCpp(modelDir: string, workDir: string): Promise<string> {
+async function convertWithLlamaCpp(modelDir: string, workDir: string, outType: 'f16' | 'q8_0', reason: string): Promise<string> {
   const $ = getPty();
 
   if ((await $.spawnSafe('which uv', { interactive: true })).status !== SpawnStatus.SUCCESS) {
-    throw new Error('Ollama can\'t convert this model\'s architecture. Converting it with llama.cpp needs uv: add the uv resource to your config, or use a GGUF version of the model.');
+    throw new Error(`${reason}. Converting it with llama.cpp needs uv: add the uv resource to your config, or use a GGUF version of the model.`);
   }
 
   if (!(await fs.stat(path.join(LLAMA_CPP_FOLDER, 'convert_hf_to_gguf.py')).catch(() => null))) {
@@ -358,8 +382,8 @@ async function convertWithLlamaCpp(modelDir: string, workDir: string): Promise<s
     await fs.rm(tarball, { force: true });
   }
 
-  const outFile = path.join(workDir, 'model-f16.gguf');
-  await $.spawn(llamaCppConvertCommand(LLAMA_CPP_FOLDER, modelDir, outFile), { interactive: true, cwd: LLAMA_CPP_FOLDER });
+  const outFile = path.join(workDir, `model-${outType}.gguf`);
+  await $.spawn(llamaCppConvertCommand(LLAMA_CPP_FOLDER, modelDir, outFile, outType), { interactive: true, cwd: LLAMA_CPP_FOLDER });
   return outFile;
 }
 

@@ -105,6 +105,8 @@ describe('Ollama resource integration tests', async () => {
       pluginPath,
       [
         { type: 'huggingface-cli' },
+        // Ollama quantizes safetensors only with MLX (macOS). On Linux the q8_0 goes through llama.cpp, run with uv
+        { type: 'uv' },
         {
           type: 'ollama',
           huggingfaceModels: [{

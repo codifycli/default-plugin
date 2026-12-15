@@ -287,16 +287,45 @@ export function normalizeModelName(name: string): string {
   return lastSegment.includes(':') ? name : `${name}:latest`;
 }
 
+/**
+ * The quantization types `ollama create --quantize` lists when it rejects one. Ollama 0.34.1 and newer quantize
+ * safetensors with MLX and only take its types: `unsupported --quantize "q8_0": supported types are int4, int8, ...`.
+ */
+export function parseSupportedQuantizeTypes(output: string): string[] | undefined {
+  const match = output.match(/unsupported --quantize[^\n]*?supported types are:?\s*([\w ,]+)/i);
+  if (!match) {
+    return undefined;
+  }
+
+  const types = match[1].split(/[\s,]+/).map((type) => type.trim().toLowerCase()).filter(Boolean);
+  return types.length > 0 ? types : undefined;
+}
+
+/**
+ * The type from `supported` that matches a llama.cpp style quantization ("q8_0" => "int8", "q4_K_M" => "int4"), so
+ * configs written for older Ollama versions keep working. Undefined when there is no close match.
+ */
+export function matchQuantizeType(quantization: string, supported: string[]): string | undefined {
+  const wanted = quantization.toLowerCase();
+  if (supported.includes(wanted)) {
+    return wanted;
+  }
+
+  const bits = wanted.match(/^i?q(\d)/)?.[1];
+  const equivalent = bits === '8' ? 'int8' : bits === '4' ? 'int4' : undefined;
+  return equivalent && supported.includes(equivalent) ? equivalent : undefined;
+}
+
 /** llama.cpp's source, for its convert_hf_to_gguf.py (which needs the rest of the repo next to it). */
 export const LLAMA_CPP_TARBALL_URL = 'https://github.com/ggml-org/llama.cpp/archive/refs/heads/master.tar.gz';
 
 /**
- * The command that converts a safetensors model to a 16 bit GGUF with llama.cpp's converter. uv installs the
- * converter's requirements (PyTorch, transformers) in a cached environment on Python 3.12, which they support.
- * `ollama create --quantize` then shrinks the GGUF when a quantization is set.
+ * The command that converts a safetensors model to a GGUF with llama.cpp's converter: 16 bit, or 8 bit (q8_0) when
+ * asked. uv installs the converter's requirements (PyTorch, transformers) in a cached environment on Python 3.12,
+ * which they support.
  */
-export function llamaCppConvertCommand(llamaCppDir: string, modelDir: string, outFile: string): string {
+export function llamaCppConvertCommand(llamaCppDir: string, modelDir: string, outFile: string, outType: 'f16' | 'q8_0' = 'f16'): string {
   const requirements = path.join(llamaCppDir, 'requirements', 'requirements-convert_hf_to_gguf.txt');
   const script = path.join(llamaCppDir, 'convert_hf_to_gguf.py');
-  return `uv run --no-project --python 3.12 --with-requirements ${shellArg(requirements)} python ${shellArg(script)} ${shellArg(modelDir)} --outfile ${shellArg(outFile)} --outtype f16`;
+  return `uv run --no-project --python 3.12 --with-requirements ${shellArg(requirements)} python ${shellArg(script)} ${shellArg(modelDir)} --outfile ${shellArg(outFile)} --outtype ${outType}`;
 }
