@@ -32,6 +32,7 @@ import {
 } from './mkcert-utils.js';
 
 const NAME_REGEX = /^[\w*.:@-]+$/;
+const SYSTEM_KEYCHAIN = '/Library/Keychains/System.keychain';
 
 export const schema = z.object({
   installCa: z.boolean()
@@ -261,9 +262,31 @@ async function uninstallCa(): Promise<void> {
     return;
   }
 
-  const binary = await findBinary();
   await $.spawnSafe('TRUST_STORES=nss mkcert -uninstall', { interactive: true });
+
+  if (Utils.isMacOS()) {
+    // mkcert -uninstall removes the trust setting with security remove-trusted-cert, which waits for a GUI
+    // authorization even as root. Deleting the certificate from the System keychain needs no dialog.
+    const fingerprint = await caFingerprint();
+    const { data } = await $.spawnSafe(`security find-certificate -a -Z -c mkcert ${SYSTEM_KEYCHAIN}`);
+    if (fingerprint && isFingerprintListed(data, fingerprint)) {
+      await $.spawn(`security delete-certificate -Z ${fingerprint.replaceAll(':', '')} ${SYSTEM_KEYCHAIN}`, { requiresRoot: true });
+    }
+
+    return;
+  }
+
+  const binary = await findBinary();
   await $.spawn(`env CAROOT=${shellArg(caRoot)} TRUST_STORES=system ${shellArg(binary)} -uninstall`, { requiresRoot: true });
+}
+
+/** The SHA-1 fingerprint of mkcert's CA certificate (AB:CD:...), or null when there is none */
+async function caFingerprint(): Promise<null | string> {
+  try {
+    return new X509Certificate(await fs.readFile(path.join(caRootDir(), 'rootCA.pem'))).fingerprint;
+  } catch {
+    return null;
+  }
 }
 
 /** Whether the CA in the CA folder is in the system's trusted certificates */
@@ -276,7 +299,7 @@ async function isCaTrusted(): Promise<boolean> {
   }
 
   if (Utils.isMacOS()) {
-    const { data } = await getPty().spawnSafe('security find-certificate -a -Z -c mkcert /Library/Keychains/System.keychain');
+    const { data } = await getPty().spawnSafe(`security find-certificate -a -Z -c mkcert ${SYSTEM_KEYCHAIN}`);
     return isFingerprintListed(data, ca.fingerprint);
   }
 

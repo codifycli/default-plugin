@@ -40,7 +40,7 @@ On later runs Codify reads the certificate. It makes a new one when the names ch
 
 ## Destroying
 
-Destroying deletes the certificate and key files listed in the config, removes the CA from the system and browser stores (`mkcert -uninstall`), deletes mkcert's CA folder and then uninstalls mkcert. Any other certificate the CA signed stops being trusted. `certutil` stays installed. A mkcert that Codify didn't install is left in place.
+Destroying deletes the certificate and key files listed in the config, removes the CA from the browser stores (`mkcert -uninstall`) and the system store (on macOS by deleting it from the System keychain, since `mkcert -uninstall` waits for a password dialog there), deletes mkcert's CA folder and then uninstalls mkcert. Any other certificate the CA signed stops being trusted. `certutil` stays installed. A mkcert that Codify didn't install is left in place.
 
 ## Notes
 
