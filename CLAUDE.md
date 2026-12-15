@@ -445,6 +445,24 @@ Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 - Production: `plugins/{name}/{version}/index.js`
 - Beta: `plugins/{name}/beta/index.js`
 
+### Automated releases
+
+Two scheduled Claude tasks merge and deploy their own pull requests, without waiting for review (Kevin authorized
+this):
+
+- **Daily additions** (new resources and templates) bump the **minor** version. **Nightly test fixes** bump the
+  **patch** version.
+- Bump `version` in `package.json` and `package-lock.json` in the pull request, starting from the higher of
+  `package.json` and the newest git tag (the tag can be ahead when a version was typed into Deploy). Merge `main` into
+  the branch right before merging and bump again if the version moved.
+- Merge only when the integration tests of the resources the change adds or touches pass on Linux and macOS, run with
+  the `tests` input of the Test all workflows (never the whole suite), and the pull request's checks are green. On a
+  failure, fix the cause and rerun the same tests; never skip or weaken a test. After 5 rounds that still fail, leave
+  the pull request open and say what blocks it.
+- Deploy from `main` after the merge, tag only: `gh workflow run deploy.yaml --ref main -f github_release=tag`
+  (no version input: Deploy uses `package.json`). Check the registry shows the new resources before publishing
+  templates that use them.
+
 ## Completions System
 
 The Codify Editor supports auto-complete for certain resource parameters (e.g. Homebrew formula names, Node.js versions). The values are pre-fetched by the **Completions** GitHub Actions workflow (`.github/workflows/completions.yml`), which checks out the repo and runs `scripts/run-completions.ts` straight from source. There is no build or deploy step: a completion script is live once it is on `main`.
