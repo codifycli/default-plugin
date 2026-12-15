@@ -42,6 +42,8 @@ import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login
 import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-manager.js';
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
+import { BunResource } from './resources/javascript/bun/bun.js';
+import { MkcertResource } from './resources/mkcert/mkcert.js';
 import { MacosSettingsResource } from './resources/macos/macos-settings/macos-settings-resource.js';
 import { GnomeSettingsResource } from './resources/gnome/gnome-settings/gnome-settings-resource.js';
 import { ModifierKeysResource } from './resources/modifier-keys/modifier-keys-resource.js';
@@ -249,6 +251,8 @@ export function createResources(): Resource<any>[] {
     new Virtualenv(),
     new VirtualenvProject(),
     new Pnpm(),
+    new BunResource(),
+    new MkcertResource(),
     new WaitGithubSshKey(),
     new VenvProject(),
     new Pip(),
