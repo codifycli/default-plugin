@@ -316,6 +316,14 @@ export function matchQuantizeType(quantization: string, supported: string[]): st
   return equivalent && supported.includes(equivalent) ? equivalent : undefined;
 }
 
+/**
+ * Whether `ollama run` failed because Ollama's MLX runner can't load the model (it supports fewer tokenizers and
+ * architectures than the GGUF runner): `Error: 500 Internal Server Error: mlx runner failed: Error: parse tokenizer: ...`.
+ */
+export function isMlxRunnerFailure(output: string): boolean {
+  return /mlx runner failed/i.test(output);
+}
+
 /** llama.cpp's source, for its convert_hf_to_gguf.py (which needs the rest of the repo next to it). */
 export const LLAMA_CPP_TARBALL_URL = 'https://github.com/ggml-org/llama.cpp/archive/refs/heads/master.tar.gz';
 

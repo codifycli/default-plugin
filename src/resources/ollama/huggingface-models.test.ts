@@ -6,6 +6,7 @@ import {
   chooseGgufFile,
   detectRepoFormat,
   isHuggingfaceRepo,
+  isMlxRunnerFailure,
   llamaCppConvertCommand,
   matchQuantizeType,
   modelNamesFromManifestPaths,
@@ -264,5 +265,16 @@ describe('matchQuantizeType', () => {
   it('is undefined without a close match', () => {
     expect(matchQuantizeType('q5_K_M', supported)).toBeUndefined();
     expect(matchQuantizeType('q8_0', ['q4_K_M'])).toBeUndefined();
+  });
+});
+
+describe('isMlxRunnerFailure', () => {
+  it('detects models the MLX runner refuses to load', () => {
+    expect(isMlxRunnerFailure('Error: 500 Internal Server Error: mlx runner failed: Error: parse tokenizer: unsupported pretokenizer "Digits" (exit: exit status 1)')).toBe(true);
+  });
+
+  it('ignores other errors', () => {
+    expect(isMlxRunnerFailure('Error: model requires more system memory (12.0 GiB) than is available (8.0 GiB)')).toBe(false);
+    expect(isMlxRunnerFailure('')).toBe(false);
   });
 });
