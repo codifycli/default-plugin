@@ -316,6 +316,36 @@ export function matchQuantizeType(quantization: string, supported: string[]): st
   return equivalent && supported.includes(equivalent) ? equivalent : undefined;
 }
 
+/**
+ * Whether `ollama run` failed because Ollama's MLX runner can't load the model (it supports fewer tokenizers and
+ * architectures than the GGUF runner): `Error: 500 Internal Server Error: mlx runner failed: Error: parse tokenizer: ...`.
+ */
+export function isMlxRunnerFailure(output: string): boolean {
+  return /mlx runner failed/i.test(output);
+}
+
+/**
+ * The URL of the Ollama server, from OLLAMA_HOST like the ollama CLI ("0.0.0.0:11434", "http://box:8080", "box").
+ * A server listening on every interface (0.0.0.0) is reached on 127.0.0.1.
+ */
+export function ollamaBaseUrl(host?: string): string {
+  const value = host?.trim();
+  if (!value) {
+    return 'http://127.0.0.1:11434';
+  }
+
+  const url = new URL(/^https?:\/\//i.test(value) ? value : `http://${value}`);
+  if (url.hostname === '0.0.0.0' || url.hostname === '[::]') {
+    url.hostname = '127.0.0.1';
+  }
+
+  if (!url.port && !/^https?:\/\/[^/]+:\d+/i.test(value)) {
+    url.port = url.protocol === 'https:' ? '443' : '11434';
+  }
+
+  return `${url.protocol}//${url.host}${url.pathname.replace(/\/+$/, '')}`;
+}
+
 /** llama.cpp's source, for its convert_hf_to_gguf.py (which needs the rest of the repo next to it). */
 export const LLAMA_CPP_TARBALL_URL = 'https://github.com/ggml-org/llama.cpp/archive/refs/heads/master.tar.gz';
 

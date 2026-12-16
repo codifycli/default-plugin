@@ -8,6 +8,8 @@ import {
   buildModelfile,
   detectRepoFormat,
   downloadFolderName,
+  isMlxRunnerFailure,
+  ollamaBaseUrl,
   ggufWeightFiles,
   chooseGgufFile,
   isHuggingfaceRepo,
@@ -218,6 +220,18 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
 
     const createCommandFor = (type?: string) => `ollama create ${shellArg(model.name)} -f ${shellArg(modelfilePath)}`
       + (type ? ` --quantize ${shellArg(type)}` : '');
+
+    /** Converts the safetensors to a GGUF with llama.cpp and creates the model from it. */
+    const importThroughLlamaCpp = async (logReason: string, errorReason: string): Promise<void> => {
+      Utils.log(`${logReason}. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`);
+
+      const eightBit = quantize !== undefined && /^(i?q8|int8)/i.test(quantize);
+      const gguf = await convertWithLlamaCpp(from, workDir, eightBit ? 'q8_0' : 'f16', errorReason);
+      await fs.writeFile(modelfilePath, buildModelfile(gguf, undefined, model));
+      // Other quantizations go through `ollama create --quantize`, which Ollama 0.34.0 and older accept for GGUFs
+      await $.spawn(createCommandFor(eightBit ? undefined : quantize), { interactive: true, cwd: workDir });
+    };
+
     let create = await $.spawnSafe(createCommandFor(quantize), { interactive: true, cwd: workDir });
 
     // Ollama 0.34.1 and newer only take MLX types (int4, int8, ...). Use the one matching a llama.cpp style name.
@@ -241,23 +255,46 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
       // Ollama converts only some architectures, and quantizes safetensors only where it has MLX (not in its Linux
       // build). llama.cpp's converter knows many more architectures and writes 8 bit GGUFs itself.
       const cantQuantize = quantize !== undefined && /MLX runtime is not available|unsupported --quantize/i.test(create.data);
-      Utils.log(cantQuantize
-        ? `Ollama can't quantize ${model.repo} on this machine. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`
-        : `Ollama couldn't convert ${model.repo} itself. Converting it to GGUF with llama.cpp's converter instead (downloads llama.cpp and PyTorch the first time).`);
-
-      const eightBit = quantize !== undefined && /^(i?q8|int8)/i.test(quantize);
-      const gguf = await convertWithLlamaCpp(from, workDir, eightBit ? 'q8_0' : 'f16', cantQuantize
+      await importThroughLlamaCpp(cantQuantize
+        ? `Ollama can't quantize ${model.repo} on this machine`
+        : `Ollama couldn't convert ${model.repo} itself`, cantQuantize
         ? `Ollama can't quantize safetensors to "${quantize}" on this machine (it needs MLX, which Ollama ships for macOS)`
         : 'Ollama can\'t convert this model\'s architecture');
-      await fs.writeFile(modelfilePath, buildModelfile(gguf, undefined, model));
-      // Other quantizations go through `ollama create --quantize`, which Ollama 0.34.0 and older accept for GGUFs
-      await $.spawn(createCommandFor(eightBit ? undefined : quantize), { interactive: true, cwd: workDir });
+    } else if (format.kind === 'safetensors' && quantize !== undefined) {
+      // Quantized safetensors become an MLX model, and `ollama create` succeeds even when Ollama's MLX runner can't
+      // load it (unsupported tokenizers, like SmolLM2's "Digits" pretokenizer). Generate one token to find out.
+      const loadError = await tryGenerateOneToken(model.name);
+      if (loadError && isMlxRunnerFailure(loadError)) {
+        await $.spawnSafe(`ollama rm ${shellArg(model.name)}`, { interactive: true });
+        await importThroughLlamaCpp(
+          `Ollama's MLX runner can't load ${model.repo} once quantized`,
+          `Ollama's MLX runner can't load ${model.repo} once quantized`,
+        );
+      }
     }
   } finally {
     await fs.rm(workDir, { recursive: true, force: true });
   }
 
   await writeSource(model);
+}
+
+/**
+ * Asks the Ollama server for a single token, which starts the model's runner (an empty prompt only loads some models).
+ * Returns the server's error, or undefined when the model answered or the server couldn't be reached.
+ */
+async function tryGenerateOneToken(name: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(`${ollamaBaseUrl(process.env.OLLAMA_HOST)}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: name, prompt: 'hi', stream: false, keep_alive: 0, options: { num_predict: 1 } }),
+      signal: AbortSignal.timeout(300_000),
+    });
+    return response.ok ? undefined : await response.text();
+  } catch {
+    return undefined;
+  }
 }
 
 /** Changes the system prompt or context length without downloading the weights again. */
