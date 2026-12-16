@@ -8,6 +8,7 @@ import {
   isHuggingfaceRepo,
   isMlxRunnerFailure,
   llamaCppConvertCommand,
+  ollamaBaseUrl,
   matchQuantizeType,
   modelNamesFromManifestPaths,
   normalizeModelName,
@@ -276,5 +277,20 @@ describe('isMlxRunnerFailure', () => {
   it('ignores other errors', () => {
     expect(isMlxRunnerFailure('Error: model requires more system memory (12.0 GiB) than is available (8.0 GiB)')).toBe(false);
     expect(isMlxRunnerFailure('')).toBe(false);
+  });
+});
+
+describe('ollamaBaseUrl', () => {
+  it('defaults to the local server', () => {
+    expect(ollamaBaseUrl()).toBe('http://127.0.0.1:11434');
+    expect(ollamaBaseUrl('')).toBe('http://127.0.0.1:11434');
+  });
+
+  it('reads OLLAMA_HOST like the ollama CLI', () => {
+    expect(ollamaBaseUrl('0.0.0.0:11434')).toBe('http://127.0.0.1:11434');
+    expect(ollamaBaseUrl('0.0.0.0')).toBe('http://127.0.0.1:11434');
+    expect(ollamaBaseUrl('box')).toBe('http://box:11434');
+    expect(ollamaBaseUrl('http://box:8080')).toBe('http://box:8080');
+    expect(ollamaBaseUrl('https://ollama.example.com/')).toBe('https://ollama.example.com');
   });
 });

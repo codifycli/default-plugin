@@ -9,6 +9,7 @@ import {
   detectRepoFormat,
   downloadFolderName,
   isMlxRunnerFailure,
+  ollamaBaseUrl,
   ggufWeightFiles,
   chooseGgufFile,
   isHuggingfaceRepo,
@@ -261,9 +262,9 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
         : 'Ollama can\'t convert this model\'s architecture');
     } else if (format.kind === 'safetensors' && quantize !== undefined) {
       // Quantized safetensors become an MLX model, and `ollama create` succeeds even when Ollama's MLX runner can't
-      // load it (unsupported tokenizers, like SmolLM2's "Digits" pretokenizer). Load it once to find out.
-      const load = await $.spawnSafe(`ollama run ${shellArg(model.name)} "" --keepalive 0`, { interactive: true });
-      if (load.status !== SpawnStatus.SUCCESS && isMlxRunnerFailure(load.data)) {
+      // load it (unsupported tokenizers, like SmolLM2's "Digits" pretokenizer). Generate one token to find out.
+      const loadError = await tryGenerateOneToken(model.name);
+      if (loadError && isMlxRunnerFailure(loadError)) {
         await $.spawnSafe(`ollama rm ${shellArg(model.name)}`, { interactive: true });
         await importThroughLlamaCpp(
           `Ollama's MLX runner can't load ${model.repo} once quantized`,
@@ -276,6 +277,24 @@ async function importModel(model: HuggingfaceModel): Promise<void> {
   }
 
   await writeSource(model);
+}
+
+/**
+ * Asks the Ollama server for a single token, which starts the model's runner (an empty prompt only loads some models).
+ * Returns the server's error, or undefined when the model answered or the server couldn't be reached.
+ */
+async function tryGenerateOneToken(name: string): Promise<string | undefined> {
+  try {
+    const response = await fetch(`${ollamaBaseUrl(process.env.OLLAMA_HOST)}/api/generate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: name, prompt: 'hi', stream: false, keep_alive: 0, options: { num_predict: 1 } }),
+      signal: AbortSignal.timeout(300_000),
+    });
+    return response.ok ? undefined : await response.text();
+  } catch {
+    return undefined;
+  }
 }
 
 /** Changes the system prompt or context length without downloading the weights again. */
