@@ -89,6 +89,8 @@ import { KubectlResource } from './resources/kubernetes/kubectl/kubectl.js';
 import { MinikubeResource } from './resources/kubernetes/minikube/minikube.js';
 import { NerdFontsResource } from './resources/nerd-fonts/nerd-fonts.js';
 import { StarshipResource } from './resources/starship/starship.js';
+import { FzfResource } from './resources/fzf/fzf.js';
+import { NeovimResource } from './resources/neovim/neovim.js';
 import { ActionResource } from './resources/scripting/action.js';
 import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
 import { AliasResource } from './resources/shell/alias/alias-resource.js';
@@ -321,6 +323,8 @@ export function createResources(): Resource<any>[] {
     new NetlifySiteResource(),
     new NerdFontsResource(),
     new StarshipResource(),
+    new FzfResource(),
+    new NeovimResource(),
     new KubectlResource(),
     new MinikubeResource(),
   ];
