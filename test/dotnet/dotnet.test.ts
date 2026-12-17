@@ -21,6 +21,8 @@ describe('dotnet resource integration tests', async () => {
         const { status, data } = await testSpawn('dotnet --list-sdks');
         expect(status).toBe(SpawnStatus.SUCCESS);
         expect(data).toContain(path.join(os.homedir(), '.dotnet', 'sdk'));
+        // Codify's dotnet comes first on PATH
+        expect((await testSpawn('command -v dotnet')).data.trim()).toBe(path.join(os.homedir(), '.dotnet', 'dotnet'));
 
         expect((await testSpawn('printenv DOTNET_ROOT')).data.trim()).toBe(path.join(os.homedir(), '.dotnet'));
         expect((await testSpawn('printenv DOTNET_CLI_TELEMETRY_OPTOUT')).data.trim()).toBe('1');
@@ -55,7 +57,9 @@ describe('dotnet resource integration tests', async () => {
         },
       },
       validateDestroy: async () => {
-        expect(await testSpawn('dotnet --version')).toMatchObject({ status: SpawnStatus.ERROR });
+        // CI images can ship their own dotnet (Ubuntu's in /usr/bin): only Codify's in ~/.dotnet has to be gone
+        const which = await testSpawn('command -v dotnet');
+        expect(which.status === SpawnStatus.ERROR || !which.data.includes('.dotnet/dotnet')).toBe(true);
         expect(await testSpawn('dotnet-ef --version')).toMatchObject({ status: SpawnStatus.ERROR });
 
         const rc = await fs.readFile(TestUtils.getPrimaryShellRc(), 'utf8');

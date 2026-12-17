@@ -36,7 +36,7 @@ Entries in `sdkVersions` can be:
 - `lts`: the newest SDK of the newest long term support release (even numbered releases, supported for three years)
 - `latest`: the newest released SDK, LTS or not. Previews are skipped
 
-Codify reads `lts` and `latest` from Microsoft's [release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json) on every plan. When a newer SDK comes out, the next apply installs it and keeps the older one. Without any `sdkVersions`, the newest LTS SDK is installed so `dotnet` works.
+Codify reads `lts` and `latest` from Microsoft's [release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json) on every plan. When a newer SDK comes out, the next apply installs it and keeps the older one. Without any `sdkVersions`, the newest LTS SDK is installed so `dotnet` works. If you already ran the install script by hand, the SDKs in `~/.dotnet` are kept and counted, and Codify only adds the lines above.
 
 On Linux, .NET needs the ICU library for dates, numbers and text in other languages. Minimal server and container images often don't have it, so Codify installs it with your package manager when it's missing (`libicu-dev` on Debian and Ubuntu, `libicu` on Fedora, `icu` on Arch).
 

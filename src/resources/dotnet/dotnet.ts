@@ -110,7 +110,14 @@ export class DotnetResource extends Resource<DotnetConfig> {
       return null;
     }
 
-    return { telemetryOptOut: TELEMETRY_REGEX.test(await readShellRcFiles()) };
+    // An SDK in ~/.dotnet that isn't on PATH yet (the install script was run by hand, or a CI image ships one) isn't
+    // set up: create adds the startup file lines, and the install script skips SDKs that are already there.
+    const rc = await readShellRcFiles();
+    if (!DOTNET_ROOT_REGEX.test(rc) || !DOTNET_PATH_REGEX.test(rc)) {
+      return null;
+    }
+
+    return { telemetryOptOut: TELEMETRY_REGEX.test(rc) };
   }
 
   override async create(plan: CreatePlan<DotnetConfig>): Promise<void> {
