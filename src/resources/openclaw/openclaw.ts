@@ -15,6 +15,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { runGatewayCommand } from './gateway.js';
 import { OpenClawSettingsParameter } from './settings-parameter.js';
 import { runInstallScript } from '../../utils/download.js';
 
@@ -485,8 +486,6 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   }
 
   async create(_plan: CreatePlan<OpenClawConfig>): Promise<void> {
-    const $ = getPty();
-
     await runInstallScript('https://openclaw.ai/install.sh', {
       shell: 'bash',
       args: ['--no-onboard', '--no-prompt'],
@@ -501,8 +500,9 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
     // (launchd on macOS, systemd user unit on Linux). Config is written by
     // the settings StatefulParameter after this returns, then the parameter
     // triggers `openclaw gateway restart` to pick it up.
-    await $.spawn('openclaw gateway install', { interactive: true });
-    await $.spawn('openclaw gateway start', { interactive: true });
+    // `gateway install` starts OpenClaw's background state maintenance, so the next command can find the state locked.
+    await runGatewayCommand('openclaw gateway install', true);
+    await runGatewayCommand('openclaw gateway start', true);
 
     CodifyCliSender.sendApplyNote(ApplyNotes.NEW_SHELL_REQUIRED, 'openclaw');
   }
@@ -510,8 +510,8 @@ export class OpenClawResource extends Resource<OpenClawConfig> {
   async destroy(_plan: DestroyPlan<OpenClawConfig>): Promise<void> {
     const $ = getPty();
 
-    await $.spawnSafe('openclaw gateway stop', { interactive: true });
-    await $.spawnSafe('openclaw gateway uninstall', { interactive: true });
+    await runGatewayCommand('openclaw gateway stop', false);
+    await runGatewayCommand('openclaw gateway uninstall', false);
     await $.spawnSafe('npm uninstall -g openclaw', { interactive: true });
     await $.spawnSafe('rm -f ~/.local/bin/openclaw', { interactive: true });
 
