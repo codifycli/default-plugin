@@ -1,8 +1,9 @@
-import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
+import { ParameterSetting, Plan, StatefulParameter } from '@codifycli/plugin-core';
 import { StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { runGatewayCommand } from './gateway.js';
 
 type Settings = Record<string, unknown>;
 
@@ -82,7 +83,6 @@ export class OpenClawSettingsParameter extends StatefulParameter<StringIndexedOb
   }
 
   private async restartGateway(): Promise<void> {
-    const $ = getPty();
-    await $.spawnSafe('openclaw gateway restart', { interactive: true });
+    await runGatewayCommand('openclaw gateway restart', false);
   }
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { settingsSchema } from './openclaw.js';
+import { isStateLocked } from './gateway.js';
 import { OpenClawSettingsParameter } from './settings-parameter.js';
 
 describe('openclaw settings schema', () => {
@@ -86,5 +87,17 @@ describe('openclaw settings schema', () => {
       memory: { backend: 'default' },
     });
     expect(result.success).toBe(true);
+  });
+});
+
+describe('openclaw gateway state lock detection', () => {
+  it('recognises the schema lock error from background maintenance', () => {
+    const output = 'read failed at /home/runner/.openclaw/openclaw.json: StateDatabaseAccessError: OpenClaw state has a ' +
+      'schema lock held by sqlite-maintenance process 28413, started 2026-12-17T04:41:58.637Z; retry when it finishes.';
+    expect(isStateLocked(output)).toBe(true);
+  });
+
+  it('does not retry other gateway errors', () => {
+    expect(isStateLocked('Gateway repair failed: Error: Refusing to repair the managed Gateway service')).toBe(false);
   });
 });
