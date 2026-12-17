@@ -89,6 +89,8 @@ import { KubectlResource } from './resources/kubernetes/kubectl/kubectl.js';
 import { MinikubeResource } from './resources/kubernetes/minikube/minikube.js';
 import { NerdFontsResource } from './resources/nerd-fonts/nerd-fonts.js';
 import { StarshipResource } from './resources/starship/starship.js';
+import { DotnetResource } from './resources/dotnet/dotnet.js';
+import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
 import { NeovimResource } from './resources/neovim/neovim.js';
 import { ActionResource } from './resources/scripting/action.js';
@@ -324,6 +326,8 @@ export function createResources(): Resource<any>[] {
     new NerdFontsResource(),
     new StarshipResource(),
     new FzfResource(),
+    new DotnetResource(),
+    new TmuxResource(),
     new NeovimResource(),
     new KubectlResource(),
     new MinikubeResource(),
