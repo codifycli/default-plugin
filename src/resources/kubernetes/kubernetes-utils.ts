@@ -74,27 +74,85 @@ export function installKind(realPath: string, binary: string, brewFormula: strin
   return 'other';
 }
 
-// kubectl shell completion
+// Shell completion (kubectl and helm print their own completion scripts)
 
-/** Matches the completion line for zsh or bash, so a line written by hand is found too */
-export const COMPLETION_REGEX = /^[^\n#]*kubectl\s+completion\s+(?:zsh|bash)\b.*$/m;
+/** A completion line for the binary in zsh or bash, so a line written by hand is found too */
+export function completionRegex(binary: string): RegExp {
+  return new RegExp(String.raw`^[^\n#]*\b${binary}\s+completion\s+(?:zsh|bash)\b.*$`, 'm');
+}
+
+export const COMPLETION_REGEX = completionRegex('kubectl');
 
 export function isCompletionShell(shell: Shell | undefined): shell is CompletionShell {
   return shell === Shell.ZSH || shell === Shell.BASH;
 }
 
 /**
- * The line kubectl's docs add to .zshrc or .bashrc. zsh's completion script calls compdef, which only exists after
- * compinit has run (Oh My Zsh runs it, a plain .zshrc often doesn't), so the zsh line loads it first when it's missing.
+ * The line kubectl's and helm's docs add to .zshrc or .bashrc. zsh's completion script calls compdef, which only
+ * exists after compinit has run (Oh My Zsh runs it, a plain .zshrc often doesn't), so the zsh line loads it first when
+ * it's missing.
  */
-export function completionLine(shell: CompletionShell): string {
+export function completionLine(shell: CompletionShell, binary = 'kubectl'): string {
   return shell === Shell.ZSH
-    ? 'command -v kubectl >/dev/null 2>&1 && { (( $+functions[compdef] )) || { autoload -Uz compinit && compinit; }; source <(kubectl completion zsh); }'
-    : 'command -v kubectl >/dev/null 2>&1 && source <(kubectl completion bash)';
+    ? `command -v ${binary} >/dev/null 2>&1 && { (( $+functions[compdef] )) || { autoload -Uz compinit && compinit; }; source <(${binary} completion zsh); }`
+    : `command -v ${binary} >/dev/null 2>&1 && source <(${binary} completion bash)`;
 }
 
-export function hasCompletion(contents: string): boolean {
-  return COMPLETION_REGEX.test(contents);
+export function hasCompletion(contents: string, binary = 'kubectl'): boolean {
+  return completionRegex(binary).test(contents);
+}
+
+// helm
+
+/** The release archive of a Helm version, e.g. https://get.helm.sh/helm-v4.1.3-linux-amd64.tar.gz */
+export function helmDownloadUrl(version: string, arch: 'amd64' | 'arm64'): string {
+  return `https://get.helm.sh/helm-${version}-linux-${arch}.tar.gz`;
+}
+
+/** get.helm.sh/helm4-latest-version holds the newest release with a v in front (Helm's own install script reads it) */
+export function parseHelmLatestVersion(text: string): string {
+  const version = text.split('\n').map((line) => line.trim()).find((line) => /^v\d+\.\d+\.\d+$/.test(line));
+  if (!version) {
+    throw new Error(`Unexpected answer from https://get.helm.sh/helm4-latest-version: "${text.trim().slice(0, 40)}"`);
+  }
+
+  return version;
+}
+
+/** A chart repository as Codify manages it */
+export interface HelmRepository {
+  name: string;
+  url: string;
+}
+
+/** Repository names are what charts are installed by (bitnami/nginx), so Helm allows letters, digits, - _ and . */
+export const HELM_REPO_NAME_REGEX = /^[\w.-]+$/;
+
+/** Repositories from `helm repo list -o json`: [{"name":"jetstack","url":"https://charts.jetstack.io"}] */
+export function parseHelmRepositories(output: string): HelmRepository[] {
+  const start = output.indexOf('[');
+  const end = output.lastIndexOf(']');
+  if (start === -1 || end <= start) {
+    return [];
+  }
+
+  try {
+    const parsed = JSON.parse(output.slice(start, end + 1));
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+
+    return parsed
+      .filter((item) => typeof item?.name === 'string' && typeof item?.url === 'string')
+      .map((item) => ({ name: item.name, url: item.url }));
+  } catch {
+    return [];
+  }
+}
+
+/** Helm stores URLs as they were typed: a trailing slash doesn't make it another repository */
+export function sameRepositoryUrl(a: string, b: string): boolean {
+  return a.trim().replace(/\/+$/, '') === b.trim().replace(/\/+$/, '');
 }
 
 // minikube

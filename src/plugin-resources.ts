@@ -87,6 +87,8 @@ import { NetlifyAuthResource } from './resources/netlify/netlify-auth/netlify-au
 import { NetlifySiteResource } from './resources/netlify/netlify-site/netlify-site.js';
 import { KubectlResource } from './resources/kubernetes/kubectl/kubectl.js';
 import { MinikubeResource } from './resources/kubernetes/minikube/minikube.js';
+import { HelmResource } from './resources/kubernetes/helm/helm.js';
+import { AzureCliResource } from './resources/azure-cli/azure-cli.js';
 import { NerdFontsResource } from './resources/nerd-fonts/nerd-fonts.js';
 import { StarshipResource } from './resources/starship/starship.js';
 import { DotnetResource } from './resources/dotnet/dotnet.js';
@@ -205,6 +207,7 @@ export function createResources(): Resource<any>[] {
     new TerraformResource(),
     new DirenvResource(),
     new GcloudResource(),
+    new AzureCliResource(),
     new PhpResource(),
     new TailscaleResource(),
     new NvmResource(),
@@ -331,5 +334,6 @@ export function createResources(): Resource<any>[] {
     new NeovimResource(),
     new KubectlResource(),
     new MinikubeResource(),
+    new HelmResource(),
   ];
 }

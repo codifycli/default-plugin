@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   completionLine,
+  completionRegex,
+  helmDownloadUrl,
+  parseHelmLatestVersion,
+  parseHelmRepositories,
+  sameRepositoryUrl,
   hasCompletion,
   installKind,
   isClusterRunning,
@@ -103,5 +108,29 @@ describe('kubernetes utils', () => {
     expect(withDockerGroup('minikube start', 'ada sudo', 'ada sudo docker')).toBe("sg docker -c 'minikube start'");
     expect(withDockerGroup('minikube start', 'ada docker', 'ada docker')).toBe('minikube start');
     expect(withDockerGroup('minikube start', 'ada', 'ada')).toBe('minikube start');
+  });
+
+  it('writes and finds the helm completion line', () => {
+    const zsh = completionLine(Shell.ZSH, 'helm');
+    expect(zsh).toContain('source <(helm completion zsh)');
+    expect(hasCompletion(zsh, 'helm')).toBe(true);
+    expect(hasCompletion(zsh)).toBe(false);
+    expect(hasCompletion(completionLine(Shell.BASH), 'helm')).toBe(false);
+    expect(completionRegex('helm').test('# source <(helm completion bash)')).toBe(false);
+  });
+
+  it('builds the helm download URL and reads the newest version', () => {
+    expect(helmDownloadUrl('v4.1.3', 'arm64')).toBe('https://get.helm.sh/helm-v4.1.3-linux-arm64.tar.gz');
+    expect(parseHelmLatestVersion('v4.1.3\n')).toBe('v4.1.3');
+    expect(() => parseHelmLatestVersion('<html>Access denied</html>')).toThrow();
+  });
+
+  it('reads helm repositories', () => {
+    expect(parseHelmRepositories('[{"name":"jetstack","url":"https://charts.jetstack.io"}]\n')).toEqual([
+      { name: 'jetstack', url: 'https://charts.jetstack.io' },
+    ]);
+    expect(parseHelmRepositories('Error: no repositories to show')).toEqual([]);
+    expect(sameRepositoryUrl('https://charts.jetstack.io/', 'https://charts.jetstack.io')).toBe(true);
+    expect(sameRepositoryUrl('https://charts.jetstack.io', 'https://charts.bitnami.com/bitnami')).toBe(false);
   });
 });
