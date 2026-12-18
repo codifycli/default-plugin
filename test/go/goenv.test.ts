@@ -2,6 +2,7 @@ import { SpawnStatus } from '@codifycli/plugin-core';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import { describe, expect, it } from 'vitest';
 import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 
 import { TestUtils } from '../test-utils.js';
@@ -37,6 +38,9 @@ describe('Goenv resource integration tests', () => {
           const shellRcContents = fs.readFileSync(shellRc, 'utf-8');
           expect(shellRcContents).not.toContain('goenv init');
         }
+
+        // The Go module cache inside it is read-only, destroy has to remove it anyway
+        expect(fs.existsSync(path.join(os.homedir(), '.goenv'))).toBe(false);
       },
     });
   });
@@ -83,6 +87,10 @@ describe('Goenv resource integration tests', () => {
           expect(fs.existsSync(path.join(bin, 'stringer'))).toBe(true);
           expect(fs.existsSync(path.join(bin, 'goimports'))).toBe(true);
         },
+      },
+      validateDestroy: () => {
+        // go install fills the module cache in ~/.goenv/shared/go-mod with read-only files
+        expect(fs.existsSync(path.join(os.homedir(), '.goenv'))).toBe(false);
       },
     });
   });

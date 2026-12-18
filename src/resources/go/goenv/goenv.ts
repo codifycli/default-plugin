@@ -144,17 +144,22 @@ async function installOnLinux(): Promise<void> {
 }
 
 async function uninstallOnMacOS(): Promise<void> {
-  const $ = getPty();
   await Utils.uninstallViaPkgMgr('goenv', undefined, PackageManager.BREW);
-  await $.spawnSafe(`rm -rf ${GOENV_ROOT}`);
+  await removeGoenvRoot();
 
   await removeGoenvFromShellRc([GOENV_INIT]);
 }
 
 async function uninstallOnLinux(): Promise<void> {
-  const $ = getPty();
-  await $.spawnSafe(`rm -rf ${GOENV_ROOT}`);
+  await removeGoenvRoot();
   await removeGoenvFromShellRc([GOENV_ROOT_EXPORT, GOENV_PATH_EXPORT, GOENV_INIT]);
+}
+
+// goenv keeps Go's module cache in ~/.goenv/shared/go-mod, and Go makes its files and folders read-only. Make them
+// writable first (what `go clean -modcache` does), otherwise rm fails on every file and leaves ~/.goenv behind.
+async function removeGoenvRoot(): Promise<void> {
+  const $ = getPty();
+  await $.spawnSafe(`chmod -R u+w ${GOENV_ROOT} 2>/dev/null; rm -rf ${GOENV_ROOT}`);
 }
 
 async function removeGoenvFromShellRc(lines: string[]): Promise<void> {
