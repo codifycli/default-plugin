@@ -149,12 +149,17 @@ export function loginCommand(isLinux: boolean, env: NodeJS.ProcessEnv = process.
 /** Extension names are lowercase words with dashes, e.g. azure-devops, containerapp, k8s-extension */
 export const EXTENSION_NAME_REGEX = /^[\da-z][\da-z-]*$/;
 
-export type AzInstallKind = 'homebrew' | 'package-manager' | 'other';
+export type AzInstallKind = 'homebrew' | 'homebrew-cask' | 'package-manager' | 'other';
 
 /** How the az on PATH was installed, from its real path, so destroy only removes what a package manager put there */
 export function azInstallKind(realPath: string): AzInstallKind {
   if (realPath.includes('/Cellar/azure-cli/')) {
     return 'homebrew';
+  }
+
+  // Homebrew moved azure-cli from a formula to a cask, so `brew install azure-cli` installs the cask now
+  if (realPath.includes('/Caskroom/azure-cli/')) {
+    return 'homebrew-cask';
   }
 
   // apt, dnf and pacman put a launcher script in /usr/bin

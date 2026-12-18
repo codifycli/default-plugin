@@ -85,6 +85,7 @@ describe('azure-cli utils', () => {
 
   it('tells how az was installed', () => {
     expect(azInstallKind('/opt/homebrew/Cellar/azure-cli/2.80.0/bin/az')).toBe('homebrew');
+    expect(azInstallKind('/opt/homebrew/Caskroom/azure-cli/2.94.0/libexec/bin/az')).toBe('homebrew-cask');
     expect(azInstallKind('/usr/bin/az')).toBe('package-manager');
     expect(azInstallKind('/home/ada/.local/bin/az')).toBe('other');
     expect(azInstallKind('')).toBe('other');

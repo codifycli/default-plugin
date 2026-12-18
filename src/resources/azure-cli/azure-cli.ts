@@ -40,6 +40,7 @@ import {
 } from './azure-cli-utils.js';
 import { AzureCliExtensionsParameter } from './extensions-parameter.js';
 
+// A cask now, a formula on older Homebrew
 const BREW_FORMULA = 'azure-cli';
 const LINUX_PACKAGE = 'azure-cli';
 
@@ -186,6 +187,11 @@ export class AzureCliResource extends Resource<AzureCliConfig> {
         break;
       }
 
+      case 'homebrew-cask': {
+        await Utils.uninstallViaPkgMgr(BREW_FORMULA, { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
+        break;
+      }
+
       case 'package-manager': {
         await Utils.uninstallViaPkgMgr(LINUX_PACKAGE);
         await this.removeRepository();
@@ -204,6 +210,7 @@ export class AzureCliResource extends Resource<AzureCliConfig> {
 
   private async install(): Promise<void> {
     if (Utils.isMacOS()) {
+      // Homebrew installs the azure-cli cask (it used to be a formula)
       await Utils.installViaPkgMgr(BREW_FORMULA, undefined, PackageManager.BREW);
       return;
     }

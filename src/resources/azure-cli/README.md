@@ -19,7 +19,7 @@ This resource installs the Azure CLI, adds the extensions you list, signs you in
 
 How `az` gets installed depends on the system:
 
-- **macOS**: the `azure-cli` formula from Homebrew (`brew install azure-cli`).
+- **macOS**: Homebrew's `azure-cli` (`brew install azure-cli`). It's a cask now; older Homebrew versions install it as a formula.
 - **Arch Linux**: the `azure-cli` package from the official repositories.
 - **Debian and Ubuntu**: Microsoft's apt repository, set up the way Microsoft's install guide does it. Codify saves Microsoft's signing key as `/etc/apt/keyrings/microsoft-azure-cli.asc` and writes `/etc/apt/sources.list.d/azure-cli.sources`:
 
@@ -43,7 +43,7 @@ Extensions add commands that aren't in the CLI itself: `azure-devops` for boards
 
 ## Destroying
 
-`codify destroy azure-cli` asks which extensions to remove (`az extension remove`), or whether to remove the CLI itself. Removing it uninstalls the Homebrew formula on macOS. On Linux it uninstalls the `azure-cli` package and deletes the repository file and key Codify wrote. Repository files you set up yourself stay. An `az` installed another way (pip, snap, Microsoft's script) is left alone with a message.
+`codify destroy azure-cli` asks which extensions to remove (`az extension remove`), or whether to remove the CLI itself. Removing it uninstalls the Homebrew cask (or formula) on macOS. On Linux it uninstalls the `azure-cli` package and deletes the repository file and key Codify wrote. Repository files you set up yourself stay. An `az` installed another way (pip, snap, Microsoft's script) is left alone with a message.
 
 `~/.azure` stays: it holds your sign-in, settings and extensions. Run `az logout` first if you want to sign out, or delete the folder.
 
