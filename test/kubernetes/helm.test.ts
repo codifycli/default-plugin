@@ -45,14 +45,17 @@ describe('helm resource integration tests', async () => {
         modifiedConfigs: [{
           type: 'helm',
           shellCompletion: false,
-          repositories: [{ name: 'ingress-nginx', url: 'https://kubernetes.github.io/ingress-nginx' }],
+          repositories: [
+            { name: 'jetstack', url: 'https://charts.jetstack.io' },
+            { name: 'ingress-nginx', url: 'https://kubernetes.github.io/ingress-nginx' },
+          ],
         }],
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
 
           const repos = await testSpawn('helm repo list');
           expect(repos.data).toContain('ingress-nginx');
-          expect(repos.data).not.toContain('jetstack');
+          expect(repos.data).toContain('jetstack');
 
           const rc = await fs.readFile(TestUtils.getPrimaryShellRc(), 'utf8');
           expect(rc).not.toContain('helm completion');

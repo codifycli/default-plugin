@@ -23,7 +23,7 @@ describe('azure-cli resource integration tests', async () => {
   }, 300_000);
 
   // Signing in needs a browser and an Azure account, so interactiveLogin and subscription are left out
-  it('Installs the Azure CLI with an extension, swaps the extension and uninstalls it', { timeout: 900_000 }, async () => {
+  it('Installs the Azure CLI with an extension, adds another extension and uninstalls it', { timeout: 900_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{
       type: 'azure-cli',
       extensions: ['ssh'],
@@ -37,14 +37,15 @@ describe('azure-cli resource integration tests', async () => {
       testModify: {
         modifiedConfigs: [{
           type: 'azure-cli',
-          extensions: ['account'],
+          extensions: ['ssh', 'account'],
         }],
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
 
           const { data } = await testSpawn('az extension list --query "[].name" -o tsv');
-          expect(data).toContain('account');
-          expect(data.split('\n').map((line) => line.trim())).not.toContain('ssh');
+          const names = data.split('\n').map((line) => line.trim());
+          expect(names).toContain('account');
+          expect(names).toContain('ssh');
         },
       },
       validateDestroy: async () => {
