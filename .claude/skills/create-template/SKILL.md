@@ -49,7 +49,8 @@ template and every change to an existing one.
 ## Composing templates
 
 13. **Reuse shared templates instead of copying their resources:**
-    - `@codify/github`: Git identity, GitHub CLI login, SSH key upload, Git aliases, optional repo clone
+    - `@codify/git`: Git with the user's name and email, optional Git aliases. Use it when the template only needs Git
+    - `@codify/github`: includes `@codify/git`, then GitHub CLI login, SSH key upload, optional repo clone
     - `@codify/browser`: it still names Chrome `"Google Chrome (recommended)"`, so include it twice: with
       `"variables": { "browser": "Google Chrome (recommended)" }` when `"browser": "Google Chrome"`, and with
       `"variables": { "browser": "${{ browser }}" }` when `"browser": ["Firefox", "Brave"]`
@@ -99,7 +100,7 @@ template and every change to an existing one.
 
 28. **Short aliases for the stack** (`pd` for pnpm dev, `gor` for go run ., `wd` for wrangler dev), in an `aliases`
     block behind `"Add shell aliases?"` (default `false`). Describe them in the question's description.
-29. **Check aliases for clashes** with `@codify/github`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
+29. **Check aliases for clashes** with `@codify/git`'s Git aliases (gs, ga, gc, gp, gl, gco, gb) and with real
     commands: Go's `gl` became `glint`, iOS's `pi` (the Pi agent's command) became `podi`.
 
 ## Descriptions and docs
