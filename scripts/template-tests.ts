@@ -13,22 +13,37 @@ import { type TemplateRef, TEMPLATES_DIR, listTemplates, parseJsonc, templateRef
  *     "os": ["linux", "macOS"],                       where to test it (default: both)
  *     "variables": { "projectDirectory": "~/x" },     an answer for every variable (the run can't ask)
  *     "skip": { "macOS": ["docker", "action.x"] },    blocks left out on an OS (GitHub's macOS runners have no Docker)
- *     "check": { "all": "...", "linux": "..." },      shell commands run after the apply, in a login shell
+ *     "check": { "all": "...", "linux": "..." },      shell commands run after the apply, in a new terminal's shell
+ *     "serve": {                                      start the project and wait until a URL answers
+ *       "command": "cd ~/x && pnpm run dev",
+ *       "url": "http://localhost:3000/api/health",
+ *       "os": ["linux"],                              default: every OS the template is tested on
+ *       "timeoutMinutes": 20                          default: 15
+ *     },
  *     "timeoutMinutes": 90
  *   }
  */
 
 export type TestOs = 'linux' | 'macOS';
 
+export interface ServeTest {
+  command: string;
+  url: string;
+  os?: TestOs[];
+  timeoutMinutes?: number;
+}
+
 export interface TemplateTest {
   os?: TestOs[];
   variables?: Record<string, boolean | number | string | string[]>;
   skip?: Partial<Record<TestOs, string[]>>;
   check?: Partial<Record<'all' | TestOs, string>>;
+  serve?: ServeTest;
   timeoutMinutes?: number;
 }
 
-const TEST_KEYS = new Set(['$schema', 'os', 'variables', 'skip', 'check', 'timeoutMinutes']);
+const TEST_KEYS = new Set(['$schema', 'os', 'variables', 'skip', 'check', 'serve', 'timeoutMinutes']);
+const SERVE_KEYS = new Set(['command', 'url', 'os', 'timeoutMinutes']);
 const OSES: TestOs[] = ['linux', 'macOS'];
 
 type Block = Record<string, unknown> & { type: string };
@@ -87,6 +102,17 @@ export function checkTest(test: TemplateTest, blocks: Block[]): string[] {
     if (key !== 'all' && !OSES.includes(key as TestOs)) problems.push(`test.json: check has an unknown key "${key}"`);
   }
 
+  if (test.serve !== undefined) {
+    for (const key of Object.keys(test.serve)) {
+      if (!SERVE_KEYS.has(key)) problems.push(`test.json: serve has an unknown key "${key}"`);
+    }
+    if (typeof test.serve.command !== 'string' || !test.serve.command.trim()) problems.push('test.json: serve.command is required');
+    if (typeof test.serve.url !== 'string' || !/^https?:\/\//.test(test.serve.url)) problems.push('test.json: serve.url must be an http(s) URL');
+    if (test.serve.os !== undefined && (!Array.isArray(test.serve.os) || test.serve.os.some((o) => !OSES.includes(o)))) {
+      problems.push('test.json: serve.os must be a list of "linux" and/or "macOS"');
+    }
+  }
+
   return problems;
 }
 
@@ -114,6 +140,11 @@ export function varArgs(test: TemplateTest): string[] {
 /** The shell commands to run after the apply on an OS. */
 export function checkCommands(test: TemplateTest, os: TestOs): string[] {
   return [test.check?.all, test.check?.[os]].filter((c): c is string => Boolean(c));
+}
+
+/** The project to start and the URL to wait for on an OS, if any. */
+export function serveOn(test: TemplateTest, os: TestOs): ServeTest | undefined {
+  return test.serve && (test.serve.os ?? OSES).includes(os) ? test.serve : undefined;
 }
 
 export interface MatrixEntry {

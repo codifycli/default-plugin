@@ -135,8 +135,9 @@ template and every change to an existing one.
        there: the sync publishes exactly what the files say, so a field left out is removed from the page. Set `os`
        only when the systems worked out from the config are wrong.
     3. Add a `test.json` for `@github-projects` templates (and any template that sets up a project): an answer for
-       every variable, `skip.macOS` for Docker blocks (GitHub's macOS runners have no Docker) and a `check` that
-       proves the project runs, like a health endpoint (see `templates/README.md`, Testing). Pull requests run the Test
+       every variable, `skip.macOS` for Docker blocks (GitHub's macOS runners have no Docker), `check` commands for the
+       installed tools and a `serve` that starts the project and waits for a URL, like a health endpoint (see
+       `templates/README.md`, Testing). Pull requests run the Test
        templates workflow on it; don't merge until it passes.
     4. Run `npx vitest run src/templates.test.ts src/template-tests.test.ts`, then open a pull request: the Sync templates workflow checks the
        changed templates (dry run). A pull request that only changes templates publishes them when it is merged. One

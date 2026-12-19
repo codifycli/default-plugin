@@ -2,20 +2,20 @@
  * Applies a template on this machine and checks the result. Meant for CI runners and throwaway VMs: it really installs
  * everything the template asks for. Never run it on your own computer.
  *
- *   npx tsx scripts/test-template.ts github-projects/langfuse            apply, plan again, run the checks
+ *   npx tsx scripts/test-template.ts github-projects/langfuse            apply, plan again, run the checks, serve
  *   npx tsx scripts/test-template.ts github-projects/langfuse --dry-run  only print the config and the commands
  *
  * Needs the Codify CLI on PATH (`codify`, or CODIFY_BIN) and the plugin built (`npm run build`, dist/index.js).
  * See scripts/template-tests.ts for test.json.
  */
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-  type TestOs, checkCommands, checkTest, readBlocks, readTest, testConfig, varArgs,
+  type TestOs, checkCommands, checkTest, readBlocks, readTest, serveOn, testConfig, varArgs,
 } from './template-tests.js';
 import { templateRefOf } from './templates.js';
 
@@ -63,11 +63,16 @@ const vars = varArgs(test);
 const apply = [codify, 'apply', configPath, '-y', '--auto-approve-all', '-o', 'plain', ...vars];
 const plan = [codify, 'plan', configPath, '-o', 'json', ...vars];
 const shell = process.env.SHELL ?? '/bin/bash';
+// The shell of a new terminal, so what the template added to the shell's startup files is loaded: Terminal.app opens
+// login shells (.zprofile and .zshrc), terminals on Linux open non-login ones (.bashrc only)
+const shellFlags = testOs === 'macOS' ? '-ilc' : '-ic';
+const serve = serveOn(test, testOs);
 
 if (dryRun) {
   console.log(fs.readFileSync(configPath, 'utf8'));
   console.log(`\n${apply.join(' ')}\n${plan.join(' ')}`);
-  for (const check of checkCommands(test, testOs)) console.log(`${shell} ${testOs === 'macOS' ? '-ilc' : '-ic'} '${check}'`);
+  for (const check of checkCommands(test, testOs)) console.log(`${shell} ${shellFlags} '${check}'`);
+  if (serve) console.log(`${shell} ${shellFlags} '${serve.command}', then wait for ${serve.url} (${serve.timeoutMinutes ?? 15} minutes)`);
   process.exit(0);
 }
 
@@ -117,10 +122,6 @@ if (changes.length > 0) {
 // refuses to load while it's set, which leaves the runner's Node.js on PATH instead of the one the template installed
 const checkEnv = Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== 'npm_config_prefix'));
 
-// The shell of a new terminal, so what the template added to the shell's startup files is loaded: Terminal.app opens
-// login shells (.zprofile and .zshrc), terminals on Linux open non-login ones (.bashrc only)
-const shellFlags = testOs === 'macOS' ? '-ilc' : '-ic';
-
 for (const [index, check] of checkCommands(test, testOs).entries()) {
   const checked = group(`Check ${index + 1}`, () => spawnSync(shell, [shellFlags, check], { stdio: ['ignore', 'inherit', 'inherit'], env: checkEnv }));
   if (checked.status !== 0) {
@@ -132,4 +133,63 @@ for (const [index, check] of checkCommands(test, testOs).entries()) {
   }
 }
 
+if (serve) await serveAndWait(serve.command, serve.url, serve.timeoutMinutes ?? 15);
+
 console.log(`@${ref.profile}/${ref.name} passed on ${testOs}`);
+
+/**
+ * Starts the project like the user would in a new terminal and waits until the URL answers. Prints progress and the
+ * last lines of its output every minute, and stops as soon as the command exits.
+ */
+async function serveAndWait(command: string, url: string, timeoutMinutes: number): Promise<void> {
+  const logPath = path.join(dir, 'serve.log');
+  const out = fs.openSync(logPath, 'a');
+  // Its own process group, so the dev server and everything it started can be stopped together
+  const child = spawn(shell, [shellFlags, command], { stdio: ['ignore', out, out], env: checkEnv, detached: true });
+  let exit: string | undefined;
+  child.on('exit', (code, signal) => { exit = signal ?? String(code); });
+
+  const tail = (lines: number) => fs.readFileSync(logPath, 'utf8').replaceAll(/\x1B\[[\d;?]*[A-Za-z]/g, '').trimEnd().split('\n').slice(-lines).join('\n');
+  const started = Date.now();
+  const minutes = () => Math.floor((Date.now() - started) / 60_000);
+  let reported = 0;
+  let answered = false;
+
+  console.log(`::group::Serve: ${command}, waiting for ${url}`);
+  while (Date.now() - started < timeoutMinutes * 60_000 && exit === undefined) {
+    try {
+      const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
+      if (response.ok) {
+        answered = true;
+        break;
+      }
+    } catch {
+      // Not listening yet
+    }
+
+    if (minutes() > reported) {
+      reported = minutes();
+      console.log(`${reported} min: no answer yet. Last lines:\n${tail(5)}\n`);
+    }
+
+    await new Promise((resolve) => { setTimeout(resolve, 5000); });
+  }
+  console.log('::endgroup::');
+
+  if (exit === undefined) {
+    try {
+      process.kill(-child.pid!, 'SIGTERM');
+    } catch {
+      // Already gone
+    }
+  }
+
+  if (!answered) {
+    group(`Output of ${command}`, () => console.log(tail(200)));
+    fail(exit === undefined
+      ? `${url} didn't answer within ${timeoutMinutes} minutes of "${command}"`
+      : `"${command}" exited (${exit}) before ${url} answered`);
+  }
+
+  console.log(`${url} answered ${Math.round((Date.now() - started) / 1000)}s after "${command}" started`);
+}

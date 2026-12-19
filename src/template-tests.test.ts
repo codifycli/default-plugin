@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockId, checkTest, hasTest, readBlocks, readTest, testConfig, testMatrix, varArgs } from '../scripts/template-tests.js';
+import { blockId, checkTest, hasTest, readBlocks, readTest, serveOn, testConfig, testMatrix, varArgs } from '../scripts/template-tests.js';
 import { listTemplates } from '../scripts/templates.js';
 
 const blocks = [
@@ -38,6 +38,18 @@ describe('template tests', () => {
       'test.json: the template has no variable "other"',
       'test.json: skip.macOS names "action.nope", which isn\'t a block of the template',
     ]);
+  });
+
+  it('checks the serve step and picks it per OS', () => {
+    const serve = { command: 'pnpm run dev', url: 'http://localhost:3000/health', os: ['linux' as const] };
+    expect(checkTest({ variables: { dir: '~/x' }, serve }, blocks)).toEqual([]);
+    expect(checkTest({ variables: { dir: '~/x' }, serve: { command: '', url: 'localhost:3000' } }, blocks)).toEqual([
+      'test.json: serve.command is required',
+      'test.json: serve.url must be an http(s) URL',
+    ]);
+    expect(serveOn({ serve }, 'linux')).toBe(serve);
+    expect(serveOn({ serve }, 'macOS')).toBeUndefined();
+    expect(serveOn({ serve: { ...serve, os: undefined } }, 'macOS')).toBeDefined();
   });
 
   it('passes the answers as --var', () => {

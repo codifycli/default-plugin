@@ -1,5 +1,8 @@
 {
-  "os": ["linux", "macOS"],
+  "os": [
+    "linux",
+    "macOS"
+  ],
   "variables": {
     "projectDirectory": "~/projects/langfuse",
     "exampleData": true,
@@ -17,8 +20,15 @@
     ]
   },
   "check": {
-    "all": "cd ~/projects/langfuse && node --version | grep -q '^v26' && pnpm --version && cargo --version && migrate -version && clickhouse --version",
-    "linux": "cd ~/projects/langfuse && (nohup pnpm run dev > /tmp/langfuse-dev.log 2>&1 &) && for i in $(seq 1 150); do curl -sf http://localhost:3000/api/public/health && exit 0; sleep 10; done; tail -n 200 /tmp/langfuse-dev.log; exit 1"
+    "all": "cd ~/projects/langfuse && node --version | grep -q '^v26' && pnpm --version && cargo --version && migrate -version && clickhouse --version"
+  },
+  "serve": {
+    "command": "cd ~/projects/langfuse && pnpm run dev",
+    "url": "http://localhost:3000/api/public/health",
+    "os": [
+      "linux"
+    ],
+    "timeoutMinutes": 20
   },
   "timeoutMinutes": 120
 }
