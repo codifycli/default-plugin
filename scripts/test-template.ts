@@ -113,9 +113,13 @@ if (changes.length > 0) {
   fail(`a second plan still wants to change ${changes.map((r) => `${r.resourceType}${r.resourceName ? `.${r.resourceName}` : ''} (${r.operation})`).join(', ')}`);
 }
 
+// A new terminal of the user's doesn't have what CI tools export: actions/setup-node sets npm_config_prefix, and nvm
+// refuses to load while it's set, which leaves the runner's Node.js on PATH instead of the one the template installed
+const checkEnv = Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== 'npm_config_prefix'));
+
 for (const [index, check] of checkCommands(test, testOs).entries()) {
   // A login shell, like a new terminal, so what the template added to the shell's startup files is loaded
-  const checked = group(`Check ${index + 1}`, () => spawnSync(shell, ['-ilc', check], { stdio: ['ignore', 'inherit', 'inherit'], env }));
+  const checked = group(`Check ${index + 1}`, () => spawnSync(shell, ['-ilc', check], { stdio: ['ignore', 'inherit', 'inherit'], env: checkEnv }));
   if (checked.status !== 0) fail(`check ${index + 1} failed (exit code ${checked.status}): ${check}`);
 }
 
