@@ -70,8 +70,8 @@ template and every change to an existing one.
 
 18. **Use `action` rarely.** If a template needs something no resource does, open a PR on
     `codifycli/default-plugin` that adds or extends a resource, so it is secure and tested (example: the
-    `cloudflare-worker` Worker starters for `@codify/cloudflare-worker`). Don't publish the template until the plugin
-    change is in production.
+    `cloudflare-worker` Worker starters for `@codify/cloudflare-worker`), in the same pull request as the template:
+    the deploy releases both.
 19. **When an action can't be avoided**, give it a `condition` so it runs once, put it behind a question, and explain
     it in a `//` comment. The template page lists it under "scripts".
 20. **Install a cloned project's dependencies with `project-install`**, never an action. It picks the package manager
@@ -133,12 +133,14 @@ template and every change to an existing one.
        there: the sync publishes exactly what the files say, so a field left out is removed from the page. Set `os`
        only when the systems worked out from the config are wrong.
     3. Run `npx vitest run src/templates.test.ts`, then open a pull request: the Sync templates workflow checks the
-       changed templates (dry run) and publishes them once the pull request is merged into main.
+       changed templates (dry run). A pull request that only changes templates publishes them when it is merged. One
+       that also adds or changes resources (`src/`) publishes them with the production deploy that releases those
+       resources, so put new resources and the templates that use them in the same pull request.
     Other publishers' templates are still published from dashboard documents with the Codify_Documents MCP server
     (`update_document`, `list_my_templates` for the next version, then `publish_template` with the category, the tags
     and the readme).
-37. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
-    work until they are.
+37. **A template that needs new plugin changes goes in the same pull request as those changes.** The production
+    deploy publishes it after the registry has the new resources; never publish it by hand before that.
 38. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
 
 ## Long description

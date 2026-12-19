@@ -5,6 +5,9 @@
 # changed and the resources are uploaded as prerelease. A production deploy from main also tags the commit <version>
 # (like the earlier tags, no "v") and drafts a GitHub release with the bundle attached (github_release input).
 #
+# A production deploy from main also publishes the templates in templates/ (scripts/sync-templates.ts) once the
+# registry has the new resources, so templates that use them are released with them.
+#
 # Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/scripts/deploy-secrets/sync.mjs.
 
 name: Deploy
@@ -107,6 +110,11 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "github_release=$github_release" >> "$GITHUB_OUTPUT"
 
+          # Templates have no beta channel: only production deploys from main publish them
+          if [ "$channel" = production ] && [ "$GITHUB_REF" = refs/heads/main ]; then
+            echo "publish_templates=true" >> "$GITHUB_OUTPUT"
+          fi
+
           echo "Deploying $name **$version** ($channel) from \`$GITHUB_REF_NAME\` ($GITHUB_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - run: npm ci
@@ -125,6 +133,20 @@ jobs:
           path: dist/index.js
           if-no-files-found: error
           retention-days: 7
+
+      # After the deploy: the registry knows the new resources, so the templates' systems and search text are worked
+      # out with them. Unchanged templates are left alone.
+      - name: Load the template sync key
+        if: ${{ steps.version.outputs.publish_templates == 'true' }}
+        run: node .github/scripts/deploy-secrets.mjs env TEMPLATE_SYNC_API_KEY
+
+      - name: Publish the templates
+        if: ${{ steps.version.outputs.publish_templates == 'true' }}
+        run: |
+          npx tsx scripts/sync-templates.ts 2>&1 | tee sync.log
+          status="${PIPESTATUS[0]}"
+          { echo '### Templates'; echo '```'; cat sync.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit "$status"
 
   github-release:
     name: ${{ needs.deploy.outputs.github_release == 'draft' && 'Tag and draft the release' || 'Tag' }} ${{ needs.deploy.outputs.version }}

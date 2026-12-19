@@ -1,7 +1,9 @@
 # Publishes the templates in templates/ to the Codify registry as @codify/<name> (scripts/sync-templates.ts).
 #
-# - Push to main that touches templates/: syncs every template. Templates that didn't change are left alone, so this
-#   only publishes the ones whose config, template.json or README.md changed (each with a higher version).
+# - Push to main that touches templates/ and no resource code (src/): syncs every template. Templates that didn't
+#   change are left alone, so this only publishes the ones whose config, template.json or README.md changed (each with
+#   a higher version). A push that also changes src/ is skipped: its templates may use resources that aren't deployed
+#   yet, so the next production deploy (deploy.yaml) publishes them, after the registry has those resources.
 # - Pull requests that touch templates/: a dry run, which fails when a changed template can't be published (no version
 #   bump, a problem in the config). Nothing is written.
 # - By hand: Actions > Sync templates > Run workflow. `templates` takes names (nodejs, @codify/github), space or comma
@@ -64,10 +66,19 @@ jobs:
           INPUT_TEMPLATES: ${{ inputs.templates }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
           dry_run=false
           templates=""
           case "$EVENT" in
+            push)
+              # Resource changes are released by Deploy, which publishes the templates after them
+              if [ -n "$(git diff --name-only "$BEFORE_SHA" HEAD -- src/)" ]; then
+                echo "This push changes resources (src/): the next production deploy publishes the templates." | tee -a "$GITHUB_STEP_SUMMARY"
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+              ;;
             workflow_dispatch)
               templates="$INPUT_TEMPLATES"
               [ "$INPUT_DRY_RUN" = true ] && dry_run=true
