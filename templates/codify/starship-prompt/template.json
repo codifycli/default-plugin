@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "starship-prompt",
+  "displayName": "A better terminal prompt (Starship)",
+  "description": "Give your terminal a clear, good looking prompt that shows your folder, git branch and tool versions, with the font its icons need.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "starship",
+    "prompt",
+    "nerd-fonts",
+    "zsh",
+    "terminal"
+  ],
+  "documentId": "2d2e78fb-35ac-4e94-9758-b4feaafffb9a"
+}

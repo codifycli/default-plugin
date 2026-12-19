@@ -1,0 +1,9 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "codex-coding",
+  "displayName": "OpenAI Codex - Coding",
+  "description": "Start coding with OpenAI's Codex agent, set up so it asks before running commands and only changes files in your project.",
+  "version": "1.3.0",
+  "category": "ai-agents",
+  "documentId": "1a654b4d-dc1d-4968-bd49-2e41009f303e"
+}

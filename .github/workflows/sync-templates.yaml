@@ -1,4 +1,5 @@
-# Publishes the templates in templates/ to the Codify registry as @codify/<name> (scripts/sync-templates.ts).
+# Publishes the templates in templates/<profile>/<name>/ to the Codify registry as @<profile>/<name>
+# (scripts/sync-templates.ts).
 #
 # - Push to main that touches templates/ and no resource code (src/): syncs every template. Templates that didn't
 #   change are left alone, so this only publishes the ones whose config, template.json or README.md changed (each with
@@ -6,7 +7,7 @@
 #   yet, so the next production deploy (deploy.yaml) publishes them, after the registry has those resources.
 # - Pull requests that touch templates/: a dry run, which fails when a changed template can't be published (no version
 #   bump, a problem in the config). Nothing is written.
-# - By hand: Actions > Sync templates > Run workflow. `templates` takes names (nodejs, @codify/github), space or comma
+# - By hand: Actions > Sync templates > Run workflow. `templates` takes names (nodejs, @github-projects/openclaw; a bare name is in codify), space or comma
 #   separated; empty syncs every template. `dry_run` only checks.
 #
 # The API key (TEMPLATE_SYNC_API_KEY) comes from the DEPLOY_SECRETS repository secret, set with
@@ -23,7 +24,7 @@ on:
   workflow_dispatch:
     inputs:
       templates:
-        description: 'Templates to sync (e.g. "nodejs github"). Empty: every template'
+        description: 'Templates to sync (e.g. "nodejs @github-projects/openclaw"). Empty: every template'
         type: string
         default: ''
       dry_run:
@@ -87,8 +88,8 @@ jobs:
               dry_run=true
               # Only the templates the pull request changes (deleted folders are left out)
               templates=$(git diff --name-only "$BASE_SHA" HEAD -- templates/ \
-                | awk -F/ 'NF > 2 { print $2 }' | sort -u \
-                | while read -r name; do if [ -d "templates/$name" ]; then echo "$name"; fi; done | tr '\n' ' ')
+                | awk -F/ 'NF > 3 { print $2 "/" $3 }' | sort -u \
+                | while read -r ref; do if [ -d "templates/$ref" ]; then echo "$ref"; fi; done | tr '\n' ' ')
               if [ -z "$templates" ]; then
                 echo "No template folder changed."
                 echo "skip=true" >> "$GITHUB_OUTPUT"

@@ -1,0 +1,9 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "git",
+  "displayName": "Git setup",
+  "description": "Get Git ready on a new computer, with your name and email on every commit and optional shortcuts for the commands you type most.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "documentId": "d83e3930-f30a-44a5-8db5-51c1d48af967"
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "deno",
+  "displayName": "Deno JavaScript and TypeScript setup",
+  "description": "Get ready to write JavaScript and TypeScript with Deno, with an editor that understands it and an AI coding agent if you want one.",
+  "version": "1.0.1",
+  "category": "languages",
+  "tags": [
+    "deno",
+    "typescript",
+    "javascript",
+    "runtime"
+  ],
+  "documentId": "c827f918-c45f-40df-aa91-67977b5b7955"
+}

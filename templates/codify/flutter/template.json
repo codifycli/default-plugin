@@ -1,0 +1,9 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "flutter",
+  "displayName": "Flutter",
+  "description": "Get a computer ready to build Flutter apps, start from a sample or your own, and send it to your phones with Firebase and TestFlight.",
+  "version": "1.8.0",
+  "category": "mobile",
+  "documentId": "9f510c44-3a88-4bd2-b3be-0e814cfbad95"
+}

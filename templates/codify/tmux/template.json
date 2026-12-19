@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "tmux",
+  "displayName": "tmux, ready to use",
+  "description": "Split your terminal into panes and keep sessions running after you disconnect or restart, with friendlier keys and the mouse turned on.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "tmux",
+    "terminal",
+    "ssh",
+    "productivity",
+    "sessions"
+  ],
+  "documentId": "cb079823-aa10-4149-8cf3-adcd2879b563"
+}
