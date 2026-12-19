@@ -62,6 +62,8 @@ export class NgrokResource extends Resource<NgrokConfig> {
       parameterSettings: {
         authtoken: { stateful: new AuthtokenParameter(), order: 1, primary: true },
       },
+      // Takes the authtoken out of ngrok.yml before ngrok goes
+      destroy: { removeStatefulParametersFirst: true },
       registry: {
         category: ResourceCategory.UTILITIES,
         keywords: ['tunnel', 'localhost', 'webhooks', 'reverse-proxy', 'port-forwarding', 'share', 'https', 'expose'],
@@ -118,15 +120,13 @@ export class NgrokResource extends Resource<NgrokConfig> {
 
       case 'release': {
         await $.spawn('rm -f /usr/local/bin/ngrok', { requiresRoot: true });
+        Utils.log(`Keeping ngrok's config file (${configPaths()[0]}) and anything you added to it by hand.`);
         break;
       }
 
       default: {
         Utils.log(`Leaving ${realPath}: ngrok was installed there by something other than Codify (apt, snap...). Remove it the way you installed it.`);
-        return;
       }
     }
-
-    Utils.log(`Keeping ngrok's config file (${configPaths()[0]}) and anything you added to it by hand.`);
   }
 }

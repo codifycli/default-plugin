@@ -37,7 +37,7 @@ Codify reads the token back from that file (or from `~/.ngrok2/ngrok.yml`, where
 
 ## Destroying
 
-`codify destroy ngrok` takes the authtoken out of `ngrok.yml` (when the config sets one) and uninstalls ngrok: the Homebrew cask on macOS, `/usr/local/bin/ngrok` on Linux. The rest of `ngrok.yml` stays. An ngrok installed some other way, with apt or snap, is left alone with a message.
+`codify destroy ngrok` takes the authtoken out of `ngrok.yml` (when the config sets one) and uninstalls ngrok. On macOS that's `brew uninstall --cask --zap ngrok`, which can also delete ngrok's settings folder. On Linux Codify deletes `/usr/local/bin/ngrok` and the rest of `ngrok.yml` stays. An ngrok installed some other way, with apt or snap, is left alone with a message.
 
 ## Notes
 
