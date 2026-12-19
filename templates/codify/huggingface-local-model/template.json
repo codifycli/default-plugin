@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "huggingface-local-model",
+  "displayName": "Run a Hugging Face model locally",
+  "description": "Run any Hugging Face model or your own fine-tune on your computer, and chat with it in the browser or call it from your apps.",
+  "version": "1.0.0",
+  "category": "data-ai",
+  "tags": [
+    "ollama",
+    "huggingface",
+    "llm",
+    "local-ai",
+    "open-webui"
+  ],
+  "documentId": "93e3be87-15f3-44ef-ba5c-d03254f0a763"
+}

@@ -1,6 +1,12 @@
 # Templates
 
-The official Codify templates, published as `@codify/<name>`. Each folder is one template:
+The official Codify templates. `templates/<profile>/<name>/` is published as `@<profile>/<name>`:
+
+- `codify/`: Codify's own templates (`@codify/nodejs`).
+- `github-projects/`: setups of popular open source projects: clone the project, install what it needs, build and run
+  it (`@github-projects/openclaw`).
+
+Each folder is one template:
 
 | File | What it is |
 |---|---|

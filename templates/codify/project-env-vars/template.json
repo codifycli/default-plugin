@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "project-env-vars",
+  "displayName": "Automatic project environment variables (direnv)",
+  "description": "Load each project's .env or .envrc settings when you cd into its folder, and drop them when you leave.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "direnv",
+    "env",
+    "dotenv",
+    "shell",
+    "terminal"
+  ],
+  "documentId": "aab77811-5b21-45ad-b211-cc613e0a96bb"
+}

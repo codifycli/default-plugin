@@ -465,11 +465,16 @@ this):
 
 ## Templates (`templates/`)
 
-The official `@codify/*` templates are kept here, one folder each, and this repository is their source of truth.
+The official templates are kept here, one folder each, and this repository is their source of truth.
 `templates/README.md` explains the files; the `create-template` skill has the rules for writing them.
 
-- `templates/<name>/codify.jsonc`: the config with its comments, `template.json`: display name, short description,
-  `version`, category, tags, changelog and the dashboard `documentId`, `README.md`: optional page README.
+- `templates/<profile>/<name>/` is published as `@<profile>/<name>`: `codify` for Codify's own templates,
+  `github-projects` for setups of a popular open source project (clone, build and run it). A bare name (`nodejs`) means
+  `@codify`. Each profile belongs to its own organization, and a template is published as the owner of its dashboard
+  document, so the document's owner decides the profile: the sync refuses a document owned by someone outside the
+  folder's profile, or one already published as another template.
+- `codify.jsonc`: the config with its comments, `template.json`: display name, short description, `version`, category,
+  tags, changelog and the dashboard `documentId`, `README.md`: the long description on the page.
 - **Every change needs a higher `version`** in `template.json`. The sync publishes that version when the config or
   the page changed and refuses an unchanged version; templates that didn't change are left alone.
 - **Sync**: `scripts/sync-templates.ts` (`npm run templates:sync -- [names...] [--dry-run]`) sends each template to
@@ -486,8 +491,11 @@ The official `@codify/*` templates are kept here, one folder each, and this repo
   `src/` are left to the deploy. Actions > Sync templates > Run workflow syncs all or some (`templates` input) with an
   optional dry run.
 - `src/templates.test.ts` checks every template offline (metadata, the config parses, no saved secrets, included
-  `@codify/*` templates have a folder). It doesn't validate resource parameters yet: use `validate_codify_config`.
-- Deleting a folder doesn't unpublish the template: remove it on the dashboard.
+  `@codify` and `@github-projects` templates have a folder). It doesn't validate resource parameters yet: use
+  `validate_codify_config`.
+- Deleting a folder doesn't unpublish the template: remove it on the dashboard. Moving a template to another profile
+  is a data change (the template row and its document's owner, like codify-dashboard's
+  `scripts/move-github-projects-templates.ts`) together with moving its folder.
 
 ## Completions System
 

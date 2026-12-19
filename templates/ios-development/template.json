@@ -1,9 +1,0 @@
-{
-  "$schema": "../template-metadata.schema.json",
-  "name": "ios-development",
-  "displayName": "iOS Development Setup",
-  "description": "Get a Mac ready to build iPhone and iPad apps, start from a starter app or your own, and send it to your iPhone with TestFlight.",
-  "version": "1.8.0",
-  "category": "mobile",
-  "documentId": "abcc658b-e76b-4e39-bb2c-d616606ffec9"
-}

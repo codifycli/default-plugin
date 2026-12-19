@@ -3,16 +3,24 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /**
- * The official @codify templates, kept in `templates/<name>/`:
- *   codify.jsonc    the config, with its comments (the header comment is the long description)
+ * The official templates, kept in `templates/<profile>/<name>/` and published as `@<profile>/<name>` (codify: Codify's
+ * own templates, github-projects: setups of popular open source projects):
+ *   codify.jsonc    the config, with its comments
  *   template.json   what the template page shows: display name, short description, version, category, tags
- *   README.md       optional, the README on the template page
+ *   README.md       optional, the long description on the template page
  *
  * scripts/sync-templates.ts publishes them, src/templates.test.ts checks them.
  */
 
 export const TEMPLATES_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../templates');
-export const PROFILE = 'codify';
+/** The profile of a template named without one (`nodejs`), like the CLI and the API. */
+export const DEFAULT_PROFILE = 'codify';
+
+/** A template of the repository: `templates/<profile>/<name>/`, published as `@<profile>/<name>`. */
+export interface TemplateRef {
+  profile: string;
+  name: string;
+}
 
 export interface TemplateMetadata {
   name: string;
@@ -29,8 +37,7 @@ export interface TemplateMetadata {
   documentId?: string;
 }
 
-export interface TemplateFiles {
-  name: string;
+export interface TemplateFiles extends TemplateRef {
   dir: string;
   metadata: TemplateMetadata;
   config: string;
@@ -42,29 +49,44 @@ const NAME = /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const METADATA_KEYS = new Set(['$schema', 'name', 'displayName', 'description', 'version', 'category', 'tags', 'os', 'changelog', 'documentId']);
 
-export function listTemplateNames(): string[] {
-  return fs.readdirSync(TEMPLATES_DIR, { withFileTypes: true })
-    .filter((e) => e.isDirectory())
-    .map((e) => e.name)
-    .sort();
+export function sourceOf(ref: TemplateRef): string {
+  return `@${ref.profile}/${ref.name}`;
 }
 
-/** `nodejs`, `@codify/nodejs` or `templates/nodejs` all mean the folder `nodejs`. */
-export function templateNameOf(arg: string): string {
-  return arg.trim()
-    .replace(new RegExp(`^@${PROFILE}/`), '')
+function subfolders(dir: string): string[] {
+  return fs.readdirSync(dir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+}
+
+/** Every template of the repository, by profile then name. */
+export function listTemplates(): TemplateRef[] {
+  return subfolders(TEMPLATES_DIR).flatMap((profile) =>
+    subfolders(path.join(TEMPLATES_DIR, profile)).map((name) => ({ profile, name })));
+}
+
+/**
+ * The template an argument names: `@github-projects/openclaw`, `github-projects/openclaw` or
+ * `templates/github-projects/openclaw` (a file inside it too). A bare name (`nodejs`) or `@codify/nodejs` is in codify.
+ * A version (`@codify/nodejs@1.2.0`) is ignored.
+ */
+export function templateRefOf(arg: string): TemplateRef {
+  const parts = arg.trim()
     .replace(/^(\.\/)?templates\//, '')
-    .replace(/\/.*$/, '');
+    .replace(/^@/, '')
+    .replace(/@\d+\.\d+\.\d+$/, '')
+    .split('/');
+  return parts.length === 1
+    ? { profile: DEFAULT_PROFILE, name: parts[0] }
+    : { profile: parts[0], name: parts[1] };
 }
 
-export function readTemplate(name: string): TemplateFiles {
-  const dir = path.join(TEMPLATES_DIR, name);
-  if (!fs.existsSync(dir)) throw new Error(`No template folder templates/${name}`);
+export function readTemplate(ref: TemplateRef): TemplateFiles {
+  const dir = path.join(TEMPLATES_DIR, ref.profile, ref.name);
+  if (!fs.existsSync(dir)) throw new Error(`No template folder templates/${ref.profile}/${ref.name}`);
   const metadata = JSON.parse(fs.readFileSync(path.join(dir, 'template.json'), 'utf8')) as TemplateMetadata;
   const config = fs.readFileSync(path.join(dir, 'codify.jsonc'), 'utf8');
   const readmePath = path.join(dir, 'README.md');
   const readme = fs.existsSync(readmePath) ? fs.readFileSync(readmePath, 'utf8') : null;
-  return { name, dir, metadata, config, readme };
+  return { ...ref, dir, metadata, config, readme };
 }
 
 /**
@@ -139,7 +161,7 @@ function closesNext(text: string, from: number): boolean {
 }
 
 /** Problems that would stop the template from being published. Empty when it's fine. */
-export function checkTemplate(t: TemplateFiles, allNames: ReadonlySet<string>): string[] {
+export function checkTemplate(t: TemplateFiles, all: readonly TemplateRef[]): string[] {
   const problems: string[] = [];
   const m = t.metadata;
 
@@ -148,6 +170,7 @@ export function checkTemplate(t: TemplateFiles, allNames: ReadonlySet<string>): 
   }
   if (m.name !== t.name) problems.push(`template.json: name "${m.name}" must be the folder name "${t.name}"`);
   if (!NAME.test(t.name)) problems.push('the folder name must be lowercase letters, numbers, dots and dashes');
+  if (!NAME.test(t.profile)) problems.push(`the profile folder "${t.profile}" must be a handle: lowercase letters, numbers, dots and dashes`);
   if (!m.displayName?.trim()) problems.push('template.json: displayName is required');
   if (!m.description?.trim()) problems.push('template.json: description is required');
   else if (m.description.trim().length > 160) problems.push(`template.json: description is ${m.description.trim().length} characters, keep it under 160`);
@@ -176,10 +199,15 @@ export function checkTemplate(t: TemplateFiles, allNames: ReadonlySet<string>): 
       problems.push(`codify.jsonc: block ${index + 1} has no type`);
       continue;
     }
-    // Other @codify templates included by this one must be here too, so they are synced and reviewed together
-    if (b.type === 'template' && typeof b.source === 'string' && b.source.startsWith(`@${PROFILE}/`)) {
-      const included = templateNameOf(b.source.replace(/@\d+\.\d+\.\d+$/, ''));
-      if (!allNames.has(included)) problems.push(`codify.jsonc: includes ${b.source}, which has no folder in templates/`);
+    // Included templates of the repository's profiles must be here too, so they are synced and reviewed together.
+    // Another publisher's templates (@someone/name) and dashboard documents (ids) are left alone.
+    if (b.type === 'template' && typeof b.source === 'string' && !UUID.test(b.source)) {
+      const included = templateRefOf(b.source);
+      const profiles = new Set(all.map((r) => r.profile));
+      if (profiles.has(included.profile)
+          && !all.some((r) => r.profile === included.profile && r.name === included.name)) {
+        problems.push(`codify.jsonc: includes ${b.source}, which has no folder templates/${included.profile}/${included.name}`);
+      }
     }
   }
 

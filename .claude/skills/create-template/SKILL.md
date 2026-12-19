@@ -1,13 +1,14 @@
 ---
 name: create-template
-description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description or long description (readme), or publish one. The official @codify templates live in templates/ of this repository and are published by the Sync templates workflow.
+description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description or long description (readme), or publish one. The official templates (@codify and @github-projects) live in templates/<profile>/<name>/ of this repository and are published by the Sync templates workflow.
 ---
 
 # Creating Codify templates
 
-A template is a Codify config with `variable` blocks (questions). The official `@codify` templates live in this
-repository, one folder each in `templates/<name>/` (see `templates/README.md`), and are published by the Sync templates
-workflow. These rules come from reworking the @codify templates. Follow them for every new
+A template is a Codify config with `variable` blocks (questions). The official templates live in this repository,
+one folder each in `templates/<profile>/<name>/` (see `templates/README.md`), and are published by the Sync templates
+workflow as `@<profile>/<name>`. A setup of a popular open source project (clone it, install what it needs, build and
+run it: openclaw, freecodecamp) goes in `github-projects`; everything else in `codify`. These rules come from reworking the @codify templates. Follow them for every new
 template and every change to an existing one.
 
 ## Purpose and scope
@@ -109,7 +110,7 @@ template and every change to an existing one.
 30. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
     not what it installs: "Get a Mac ready to build iPhone and iPad apps and test them on a simulator", not "Xcode,
     SwiftLint, CocoaPods...". The resource list is shown elsewhere.
-31. **The long description is the template's `README.md`** (`templates/<name>/README.md`, the template page's
+31. **The long description is the template's `README.md`** (`templates/<profile>/<name>/README.md`, the template page's
     overview). The header comment at the top of the config is only a fallback when there is no README. Write it as in
     [Long description](#long-description) below.
 32. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
@@ -125,9 +126,9 @@ template and every change to an existing one.
     blocks gated by `when`, or plugin features not in production yet), build the plugin (`npm run build`) and
     validate against `dist/schemas.json` with ajv, matching each block's `type` to its schema. Pattern and enum
     failures on `${{ }}` placeholders are expected.
-36. **Publish.** This repository is the source of truth for the `@codify` templates: never publish them with
+36. **Publish.** This repository is the source of truth for the `@codify` and `@github-projects` templates: never publish them with
     `update_document` / `publish_template`, the next sync overwrites the dashboard document.
-    1. Edit `templates/<name>/codify.jsonc` and `README.md` (a new template: a new folder with `codify.jsonc`,
+    1. Edit `templates/<profile>/<name>/codify.jsonc` and `README.md` (a new template: a new folder with `codify.jsonc`,
        `template.json` and `README.md`).
     2. In `template.json`, raise `version` (minor for new options or content, patch for wording) and write the
        `changelog`. Keep the display name, short description, category (from `list_template_categories`) and tags
@@ -172,9 +173,9 @@ could do the same by hand and check what the template will change.
       resource code, with placeholder values (`Ada Lovelace`, `you/my-project`) for answers.
     - Optional steps say so ("if you asked for one").
     - `### Before you apply` only when the user has to do something first.
-    - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
+    - `### Uninstalling`: what `codify uninstall @<profile>/<name>` removes, and what it leaves (cloned projects, keys on
       other services).
-44. **Describe the template as it is in `templates/<name>/codify.jsonc`**, the source of truth (the seed file in
+44. **Describe the template as it is in `templates/<profile>/<name>/codify.jsonc`**, the source of truth (the seed file in
     `codify-dashboard/scripts/templates/` is out of date).
     Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
     writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
@@ -186,7 +187,7 @@ could do the same by hand and check what the template will change.
 47. **Name what's risky, plainly.** Installers piped from the internet (`curl ... | sh`), joining the `docker` group
     (as good as admin rights), uninstalling Docker (every container's data goes with it), scripts that can't be
     undone. The Uninstalling section says what to back up first and what stays behind.
-48. **Link to included templates** (`https://codifycli.com/templates/codify/<name>`) with one sentence on what they
+48. **Link to included templates** (`https://codifycli.com/templates/<profile>/<name>`) with one sentence on what they
     do, instead of repeating their steps.
 49. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
     template's main job stays in focus.

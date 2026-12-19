@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "firebase",
+  "displayName": "Firebase developer setup",
+  "description": "Build and test a Firebase app on your own computer, with the Firebase CLI, the local emulators and Google Cloud sign-in.",
+  "version": "1.0.0",
+  "category": "backend",
+  "tags": [
+    "firebase",
+    "firestore",
+    "emulators",
+    "gcloud",
+    "nodejs"
+  ],
+  "documentId": "34859a5a-b1fc-442b-aeb0-2aeb276de456"
+}

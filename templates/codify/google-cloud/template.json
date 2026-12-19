@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "google-cloud",
+  "displayName": "Google Cloud developer setup",
+  "description": "Get signed in to Google Cloud from your terminal, with the tools for Cloud Run, GKE, local emulators and Terraform you pick.",
+  "version": "1.0.1",
+  "category": "devops",
+  "tags": [
+    "gcloud",
+    "google-cloud",
+    "gke",
+    "cloud-run",
+    "terraform"
+  ],
+  "documentId": "785d92d9-11a7-4aed-889e-783c0171423c"
+}
