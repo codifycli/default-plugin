@@ -1,6 +1,6 @@
 # ngrok
 
-[ngrok](https://ngrok.com) gives an app running on your own computer a public web address. When you build a website or an API, it usually only answers at `http://localhost:3000`, which nobody else can open. Run `ngrok http 3000` and you get an HTTPS link like `https://1a2b-203-0-113-7.ngrok-free.app` that forwards to it. People use it to show work in progress to someone, to try a site on their phone, and to receive webhooks from services like Stripe, GitHub or Slack while they develop.
+[ngrok](https://ngrok.com) gives an app running on your own computer a public web address. When you build a website or an API, it usually only answers at `http://localhost:3000`, which nobody else can open. Run `ngrok http 3000` and you get an HTTPS link that forwards to it. People use it to show work in progress to someone, to try a site on their phone, and to receive webhooks from services like Stripe, GitHub or Slack while they develop.
 
 ngrok only works with a (free) ngrok account. The account gives you an authtoken, a long secret that the `ngrok` program sends to prove it's yours. This resource installs ngrok and can save that authtoken for you.
 
@@ -42,6 +42,6 @@ Codify reads the token back from that file (or from `~/.ngrok2/ngrok.yml`, where
 ## Notes
 
 - Anyone with the link can reach the app while `ngrok http` runs, so don't share a link to something with your real data behind it. Stop the tunnel with Ctrl-C.
-- On the free plan each `ngrok http` gets a fixed address on `ngrok-free.app` and visitors see an ngrok warning page before your app. Paid plans remove the warning and allow your own domain.
+- On the free plan visitors see an ngrok warning page before your app the first time. Paid plans remove it and let you use your own domain.
 - The authtoken is like a password for your ngrok account. If it leaks, reset it on the ngrok dashboard and update the secret.
 - To reach your own computers from anywhere without making anything public, [tailscale](https://codifycli.com/resources/tailscale) is the better fit.
