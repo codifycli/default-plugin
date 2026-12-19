@@ -142,13 +142,13 @@
   // ### Start the databases
   // `docker compose up -d --wait` returns once every container is healthy. The ports on 127.0.0.1 can take a moment
   // longer, so it then waits (up to two minutes) until ClickHouse and MinIO answer there. Running it again is harmless.
-  // On Linux a fresh Docker install only lets root use the socket until you log in again, so this runs as root there.
+  // On Linux a fresh Docker install only lets you use it without sudo once you log in again: `sg docker` runs the
+  // command with your new docker group right away.
   {
     "type": "action",
     "name": "langfuse-services-linux",
-    "action": "docker compose -f docker-compose.dev.yml up -d --wait && for i in $(seq 1 60); do curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null && exit 0; sleep 2; done; curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse doesn't answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO doesn't answer on port 9090\"; exit 1",
+    "action": "sg docker -c 'docker compose -f docker-compose.dev.yml up -d --wait' && { i=0; until curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null; do i=$((i+1)); if [ \"$i\" -ge 60 ]; then curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse does not answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO does not answer on port 9090\"; exit 1; fi; sleep 2; done; }",
     "condition": "curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null",
-    "requiresRoot": true,
     "cwd": "${{ projectDirectory }}",
     "os": ["linux"],
     "dependsOn": ["docker", "action.langfuse-env"]
@@ -156,7 +156,7 @@
   {
     "type": "action",
     "name": "langfuse-services-macos",
-    "action": "docker compose -f docker-compose.dev.yml up -d --wait && for i in $(seq 1 60); do curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null && exit 0; sleep 2; done; curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse doesn't answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO doesn't answer on port 9090\"; exit 1",
+    "action": "docker compose -f docker-compose.dev.yml up -d --wait && { i=0; until curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null; do i=$((i+1)); if [ \"$i\" -ge 60 ]; then curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse does not answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO does not answer on port 9090\"; exit 1; fi; sleep 2; done; }",
     "condition": "curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null",
     "cwd": "${{ projectDirectory }}",
     "os": ["macOS"],

@@ -43,9 +43,10 @@ Make sure you have about 15 GB of free disk space. The Docker images, the Rust t
    cp .env.dev.example .env
    ```
 
-7. **Starts the databases** with Langfuse's own Docker Compose file and waits until each one reports healthy and ClickHouse and MinIO answer on their ports. They only listen on your own computer (127.0.0.1), so other machines on your network can't reach them. On Linux this runs as root, because Docker only lets you in without `sudo` after you log in again. Skipped when ClickHouse and MinIO are already answering.
+7. **Starts the databases** with Langfuse's own Docker Compose file and waits until each one reports healthy and ClickHouse and MinIO answer on their ports. They only listen on your own computer (127.0.0.1), so other machines on your network can't reach them. On Linux it runs through `sg docker`, because Docker only lets you in without `sudo` after you log in again, and `sg` uses your new `docker` group right away. Skipped when ClickHouse and MinIO are already answering.
    ```bash
    docker compose -f docker-compose.dev.yml up -d --wait
+   sg docker -c 'docker compose -f docker-compose.dev.yml up -d --wait'   # Linux, before you log in again
    ```
 
 8. **Installs the dependencies** exactly as the lockfile lists them. This runs again when the lockfile changes.
