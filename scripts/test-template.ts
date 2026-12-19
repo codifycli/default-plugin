@@ -46,8 +46,18 @@ if (!dryRun && !fs.existsSync(pluginPath)) {
 }
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), `codify-template-test-${ref.name}-`));
+
+// The build is CommonJS, but this repository's package.json says "type": "module", so Node would load dist/index.js
+// as an ES module and fail on its first require. Run a copy outside the repository, like the CLI's plugin cache.
+const pluginCopy = path.join(dir, 'plugin', 'index.js');
+if (!dryRun) {
+  fs.mkdirSync(path.dirname(pluginCopy));
+  fs.copyFileSync(pluginPath, pluginCopy);
+  fs.writeFileSync(path.join(dir, 'plugin', 'package.json'), '{ "type": "commonjs" }\n');
+}
+
 const configPath = path.join(dir, 'codify.jsonc');
-fs.writeFileSync(configPath, JSON.stringify(testConfig(blocks, test, testOs, pluginPath), null, 2));
+fs.writeFileSync(configPath, JSON.stringify(testConfig(blocks, test, testOs, pluginCopy), null, 2));
 
 const vars = varArgs(test);
 const apply = [codify, 'apply', configPath, '-y', '--auto-approve-all', '-o', 'plain', ...vars];
