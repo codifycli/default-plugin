@@ -85,15 +85,17 @@
   },
 
   // ### Node.js 26 and pnpm
-  // pnpm switches itself to the version pinned in the repo's package.json (devEngines).
   {
     "type": "nvm",
     "nodeVersions": ["current", "^26"],
     "global": "current",
     "dependsOn": ["apt.linux-packages"]
   },
+  // Langfuse refuses any pnpm but the exact release in its package.json (engines.pnpm and devEngines), so keep this
+  // in step with it. The nightly template test fails when Langfuse moves to a new one.
   {
     "type": "pnpm",
+    "version": "12.23.0",
     "dependsOn": ["nvm"]
   },
 

@@ -6,7 +6,20 @@ This resource installs pnpm and can set the Node.js version it provides, so it's
 
 ## How it works
 
-Codify runs pnpm's official install script, which installs pnpm into `PNPM_HOME` (`~/Library/pnpm` on macOS, `~/.local/share/pnpm` on Linux) and adds it to your shell startup file. Set `version` to install a specific release instead of the latest.
+Codify runs pnpm's official install script, which installs pnpm into `PNPM_HOME` (`~/Library/pnpm` on macOS, `~/.local/share/pnpm` on Linux) and adds it to your shell startup file.
+
+`version` picks the release. Without it, any pnpm counts and Codify installs the latest. A release number (`12.23.0`) or a range (`>=10`) is checked against the installed pnpm on every plan, and `latest` upgrades when a new release is out. When the installed pnpm doesn't fit, Codify switches it with `pnpm self-update`, which can also go back to an older release:
+
+```json
+[
+  {
+    "type": "pnpm",
+    "version": "12.23.0"
+  }
+]
+```
+
+Some projects only run with the exact pnpm release in their `package.json` (`engines` or `devEngines`), and fail with `ERR_PNPM_UNSUPPORTED_ENGINE` under any other. Set `version` to that release.
 
 `globalEnvNodeVersion` installs a Node.js version through pnpm and makes it the global `node`:
 

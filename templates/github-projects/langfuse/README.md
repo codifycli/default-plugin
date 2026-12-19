@@ -13,11 +13,12 @@ Make sure you have about 15 GB of free disk space. The Docker images, the Rust t
    open -a Docker   # macOS
    ```
 
-2. **Installs Node.js 26 and pnpm.** If nvm already has a Node.js 26, Codify keeps it. Otherwise nvm installs the newest 26 release, and it becomes your default Node.js unless that's already a 26. pnpm then switches itself to the exact version Langfuse pins in its `package.json`.
+2. **Installs Node.js 26 and pnpm.** If nvm already has a Node.js 26, Codify keeps it. Otherwise nvm installs the newest 26 release, and it becomes your default Node.js unless that's already a 26. Langfuse only runs with the exact pnpm release in its `package.json`, 12.23.0, so that's the one Codify installs. If you already have pnpm, Codify switches it to 12.23.0, which changes the pnpm your other projects use too.
    ```bash
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
    nvm install 26
-   curl -fsSL https://get.pnpm.io/install.sh | sh -
+   curl -fsSL https://get.pnpm.io/install.sh | PNPM_VERSION=12.23.0 sh -
+   pnpm self-update 12.23.0   # when pnpm is already installed
    ```
 
 3. **Installs Rust** with rustup, the official installer, into `~/.rustup` and `~/.cargo` (`~` is your home folder). Langfuse's worker loads a native addon written in Rust, and its AI gateway is a Rust program. Each one pins its own Rust version, which rustup downloads the first time it builds.
