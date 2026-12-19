@@ -134,7 +134,11 @@ template and every change to an existing one.
        `changelog`. Keep the display name, short description, category (from `list_template_categories`) and tags
        there: the sync publishes exactly what the files say, so a field left out is removed from the page. Set `os`
        only when the systems worked out from the config are wrong.
-    3. Run `npx vitest run src/templates.test.ts`, then open a pull request: the Sync templates workflow checks the
+    3. Add a `test.json` for `@github-projects` templates (and any template that sets up a project): an answer for
+       every variable, `skip.macOS` for Docker blocks (GitHub's macOS runners have no Docker) and a `check` that
+       proves the project runs, like a health endpoint (see `templates/README.md`, Testing). Pull requests run the Test
+       templates workflow on it; don't merge until it passes.
+    4. Run `npx vitest run src/templates.test.ts src/template-tests.test.ts`, then open a pull request: the Sync templates workflow checks the
        changed templates (dry run). A pull request that only changes templates publishes them when it is merged. One
        that also adds or changes resources (`src/`) publishes them with the production deploy that releases those
        resources, so put new resources and the templates that use them in the same pull request.

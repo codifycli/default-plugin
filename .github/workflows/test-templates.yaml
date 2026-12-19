@@ -1,0 +1,138 @@
+# End to end tests of the templates (scripts/test-template.ts): each template with a test.json is applied on a clean
+# GitHub runner with the plugin built from this branch, planned again (nothing may change), then checked with the
+# commands of its test.json (start the project, call its health endpoint).
+#
+# - Every night: every template with a test.json, on the systems it lists.
+# - Pull requests that touch templates/ or the test scripts: the changed templates.
+# - By hand: Actions > Test templates > Run workflow. `templates` takes names (github-projects/langfuse), space or comma
+#   separated; empty runs every template with a test.json. `os` limits it to one system.
+#
+# GitHub's macOS runners can't run Docker (no nested virtualization), so templates leave their Docker blocks out there
+# with `skip.macOS` in test.json: macOS checks what installs, Linux checks that the project runs.
+
+name: Test templates
+run-name: Test templates${{ inputs.templates && format(' - {0}', inputs.templates) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      templates:
+        description: 'Templates to test (e.g. "github-projects/langfuse"). Empty: every template with a test.json'
+        type: string
+        default: ''
+      os:
+        description: 'Only this system'
+        type: choice
+        options: [both, linux, macOS]
+        default: both
+  pull_request:
+    paths:
+      - 'templates/**'
+      - 'scripts/test-template.ts'
+      - 'scripts/template-tests.ts'
+      - 'scripts/select-template-tests.ts'
+      - '.github/workflows/test-templates.yaml'
+  schedule:
+    - cron: '17 3 * * *'  # Every day at 03:17 UTC
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-templates-${{ github.ref }}-${{ inputs.templates }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    # Pull requests from forks would run their own templates on our runners
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+      any: ${{ steps.select.outputs.any }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+      - run: npm ci --ignore-scripts
+      - name: Select templates
+        id: select
+        env:
+          TEMPLATES: ${{ inputs.templates }}
+          OS: ${{ inputs.os }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          args=()
+          if [ -n "$BASE" ]; then
+            # Changes to the test scripts themselves test every template
+            if git diff --name-only "$BASE...HEAD" | grep -qE '^(scripts/(test-template|template-tests|select-template-tests)\.ts|\.github/workflows/test-templates\.yaml)$'; then
+              :
+            else
+              args+=(--changed "$BASE")
+            fi
+          fi
+          if [ -n "$OS" ] && [ "$OS" != "both" ]; then args+=(--os "$OS"); fi
+          matrix=$(npx tsx scripts/select-template-tests.ts "${args[@]}" "$TEMPLATES")
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+          echo "any=$([ "$matrix" = "[]" ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: select
+    if: needs.select.outputs.any == 'true'
+    name: ${{ matrix.template }} (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - run: npm ci
+      - name: Build the plugin
+        run: npm run build
+
+      # Like the other test workflows: start from a runner without the preinstalled tools that templates manage
+      - run: npx tsx scripts/cleanup-github-actions.ts
+
+      - name: Keep user services running (Linux)
+        if: runner.os == 'Linux'
+        run: loginctl enable-linger $(whoami)
+
+      - name: Install the Codify CLI
+        run: |
+          /bin/bash -c "$(curl -fsSL https://releases.codifycli.com/install.sh)" </dev/null
+          echo "CODIFY_BIN=/usr/local/bin/codify" >> "$GITHUB_ENV"
+          /usr/local/bin/codify --version
+
+      - name: Test (Linux)
+        if: runner.os == 'Linux'
+        env:
+          TEMPLATE: ${{ matrix.template }}
+        run: |
+          export SHELL=/bin/bash
+          touch ~/.bashrc
+          npx tsx scripts/test-template.ts "$TEMPLATE"
+
+      - name: Test (macOS, zsh login shell)
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        env:
+          TEMPLATE: ${{ matrix.template }}
+        run: |
+          sudo chsh -s $(which zsh) $USER
+          export SHELL=/bin/zsh
+          touch ~/.zshrc
+          unset JAVA_HOME
+          export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname $(command -v node))
+          npx tsx scripts/test-template.ts "$TEMPLATE"

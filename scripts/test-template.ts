@@ -1,0 +1,112 @@
+/**
+ * Applies a template on this machine and checks the result. Meant for CI runners and throwaway VMs: it really installs
+ * everything the template asks for. Never run it on your own computer.
+ *
+ *   npx tsx scripts/test-template.ts github-projects/langfuse            apply, plan again, run the checks
+ *   npx tsx scripts/test-template.ts github-projects/langfuse --dry-run  only print the config and the commands
+ *
+ * Needs the Codify CLI on PATH (`codify`, or CODIFY_BIN) and the plugin built (`npm run build`, dist/index.js).
+ * See scripts/template-tests.ts for test.json.
+ */
+import { spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import {
+  type TestOs, checkCommands, checkTest, readBlocks, readTest, testConfig, varArgs,
+} from './template-tests.js';
+import { templateRefOf } from './templates.js';
+
+const args = process.argv.slice(2);
+const dryRun = args.includes('--dry-run');
+const name = args.find((a) => !a.startsWith('--'));
+if (!name) {
+  console.error('Usage: npx tsx scripts/test-template.ts <profile>/<name> [--dry-run]');
+  process.exit(2);
+}
+
+const ref = templateRefOf(name);
+const testOs: TestOs = process.platform === 'darwin' ? 'macOS' : 'linux';
+const pluginPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../dist/index.js');
+const codify = process.env.CODIFY_BIN ?? 'codify';
+
+const blocks = readBlocks(ref);
+const test = readTest(ref);
+const problems = checkTest(test, blocks);
+if (problems.length > 0) {
+  console.error(problems.join('\n'));
+  process.exit(1);
+}
+
+if (!dryRun && !fs.existsSync(pluginPath)) {
+  console.error(`${pluginPath} is missing: run npm run build first`);
+  process.exit(1);
+}
+
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), `codify-template-test-${ref.name}-`));
+const configPath = path.join(dir, 'codify.jsonc');
+fs.writeFileSync(configPath, JSON.stringify(testConfig(blocks, test, testOs, pluginPath), null, 2));
+
+const vars = varArgs(test);
+const apply = [codify, 'apply', configPath, '-y', '--auto-approve-all', '-o', 'plain', ...vars];
+const plan = [codify, 'plan', configPath, '-o', 'json', ...vars];
+const shell = process.env.SHELL ?? '/bin/bash';
+
+if (dryRun) {
+  console.log(fs.readFileSync(configPath, 'utf8'));
+  console.log(`\n${apply.join(' ')}\n${plan.join(' ')}`);
+  for (const check of checkCommands(test, testOs)) console.log(`${shell} -ilc '${check}'`);
+  process.exit(0);
+}
+
+function group<T>(title: string, run: () => T): T {
+  console.log(`::group::${title}`);
+  try {
+    return run();
+  } finally {
+    console.log('::endgroup::');
+  }
+}
+
+function fail(message: string): never {
+  console.log(`::error::${ref.profile}/${ref.name} on ${testOs}: ${message}`);
+  process.exit(1);
+}
+
+// Nothing may ask: stdin is closed, and every variable has an answer (checkTest)
+const env = { ...process.env, CI: 'true', CODIFY_TELEMETRY_DISABLED: '1', CODIFY_DISABLE_TEMPLATE_STATS: '1', DO_NOT_TRACK: '1' };
+
+const applied = group(`Apply @${ref.profile}/${ref.name}`, () =>
+  spawnSync(apply[0], apply.slice(1), { stdio: ['ignore', 'inherit', 'inherit'], env }));
+if (applied.status !== 0) fail(`the apply failed (exit code ${applied.status})`);
+
+// A second plan has nothing to do, or the template's conditions don't match what the apply left behind
+const planned = group('Plan again: nothing should change', () =>
+  spawnSync(plan[0], plan.slice(1), { stdio: ['ignore', 'pipe', 'inherit'], env, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }));
+if (planned.status !== 0) fail(`the second plan failed (exit code ${planned.status})`);
+
+// The plan is the JSON array that starts a line; anything printed before it is skipped
+const json = planned.stdout.slice(Math.max(0, planned.stdout.search(/^\[/m)));
+let resources: Array<{ operation?: string; resourceType?: string; resourceName?: string }>;
+try {
+  resources = JSON.parse(json);
+} catch {
+  console.log(planned.stdout);
+  fail('the second plan\'s output isn\'t JSON');
+}
+
+const changes = resources.filter((r) => r.operation && r.operation.toLowerCase() !== 'noop');
+if (changes.length > 0) {
+  console.log(JSON.stringify(changes, null, 2));
+  fail(`a second plan still wants to change ${changes.map((r) => `${r.resourceType}${r.resourceName ? `.${r.resourceName}` : ''} (${r.operation})`).join(', ')}`);
+}
+
+for (const [index, check] of checkCommands(test, testOs).entries()) {
+  // A login shell, like a new terminal, so what the template added to the shell's startup files is loaded
+  const checked = group(`Check ${index + 1}`, () => spawnSync(shell, ['-ilc', check], { stdio: ['ignore', 'inherit', 'inherit'], env }));
+  if (checked.status !== 0) fail(`check ${index + 1} failed (exit code ${checked.status}): ${check}`);
+}
+
+console.log(`@${ref.profile}/${ref.name} passed on ${testOs}`);

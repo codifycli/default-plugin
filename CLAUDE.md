@@ -493,6 +493,12 @@ The official templates are kept here, one folder each, and this repository is th
 - `src/templates.test.ts` checks every template offline (metadata, the config parses, no saved secrets, included
   `@codify` and `@github-projects` templates have a folder). It doesn't validate resource parameters yet: use
   `validate_codify_config`.
+- **Test templates** (`.github/workflows/test-templates.yaml`, `scripts/test-template.ts`): templates with a
+  `test.json` are applied on clean Linux and macOS runners with the plugin built from the branch, planned again
+  (nothing may change), then checked with the commands of their `test.json`. Nightly, on pull requests that change a
+  template, and by hand (`gh workflow run test-templates.yaml --ref <branch> -f templates=github-projects/langfuse`).
+  macOS runners have no Docker: `skip.macOS` leaves those blocks out there. Never run `scripts/test-template.ts` without
+  `--dry-run` on your own machine.
 - Deleting a folder doesn't unpublish the template: remove it on the dashboard. Moving a template to another profile
   is a data change (the template row and its document's owner, like codify-dashboard's
   `scripts/move-github-projects-templates.ts`) together with moving its folder.
