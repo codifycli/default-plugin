@@ -494,8 +494,8 @@ The official templates are kept here, one folder each, and this repository is th
   `@codify` and `@github-projects` templates have a folder). It doesn't validate resource parameters yet: use
   `validate_codify_config`.
 - Deleting a folder doesn't unpublish the template: remove it on the dashboard. Moving a template to another profile
-  is a database change (the template row and its document's owner, see codify-dashboard's
-  `2026.12.20T00.00.00.github-projects-profile-and-ai-agents.ts`) together with moving its folder.
+  is a data change (the template row and its document's owner, like codify-dashboard's
+  `scripts/move-github-projects-templates.ts`) together with moving its folder.
 
 ## Completions System
 
