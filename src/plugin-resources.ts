@@ -43,6 +43,7 @@ import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { BunResource } from './resources/javascript/bun/bun.js';
+import { DenoResource } from './resources/javascript/deno/deno.js';
 import { MkcertResource } from './resources/mkcert/mkcert.js';
 import { MacosSettingsResource } from './resources/macos/macos-settings/macos-settings-resource.js';
 import { GnomeSettingsResource } from './resources/gnome/gnome-settings/gnome-settings-resource.js';
@@ -131,6 +132,7 @@ import { TerraformResource } from './resources/terraform/terraform.js';
 import { DirenvResource } from './resources/direnv/direnv.js';
 import { GcloudResource } from './resources/gcloud/gcloud.js';
 import { PhpResource } from './resources/php/php.js';
+import { NgrokResource } from './resources/ngrok/ngrok.js';
 import { TailscaleResource } from './resources/tailscale/tailscale.js';
 import { CursorResource } from './resources/cursor/cursor.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
@@ -210,6 +212,7 @@ export function createResources(): Resource<any>[] {
     new AzureCliResource(),
     new PhpResource(),
     new TailscaleResource(),
+    new NgrokResource(),
     new NvmResource(),
     new FnmResource(),
     new JenvResource(),
@@ -261,6 +264,7 @@ export function createResources(): Resource<any>[] {
     new VirtualenvProject(),
     new Pnpm(),
     new BunResource(),
+    new DenoResource(),
     new MkcertResource(),
     new WaitGithubSshKey(),
     new VenvProject(),
