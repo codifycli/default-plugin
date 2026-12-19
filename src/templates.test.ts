@@ -13,6 +13,19 @@ describe('templates', () => {
   it.each(all.map((ref) => [sourceOf(ref), ref] as const))('%s can be published', (_, ref) => {
     expect(checkTemplate(readTemplate(ref), all)).toEqual([]);
   });
+
+  it('requires a pre-generated documentId, so the first sync creates the document with it', () => {
+    const template = readTemplate(all[0]);
+    const { documentId: _, ...metadata } = template.metadata;
+    expect(checkTemplate({ ...template, metadata }, all).join('\n')).toContain('documentId is required');
+    expect(checkTemplate({ ...template, metadata: { ...metadata, documentId: 'abc' } }, all))
+      .toContain('template.json: documentId must be a document id (uuid)');
+  });
+
+  it('gives every template its own documentId', () => {
+    const ids = all.map((ref) => readTemplate(ref).metadata.documentId);
+    expect(new Set(ids).size).toBe(ids.length);
+  });
 });
 
 describe('parseJsonc', () => {

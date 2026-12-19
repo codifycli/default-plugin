@@ -33,7 +33,10 @@ export interface TemplateMetadata {
   os?: Array<'macOS' | 'linux'>;
   /** What changed in this version, shown on the template page. */
   changelog?: string;
-  /** The dashboard document the template is published from. Set by the first sync of a new template. */
+  /**
+   * The dashboard document the template is published from. Pre-generated for a new template (`crypto.randomUUID()`):
+   * the first sync creates the document with this id.
+   */
   documentId?: string;
 }
 
@@ -179,7 +182,11 @@ export function checkTemplate(t: TemplateFiles, all: readonly TemplateRef[]): st
   if (m.os !== undefined && (!Array.isArray(m.os) || m.os.length === 0 || m.os.some((o) => o !== 'macOS' && o !== 'linux'))) {
     problems.push('template.json: os must be a list of "macOS" and/or "linux"');
   }
-  if (m.documentId !== undefined && !UUID.test(m.documentId)) problems.push('template.json: documentId must be a document id (uuid)');
+  if (m.documentId === undefined) {
+    problems.push('template.json: documentId is required. For a new template, generate one with `node -p "crypto.randomUUID()"`: the first sync creates the dashboard document with it');
+  } else if (!UUID.test(m.documentId)) {
+    problems.push('template.json: documentId must be a document id (uuid)');
+  }
 
   let blocks: unknown;
   try {

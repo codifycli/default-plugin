@@ -9,7 +9,7 @@
  * (default https://api.codifycli.com).
  *
  * Each template goes to the API worker's PUT /v1/templates/<name> (with its profile), which writes codify.jsonc into the template's dashboard
- * document and publishes a new version when the config or the page (template.json, README.md) changed. A change
+ * document (a new template's document is created with the documentId of its template.json) and publishes a new version when the config or the page (template.json, README.md) changed. A change
  * needs a higher version in template.json; a template that didn't change is left alone, so syncing everything is safe.
  */
 import 'dotenv/config';
@@ -102,7 +102,6 @@ async function main() {
   console.log(`${dryRun ? 'Checking' : 'Syncing'} ${selected.length} template(s) with ${apiUrl}\n`);
 
   const failures: string[] = [];
-  const newDocuments: string[] = [];
   for (const ref of selected) {
     const source = sourceOf(ref);
     let template: TemplateFiles;
@@ -124,15 +123,10 @@ async function main() {
       // eslint-disable-next-line no-await-in-loop
       const result = await sync(apiUrl, apiKey, template, dryRun);
       console.log(`${result.status === 'unchanged' ? '·' : '✓'} ${source}: ${describe(result, dryRun)}`);
-      if (result.documentId && !template.metadata.documentId) newDocuments.push(`templates/${ref.profile}/${ref.name}: "documentId": "${result.documentId}"`);
     } catch (error) {
       failures.push(`${source}: ${error instanceof Error ? error.message : String(error)}`);
       console.log(`✗ ${source}: failed`);
     }
-  }
-
-  if (newDocuments.length > 0) {
-    console.log(`\nNew templates got a dashboard document. Add it to their template.json:\n${newDocuments.map((d) => `  ${d}`).join('\n')}`);
   }
 
   if (failures.length > 0) {
