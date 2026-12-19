@@ -54,18 +54,23 @@ Make sure you have about 15 GB of free disk space. The Docker images, the Rust t
    pnpm install --frozen-lockfile
    ```
 
-9. **Creates the databases.** These are the steps of Langfuse's `pnpm run dx-f` script, minus starting the dev server. Prisma runs the Postgres migrations and adds the demo user and project, then the ClickHouse migrations run. Both databases are wiped first, so Codify leaves a marker file in `.git` and never runs this again on the same clone.
+9. **Builds the shared packages** the web app imports, like `@langfuse/shared`. `pnpm run dev` starts everything at once, and on a fresh clone the web app would look for their compiled code before it exists. Skipped once `packages/shared/dist` is there.
+   ```bash
+   pnpm exec turbo run build --filter='web^...'
+   ```
+
+10. **Creates the databases.** These are the steps of Langfuse's `pnpm run dx-f` script, minus starting the dev server. Prisma runs the Postgres migrations and adds the demo user and project, then the ClickHouse migrations run. Both databases are wiped first, so Codify leaves a marker file in `.git` and never runs this again on the same clone.
    ```bash
    pnpm --filter=shared run db:reset -f
    SKIP_CONFIRM=1 pnpm --filter=shared run ch:reset
    ```
 
-10. **Loads example data**, if you said yes, so the demo project opens with traces, prompts and scores in it. This also only runs once.
+11. **Loads example data**, if you said yes, so the demo project opens with traces, prompts and scores in it. This also only runs once.
     ```bash
     pnpm --filter=shared run db:seed:examples
     ```
 
-11. **Installs extras** if you picked them: VS Code, Cursor or WebStorm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
+12. **Installs extras** if you picked them: VS Code, Cursor or WebStorm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
 Then run `pnpm run dev` in the project folder, open http://localhost:3000 and sign in as `demo@langfuse.com` with the password `password`. The first start compiles the Rust parts, so it takes a few minutes. After a reboot, start the databases again with `pnpm run infra:dev:up`.
 

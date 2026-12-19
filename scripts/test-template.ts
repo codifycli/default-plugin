@@ -119,8 +119,10 @@ if (changes.length > 0) {
 }
 
 // A new terminal of the user's doesn't have what CI tools export: actions/setup-node sets npm_config_prefix, and nvm
-// refuses to load while it's set, which leaves the runner's Node.js on PATH instead of the one the template installed
-const checkEnv = Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== 'npm_config_prefix'));
+// refuses to load while it's set, which leaves the runner's Node.js on PATH instead of the one the template installed.
+// Tools also behave differently on CI: turbo holds back each task's output until it ends when GITHUB_ACTIONS is set.
+const CI_ONLY = new Set(['npm_config_prefix', 'ci', 'github_actions']);
+const checkEnv = Object.fromEntries(Object.entries(env).filter(([key]) => !CI_ONLY.has(key.toLowerCase())));
 
 for (const [index, check] of checkCommands(test, testOs).entries()) {
   const checked = group(`Check ${index + 1}`, () => spawnSync(shell, [shellFlags, check], { stdio: ['ignore', 'inherit', 'inherit'], env: checkEnv }));

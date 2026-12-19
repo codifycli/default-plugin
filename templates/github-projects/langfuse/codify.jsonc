@@ -172,6 +172,19 @@
     "dependsOn": ["nvm", "pnpm", "git-repository.langfuse"]
   },
 
+  // ### Build the shared packages
+  // `pnpm run dev` starts the apps and the packages they import at the same time, and the apps import the packages'
+  // compiled dist/ folders. On a fresh clone those don't exist yet and the web app stops with "Module not found", so
+  // they're built once here (turbo builds web's workspace dependencies, generating the Prisma client first).
+  {
+    "type": "action",
+    "name": "langfuse-build-packages",
+    "action": "pnpm exec turbo run build --filter='web^...'",
+    "condition": "[ -f packages/shared/dist/src/index.js ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["project-install"]
+  },
+
   // ### Create the databases
   // The same steps as the repo's `pnpm run dx-f`, without starting the dev server at the end. They wipe and
   // recreate both databases, so they run once: the marker file in .git stops later applies from resetting them.
