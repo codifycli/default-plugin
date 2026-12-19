@@ -1,0 +1,125 @@
+// ### Rust developer setup
+//
+// Installs Rust with rustup, a C linker on Linux, and optionally Git and GitHub, an editor set up for Rust,
+// an AI coding agent, a couple of cargo tools and shell aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up on this computer yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets rust-analyzer, the debugger and TOML support. Cursor is VS Code with AI built in and gets the same extensions. RustRover is JetBrains' Rust IDE (a large download, free for non-commercial use).",
+    "options": ["VS Code", "Cursor", "RustRover", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "cargoTools",
+    "valueType": "boolean",
+    "label": "Install cargo-watch and cargo-nextest?",
+    "description": "cargo-watch reruns a command every time you save (cargo watch -x run). cargo-nextest is a faster test runner (cargo nextest run). Both are built from source, which adds a few minutes to the apply.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: cb for cargo build, cr for cargo run, ct for cargo test, ccl for cargo clippy and cf for cargo fmt.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Rust
+  // Rust links programs with the system's C linker. macOS gets it with the Xcode Command Line Tools, Linux with GCC.
+  { "type": "gcc", "os": ["linux"] },
+  { "type": "rust", "cargoPackages": [], "dependsOn": ["gcc"], "when": { "cargoTools": false } },
+  { "type": "rust", "cargoPackages": ["cargo-watch", "cargo-nextest"], "dependsOn": ["gcc"], "when": { "cargoTools": true } },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["rust-lang.rust-analyzer", "vadimcn.vscode-lldb", "tamasfe.even-better-toml"],
+    "settings": {
+      "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer", "editor.formatOnSave": true },
+      "rust-analyzer.check.command": "clippy"
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["rust-lang.rust-analyzer", "vadimcn.vscode-lldb", "tamasfe.even-better-toml"],
+    "settings": {
+      "[rust]": { "editor.defaultFormatter": "rust-lang.rust-analyzer", "editor.formatOnSave": true },
+      "rust-analyzer.check.command": "clippy"
+    },
+    "when": { "editor": "Cursor" }
+  },
+  { "type": "rustrover", "when": { "editor": "RustRover" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "cb", "value": "cargo build" },
+      { "alias": "cr", "value": "cargo run" },
+      { "alias": "ct", "value": "cargo test" },
+      { "alias": "ccl", "value": "cargo clippy" },
+      { "alias": "cf", "value": "cargo fmt" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "cargo-tools-build",
+    "stage": "plan",
+    "level": "info",
+    "title": "cargo-watch and cargo-nextest are built from source",
+    "message": "cargo install compiles them on your computer, so the apply takes a few extra minutes after Rust is installed.",
+    "when": { "cargoTools": true }
+  },
+  {
+    "type": "notice",
+    "name": "rust-ready",
+    "level": "success",
+    "title": "Rust is installed",
+    "message": "rustc, cargo, rustfmt and clippy live in ~/.cargo/bin. Open a new terminal so it's on your PATH, then say hello:\n  `cargo new hello && cd hello && cargo run`\nThe borrow checker will be strict with you. It means well.",
+    "when": { "cargoTools": false }
+  },
+  {
+    "type": "notice",
+    "name": "rust-ready-tools",
+    "level": "success",
+    "title": "Rust is installed",
+    "message": "rustc, cargo, rustfmt, clippy, cargo-watch and cargo-nextest live in ~/.cargo/bin. Open a new terminal so it's on your PATH, then:\n  `cargo new hello && cd hello && cargo watch -x run`\nSave src/main.rs and watch it rerun. Run the tests with `cargo nextest run`.",
+    "when": { "cargoTools": true }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

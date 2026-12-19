@@ -1,0 +1,161 @@
+// ### Azure developer setup
+//
+// Installs the Azure CLI (az) from Microsoft's own packages, signs you in and adds the extensions you pick. It can also
+// set up kubectl and Helm for AKS, Docker for container images, Terraform, an editor with the Azure extension, an AI
+// coding agent and a few short aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "extensions",
+    "valueType": "multiEnum",
+    "label": "Which Azure CLI extensions do you want?",
+    "description": "Extensions add commands the CLI doesn't come with. containerapp: deploy to Azure Container Apps. azure-devops: boards, repos and pipelines in Azure DevOps. aks-preview: the newest AKS features before they're final. ssh: sign in to Azure VMs with your Microsoft account. Pick none if you're not sure: az offers to install an extension the first time you run a command that needs it.",
+    "options": ["containerapp", "azure-devops", "aks-preview", "ssh"],
+    "default": []
+  },
+  {
+    "type": "variable",
+    "name": "useAks",
+    "valueType": "boolean",
+    "label": "Do you work with Kubernetes on AKS?",
+    "description": "Installs kubectl, the command line for Kubernetes clusters, and Helm, which installs apps (charts) into them. Skip it if you don't run Kubernetes.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "useDocker",
+    "valueType": "boolean",
+    "label": "Build container images?",
+    "description": "Installs Docker so you can build and test images locally before pushing them to Azure Container Registry or deploying to Container Apps. Docker Desktop is a large download on macOS.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "useTerraform",
+    "valueType": "boolean",
+    "label": "Manage infrastructure with Terraform?",
+    "description": "Installs Terraform. Its Azure provider signs in through the Azure CLI, so it works as soon as az is signed in.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. Both get the Azure Resources extension, which shows your subscriptions and resources in the sidebar. VS Code is free. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Claude Code and Codex run in your terminal and can write code and run az commands for you. Pick None to skip.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "azw shows which account and subscription you're on, azsubs lists your subscriptions, azrg lists resource groups, and k is kubectl when you picked AKS.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Azure CLI
+  // az login opens your browser (or prints a code on a Linux machine without a desktop). Newer versions of the CLI
+  // then ask which subscription to use.
+  {
+    "type": "azure-cli",
+    "extensions": "${{ extensions }}",
+    "interactiveLogin": true
+  },
+
+  // ### Kubernetes on AKS (optional)
+  { "type": "kubectl", "shellCompletion": true, "when": { "useAks": true } },
+  { "type": "helm", "shellCompletion": true, "when": { "useAks": true } },
+
+  // ### Containers and infrastructure (optional)
+  { "type": "docker", "when": { "useDocker": true } },
+  { "type": "terraform", "version": "latest", "when": { "useTerraform": true } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["ms-azuretools.vscode-azureresourcegroups"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["ms-azuretools.vscode-azureresourcegroups"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "azw", "value": "az account show --query '{user:user.name, subscription:name}' -o table" },
+      { "alias": "azsubs", "value": "az account list -o table" },
+      { "alias": "azrg", "value": "az group list -o table" }
+    ],
+    "when": { "shellAliases": true, "useAks": false }
+  },
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "azw", "value": "az account show --query '{user:user.name, subscription:name}' -o table" },
+      { "alias": "azsubs", "value": "az account list -o table" },
+      { "alias": "azrg", "value": "az group list -o table" },
+      { "alias": "k", "value": "kubectl" }
+    ],
+    "when": { "shellAliases": true, "useAks": true }
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "azure-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "A browser sign-in is coming up",
+    "message": "az login opens your browser to sign in to Azure. If your account has more than one subscription, the terminal then asks which one to use by default: type its number. On a Linux machine without a desktop you get a code to enter at https://microsoft.com/devicelogin instead."
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "azure-ready",
+    "level": "success",
+    "title": "Your terminal now speaks Azure",
+    "message": "az is installed and signed in. Open a new terminal and check where you are:\n  `az account show -o table`\nSwitch subscriptions with `az account set --subscription <name>`, and see what's in one with `az resource list -o table`."
+  },
+  {
+    "type": "notice",
+    "name": "aks",
+    "level": "info",
+    "title": "Connect kubectl to an AKS cluster",
+    "message": "Add the cluster to ~/.kube/config, then kubectl and helm talk to it:\n  `az aks get-credentials --resource-group <group> --name <cluster>`\nClusters that sign in with Microsoft Entra ID also need kubelogin: `az aks install-cli` installs it.",
+    "when": { "useAks": true }
+  },
+  {
+    "type": "notice",
+    "name": "acr",
+    "level": "info",
+    "title": "Push images to Azure Container Registry",
+    "message": "Let Docker push to your registry: `az acr login --name <registry>`. Then tag images as `<registry>.azurecr.io/<image>`.",
+    "when": { "useDocker": true }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

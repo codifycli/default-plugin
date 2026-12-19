@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "bun",
+  "displayName": "Bun JavaScript and TypeScript setup",
+  "description": "Get set up to write and run JavaScript and TypeScript with Bun, with an editor and AI agent if you want them.",
+  "version": "1.0.0",
+  "category": "languages",
+  "tags": [
+    "bun",
+    "javascript",
+    "typescript",
+    "nodejs"
+  ],
+  "documentId": "6098e486-a912-4030-9f62-79bbe4a512da"
+}

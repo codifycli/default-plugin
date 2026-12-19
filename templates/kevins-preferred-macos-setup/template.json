@@ -1,0 +1,13 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "kevins-preferred-macos-setup",
+  "displayName": "Kevin's preferred macOS setup",
+  "description": "Kevin's own Mac setup: the apps and tweaks he adds to every new Mac so it's nicer to use from the first day.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "macos",
+    "productivity"
+  ],
+  "documentId": "0fc4e0b8-d0d5-4f43-8767-656bada59544"
+}

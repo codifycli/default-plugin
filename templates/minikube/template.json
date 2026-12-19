@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "minikube",
+  "displayName": "A Kubernetes cluster on your computer (minikube)",
+  "description": "Run a real Kubernetes cluster on your own computer to learn Kubernetes or test your apps, ready to use with kubectl.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "kubernetes",
+    "minikube",
+    "kubectl",
+    "docker"
+  ],
+  "documentId": "77b62e18-87a4-4ecb-9e0e-b549ac5e788e"
+}

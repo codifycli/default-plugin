@@ -15,6 +15,7 @@
     "rollup": "rollup -c",
     "build": "tsx ./scripts/build.ts",
     "completions:dry-run": "tsx ./scripts/run-completions.ts --dry-run",
+    "templates:sync": "tsx ./scripts/sync-templates.ts",
     "deploy": "tsx ./scripts/deploy.ts",
     "testing": "codify-deploy"
   },

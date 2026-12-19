@@ -1,0 +1,362 @@
+// ### Android development
+//
+// The Android SDK (platforms, build tools, ADB) through the Android CLI, an emulator to test on, and optionally
+// Android Studio. It can start you off with an app (one of Google's Jetpack Compose samples, an empty app or your own
+// repository) and send it to your phone with Firebase App Distribution. Other templates (Flutter) include this one
+// for the SDK and pass project: None. The page's long description is the readme passed when publishing.
+//
+// Google's Android CLI runs on Macs and on Intel or AMD (x86_64) Linux, not on ARM Linux.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "installStudio",
+    "valueType": "boolean",
+    "label": "Install Android Studio?",
+    "description": "The official IDE (about 1 GB). Not needed to build from the command line, Flutter or React Native.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "systemImage",
+    "valueType": "enum",
+    "label": "Which emulator image matches your computer?",
+    "description": "arm64-v8a for Macs with Apple silicon (M1 and newer), x86_64 for Intel Macs. The emulator won't start with the wrong one. On Linux the x86_64 image is always used, whatever you pick.",
+    "options": [
+      "system-images/android-36/google_apis_playstore/arm64-v8a",
+      "system-images/android-36/google_apis_playstore/x86_64"
+    ],
+    "default": "system-images/android-36/google_apis_playstore/arm64-v8a"
+  },
+  {
+    "type": "variable",
+    "name": "project",
+    "valueType": "enum",
+    "label": "Which app do you want to start with?",
+    "description": "The first three are Google's Jetpack Compose samples, real apps to learn from: JetNews is a news reader, Jetchat a chat app and Reply an email app. Empty Compose app is one screen to start from scratch. Clone an existing app sets up an app you already have in a Git repository. Pick None to only set up the tools.",
+    "options": ["JetNews (recommended)", "Jetchat", "Reply", "Empty Compose app", "Clone an existing app", "None"],
+    "default": "JetNews (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "repositoryUrl",
+    "label": "Git URL of the app",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/android-app.git",
+    "when": { "project": "Clone an existing app" }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should the app go?",
+    "description": "The samples are cloned here with Google's other samples, and the app is in a folder named after it (JetNews, Jetchat or Reply).",
+    "default": "~/projects/my-android-app",
+    "when": { "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "appName",
+    "label": "App name",
+    "description": "The name under the app's icon. Ex: Notes",
+    "default": "My App",
+    "when": { "project": "Empty Compose app" }
+  },
+  {
+    "type": "variable",
+    "name": "packageName",
+    "label": "Package name",
+    "description": "The app's ID, written like a reversed web address: com.<your name>.<app>. It's also its ID on Google Play, and can't change once the app is published. For your own app, use the applicationId from app/build.gradle(.kts). Ex: com.adalovelace.notes",
+    "default": "com.yourname.myapp",
+    "when": { "project": ["Empty Compose app", "Clone an existing app"] }
+  },
+  {
+    "type": "variable",
+    "name": "deployTarget",
+    "valueType": "enum",
+    "label": "Send the app to your phone?",
+    "description": "Firebase App Distribution emails you (and anyone you add) a link to install each build, with no app store review. It's free with a Google account. Codify creates the Firebase project and walks you through the one click Firebase keeps in the browser. Pick None to only run it on the emulator.",
+    "options": ["Firebase App Distribution (recommended)", "None"],
+    "default": "Firebase App Distribution (recommended)",
+    "when": { "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "firebaseProjectId",
+    "label": "Firebase project ID",
+    "description": "6 to 30 lowercase letters, numbers and dashes, starting with a letter. It must be unique across all of Google Cloud, so add your name. A project you already have works too. Ex: ada-android-apps",
+    "default": "yourname-android-apps",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "testerEmail",
+    "label": "Email to send builds to",
+    "description": "Yours, the one on your phone's Google account. Firebase sends an invite the first time, then each new build. Add more people in the Firebase console later.",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "deployNow",
+    "valueType": "boolean",
+    "label": "Send a build now? (recommended)",
+    "description": "Builds the app and sends it to you at the end. Apply this template again later and answer yes to send your latest changes, or no to keep working locally.",
+    "default": true,
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } }
+  },
+
+  {
+    "type": "notice",
+    "name": "linux-x86-only",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Android tools need an Intel or AMD processor on Linux",
+    "message": "Google's Android CLI only runs on x86_64 Linux. On an ARM computer (a Raspberry Pi, an ARM cloud server) the apply stops at the Android CLI step.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "firebase-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Your browser will open twice for Firebase",
+    "message": "First to sign in to Firebase with your Google account (no account needed beyond Gmail), then to click \"Get started\" on the App Distribution page. A Google account new to Firebase also accepts Firebase's terms once.",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } }
+  },
+
+  // ### SDK and emulator
+  {
+    "type": "android-studio",
+    "when": { "installStudio": true }
+  },
+  // The emulator image has to match the CPU. Templates can't check the CPU, so Macs use the image picked above and
+  // Linux always gets x86_64, the only architecture the Android CLI supports there. Platform 37.2 and build tools 37
+  // are what the Compose samples build with.
+  {
+    "type": "android-cli",
+    "sdkPackages": [
+      "cmdline-tools/latest",
+      "platform-tools",
+      "platforms/android-36",
+      "platforms/android-37.2",
+      "build-tools/36.1.0",
+      "build-tools/37.0.0",
+      "${{ systemImage }}"
+    ],
+    "emulators": ["medium_phone"],
+    "os": ["macOS"]
+  },
+  {
+    "type": "android-cli",
+    "sdkPackages": [
+      "cmdline-tools/latest",
+      "platform-tools",
+      "platforms/android-36",
+      "platforms/android-37.2",
+      "build-tools/36.1.0",
+      "build-tools/37.0.0",
+      "system-images/android-36/google_apis_playstore/x86_64"
+    ],
+    "emulators": ["medium_phone"],
+    "os": ["linux"]
+  },
+  // Gradle needs a JDK to build an app from the command line (Android Studio brings its own)
+  {
+    "type": "jenv",
+    "add": ["21"],
+    "global": "21",
+    "when": { "project": { "not": "None" } }
+  },
+
+  // ### Your app (optional)
+  // Google's Compose samples are one repository with a folder per app. Nothing happens when the folder exists.
+  {
+    "type": "git-repository",
+    "name": "compose-samples",
+    "repository": "https://github.com/android/compose-samples.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "project": ["JetNews (recommended)", "Jetchat", "Reply"] }
+  },
+  {
+    "type": "android-app",
+    "directory": "${{ projectDirectory }}",
+    "appName": "${{ appName }}",
+    "applicationId": "${{ packageName }}",
+    "when": { "project": "Empty Compose app" },
+    "dependsOn": ["android-cli", "jenv"]
+  },
+  {
+    "type": "git-repository",
+    "name": "existing-app",
+    "repository": "${{ repositoryUrl }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "project": "Clone an existing app" }
+  },
+
+  // ### Firebase App Distribution (optional)
+  // fastlane is a Ruby tool: rbenv gives it a current Ruby
+  {
+    "type": "rbenv",
+    "rubyVersions": ["current"],
+    "global": "current",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } }
+  },
+  { "type": "firebase-cli", "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } } },
+  { "type": "firebase-auth", "dependsOn": ["firebase-cli"], "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": { "not": "None" } } },
+
+  // One set per app: the samples keep Google's package names, which is fine inside your own Firebase project
+  {
+    "type": "firebase-app",
+    "name": "jetnews",
+    "projectId": "${{ firebaseProjectId }}",
+    "androidPackageName": "com.example.jetnews",
+    "appName": "JetNews",
+    "dependsOn": ["firebase-auth"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "JetNews (recommended)" }
+  },
+  {
+    "type": "firebase-app",
+    "name": "jetchat",
+    "projectId": "${{ firebaseProjectId }}",
+    "androidPackageName": "com.example.compose.jetchat",
+    "appName": "Jetchat",
+    "dependsOn": ["firebase-auth"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "Jetchat" }
+  },
+  {
+    "type": "firebase-app",
+    "name": "reply",
+    "projectId": "${{ firebaseProjectId }}",
+    "androidPackageName": "com.example.reply",
+    "appName": "Reply",
+    "dependsOn": ["firebase-auth"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "Reply" }
+  },
+  {
+    "type": "firebase-app",
+    "name": "own-app",
+    "projectId": "${{ firebaseProjectId }}",
+    "androidPackageName": "${{ packageName }}",
+    "dependsOn": ["firebase-auth"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": ["Empty Compose app", "Clone an existing app"] }
+  },
+
+  {
+    "type": "fastlane-project",
+    "name": "jetnews",
+    "directory": "${{ projectDirectory }}/JetNews",
+    "android": { "packageName": "com.example.jetnews", "firebaseProjectId": "${{ firebaseProjectId }}", "testers": ["${{ testerEmail }}"] },
+    "dependsOn": ["rbenv", "git-repository.compose-samples"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "JetNews (recommended)" }
+  },
+  {
+    "type": "fastlane-project",
+    "name": "jetchat",
+    "directory": "${{ projectDirectory }}/Jetchat",
+    "android": { "packageName": "com.example.compose.jetchat", "firebaseProjectId": "${{ firebaseProjectId }}", "testers": ["${{ testerEmail }}"] },
+    "dependsOn": ["rbenv", "git-repository.compose-samples"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "Jetchat" }
+  },
+  {
+    "type": "fastlane-project",
+    "name": "reply",
+    "directory": "${{ projectDirectory }}/Reply",
+    "android": { "packageName": "com.example.reply", "firebaseProjectId": "${{ firebaseProjectId }}", "testers": ["${{ testerEmail }}"] },
+    "dependsOn": ["rbenv", "git-repository.compose-samples"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": "Reply" }
+  },
+  {
+    "type": "fastlane-project",
+    "name": "own-app",
+    "directory": "${{ projectDirectory }}",
+    "android": { "packageName": "${{ packageName }}", "firebaseProjectId": "${{ firebaseProjectId }}", "testers": ["${{ testerEmail }}"] },
+    "dependsOn": ["rbenv", "android-app", "git-repository.existing-app"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "project": ["Empty Compose app", "Clone an existing app"] }
+  },
+
+  {
+    "type": "fastlane-lane",
+    "name": "jetnews",
+    "directory": "${{ projectDirectory }}/JetNews",
+    "lane": "android firebase",
+    "redeploy": true,
+    "dependsOn": ["fastlane-project.jetnews", "firebase-app.jetnews", "android-cli", "jenv"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": true, "project": "JetNews (recommended)" }
+  },
+  {
+    "type": "fastlane-lane",
+    "name": "jetchat",
+    "directory": "${{ projectDirectory }}/Jetchat",
+    "lane": "android firebase",
+    "redeploy": true,
+    "dependsOn": ["fastlane-project.jetchat", "firebase-app.jetchat", "android-cli", "jenv"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": true, "project": "Jetchat" }
+  },
+  {
+    "type": "fastlane-lane",
+    "name": "reply",
+    "directory": "${{ projectDirectory }}/Reply",
+    "lane": "android firebase",
+    "redeploy": true,
+    "dependsOn": ["fastlane-project.reply", "firebase-app.reply", "android-cli", "jenv"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": true, "project": "Reply" }
+  },
+  {
+    "type": "fastlane-lane",
+    "name": "own-app",
+    "directory": "${{ projectDirectory }}",
+    "lane": "android firebase",
+    "redeploy": true,
+    "dependsOn": ["fastlane-project.own-app", "firebase-app.own-app", "android-cli", "jenv"],
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": true, "project": ["Empty Compose app", "Clone an existing app"] }
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "studio-ready",
+    "level": "success",
+    "title": "Ready to build for Android",
+    "message": "Open Android Studio and create a new project: it finds the SDK and the `medium_phone` emulator on its own.\n\nFrom a terminal: `adb devices` lists connected phones and running emulators.",
+    "when": { "installStudio": true, "project": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "cli-ready",
+    "level": "success",
+    "title": "Ready to build for Android",
+    "message": "The SDK and a `medium_phone` emulator are installed. `android emulator --help` shows how to start it, and `adb devices` lists running emulators and connected phones.\n\nOpen a new terminal first if `android` or `adb` isn't found yet.",
+    "when": { "installStudio": false, "project": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "sample-ready",
+    "level": "success",
+    "title": "Your app is ready to run",
+    "message": "Google's Compose samples are in `${{ projectDirectory }}`, and the app you picked is in the folder named after it (JetNews, Jetchat or Reply).\n\nRun it in Android Studio (File > Open the app's folder, then Run), or from a terminal with the emulator or a phone connected:\n  `cd ${{ projectDirectory }}/<app> && ./gradlew installDebug`\n\nOpen a new terminal first if `java` or `adb` isn't found yet.",
+    "when": { "project": ["JetNews (recommended)", "Jetchat", "Reply"] }
+  },
+  {
+    "type": "notice",
+    "name": "own-app-ready",
+    "level": "success",
+    "title": "Your app is ready to run",
+    "message": "Your app is in `${{ projectDirectory }}`.\n\nRun it in Android Studio (File > Open, then Run), or from a terminal with the emulator or a phone connected:\n  `cd ${{ projectDirectory }} && ./gradlew installDebug`\n\nOpen a new terminal first if `java` or `adb` isn't found yet.",
+    "when": { "project": ["Empty Compose app", "Clone an existing app"] }
+  },
+  {
+    "type": "notice",
+    "name": "firebase-sent",
+    "level": "success",
+    "title": "Check your email",
+    "message": "Firebase sent `${{ testerEmail }}` an invite. Open it on your Android phone, accept it, and install the build (Firebase walks you through allowing installs from App Tester the first time).\n\nSend new builds by applying this template again with \"Send a build now?\" answered yes, or run `bundle exec fastlane android firebase` in the app's folder. Add testers in the Firebase console: https://console.firebase.google.com/project/${{ firebaseProjectId }}/appdistribution",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "firebase-later",
+    "level": "info",
+    "title": "Send it when you're ready",
+    "message": "Firebase App Distribution is set up but nothing is sent yet. Apply this template again and answer yes to \"Send a build now?\", or run `bundle exec fastlane android firebase` in the app's folder.",
+    "when": { "deployTarget": "Firebase App Distribution (recommended)", "deployNow": false, "project": { "not": "None" } }
+  }
+]

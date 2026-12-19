@@ -1,0 +1,101 @@
+// ### tmux, ready to use
+//
+// Installs tmux with friendlier settings than its defaults, and plugins that save your sessions across restarts.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "prefix",
+    "valueType": "enum",
+    "label": "Which prefix key do you want?",
+    "description": "You press the prefix before every tmux shortcut (prefix, then % splits the window). Ctrl-A is easier to reach than tmux's Ctrl-B and is what GNU screen used. Ctrl-Space doesn't clash with anything in the shell. Keep Ctrl-B if you already know tmux's defaults.",
+    "options": ["Ctrl-A (recommended)", "Ctrl-Space", "Ctrl-B"],
+    "default": "Ctrl-A (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "plugins",
+    "valueType": "multiEnum",
+    "label": "Which plugins do you want?",
+    "description": "tmux-sensible sets defaults most people want (faster Escape, longer messages). tmux-resurrect saves your sessions, windows and panes (prefix, then Ctrl-S) and brings them back after a restart (prefix, then Ctrl-R). tmux-continuum saves them every 15 minutes and restores them when tmux starts. tmux-yank copies selections to the system clipboard (on Linux it needs xclip or wl-copy). Pick none to skip the plugin manager.",
+    "options": ["tmux-plugins/tmux-sensible", "tmux-plugins/tmux-resurrect", "tmux-plugins/tmux-continuum", "tmux-plugins/tmux-yank"],
+    "default": ["tmux-plugins/tmux-sensible", "tmux-plugins/tmux-resurrect", "tmux-plugins/tmux-continuum"]
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "ta attaches to your last session, tn work starts a session called work, tl lists your sessions.",
+    "default": false
+  },
+
+  // ### tmux
+  // One block per prefix. Mouse support, windows numbered from 1 and 50,000 lines of scrollback are the same in all three.
+  {
+    "type": "tmux",
+    "prefix": "C-a",
+    "mouse": true,
+    "baseIndex": 1,
+    "historyLimit": 50000,
+    "plugins": "${{ plugins }}",
+    "extraConfig": "set -g renumber-windows on\nset -g @continuum-restore 'on'",
+    "when": { "prefix": "Ctrl-A (recommended)" }
+  },
+  {
+    "type": "tmux",
+    "prefix": "C-Space",
+    "mouse": true,
+    "baseIndex": 1,
+    "historyLimit": 50000,
+    "plugins": "${{ plugins }}",
+    "extraConfig": "set -g renumber-windows on\nset -g @continuum-restore 'on'",
+    "when": { "prefix": "Ctrl-Space" }
+  },
+  {
+    "type": "tmux",
+    "mouse": true,
+    "baseIndex": 1,
+    "historyLimit": 50000,
+    "plugins": "${{ plugins }}",
+    "extraConfig": "set -g renumber-windows on\nset -g @continuum-restore 'on'",
+    "when": { "prefix": "Ctrl-B" }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ta", "value": "tmux attach" },
+      { "alias": "tn", "value": "tmux new -s" },
+      { "alias": "tl", "value": "tmux ls" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "tmux-ready-ctrl-a",
+    "level": "success",
+    "title": "tmux is ready",
+    "message": "Start a session with `tmux new -s work`. Press Ctrl-A, then `%` to split side by side, `\"` to split top and bottom, `c` for a new window and `d` to detach. Come back later with `tmux attach`. To select text the usual way, hold Shift while you drag (Option in iTerm2, Fn in the Mac Terminal app). Your settings are in a marked block in `~/.tmux.conf`.",
+    "when": { "prefix": "Ctrl-A (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "tmux-ready-ctrl-space",
+    "level": "success",
+    "title": "tmux is ready",
+    "message": "Start a session with `tmux new -s work`. Press Ctrl-Space, then `%` to split side by side, `\"` to split top and bottom, `c` for a new window and `d` to detach. Come back later with `tmux attach`. To select text the usual way, hold Shift while you drag (Option in iTerm2, Fn in the Mac Terminal app). Your settings are in a marked block in `~/.tmux.conf`.",
+    "when": { "prefix": "Ctrl-Space" }
+  },
+  {
+    "type": "notice",
+    "name": "tmux-ready-ctrl-b",
+    "level": "success",
+    "title": "tmux is ready",
+    "message": "Start a session with `tmux new -s work`. Press Ctrl-B, then `%` to split side by side, `\"` to split top and bottom, `c` for a new window and `d` to detach. Come back later with `tmux attach`. To select text the usual way, hold Shift while you drag (Option in iTerm2, Fn in the Mac Terminal app). Your settings are in a marked block in `~/.tmux.conf`.",
+    "when": { "prefix": "Ctrl-B" }
+  }
+]

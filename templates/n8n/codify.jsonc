@@ -1,0 +1,51 @@
+// ### n8n workflow automation
+//
+// n8n is a workflow automation tool, like Zapier, that you can run yourself. You connect apps (Slack, GitHub, Google
+// Sheets, AI models and hundreds more) by dragging nodes onto a canvas, and n8n runs the workflow on a schedule or
+// when something happens.
+//
+// This template installs Docker if needed and runs n8n in a container on this computer, at http://localhost:5678.
+// Your workflows and credentials are kept in a Docker volume, so they survive restarts and n8n updates. It asks for
+// your time zone, which n8n uses for scheduled workflows.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "timezone",
+    "label": "Your time zone",
+    "description": "Used by scheduled workflows, in the tz database format. Ex: America/New_York, Europe/Berlin, Asia/Tokyo.",
+    "default": "UTC"
+  },
+
+  // ### Docker
+  { "type": "docker" },
+
+  // ### n8n
+  // Only reachable from this computer. Data lives in the n8n-data volume.
+  {
+    "type": "docker-container",
+    "containerName": "n8n",
+    "image": "n8nio/n8n:latest",
+    "ports": ["127.0.0.1:5678:5678"],
+    "env": {
+      "GENERIC_TIMEZONE": "${{ timezone }}",
+      "TZ": "${{ timezone }}"
+    },
+    "volumes": ["n8n-data:/home/node/.n8n"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "n8n is running",
+    "message": "Open http://localhost:5678 and create the owner account. Your robots await instructions.\n\nUpdate n8n later with `docker pull n8nio/n8n:latest && docker rm -f n8n`, then apply this template again. Your workflows stay in the n8n-data volume."
+  },
+  {
+    "type": "notice",
+    "level": "info",
+    "title": "One more thing on Linux",
+    "message": "Log out and back in once so `docker` works without sudo. n8n starts again on its own after a reboot.",
+    "os": ["linux"]
+  }
+]

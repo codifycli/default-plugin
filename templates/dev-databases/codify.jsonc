@@ -1,0 +1,150 @@
+// ### Local databases in Docker
+//
+// Most apps need a database while you build them. Installing Postgres or MySQL directly on your computer works, but
+// versions pile up, services run all the time and removing them cleanly is a chore. Running each one in a Docker
+// container keeps it contained: one command starts it, its data lives in a named volume, and removing it leaves
+// nothing behind.
+//
+// This template installs Docker if needed and asks which databases you want: PostgreSQL, MySQL, Redis, MongoDB, and
+// Mailpit (a fake mail server that catches the emails your app sends, so you can read them in a browser). Each one
+// runs in its own container that starts again after a reboot, listens only on this computer (127.0.0.1) and keeps
+// its data in a Docker volume, so recreating or removing the container doesn't lose it.
+//
+// It also asks for one password, used for the PostgreSQL, MySQL and MongoDB admin users. It's for local development
+// only: nothing outside this computer can connect.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "databases",
+    "valueType": "multiEnum",
+    "label": "Which databases do you want to run?",
+    "description": "Each one runs in its own Docker container on this computer. PostgreSQL is the usual pick for new projects. Redis is an in-memory store for caches and queues. Mailpit catches the emails your app sends and shows them at http://localhost:8025.",
+    "options": [
+      "PostgreSQL (recommended)",
+      "MySQL",
+      "Redis",
+      "MongoDB",
+      "Mailpit (test email inbox)"
+    ],
+    "default": ["PostgreSQL (recommended)"]
+  },
+  {
+    "type": "variable",
+    "name": "password",
+    "label": "Password for the database admin users",
+    "description": "Used for PostgreSQL (user postgres), MySQL (user root) and MongoDB (user admin). The databases only accept connections from this computer, so a simple password is fine.",
+    "default": "devpassword",
+    "when": {
+      "databases": ["PostgreSQL (recommended)", "MySQL", "MongoDB"]
+    }
+  },
+
+  // ### Docker
+  // Docker Desktop on macOS, Docker Engine on Linux. On Linux you are added to the docker group so docker runs
+  // without sudo.
+  {
+    "type": "docker"
+  },
+
+  // ### Databases
+  // Data lives in the dev-*-data volumes. Remove one with `docker volume rm <name>` once the container is gone.
+  {
+    "type": "docker-container",
+    "containerName": "dev-postgres",
+    "image": "postgres:18",
+    "ports": ["127.0.0.1:5432:5432"],
+    "env": { "POSTGRES_PASSWORD": "${{ password }}" },
+    "volumes": ["dev-postgres-data:/var/lib/postgresql"],
+    "when": { "databases": "PostgreSQL (recommended)" }
+  },
+  {
+    "type": "docker-container",
+    "containerName": "dev-mysql",
+    "image": "mysql:8.4",
+    "ports": ["127.0.0.1:3306:3306"],
+    "env": { "MYSQL_ROOT_PASSWORD": "${{ password }}" },
+    "volumes": ["dev-mysql-data:/var/lib/mysql"],
+    "when": { "databases": "MySQL" }
+  },
+  {
+    "type": "docker-container",
+    "containerName": "dev-redis",
+    "image": "redis:8",
+    "ports": ["127.0.0.1:6379:6379"],
+    "command": ["redis-server", "--appendonly", "yes"],
+    "volumes": ["dev-redis-data:/data"],
+    "when": { "databases": "Redis" }
+  },
+  {
+    "type": "docker-container",
+    "containerName": "dev-mongo",
+    "image": "mongo:8",
+    "ports": ["127.0.0.1:27017:27017"],
+    "env": {
+      "MONGO_INITDB_ROOT_USERNAME": "admin",
+      "MONGO_INITDB_ROOT_PASSWORD": "${{ password }}"
+    },
+    "volumes": ["dev-mongo-data:/data/db"],
+    "when": { "databases": "MongoDB" }
+  },
+  {
+    "type": "docker-container",
+    "containerName": "dev-mailpit",
+    "image": "axllent/mailpit:latest",
+    "ports": ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"],
+    "volumes": ["dev-mailpit-data:/data"],
+    "env": { "MP_DATABASE": "/data/mailpit.db" },
+    "when": { "databases": "Mailpit (test email inbox)" }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "postgres-ready",
+    "level": "success",
+    "title": "PostgreSQL is running",
+    "message": "Connect with `postgresql://postgres:<your password>@localhost:5432/postgres`, or open a shell with `docker exec -it dev-postgres psql -U postgres`.",
+    "when": { "databases": "PostgreSQL (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "mysql-ready",
+    "level": "success",
+    "title": "MySQL is running",
+    "message": "Connect with `mysql://root:<your password>@127.0.0.1:3306`, or open a shell with `docker exec -it dev-mysql mysql -uroot -p`.",
+    "when": { "databases": "MySQL" }
+  },
+  {
+    "type": "notice",
+    "name": "redis-ready",
+    "level": "success",
+    "title": "Redis is running",
+    "message": "Connect with `redis://localhost:6379`, or poke at it with `docker exec -it dev-redis redis-cli`.",
+    "when": { "databases": "Redis" }
+  },
+  {
+    "type": "notice",
+    "name": "mongo-ready",
+    "level": "success",
+    "title": "MongoDB is running",
+    "message": "Connect with `mongodb://admin:<your password>@localhost:27017`, or open a shell with `docker exec -it dev-mongo mongosh -u admin`.",
+    "when": { "databases": "MongoDB" }
+  },
+  {
+    "type": "notice",
+    "name": "mailpit-ready",
+    "level": "success",
+    "title": "Mailpit is catching your emails",
+    "message": "Point your app's SMTP settings at `localhost:1025` (no login, no TLS). Everything it sends shows up at http://localhost:8025 instead of in someone's real inbox.",
+    "when": { "databases": "Mailpit (test email inbox)" }
+  },
+  {
+    "type": "notice",
+    "name": "docker-linux",
+    "level": "info",
+    "title": "One more thing on Linux",
+    "message": "Log out and back in once so `docker` works without sudo. The containers start again on their own after a reboot.",
+    "os": ["linux"]
+  }
+]

@@ -1,0 +1,169 @@
+// ### Firebase developer setup
+//
+// Firebase is Google's backend for web and mobile apps: a database (Firestore), sign-in (Authentication), file
+// storage, hosting and Cloud Functions, all managed from the `firebase` command. The Firebase emulators run all of it
+// on your own computer, so you can build and test without touching your real project or paying for usage.
+//
+// Setting this up by hand trips people up in a few places. The CLI is an npm package, so Node.js has to be installed
+// properly first. The emulators are Java programs and recent versions of the CLI refuse to start them without Java 21
+// or newer, which you find out about from an error. And scripts that use the Admin SDK need Google Cloud's
+// application default credentials, a separate sign-in from `firebase login`.
+//
+// This template installs Node.js (through @codify/nodejs) and the Firebase CLI, and asks whether you want the
+// emulators (it installs Java 21 for them) and the Google Cloud CLI (it signs you in for the Admin SDK and sets your
+// project). It also offers Git and GitHub, an editor, an AI coding agent and a few short aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "emulators",
+    "valueType": "boolean",
+    "label": "Run the Firebase emulators on this computer? (recommended)",
+    "description": "Installs Java 21, which the Firestore, Auth, Functions, Storage and Pub/Sub emulators need. Skip it if you only deploy hosting or work against your real project.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "useGcloud",
+    "valueType": "boolean",
+    "label": "Also install the Google Cloud CLI?",
+    "description": "Every Firebase project is also a Google Cloud project. gcloud lets you read Cloud Functions logs, manage permissions and export Firestore data, and it signs you in for the Admin SDK in your own scripts (application default credentials). It opens your browser twice to sign in. Skip it if you only use the firebase command.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "projectId",
+    "label": "Your Firebase project id",
+    "description": "Shown under Project settings in the Firebase console, e.g. my-app-1a2b3. gcloud uses it when a command has no --project.",
+    "default": "my-firebase-project",
+    "when": { "useGcloud": true }
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub, and can clone one of your projects with its npm packages installed. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets the ESLint extension, which firebase init sets up for Cloud Functions. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "fbe starts the emulators, fbd runs firebase deploy and fbu switches the project with firebase use.",
+    "default": false
+  },
+
+  // ### Node.js and the Firebase CLI
+  { "type": "template", "source": "@codify/nodejs" },
+  {
+    "type": "npm",
+    "globalInstall": ["firebase-tools"],
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Java for the emulators (optional)
+  // jenv installs Java 21 with Homebrew on macOS. On Linux, apt's OpenJDK goes straight on your PATH.
+  {
+    "type": "jenv",
+    "add": ["21"],
+    "global": "21",
+    "os": ["macOS"],
+    "when": { "emulators": true }
+  },
+  {
+    "type": "apt",
+    "install": ["openjdk-21-jdk-headless"],
+    "os": ["linux"],
+    "distro": ["debian-based"],
+    "when": { "emulators": true }
+  },
+
+  // ### Google Cloud CLI (optional)
+  // Two browser sign-ins: one for gcloud itself, one for the Admin SDK (application default credentials).
+  {
+    "type": "gcloud",
+    "project": "${{ projectId }}",
+    "interactiveLogin": true,
+    "applicationDefaultCredentials": true,
+    "when": { "useGcloud": true }
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "when": { "setUpGit": true } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["dbaeumer.vscode-eslint"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["dbaeumer.vscode-eslint"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  // Not fd: that's the name of a popular find replacement.
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "fbe", "value": "firebase emulators:start" },
+      { "alias": "fbd", "value": "firebase deploy" },
+      { "alias": "fbu", "value": "firebase use" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "gcloud-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Two browser sign-ins coming up",
+    "message": "gcloud opens your browser twice: once to sign in the CLI and once for application default credentials, which the Admin SDK uses. Sign in with the Google account that owns your Firebase project both times.",
+    "when": { "useGcloud": true }
+  },
+  {
+    "type": "notice",
+    "name": "firebase-ready",
+    "level": "success",
+    "title": "Your app has a backend now",
+    "message": "Node.js and the Firebase CLI are installed. Open a new terminal, sign in and set up a project folder:\n  `firebase login`\n  `mkdir my-app && cd my-app && firebase init`\n`firebase init` asks which products to use and which project to connect. Deploy with `firebase deploy`."
+  },
+  {
+    "type": "notice",
+    "name": "emulators",
+    "level": "info",
+    "title": "Try it without touching production",
+    "message": "Pick Emulators in `firebase init`, then run `firebase emulators:start`. The Emulator Suite UI opens at http://localhost:4000 with your local Firestore, Auth and Functions.",
+    "when": { "emulators": true }
+  },
+  {
+    "type": "notice",
+    "name": "gcloud-ready",
+    "level": "info",
+    "title": "gcloud is pointed at your project",
+    "message": "gcloud and the Admin SDK are signed in, and `${{ projectId }}` is the default project. Read your Cloud Functions logs with `gcloud functions logs read`.",
+    "when": { "useGcloud": true }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

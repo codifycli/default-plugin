@@ -1,0 +1,109 @@
+// ### Install apps on Kubernetes with Helm
+//
+// Installs Helm and kubectl with tab completion, adds the chart repositories most clusters use (ingress-nginx,
+// cert-manager, Prometheus and Grafana) and can start a minikube cluster on this computer to try charts on.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "localCluster",
+    "valueType": "boolean",
+    "label": "Start a Kubernetes cluster on this computer? (recommended)",
+    "description": "Installs Docker and minikube and starts a small cluster (2 CPUs, 4 GB) to try charts on before they reach a real one. Skip it if kubectl already points at a cluster you can use.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "popularRepos",
+    "valueType": "boolean",
+    "label": "Add the popular chart repositories? (recommended)",
+    "description": "Adds ingress-nginx, jetstack (cert-manager), prometheus-community and grafana, so helm search repo finds their charts. It only saves their addresses: nothing is installed in a cluster.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. Both get Microsoft's Kubernetes extension, which checks chart templates, previews what they render and shows what's running in the cluster. VS Code is free. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "k for kubectl, h for helm, hls to list every release in the cluster and hup for helm upgrade --install, which installs a chart or upgrades it when it's already there.",
+    "default": false
+  },
+
+  // ### Local cluster (optional)
+  // The minikube template installs Docker, kubectl and minikube, starts the cluster and points kubectl at it
+  {
+    "type": "template",
+    "source": "@codify/minikube",
+    "variables": { "clusterSize": "Small: 2 CPUs, 4 GB (recommended)", "shellAliases": false },
+    "when": { "localCluster": true }
+  },
+
+  // ### kubectl
+  // Helm deploys to the cluster kubectl points at, and kubectl shows what a chart created
+  { "type": "kubectl", "shellCompletion": true, "when": { "localCluster": false } },
+
+  // ### Helm
+  {
+    "type": "helm",
+    "shellCompletion": true,
+    "repositories": [
+      { "name": "ingress-nginx", "url": "https://kubernetes.github.io/ingress-nginx" },
+      { "name": "jetstack", "url": "https://charts.jetstack.io" },
+      { "name": "prometheus-community", "url": "https://prometheus-community.github.io/helm-charts" },
+      { "name": "grafana", "url": "https://grafana.github.io/helm-charts" }
+    ],
+    "when": { "popularRepos": true }
+  },
+  { "type": "helm", "shellCompletion": true, "repositories": [], "when": { "popularRepos": false } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["ms-kubernetes-tools.vscode-kubernetes-tools"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["ms-kubernetes-tools.vscode-kubernetes-tools"], "when": { "editor": "Cursor" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "k", "value": "kubectl" },
+      { "alias": "h", "value": "helm" },
+      { "alias": "hls", "value": "helm list --all-namespaces" },
+      { "alias": "hup", "value": "helm upgrade --install" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "helm-ready-local",
+    "level": "success",
+    "title": "Helm is at the helm",
+    "message": "minikube is running and kubectl points at it. Make a chart of your own and install it:\n  `helm create hello`\n  `helm install hello ./hello`\n  `kubectl get pods`\n`helm list` shows what's installed, `helm uninstall hello` takes it out again, and `minikube stop` frees the memory when you're done.",
+    "when": { "localCluster": true }
+  },
+  {
+    "type": "notice",
+    "name": "helm-ready",
+    "level": "success",
+    "title": "Helm is at the helm",
+    "message": "Helm installs into the cluster kubectl points at. Check which one that is first:\n  `kubectl config current-context`\nThen look for a chart with `helm search repo <name>` and install it with `helm install <release> <repo>/<chart>`.",
+    "when": { "localCluster": false }
+  },
+  {
+    "type": "notice",
+    "name": "repos",
+    "level": "info",
+    "title": "Find charts",
+    "message": "`helm search repo prometheus` lists the charts in the repositories you added. Run `helm repo update` now and then to see new versions.",
+    "when": { "popularRepos": true }
+  }
+]

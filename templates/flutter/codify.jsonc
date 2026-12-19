@@ -1,0 +1,447 @@
+// ### Flutter
+//
+// Flutter is Google's toolkit for building iOS, Android, web and desktop apps from one Dart codebase. This installs
+// the Flutter SDK (Homebrew on macOS, the official snap on Linux) and CocoaPods for iOS builds on macOS, and can start
+// you off with an app: Flutter's Compass sample, the counter app, an empty app or your own repository. Then it can
+// send the app to your phone: Android builds with Firebase App Distribution, iPhone builds with TestFlight. The
+// page's long description is the readme passed when publishing.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "android",
+    "valueType": "boolean",
+    "label": "Set up Android (SDK and emulator)? (recommended)",
+    "description": "Needed to run your app on Android. Pick no if you only target iOS, web or desktop, or if you're on ARM Linux (a Raspberry Pi, an ARM cloud server): Google's Android tools only run on Macs and Intel or AMD Linux.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "installStudio",
+    "valueType": "boolean",
+    "label": "Also install Android Studio?",
+    "description": "Not needed to build Flutter apps: the SDK and emulator are enough. It's a large download.",
+    "default": false,
+    "when": { "android": true }
+  },
+  {
+    "type": "variable",
+    "name": "project",
+    "valueType": "enum",
+    "label": "Which app do you want to start with?",
+    "description": "Compass is Flutter's travel planner sample: several screens, navigation and tests, written the way the Flutter team recommends. Counter app is the small app flutter create makes, which shows how state works. Empty app is one Hello World screen. Clone an existing app sets up an app you already have in a Git repository. Pick None to only set up the tools.",
+    "options": ["Compass travel app (recommended)", "Counter app", "Empty app", "Clone an existing app", "None"],
+    "default": "Compass travel app (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "repositoryUrl",
+    "label": "Git URL of the app",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/flutter-app.git",
+    "when": { "project": "Clone an existing app" }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should the app go?",
+    "description": "The Compass sample is cloned here with Flutter's other samples; the app itself is in compass_app/app.",
+    "default": "~/projects/flutter-app",
+    "when": { "project": ["Compass travel app (recommended)", "Clone an existing app"] }
+  },
+  {
+    "type": "variable",
+    "name": "projectName",
+    "label": "App project name",
+    "description": "Lowercase letters, numbers and underscores, starting with a letter. It's the folder name and the Dart package name. Ex: my_notes",
+    "default": "my_app",
+    "when": { "project": ["Counter app", "Empty app"] }
+  },
+  {
+    "type": "variable",
+    "name": "projectsFolder",
+    "valueType": "directory",
+    "label": "Folder to create the app in",
+    "description": "The app goes in a folder named after the project inside it.",
+    "default": "~/projects",
+    "when": { "project": ["Counter app", "Empty app"] }
+  },
+  {
+    "type": "variable",
+    "name": "org",
+    "label": "Your reverse domain",
+    "description": "The start of the app's IDs, like a web address backwards: com.<your name>. The Android package becomes <this>.<project name>. Ex: com.adalovelace",
+    "default": "com.yourname",
+    "when": { "project": ["Counter app", "Empty app"] }
+  },
+  {
+    "type": "variable",
+    "name": "androidDeploy",
+    "valueType": "boolean",
+    "label": "Send Android builds to your phone with Firebase App Distribution? (recommended)",
+    "description": "Firebase emails you (and anyone you add) a link to install each build, with no app store review. It's free with a Google account. Codify creates the Firebase project and walks you through the one click Firebase keeps in the browser.",
+    "default": true,
+    "when": { "android": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "packageName",
+    "label": "Android package name of your app",
+    "description": "The applicationId in android/app/build.gradle(.kts). Ex: com.adalovelace.notes",
+    "when": { "project": "Clone an existing app", "androidDeploy": true }
+  },
+  {
+    "type": "variable",
+    "name": "firebaseProjectId",
+    "label": "Firebase project ID",
+    "description": "6 to 30 lowercase letters, numbers and dashes, starting with a letter. It must be unique across all of Google Cloud, so add your name. A project you already have works too. Ex: ada-flutter-apps",
+    "default": "yourname-flutter-apps",
+    "when": { "androidDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "testerEmail",
+    "label": "Email to send Android builds to",
+    "description": "Yours, the one on your phone's Google account. Firebase sends an invite the first time, then each new build.",
+    "when": { "androidDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "iosDeploy",
+    "valueType": "boolean",
+    "label": "Send iPhone builds to TestFlight? (Mac only)",
+    "description": "TestFlight is Apple's app for installing test builds on your iPhone. It needs a Mac and a paid Apple Developer Program membership ($99 a year). Codify walks you through creating an API key and the app in App Store Connect.",
+    "default": false,
+    "when": { "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "teamId",
+    "label": "Apple Developer Team ID",
+    "description": "10 letters and numbers, under Membership details on https://developer.apple.com/account. Ex: AB12CD34EF",
+    "when": { "iosDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "bundleId",
+    "label": "iOS bundle ID",
+    "description": "The iPhone app's unique ID, like com.<your name>.<app>. It must be unique across the App Store, so use your own name or domain. Codify sets it in the Xcode project. Ex: com.adalovelace.notes",
+    "default": "com.yourname.myapp",
+    "when": { "iosDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "appStoreName",
+    "label": "Name of the app in App Store Connect",
+    "description": "Up to 30 characters. It must be unique on the App Store even while you only test, so add your name. Ex: Notes by Ada",
+    "default": "My App by Me",
+    "when": { "iosDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "deployNow",
+    "valueType": "boolean",
+    "label": "Send a build now? (recommended)",
+    "description": "Builds the app and sends it at the end. Apply this template again later and answer yes to send your latest changes, or no to keep working locally.",
+    "default": true,
+    "when": { "project": { "not": "None" }, "any": [{ "androidDeploy": true }, { "iosDeploy": true }] }
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Pick it if Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets set up for this stack. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test in. `flutter run -d chrome` runs your app in Chrome, so pick Chrome if you build for the web and don't have it yet.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "testflight-linux",
+    "stage": "plan",
+    "level": "warning",
+    "title": "TestFlight needs a Mac",
+    "message": "iPhone builds need Xcode, which only runs on macOS, so the TestFlight steps are skipped on this computer. Android builds are still sent with Firebase if you picked it.",
+    "os": ["linux"],
+    "when": { "iosDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "testflight-steps",
+    "stage": "plan",
+    "level": "info",
+    "title": "Two stops in App Store Connect",
+    "message": "To send the app to TestFlight, Codify opens App Store Connect in your browser twice and tells you what to click:\n1. Create an API key with the Admin role and download it (Codify picks it up from Downloads and asks for the Issuer ID shown on the page)\n2. Create the app (New App) with the bundle ID Codify registers for you\nYou also need Xcode from the App Store, and to be the Account Holder or an Admin of a paid Apple Developer Program team. Not enrolled yet? https://developer.apple.com/programs/enroll/",
+    "os": ["macOS"],
+    "when": { "iosDeploy": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "firebase-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Your browser will open twice for Firebase",
+    "message": "First to sign in to Firebase with your Google account, then to click \"Get started\" on the App Distribution page. A Google account new to Firebase also accepts Firebase's terms once.",
+    "when": { "androidDeploy": true, "project": { "not": "None" } }
+  },
+
+  // ### Flutter SDK
+  {
+    "type": "homebrew",
+    "casks": ["flutter"],
+    "formulae": ["cocoapods"],
+    "os": ["macOS"]
+  },
+  // Linux desktop builds need a C++ toolchain and GTK
+  {
+    "type": "apt",
+    "install": ["curl", "git", "unzip", "xz-utils", "zip", "clang", "cmake", "ninja-build", "pkg-config", "libgtk-3-dev"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "snap",
+    "install": [{ "name": "flutter", "classic": true }],
+    "os": ["linux"],
+    "dependsOn": ["apt"]
+  },
+
+  // ### Android (optional)
+  // The Android CLI only runs on x86_64 Linux: on ARM Linux this step fails, and android-setup warns about it. The
+  // app questions of android-setup are skipped: this template asks its own.
+  {
+    "type": "template",
+    "source": "@codify/android-setup",
+    "variables": { "installStudio": "${{ installStudio }}", "project": "None" },
+    "when": { "android": true }
+  },
+
+  // ### Your app (optional)
+  // Flutter's samples are one repository with a folder per sample. Nothing happens when the folder exists.
+  {
+    "type": "git-repository",
+    "name": "flutter-samples",
+    "repository": "https://github.com/flutter/samples.git",
+    "directory": "${{ projectDirectory }}",
+    "when": { "project": "Compass travel app (recommended)" }
+  },
+  {
+    "type": "flutter-app",
+    "name": "counter",
+    "directory": "${{ projectsFolder }}/${{ projectName }}",
+    "org": "${{ org }}",
+    "dependsOn": ["homebrew", "snap"],
+    "when": { "project": "Counter app" }
+  },
+  {
+    "type": "flutter-app",
+    "name": "empty",
+    "directory": "${{ projectsFolder }}/${{ projectName }}",
+    "org": "${{ org }}",
+    "empty": true,
+    "dependsOn": ["homebrew", "snap"],
+    "when": { "project": "Empty app" }
+  },
+  {
+    "type": "git-repository",
+    "name": "existing-app",
+    "repository": "${{ repositoryUrl }}",
+    "directory": "${{ projectDirectory }}",
+    "when": { "project": "Clone an existing app" }
+  },
+
+
+  // ### Send builds to testers (optional)
+  // fastlane is a Ruby tool: rbenv gives it a current Ruby. Gradle needs a JDK for the Android build.
+  {"type":"rbenv","rubyVersions":["current"],"global":"current","when":{"project":{"not":"None"},"any":[{"androidDeploy":true},{"iosDeploy":true}]}},
+  {"type":"jenv","add":["21"],"global":"21","when":{"project":{"not":"None"},"androidDeploy":true}},
+  {"type":"firebase-cli","when":{"project":{"not":"None"},"androidDeploy":true}},
+  {"type":"firebase-auth","dependsOn":["firebase-cli"],"when":{"project":{"not":"None"},"androidDeploy":true}},
+  {"type":"app-store-connect-api-key","os":["macOS"],"when":{"project":{"not":"None"},"iosDeploy":true}},
+  {"type":"app-store-connect-app","bundleId":"${{ bundleId }}","appName":"${{ appStoreName }}","os":["macOS"],"dependsOn":["app-store-connect-api-key"],"when":{"project":{"not":"None"},"iosDeploy":true}},
+  // The Compass sample
+  {"type":"firebase-app","name":"compass","projectId":"${{ firebaseProjectId }}","androidPackageName":"com.example.compass_app","dependsOn":["firebase-auth"],"when":{"project":"Compass travel app (recommended)","androidDeploy":true}},
+  {"type":"fastlane-project","name":"compass-android","directory":"${{ projectDirectory }}/compass_app/app","flutter":true,"android":{"packageName":"com.example.compass_app","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"dependsOn":["rbenv","git-repository.flutter-samples"],"when":{"project":"Compass travel app (recommended)","androidDeploy":true,"iosDeploy":{"not":true}}},
+  {"type":"fastlane-project","name":"compass-ios","directory":"${{ projectDirectory }}/compass_app/app","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"os":["macOS"],"dependsOn":["rbenv","git-repository.flutter-samples"],"when":{"project":"Compass travel app (recommended)","androidDeploy":{"not":true},"iosDeploy":true}},
+  {"type":"fastlane-project","name":"compass-both","directory":"${{ projectDirectory }}/compass_app/app","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"android":{"packageName":"com.example.compass_app","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["macOS"],"dependsOn":["rbenv","git-repository.flutter-samples"],"when":{"project":"Compass travel app (recommended)","androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-project","name":"compass-both-linux","directory":"${{ projectDirectory }}/compass_app/app","flutter":true,"android":{"packageName":"com.example.compass_app","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["linux"],"dependsOn":["rbenv","git-repository.flutter-samples"],"when":{"project":"Compass travel app (recommended)","androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-lane","name":"compass-android","directory":"${{ projectDirectory }}/compass_app/app","lane":"android firebase","redeploy":true,"dependsOn":["fastlane-project.compass-android","fastlane-project.compass-ios","fastlane-project.compass-both","fastlane-project.compass-both-linux","firebase-app.compass","jenv"],"when":{"project":"Compass travel app (recommended)","androidDeploy":true,"deployNow":true}},
+  {"type":"fastlane-lane","name":"compass-ios","directory":"${{ projectDirectory }}/compass_app/app","lane":"ios testflight","redeploy":true,"os":["macOS"],"dependsOn":["fastlane-project.compass-android","fastlane-project.compass-ios","fastlane-project.compass-both","fastlane-project.compass-both-linux","app-store-connect-app"],"when":{"project":"Compass travel app (recommended)","iosDeploy":true,"deployNow":true}},
+  // Your own app
+  {"type":"firebase-app","name":"existing","projectId":"${{ firebaseProjectId }}","androidPackageName":"${{ packageName }}","dependsOn":["firebase-auth"],"when":{"project":"Clone an existing app","androidDeploy":true}},
+  {"type":"fastlane-project","name":"existing-android","directory":"${{ projectDirectory }}","flutter":true,"android":{"packageName":"${{ packageName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"dependsOn":["rbenv","git-repository.existing-app"],"when":{"project":"Clone an existing app","androidDeploy":true,"iosDeploy":{"not":true}}},
+  {"type":"fastlane-project","name":"existing-ios","directory":"${{ projectDirectory }}","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"os":["macOS"],"dependsOn":["rbenv","git-repository.existing-app"],"when":{"project":"Clone an existing app","androidDeploy":{"not":true},"iosDeploy":true}},
+  {"type":"fastlane-project","name":"existing-both","directory":"${{ projectDirectory }}","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"android":{"packageName":"${{ packageName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["macOS"],"dependsOn":["rbenv","git-repository.existing-app"],"when":{"project":"Clone an existing app","androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-project","name":"existing-both-linux","directory":"${{ projectDirectory }}","flutter":true,"android":{"packageName":"${{ packageName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["linux"],"dependsOn":["rbenv","git-repository.existing-app"],"when":{"project":"Clone an existing app","androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-lane","name":"existing-android","directory":"${{ projectDirectory }}","lane":"android firebase","redeploy":true,"dependsOn":["fastlane-project.existing-android","fastlane-project.existing-ios","fastlane-project.existing-both","fastlane-project.existing-both-linux","firebase-app.existing","jenv"],"when":{"project":"Clone an existing app","androidDeploy":true,"deployNow":true}},
+  {"type":"fastlane-lane","name":"existing-ios","directory":"${{ projectDirectory }}","lane":"ios testflight","redeploy":true,"os":["macOS"],"dependsOn":["fastlane-project.existing-android","fastlane-project.existing-ios","fastlane-project.existing-both","fastlane-project.existing-both-linux","app-store-connect-app"],"when":{"project":"Clone an existing app","iosDeploy":true,"deployNow":true}},
+  // A new app from flutter create
+  {"type":"firebase-app","name":"new","projectId":"${{ firebaseProjectId }}","androidPackageName":"${{ org }}.${{ projectName }}","dependsOn":["firebase-auth"],"when":{"project":["Counter app","Empty app"],"androidDeploy":true}},
+  {"type":"fastlane-project","name":"new-android","directory":"${{ projectsFolder }}/${{ projectName }}","flutter":true,"android":{"packageName":"${{ org }}.${{ projectName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"dependsOn":["rbenv","flutter-app.counter","flutter-app.empty"],"when":{"project":["Counter app","Empty app"],"androidDeploy":true,"iosDeploy":{"not":true}}},
+  {"type":"fastlane-project","name":"new-ios","directory":"${{ projectsFolder }}/${{ projectName }}","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"os":["macOS"],"dependsOn":["rbenv","flutter-app.counter","flutter-app.empty"],"when":{"project":["Counter app","Empty app"],"androidDeploy":{"not":true},"iosDeploy":true}},
+  {"type":"fastlane-project","name":"new-both","directory":"${{ projectsFolder }}/${{ projectName }}","flutter":true,"ios":{"bundleId":"${{ bundleId }}","teamId":"${{ teamId }}"},"android":{"packageName":"${{ org }}.${{ projectName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["macOS"],"dependsOn":["rbenv","flutter-app.counter","flutter-app.empty"],"when":{"project":["Counter app","Empty app"],"androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-project","name":"new-both-linux","directory":"${{ projectsFolder }}/${{ projectName }}","flutter":true,"android":{"packageName":"${{ org }}.${{ projectName }}","firebaseProjectId":"${{ firebaseProjectId }}","testers":["${{ testerEmail }}"]},"os":["linux"],"dependsOn":["rbenv","flutter-app.counter","flutter-app.empty"],"when":{"project":["Counter app","Empty app"],"androidDeploy":true,"iosDeploy":true}},
+  {"type":"fastlane-lane","name":"new-android","directory":"${{ projectsFolder }}/${{ projectName }}","lane":"android firebase","redeploy":true,"dependsOn":["fastlane-project.new-android","fastlane-project.new-ios","fastlane-project.new-both","fastlane-project.new-both-linux","firebase-app.new","jenv"],"when":{"project":["Counter app","Empty app"],"androidDeploy":true,"deployNow":true}},
+  {"type":"fastlane-lane","name":"new-ios","directory":"${{ projectsFolder }}/${{ projectName }}","lane":"ios testflight","redeploy":true,"os":["macOS"],"dependsOn":["fastlane-project.new-android","fastlane-project.new-ios","fastlane-project.new-both","fastlane-project.new-both-linux","app-store-connect-app"],"when":{"project":["Counter app","Empty app"],"iosDeploy":true,"deployNow":true}},
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["Dart-Code.flutter","Dart-Code.dart-code"],
+    "settings": {
+      "[dart]": {
+        "editor.formatOnSave": true,
+        "editor.selectionHighlight": false,
+        "editor.suggestSelection": "first",
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["Dart-Code.flutter","Dart-Code.dart-code"],
+    "settings": {
+      "[dart]": {
+        "editor.formatOnSave": true,
+        "editor.selectionHighlight": false,
+        "editor.suggestSelection": "first",
+        "editor.tabCompletion": "onlySnippets",
+        "editor.wordBasedSuggestions": "off"
+      }
+    },
+    "when": { "editor": "Cursor" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Getting started
+  {
+    "type": "notice",
+    "name": "flutter-ready",
+    "level": "success",
+    "title": "Flutter is ready to flutter",
+    "message": "Open a new terminal and run `flutter doctor`: it lists anything still missing (iOS builds need Xcode from the App Store).\n\nStart an app:\n  `flutter create my_app && cd my_app && flutter run`",
+    "when": { "project": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "compass-ready",
+    "level": "success",
+    "title": "Compass is ready to explore",
+    "message": "Flutter's samples are in `${{ projectDirectory }}`, and the Compass app is in `compass_app/app`.\n\nRun it on the emulator, a phone or Chrome:\n  `cd ${{ projectDirectory }}/compass_app/app && flutter run`\n\nThe code is in `lib/`, split into data, domain and ui folders, with a README explaining the architecture. Open a new terminal first if `flutter` isn't found yet.",
+    "when": { "project": "Compass travel app (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "new-app-ready",
+    "level": "success",
+    "title": "Your app is ready to run",
+    "message": "Your new app is in `${{ projectsFolder }}/${{ projectName }}`.\n\nRun it on the emulator, a phone or Chrome:\n  `cd ${{ projectsFolder }}/${{ projectName }} && flutter run`\n\nChange `lib/main.dart` and press `r` in the terminal to hot reload. Open a new terminal first if `flutter` isn't found yet.",
+    "when": { "project": ["Counter app", "Empty app"] }
+  },
+  {
+    "type": "notice",
+    "name": "existing-ready",
+    "level": "success",
+    "title": "Your app is ready",
+    "message": "`${{ repositoryUrl }}` is cloned to `${{ projectDirectory }}`.\n\n  `cd ${{ projectDirectory }} && flutter pub get && flutter run`\n\nOpen a new terminal first if `flutter` isn't found yet.",
+    "when": { "project": "Clone an existing app" }
+  },
+  {
+    "type": "notice",
+    "name": "firebase-sent",
+    "level": "success",
+    "title": "Check your email for the Android build",
+    "message": "Firebase sent `${{ testerEmail }}` an invite. Open it on your Android phone, accept it, and install the build.\n\nSend new builds by applying this template again with \"Send a build now?\" answered yes, or run `bundle exec fastlane android firebase` in the app's `android` folder. Add testers in the Firebase console: https://console.firebase.google.com/project/${{ firebaseProjectId }}/appdistribution",
+    "when": { "androidDeploy": true, "deployNow": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "testflight-uploaded",
+    "level": "success",
+    "title": "Your iPhone build is on its way to TestFlight",
+    "message": "Apple processes it in 5 to 30 minutes and emails you when it's ready.\n\nTo install it on your iPhone:\n1. In App Store Connect, open your app > TestFlight > Internal Testing, click + to make a group and add yourself (https://appstoreconnect.apple.com/apps)\n2. Install the TestFlight app from the App Store on your iPhone and accept the invite\n\nShip changes by applying this template again with \"Send a build now?\" answered yes, or run `bundle exec fastlane ios testflight` in the app's `ios` folder.",
+    "os": ["macOS"],
+    "when": { "iosDeploy": true, "deployNow": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "deploy-later",
+    "level": "info",
+    "title": "Send it when you're ready",
+    "message": "Sending builds is set up, but nothing is sent yet. When the app looks the way you want, apply this template again and answer yes to \"Send a build now?\".",
+    "when": { "deployNow": false, "project": { "not": "None" }, "any": [{ "androidDeploy": true }, { "iosDeploy": true }] }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

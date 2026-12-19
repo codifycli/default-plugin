@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "fuzzy-finder",
+  "displayName": "Find files and past commands fast (fzf)",
+  "description": "Press Ctrl-R to find any command you've run before, Ctrl-T to find a file, with previews and .gitignore-aware search if you want them.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "fzf",
+    "terminal",
+    "shell",
+    "history",
+    "productivity"
+  ],
+  "documentId": "03ad28a7-41e5-4607-8ada-bb7c08a6b034"
+}

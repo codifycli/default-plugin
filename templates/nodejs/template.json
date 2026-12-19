@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "nodejs",
+  "displayName": "Node.js runtime",
+  "description": "Get Node.js on your machine with nvm. Keeps the version you have, or installs the current LTS, so you can run JavaScript tools and projects.",
+  "version": "1.3.0",
+  "category": "languages",
+  "documentId": "1bcce9cd-f5d3-4427-be42-edac6f6f5b55"
+}

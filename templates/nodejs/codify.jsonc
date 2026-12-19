@@ -1,0 +1,19 @@
+// ### Node.js runtime
+//
+// Just Node.js, nothing else, through nvm, so you can switch versions per project with `nvm use`. Keeps the Node.js
+// you already have, or installs the current LTS release. Want an editor, pnpm and your repo cloned too? Use
+// @codify/nodejs-full (Node.js developer setup).
+[
+  // Keeps the Node.js you already have. With none installed, installs the newest LTS release and makes it the default.
+  {
+    "type": "nvm",
+    "nodeVersions": ["current"],
+    "global": "current"
+  },
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Node.js is installed",
+    "message": "Open a new terminal, then check it with `node --version`.\n\nNeed another version for a project? `nvm install 20 && nvm use 20`, or add an `.nvmrc` file to the project and run `nvm use`."
+  }
+]

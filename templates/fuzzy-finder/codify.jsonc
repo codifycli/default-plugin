@@ -1,0 +1,83 @@
+// ### Find files and past commands fast (fzf)
+//
+// Installs fzf and its key bindings: Ctrl-R searches your command history, Ctrl-T finds a file and pastes its path,
+// Alt-C jumps into a folder. Can add fd and bat so file search skips ignored files and shows a preview.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "fdAndBat",
+    "valueType": "boolean",
+    "label": "Use fd and bat for file search? (recommended)",
+    "description": "Installs fd, a faster find that skips what your .gitignore ignores (node_modules, build folders), and bat, which shows the file you have selected next to the list with syntax colors. Without them fzf lists every file and shows no preview.",
+    "default": true
+  },
+
+  // ### fd and bat (optional)
+  // Debian and Ubuntu name the commands fdfind and batcat, because other packages already used fd and bat.
+  { "type": "homebrew", "formulae": ["fd", "bat"], "os": ["macOS"], "when": { "fdAndBat": true } },
+  { "type": "apt", "install": ["fd-find", "bat"], "os": ["linux"], "distro": ["debian-based"], "when": { "fdAndBat": true } },
+  { "type": "dnf", "install": ["fd-find", "bat"], "os": ["linux"], "distro": ["rpm-based"], "when": { "fdAndBat": true } },
+  { "type": "pacman", "install": ["fd", "bat"], "os": ["linux"], "distro": ["arch-based"], "when": { "fdAndBat": true } },
+
+  // ### fzf
+  // fzf is a single resource: one block per platform when fd and bat are used, because their commands differ on Debian.
+  {
+    "type": "fzf",
+    "shellHook": true,
+    "defaultOptions": "--height 40% --layout reverse --border",
+    "when": { "fdAndBat": false }
+  },
+  {
+    "type": "fzf",
+    "shellHook": true,
+    "defaultOptions": "--height 40% --layout reverse --border",
+    "defaultCommand": "fd --type f --hidden --follow --exclude .git",
+    "ctrlTCommand": "fd --type f --hidden --follow --exclude .git",
+    "ctrlTOptions": "--preview 'bat --color=always --style=numbers --line-range=:300 {}'",
+    "os": ["macOS"],
+    "when": { "fdAndBat": true },
+    "dependsOn": ["homebrew"]
+  },
+  {
+    "type": "fzf",
+    "shellHook": true,
+    "defaultOptions": "--height 40% --layout reverse --border",
+    "defaultCommand": "fdfind --type f --hidden --follow --exclude .git",
+    "ctrlTCommand": "fdfind --type f --hidden --follow --exclude .git",
+    "ctrlTOptions": "--preview 'batcat --color=always --style=numbers --line-range=:300 {}'",
+    "os": ["linux"],
+    "distro": ["debian-based"],
+    "when": { "fdAndBat": true },
+    "dependsOn": ["apt"]
+  },
+  {
+    "type": "fzf",
+    "shellHook": true,
+    "defaultOptions": "--height 40% --layout reverse --border",
+    "defaultCommand": "fd --type f --hidden --follow --exclude .git",
+    "ctrlTCommand": "fd --type f --hidden --follow --exclude .git",
+    "ctrlTOptions": "--preview 'bat --color=always --style=numbers --line-range=:300 {}'",
+    "os": ["linux"],
+    "distro": ["rpm-based", "arch-based"],
+    "when": { "fdAndBat": true },
+    "dependsOn": ["dnf", "pacman"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "fzf-ready",
+    "level": "success",
+    "title": "fzf is ready",
+    "message": "Open a new terminal, then press Ctrl-R and type a few letters of a command you ran before. Ctrl-T finds a file and pastes its path, Alt-C jumps into a folder, and `vim **<Tab>` completes paths fuzzily. Esc closes the list."
+  },
+  {
+    "type": "notice",
+    "name": "mac-alt-c",
+    "level": "info",
+    "title": "Alt-C on a Mac",
+    "message": "Alt-C is Option-C, and it only reaches fzf when your terminal sends Option as Meta: in Terminal turn on Use Option as Meta key (Settings > Profiles > Keyboard), in iTerm2 set Left Option key to Esc+.",
+    "os": ["macOS"]
+  }
+]

@@ -1,0 +1,9 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "android-setup",
+  "displayName": "Android development",
+  "description": "Get a computer ready to build Android apps, start from one of Google's sample apps or your own, and send it to your phone with Firebase.",
+  "version": "1.6.0",
+  "category": "mobile",
+  "documentId": "71b23712-4269-4b8f-8419-fe0b03b25b8e"
+}

@@ -1,0 +1,45 @@
+// ### Fast-hiding Dock for macOS
+//
+// An auto-hiding Dock that shows up the moment your pointer reaches the edge of the screen.
+// macOS waits about half a second before it starts sliding the Dock in, then animates it.
+// System Settings can't change either of those, so this sets the hidden `autohide-delay`
+// and `autohide-time-modifier` preferences for you.
+[
+  {
+    "type": "variable",
+    "name": "animationSpeed",
+    "valueType": "number",
+    "label": "How long should the Dock take to slide in, in seconds?",
+    "description": "0 shows it instantly, 0.15 is a quick slide, 0.5 is the normal macOS slide (only without the wait).",
+    "default": 0.15
+  },
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This template is for Macs",
+    "message": "The Dock only exists on macOS, so nothing is changed on Linux.",
+    "os": ["linux"]
+  },
+
+  // The Dock restarts after the change, so it applies right away.
+  {
+    "type": "macos-settings",
+    "dock": {
+      "autohide": true,
+      "hoverDelay": 0,
+      "animationSpeed": "${{ animationSpeed }}"
+    },
+    "os": ["macOS"]
+  },
+
+  {
+    "type": "notice",
+    "name": "dock-ready",
+    "level": "success",
+    "title": "No more waiting for the Dock",
+    "message": "The Dock now hides itself and comes back as soon as your pointer touches the edge of the screen.\n\nWant the old Dock back? Run:\n  `defaults delete com.apple.dock autohide-delay; defaults delete com.apple.dock autohide-time-modifier; killall Dock`",
+    "os": ["macOS"]
+  }
+]

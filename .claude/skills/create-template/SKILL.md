@@ -1,12 +1,13 @@
 ---
 name: create-template
-description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description or long description (readme), or publish one with the Codify and Codify_Documents MCP servers.
+description: Write, rework or publish a Codify template (a codify.jsonc setup published as @profile/name). Use when asked to create a new template, add options or questions to a template, change a template's description or long description (readme), or publish one. The official @codify templates live in templates/ of this repository and are published by the Sync templates workflow.
 ---
 
 # Creating Codify templates
 
-A template is a Codify config with `variable` blocks (questions), published from a dashboard document with the
-Codify_Documents MCP server. These rules come from reworking the @codify templates. Follow them for every new
+A template is a Codify config with `variable` blocks (questions). The official `@codify` templates live in this
+repository, one folder each in `templates/<name>/` (see `templates/README.md`), and are published by the Sync templates
+workflow. These rules come from reworking the @codify templates. Follow them for every new
 template and every change to an existing one.
 
 ## Purpose and scope
@@ -107,8 +108,8 @@ template and every change to an existing one.
 30. **The short description (publish `description`, under 160 characters) says what the template does for the user**,
     not what it installs: "Get a Mac ready to build iPhone and iPad apps and test them on a simulator", not "Xcode,
     SwiftLint, CocoaPods...". The resource list is shown elsewhere.
-31. **The long description is the `readme` passed to `publish_template`** (the template page's overview). The
-    header comment at the top of the config is only a fallback when no readme is passed. Write it as in
+31. **The long description is the template's `README.md`** (`templates/<name>/README.md`, the template page's
+    overview). The header comment at the top of the config is only a fallback when there is no README. Write it as in
     [Long description](#long-description) below.
 32. **Section the config with `// ### Title` comments** (Questions, Git and GitHub, Languages, Code editor, Next
     steps). The dashboard renders comments as Markdown.
@@ -123,15 +124,19 @@ template and every change to an existing one.
     blocks gated by `when`, or plugin features not in production yet), build the plugin (`npm run build`) and
     validate against `dist/schemas.json` with ajv, matching each block's `type` to its schema. Pattern and enum
     failures on `${{ }}` placeholders are expected.
-36. **Publish:**
-    1. `update_document` (or `create_document` for a new template) with the full config.
-    2. `list_my_templates` for the next version.
-    3. `publish_template` with the display name, the short description, the category (from
-       `list_template_categories`) and the existing tags. Pass the category and tags every time: leaving them out
-       drops them. `list_my_templates` doesn't return them, so read them first (Supabase MCP, project
-       `codify_dashboard`): `select display_name, description, category, tags from registry_templates where
-       profile_name = 'codify' and name = '<name>'`.
-    4. Always pass the `readme`. Publishing without it leaves the page without the step by step description.
+36. **Publish.** This repository is the source of truth for the `@codify` templates: never publish them with
+    `update_document` / `publish_template`, the next sync overwrites the dashboard document.
+    1. Edit `templates/<name>/codify.jsonc` and `README.md` (a new template: a new folder with `codify.jsonc`,
+       `template.json` and `README.md`).
+    2. In `template.json`, raise `version` (minor for new options or content, patch for wording) and write the
+       `changelog`. Keep the display name, short description, category (from `list_template_categories`) and tags
+       there: the sync publishes exactly what the files say, so a field left out is removed from the page. Set `os`
+       only when the systems worked out from the config are wrong.
+    3. Run `npx vitest run src/templates.test.ts`, then open a pull request: the Sync templates workflow checks the
+       changed templates (dry run) and publishes them once the pull request is merged into main.
+    Other publishers' templates are still published from dashboard documents with the Codify_Documents MCP server
+    (`update_document`, `list_my_templates` for the next version, then `publish_template` with the category, the tags
+    and the readme).
 37. **Don't publish a template that depends on plugin changes that aren't deployed**, or say clearly that it won't
     work until they are.
 38. **Changelogs say what changed for the user** ("The font is now optional", "Clearer description").
@@ -166,8 +171,8 @@ could do the same by hand and check what the template will change.
     - `### Before you apply` only when the user has to do something first.
     - `### Uninstalling`: what `codify uninstall @codify/<name>` removes, and what it leaves (cloned projects, keys on
       other services).
-44. **Describe the published template.** Read its config with `get_document` (the document id is in
-    `list_my_templates`), not a local copy: the seed file in `codify-dashboard/scripts/templates/` is out of date.
+44. **Describe the template as it is in `templates/<name>/codify.jsonc`**, the source of truth (the seed file in
+    `codify-dashboard/scripts/templates/` is out of date).
     Then check every step against the resources' READMEs and code in `src/resources/`: the command, the file it
     writes, what's skipped and what destroy does. Don't describe a step the template doesn't take. If you can't
     confirm a claim, soften it or leave it out.
@@ -183,7 +188,7 @@ could do the same by hand and check what the template will change.
 49. **Keep minor extras short.** An optional browser or alias step can be one line without a code block, so the
     template's main job stays in focus.
 50. **Fix what the check finds.** Bugs found while checking steps against the code (an ssh option in the wrong order)
-    are fixed in the same publish (`update_document` first) and mentioned in the changelog.
+    are fixed in the same pull request (`codify.jsonc`) and mentioned in the changelog.
 51. **Run the humanizer skill on the whole text**, including its shape: no em or en dashes, no "not X but Y", no
     sentence about the document itself ("Each step shows..."), and vary how steps open so they don't all read alike.
     The intro is where these slip in most. Watch for lists of three problems and neat closing lines:
