@@ -129,7 +129,8 @@ template and every change to an existing one.
 36. **Publish.** This repository is the source of truth for the `@codify` and `@github-projects` templates: never publish them with
     `update_document` / `publish_template`, the next sync overwrites the dashboard document.
     1. Edit `templates/<profile>/<name>/codify.jsonc` and `README.md` (a new template: a new folder with `codify.jsonc`,
-       `template.json` and `README.md`).
+       `template.json` and `README.md`, and a new `documentId` in `template.json` from `node -p "crypto.randomUUID()"`:
+       the first sync creates the dashboard document with it).
     2. In `template.json`, raise `version` (minor for new options or content, patch for wording) and write the
        `changelog`. Keep the display name, short description, category (from `list_template_categories`) and tags
        there: the sync publishes exactly what the files say, so a field left out is removed from the page. Set `os`

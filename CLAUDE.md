@@ -475,6 +475,9 @@ The official templates are kept here, one folder each, and this repository is th
   folder's profile, or one already published as another template.
 - `codify.jsonc`: the config with its comments, `template.json`: display name, short description, `version`, category,
   tags, changelog and the dashboard `documentId`, `README.md`: the long description on the page.
+- **`documentId` is required.** A new template gets a pre-generated one (`node -p "crypto.randomUUID()"`), and the first
+  sync creates the dashboard document with that id (the API worker creates a missing document only for a template that
+  isn't published yet), so nothing has to be copied back from the sync's log.
 - **Every change needs a higher `version`** in `template.json`. The sync publishes that version when the config or
   the page changed and refuses an unchanged version; templates that didn't change are left alone.
 - **Sync**: `scripts/sync-templates.ts` (`npm run templates:sync -- [names...] [--dry-run]`) sends each template to
