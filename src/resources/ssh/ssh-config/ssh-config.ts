@@ -53,10 +53,10 @@ export type SshConfig = z.infer<typeof schema>;
 const defaultConfig: Partial<SshConfig> = {
   hosts: [{
     Host: "*",
+    IgnoreUnknown: "UseKeychain",
     AddKeysToAgent: true,
     UseKeychain: true,
-    IdentityFile: "<Replace me here!>",
-    IgnoreUnknown: "UseKeychain"
+    IdentityFile: "<Replace me here!>"
   }]
 }
 
@@ -66,10 +66,10 @@ const exampleConfig: ExampleConfig = {
     type: 'ssh-config',
     hosts: [{
       Host: "*",
+      IgnoreUnknown: "UseKeychain",
       AddKeysToAgent: true,
       UseKeychain: true,
-      IdentityFile: "~/.ssh/id_ed25519",
-      IgnoreUnknown: "UseKeychain"
+      IdentityFile: "~/.ssh/id_ed25519"
     }]
   }]
 }

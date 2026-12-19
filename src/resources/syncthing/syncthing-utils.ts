@@ -1,5 +1,7 @@
 import { SpawnStatus, getPty } from '@codifycli/plugin-core';
 
+import { shellArg } from '../../utils/shell-escape.js';
+
 const DAEMON_POLL_INTERVAL_MS = 500;
 
 /**
@@ -44,7 +46,7 @@ export async function getCliConfigValue(cliPath: string): Promise<string | undef
  */
 export async function setCliConfigValue(cliPath: string, value: string): Promise<void> {
   const $ = getPty();
-  await $.spawn(`syncthing cli config ${cliPath} set -- ${value}`, { interactive: true });
+  await $.spawn(`syncthing cli config ${cliPath} set -- ${shellArg(value)}`, { interactive: true });
 }
 
 /** Reads a boolean config value; returns undefined when unavailable. */

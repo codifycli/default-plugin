@@ -17,7 +17,6 @@ import { globalVersionSchema, versionsArraySchema } from '../../../utils/version
 import { GoenvGlobalParameter } from './global-parameter.js';
 import { GoPackagesParameter, goPackageSchema } from './go-packages-parameter.js';
 import { GoVersionsParameter } from './go-versions-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 const GOENV_ROOT = path.join(os.homedir(), '.goenv');
 const GOENV_ROOT_EXPORT = 'export GOENV_ROOT="$HOME/.goenv"';
@@ -76,7 +75,7 @@ export class GoenvResource extends Resource<GoenvConfig> {
   getSettings(): ResourceSettings<GoenvConfig> {
     return {
       id: 'goenv',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['git', 'curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -145,17 +144,22 @@ async function installOnLinux(): Promise<void> {
 }
 
 async function uninstallOnMacOS(): Promise<void> {
-  const $ = getPty();
   await Utils.uninstallViaPkgMgr('goenv', undefined, PackageManager.BREW);
-  await $.spawnSafe(`rm -rf ${GOENV_ROOT}`);
+  await removeGoenvRoot();
 
   await removeGoenvFromShellRc([GOENV_INIT]);
 }
 
 async function uninstallOnLinux(): Promise<void> {
-  const $ = getPty();
-  await $.spawnSafe(`rm -rf ${GOENV_ROOT}`);
+  await removeGoenvRoot();
   await removeGoenvFromShellRc([GOENV_ROOT_EXPORT, GOENV_PATH_EXPORT, GOENV_INIT]);
+}
+
+// goenv keeps Go's module cache in ~/.goenv/shared/go-mod, and Go makes its files and folders read-only. Make them
+// writable first (what `go clean -modcache` does), otherwise rm fails on every file and leaves ~/.goenv behind.
+async function removeGoenvRoot(): Promise<void> {
+  const $ = getPty();
+  await $.spawnSafe(`chmod -R u+w ${GOENV_ROOT} 2>/dev/null; rm -rf ${GOENV_ROOT}`);
 }
 
 async function removeGoenvFromShellRc(lines: string[]): Promise<void> {

@@ -60,19 +60,20 @@
   },
   {
     "type": "variable",
-    "name": "keyPath",
-    "valueType": "text",
-    "label": "Path of the API key file",
-    "description": "The AuthKey_XXXXXXXXXX.p8 you downloaded from App Store Connect (Users and Access > Integrations). notarytool copies it into the keychain.",
-    "default": "~/Downloads/AuthKey.p8",
-    "when": { "authMethod": "App Store Connect API key" }
-  },
-  {
-    "type": "variable",
     "name": "keyId",
     "valueType": "text",
     "label": "Key ID",
     "description": "Shown next to the key in App Store Connect, e.g. 2X9R4HXF34.",
+    "when": { "authMethod": "App Store Connect API key" }
+  },
+  // Apple names the key file after its Key ID, so the default follows the answer above.
+  {
+    "type": "variable",
+    "name": "keyPath",
+    "valueType": "file",
+    "label": "Path of the API key file",
+    "description": "The AuthKey_<Key ID>.p8 you downloaded from App Store Connect (Users and Access > Integrations). Change it if the file isn't in Downloads. notarytool copies it into the keychain.",
+    "default": "~/Downloads/AuthKey_${{ keyId }}.p8",
     "when": { "authMethod": "App Store Connect API key" }
   },
   {
@@ -108,10 +109,10 @@
     "name": "certificate-steps",
     "stage": "plan",
     "level": "info",
-    "title": "You'll click through the Apple Developer site once",
-    "message": "Codify opens the certificates page and selects the signing request in Finder. Pick Developer ID, upload the request, click Download, then come back and press a key. Only the Account Holder of your team can create Developer ID certificates.",
+    "title": "You'll click through the Apple Developer site",
+    "message": "For each certificate, Codify opens the certificates page and selects the signing request in Finder. Pick Developer ID, upload the request, click Download, then come back and press a key. Only the Account Holder of your team can create Developer ID certificates.",
     "os": ["macOS"],
-    "when": { "getCertificate": true }
+    "when": { "any": [{ "getCertificate": true }, { "installerCertificate": true }] }
   },
   {
     "type": "notice",

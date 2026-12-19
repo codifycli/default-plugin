@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "tailscale",
+  "displayName": "Reach your computers from anywhere (Tailscale)",
+  "description": "Put this computer on your own private network, so your laptop, phone and servers can reach it from anywhere without opening ports.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "tailscale",
+    "vpn",
+    "ssh",
+    "remote",
+    "self-hosted"
+  ],
+  "documentId": "4e19139b-5a95-4690-95da-a976b1a16830"
+}

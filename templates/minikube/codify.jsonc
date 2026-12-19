@@ -1,0 +1,97 @@
+// ### A Kubernetes cluster on your computer (minikube)
+//
+// Installs Docker, kubectl and minikube, starts a local single node cluster with the ingress and metrics-server
+// addons and points kubectl at it.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "clusterSize",
+    "valueType": "enum",
+    "label": "How much of this computer should the cluster get?",
+    "description": "The cluster only uses this while it runs. Small is enough to learn and to run a few services. Pick Medium or Large to run a database or a whole app stack inside it. You can change it later and rebuild the cluster.",
+    "options": ["Small: 2 CPUs, 4 GB (recommended)", "Medium: 4 CPUs, 8 GB", "Large: 6 CPUs, 12 GB"],
+    "default": "Small: 2 CPUs, 4 GB (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "k for kubectl, kgp for kubectl get pods, kl for kubectl logs, kx for kubectl exec -it and mk for minikube.",
+    "default": false
+  },
+
+  // ### Docker
+  // minikube's docker driver runs the whole cluster in one container
+  { "type": "docker" },
+
+  // ### kubectl
+  { "type": "kubectl", "shellCompletion": true },
+
+  // ### minikube
+  {
+    "type": "minikube",
+    "driver": "docker",
+    "cpus": 2,
+    "memory": "4g",
+    "addons": ["ingress", "metrics-server"],
+    "when": { "clusterSize": "Small: 2 CPUs, 4 GB (recommended)" }
+  },
+  {
+    "type": "minikube",
+    "driver": "docker",
+    "cpus": 4,
+    "memory": "8g",
+    "addons": ["ingress", "metrics-server"],
+    "when": { "clusterSize": "Medium: 4 CPUs, 8 GB" }
+  },
+  {
+    "type": "minikube",
+    "driver": "docker",
+    "cpus": 6,
+    "memory": "12g",
+    "addons": ["ingress", "metrics-server"],
+    "when": { "clusterSize": "Large: 6 CPUs, 12 GB" }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "k", "value": "kubectl" },
+      { "alias": "kgp", "value": "kubectl get pods" },
+      { "alias": "kl", "value": "kubectl logs" },
+      { "alias": "kx", "value": "kubectl exec -it" },
+      { "alias": "mk", "value": "minikube" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "download",
+    "stage": "plan",
+    "level": "info",
+    "title": "The first start downloads about 1 GB",
+    "message": "minikube pulls the Kubernetes images the first time it starts the cluster, which takes a few minutes. On a Mac, Docker Desktop opens during the apply and may ask you to accept its terms: Codify waits for it."
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "cluster-ready",
+    "level": "success",
+    "title": "Your cluster is up",
+    "message": "kubectl now talks to minikube. Check it with `kubectl get nodes`, then deploy something:\n  `kubectl create deployment hello --image=kicbase/echo-server:1.0`\n  `kubectl expose deployment hello --type=NodePort --port=8080`\n  `minikube service hello`\nThe last command opens it in your browser. `minikube dashboard` shows everything in a web page, and `minikube stop` frees the memory when you're done for the day."
+  },
+  {
+    "type": "notice",
+    "name": "docker-linux",
+    "level": "info",
+    "title": "One more thing on Linux",
+    "message": "Log out and back in once so `docker` and `minikube` work without sudo. After a reboot, run `minikube start` (or apply this template again) to bring the cluster back.",
+    "os": ["linux"]
+  }
+]

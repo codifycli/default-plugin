@@ -5,10 +5,10 @@ import path from 'node:path';
 
 import { escapeSingleQuoted } from '../../utils/shell-escape.js';
 
-export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go', 'maven', 'gradle'] as const;
+export const PACKAGE_MANAGER_IDS = ['npm', 'pnpm', 'yarn', 'bun', 'uv', 'poetry', 'pipenv', 'pip', 'bundler', 'go', 'maven', 'gradle', 'vcpkg', 'conan'] as const;
 export type PackageManagerId = typeof PACKAGE_MANAGER_IDS[number];
 
-type Ecosystem = 'go' | 'jvm' | 'node' | 'python' | 'ruby';
+type Ecosystem = 'cpp' | 'go' | 'jvm' | 'node' | 'python' | 'ruby';
 
 export interface InstallOptions {
   args?: string[];
@@ -35,6 +35,7 @@ interface ManagerContext {
 }
 
 const GRADLE_BUILD_FILES = ['build.gradle', 'build.gradle.kts', 'settings.gradle', 'settings.gradle.kts'];
+const CONANFILES = ['conanfile.txt', 'conanfile.py'];
 
 interface PackageManagerDefinition {
   /** The command that must be on PATH. Can depend on the project (ex: a Maven or Gradle wrapper only needs Java). */
@@ -129,6 +130,20 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     installHint: 'Add a "jenv" resource to install Java, and Gradle (ex: a "homebrew" or "apt" resource with "gradle") if the project has no gradlew wrapper.',
     isUsable: (f) => GRADLE_BUILD_FILES.some((name) => f.names.has(name)),
   },
+  vcpkg: {
+    binary: 'vcpkg',
+    ecosystem: 'cpp',
+    hashedFiles: ['vcpkg.json', 'vcpkg-configuration.json'],
+    installHint: 'Add a "vcpkg" resource to install vcpkg.',
+    isUsable: (f) => f.names.has('vcpkg.json'),
+  },
+  conan: {
+    binary: 'conan',
+    ecosystem: 'cpp',
+    hashedFiles: [...CONANFILES, 'conan.lock'],
+    installHint: 'Add a "conan" resource to install Conan.',
+    isUsable: (f) => CONANFILES.some((name) => f.names.has(name)),
+  },
 };
 
 export function binaryFor(manager: PackageManagerId, files: ProjectFiles): string {
@@ -182,6 +197,12 @@ export function detectPackageManagers(files: ProjectFiles): PackageManagerId[] {
     detected.push('gradle');
   }
 
+  if (PACKAGE_MANAGERS.vcpkg.isUsable(files)) {
+    detected.push('vcpkg');
+  } else if (PACKAGE_MANAGERS.conan.isUsable(files)) {
+    detected.push('conan');
+  }
+
   return detected;
 }
 
@@ -231,7 +252,7 @@ export function resolvePackageManagers(directory: string, files: ProjectFiles, e
 
   const unusable = explicit.filter((m) => !PACKAGE_MANAGERS[m].isUsable(files));
   if (unusable.length > 0) {
-    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod, pom.xml, build.gradle) were not found.`);
+    throw new Error(`project-install: ${unusable.map((m) => `"${m}"`).join(', ')} was requested for ${directory} but the required project files (e.g. package.json, pyproject.toml, requirements.txt, Gemfile, go.mod, pom.xml, build.gradle, vcpkg.json, conanfile.txt) were not found.`);
   }
 
   return [...new Set(explicit)];
@@ -309,6 +330,16 @@ export function buildInstallCommand(manager: PackageManagerId, ctx: Pick<Manager
     case 'gradle': {
       return jvmCommand('gradle', ctx.files) + ' --no-daemon dependencies' + extra;
     }
+
+    // Manifest mode: builds the libraries vcpkg.json lists into ./vcpkg_installed.
+    case 'vcpkg': {
+      return 'vcpkg install' + extra;
+    }
+
+    // Conan reads conan.lock when there is one. --build=missing builds what has no prebuilt binary for this machine.
+    case 'conan': {
+      return 'conan install . --build=missing' + extra;
+    }
   }
 }
 
@@ -342,27 +373,39 @@ export function buildCheckCommand(manager: PackageManagerId, options: InstallOpt
   }
 }
 
-/** Node version switching for .nvmrc / .node-version. Only uses fnm or nvm if they are already installed. */
-export function buildNodeVersionSwitch(files: ProjectFiles): string | undefined {
+/**
+ * Node version switching for .nvmrc / .node-version. Only uses fnm or nvm if they are already installed. With
+ * `installNode` (apply only, never during a plan) the version the project asks for is installed when it's missing:
+ * otherwise `nvm use` fails ("N/A: version "v22" is not yet installed") and npm isn't found.
+ */
+export function buildNodeVersionSwitch(files: ProjectFiles, { installNode = false } = {}): string | undefined {
   const hasNvmrc = files.names.has('.nvmrc');
   const hasNodeVersion = files.names.has('.node-version');
   if (!hasNvmrc && !hasNodeVersion) {
     return undefined;
   }
 
-  const nvmBranch = hasNvmrc ? '; elif type nvm >/dev/null 2>&1; then nvm use >/dev/null' : '';
-  return `if command -v fnm >/dev/null 2>&1; then eval "$(fnm env)" >/dev/null 2>&1; fnm use --silent-if-unchanged${nvmBranch}; fi`;
+  const fnmUse = installNode ? 'fnm use --install-if-missing --silent-if-unchanged' : 'fnm use --silent-if-unchanged';
+  const nvmUse = installNode ? '{ nvm use >/dev/null 2>&1 || nvm install >/dev/null; }' : 'nvm use >/dev/null';
+  const nvmBranch = hasNvmrc ? `; elif type nvm >/dev/null 2>&1; then ${nvmUse}` : '';
+  return `if command -v fnm >/dev/null 2>&1; then eval "$(fnm env)" >/dev/null 2>&1; ${fnmUse}${nvmBranch}; fi`;
 }
 
 /**
  * Wraps a command so it runs inside the project directory with the right Node version. Env vars are deliberately not
  * inlined here (they may hold registry tokens and commands are logged); they are passed through the spawn options.
  */
-export function wrapCommand(command: string, directory: string, manager: PackageManagerId, files: ProjectFiles): string {
+export function wrapCommand(
+  command: string,
+  directory: string,
+  manager: PackageManagerId,
+  files: ProjectFiles,
+  options: { installNode?: boolean } = {},
+): string {
   const parts = [`cd ${quote(directory)}`];
 
   if (PACKAGE_MANAGERS[manager].ecosystem === 'node') {
-    const nodeSwitch = buildNodeVersionSwitch(files);
+    const nodeSwitch = buildNodeVersionSwitch(files, options);
     if (nodeSwitch) parts.push(nodeSwitch);
   }
 
@@ -448,6 +491,15 @@ async function resolveMarkerDir(manager: PackageManagerId, ctx: ManagerContext, 
     // Gradle's per-project cache folder: deleting it re-runs the install.
     case 'gradle': {
       return path.join(ctx.directory, '.gradle');
+    }
+
+    case 'vcpkg': {
+      return path.join(ctx.directory, 'vcpkg_installed');
+    }
+
+    // Where cmake_layout() puts Conan's generated files, and the folder people delete to start a build over.
+    case 'conan': {
+      return path.join(ctx.directory, 'build');
     }
 
     case 'yarn': {
@@ -587,6 +639,29 @@ export async function isDirectoryInSync(directory: string, options: InstallOptio
   return status.exists && status.stale.length === 0;
 }
 
+/**
+ * pnpm 10 and newer only run the install scripts of approved packages, and pnpm 11 and newer fail the install when a
+ * dependency's script isn't approved. Approving runs that package's code on the machine, so Codify leaves the decision
+ * to the user and says how. Undefined when the output isn't that error.
+ */
+export function explainIgnoredBuilds(output: string, directory: string): string | undefined {
+  if (!output.includes('ERR_PNPM_IGNORED_BUILDS')) {
+    return undefined;
+  }
+
+  const list = output.match(/Ignored build scripts:\s*([^\n]+)/)?.[1] ?? '';
+  const packages = list.split(',')
+    .map((entry) => entry.trim().replace(/\.$/, ''))
+    .map((entry) => entry.replace(/^(@?[^@\s]+)@.*$/, '$1'))
+    .filter(Boolean);
+
+  const named = packages.length > 0 ? packages.join(', ') : 'some dependencies';
+  const command = `cd ${quote(directory)} && pnpm approve-builds${packages.length > 0 ? ` ${packages.join(' ')}` : ''}`;
+  return `project-install: pnpm stopped because the install scripts of ${named} aren't approved in ${directory}. `
+    + `pnpm 11 and newer only run the scripts of packages you allow. If you trust them, approve them with \`${command}\` `
+    + '(pnpm saves it in pnpm-workspace.yaml) and apply again.';
+}
+
 /** Installs dependencies for every out-of-date package manager in a directory. */
 export async function installDirectory(directory: string, options: InstallOptions): Promise<void> {
   const $ = getPty();
@@ -610,12 +685,21 @@ export async function installDirectory(directory: string, options: InstallOption
 
     const definition = PACKAGE_MANAGERS[manager];
     const binary = binaryFor(manager, files);
-    const { status } = await $.spawnSafe(wrapCommand(`command -v ${binary}`, directory, manager, files), { interactive: true, env: options.env });
+    const { status } = await $.spawnSafe(wrapCommand(`command -v ${binary}`, directory, manager, files, { installNode: true }), { interactive: true, env: options.env });
     if (status === SpawnStatus.ERROR) {
       throw new Error(`project-install: "${binary}" is required to install ${manager} dependencies in ${directory} but it was not found. ${definition.installHint}`);
     }
 
-    await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files), { interactive: true, env: options.env });
+    try {
+      await $.spawn(wrapCommand(buildInstallCommand(manager, ctx), directory, manager, files, { installNode: true }), { interactive: true, env: options.env });
+    } catch (error) {
+      const explanation = manager === 'pnpm' ? explainIgnoredBuilds(String((error as Error)?.message ?? error), directory) : undefined;
+      if (explanation) {
+        throw new Error(explanation);
+      }
+
+      throw error;
+    }
 
     if (definition.hashedFiles) {
       // The install can create files that are hashed (ex: npm install writes package-lock.json when there is none).

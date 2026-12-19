@@ -3,9 +3,10 @@
   "name": "AWS CLI",
   "homepage": "https://aws.amazon.com/cli/",
   "description": "The AWS CLI is Amazon's command line tool for managing AWS services such as S3, EC2 and Lambda from a terminal or a script. It reads its credentials from named profiles, so you can switch between accounts and roles with one flag.",
-  "howItFits": "aws-cli installs the command line tool. Each aws-profile then writes one named profile, with its keys in ~/.aws/credentials and its region in ~/.aws/config. Add one profile per account or role you switch between.",
+  "howItFits": "aws-cli installs the command line tool. Each aws-profile then writes one named profile, with its keys in ~/.aws/credentials and its region in ~/.aws/config. Add one profile per account or role you switch between. aws-ec2-instance uses the CLI and a profile to launch a server you can SSH into.",
   "resources": [
     "aws-cli",
-    "aws-profile"
+    "aws-profile",
+    "aws-ec2-instance"
   ]
 }

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmConfig } from './pnpm.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class PnpmGlobalEnvStatefulParameter extends StatefulParameter<PnpmConfig, string> {
 
@@ -25,18 +26,18 @@ export class PnpmGlobalEnvStatefulParameter extends StatefulParameter<PnpmConfig
       return null;
     }
 
-    const { data: version } = await pty.spawn(`${nodeBin} -v`)
+    const { data: version } = await pty.spawn(`${shellArg(nodeBin)} -v`)
     return version.trim().replace(/^v/, '');
   }
 
   async add(valueToAdd: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pnpm runtime set node -g ${valueToAdd}`, { interactive: true });
+    await $.spawn(`pnpm runtime set node -g ${shellArg(valueToAdd)}`, { interactive: true });
   }
 
   async modify(newValue: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pnpm runtime set node -g ${newValue}`, { interactive: true })
+    await $.spawn(`pnpm runtime set node -g ${shellArg(newValue)}`, { interactive: true })
   }
 
   async remove(): Promise<void> {

@@ -33,4 +33,13 @@ describe('ssh key unit test', () => {
     expect(parseSshKeygenFingerprint('id_ed25519 is not a key file.')).toBeNull();
     expect(parseSshKeygenFingerprint('')).toBeNull();
   });
+
+  it('Only defaults keyType when no fileName is given', () => {
+    const to = new SshKeyResource().getSettings().transformation!.to!;
+
+    expect(to({ passphrase: '' })).toMatchObject({ keyType: 'ed25519', fileName: 'id_ed25519' });
+    expect(to({ passphrase: '', keyType: 'rsa' })).toMatchObject({ keyType: 'rsa', fileName: 'id_rsa' });
+    // An existing key named by the user keeps whatever type it has, so it isn't planned for recreation.
+    expect(to({ passphrase: '', fileName: 'id_rsa' }).keyType).toBeUndefined();
+  });
 });

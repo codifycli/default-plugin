@@ -6,7 +6,11 @@ This resource deploys a project to Workers with [Wrangler](https://codifycli.com
 
 ## How it works
 
-The Worker is deployed once, when no Worker named `workerName` exists in your account. After that, the resource is applied and you ship changes with `wrangler deploy` as usual.
+The Worker is deployed when no Worker named `workerName` exists in your account. After that the resource counts as applied, and you ship changes with `wrangler deploy` as usual. Set `redeploy` to `true` to build and deploy again on every apply instead.
+
+After a deploy, the summary at the end of the apply lists the Worker's address (`https://<workerName>.<your-subdomain>.workers.dev`), taken from what wrangler printed.
+
+Cloudflare won't deploy for an account whose email address isn't verified yet. When it refuses for that reason, Codify pauses the apply with a prompt saying it's waiting for you to click the link in the email Cloudflare sent when you signed up. Press a key once you have and it deploys again; if Cloudflare still refuses, the prompt comes back.
 
 Before deploying, Codify builds the project in `directory`. By default it runs the `build` script from `package.json` with the package manager the lockfile points to. Set `buildCommand` to run something else, or `""` to skip the build. Projects with a Wrangler config file are deployed with it. A plain static site without one only needs `assets`, the folder to upload:
 
@@ -39,6 +43,40 @@ When `directory` doesn't exist yet, set `framework` to scaffold a new project th
     "workerName": "my-blog",
     "directory": "~/projects/my-blog",
     "framework": "astro"
+  }
+]
+```
+
+### Next.js apps
+
+Next.js apps run code on the server, so uploading the build output isn't enough. When `directory` holds a Next.js app without a Wrangler config, Codify sets it up with [OpenNext](https://opennext.js.org/cloudflare), the adapter that turns a Next.js build into a Worker, before deploying:
+
+1. `npx @opennextjs/cloudflare migrate` installs `@opennextjs/cloudflare` and `wrangler`, and adds `wrangler.jsonc`, `open-next.config.ts` and deploy scripts to `package.json`. Codify then renames the Worker in `wrangler.jsonc` to `workerName`.
+2. `opennextjs-cloudflare build` builds the app (or your `buildCommand`).
+3. `opennextjs-cloudflare deploy` uploads it.
+
+In a pnpm project, Codify first installs `@opennextjs/cloudflare` with `--allow-build=esbuild --allow-build=workerd`. pnpm 10 and newer only run the install scripts of packages you approved, and pnpm 11 and newer fail the install otherwise. pnpm saves the approval in `pnpm-workspace.yaml`.
+
+An app that's already set up for OpenNext (it has a Wrangler config and `@opennextjs/cloudflare` or `open-next.config.ts`, from an earlier apply or set up by hand) skips the migration and goes straight to steps 2 and 3. Codify sets the Worker's `name` in `wrangler.jsonc` to `workerName`, because `opennextjs-cloudflare deploy` takes the name from there.
+
+Before building, Codify turns off `cacheComponents` and `partialPrefetching` in `next.config` when they're on. New apps from create-next-app 16.5 have both on, and OpenNext can't run Cache Components on Workers yet: the build deploys fine, then every page answers 500 because the request hangs. Codify logs it when it changes the file.
+
+The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
+
+```json
+[
+  { "type": "wrangler" },
+  { "type": "wrangler-auth" },
+  {
+    "type": "git-repository",
+    "repository": "https://github.com/me/resume.git",
+    "directory": "~/projects/resume"
+  },
+  { "type": "project-install", "directory": "~/projects/resume" },
+  {
+    "type": "cloudflare-worker",
+    "workerName": "my-resume",
+    "directory": "~/projects/resume"
   }
 ]
 ```

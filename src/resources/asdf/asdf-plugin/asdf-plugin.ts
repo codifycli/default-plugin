@@ -11,7 +11,7 @@ import {
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { AsdfPluginVersionsParameter } from './version-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const schema = z
   .object({
@@ -38,7 +38,7 @@ const exampleNodejs: ExampleConfig = {
   configs: [{
     type: 'asdf-plugin',
     plugin: 'nodejs',
-    versions: ['22.0.0', 'lts'],
+    versions: ['22.0.0', 'latest'],
   }]
 }
 
@@ -68,7 +68,7 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
   getSettings(): ResourceSettings<AsdfPluginConfig> {
     return {
       id: 'asdf-plugin',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,
@@ -127,12 +127,12 @@ export class AsdfPluginResource extends Resource<AsdfPluginConfig> {
 
   async create(plan: CreatePlan<AsdfPluginConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`asdf plugin add ${plan.desiredConfig.plugin} ${plan.desiredConfig.gitUrl ?? ''}`, { interactive: true });
+    await $.spawn(`asdf plugin add ${shellArg(plan.desiredConfig.plugin)} ${plan.desiredConfig.gitUrl ? shellArg(plan.desiredConfig.gitUrl) : ''}`, { interactive: true });
   }
 
   async destroy(plan: DestroyPlan<AsdfPluginConfig>): Promise<void> {
     const $ = getPty();
-    await $.spawn(`asdf plugin remove ${plan.currentConfig.plugin} ${plan.currentConfig.gitUrl ?? ''}`, { interactive: true });
+    await $.spawn(`asdf plugin remove ${shellArg(plan.currentConfig.plugin)} ${plan.currentConfig.gitUrl ? shellArg(plan.currentConfig.gitUrl) : ''}`, { interactive: true });
   }
 }
 

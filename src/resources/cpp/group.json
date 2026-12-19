@@ -1,0 +1,14 @@
+{
+  "id": "cpp",
+  "name": "C and C++",
+  "homepage": "https://isocpp.org",
+  "description": "C and C++ are compiled languages used for operating systems, game engines, databases, browsers and most software where speed matters. Unlike Node.js or Rust there is no single installer: a C++ setup is a compiler (GCC or Clang) that turns source code into programs, a build system (CMake) that tells the compiler what to build, and optionally a package manager (vcpkg or Conan) that downloads libraries such as fmt or Boost.",
+  "howItFits": "Install a compiler first: gcc, llvm or both. Add cmake (with Ninja) to build projects that have a CMakeLists.txt. Then pick one package manager: vcpkg or conan. To install a cloned project's libraries, add a project-install resource after them, and it runs vcpkg install or conan install for that project.",
+  "resources": [
+    "gcc",
+    "llvm",
+    "cmake",
+    "vcpkg",
+    "conan"
+  ]
+}

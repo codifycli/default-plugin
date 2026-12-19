@@ -1,25 +1,52 @@
-Sets up [self-hosted Supabase](https://supabase.com/docs/guides/self-hosting/docker) the way the official guide does, without the copy-pasting.
+Supabase is a backend for apps. It gives you a Postgres database, user sign-in, file storage and an API, all managed from a web dashboard called Studio. Most people rent it at supabase.com, but you can run your own copy for free with Docker, a tool that runs programs in sealed-off containers.
 
-**What it does**
-- Installs Git, OpenSSL, jq and Docker (Docker Desktop on macOS, Docker Engine + Compose on Linux)
-- Downloads the `docker/` folder of a pinned Supabase self-hosted release (`self-hosted/v0.8.5` by default)
-- Generates every secret with Supabase's own scripts: Postgres password, JWT secret, Studio password, Vault, Realtime, Logflare and S3 keys, plus the new publishable/secret API keys
-- Sets your public URL and app URL, then starts the stack
+This template follows Supabase's [official self-hosting guide](https://supabase.com/docs/guides/self-hosting/docker). It asks where to put the project, which Supabase release to use, the address Supabase will be reached at and your app's address (where users land after signing in).
 
-**You'll be asked for**
-- Install folder (default `~/supabase-project`)
-- Release tag
-- Public URL of the API and Studio (default `http://localhost:8000`)
-- Your app's URL for auth redirects (default `http://localhost:3000`)
+### What it does
 
-**After it finishes**
-- Studio: `http://localhost:8000` (dashboard login is in `.env`)
-- Print your keys and passwords: `cd ~/supabase-project && sh run.sh secrets`
-- Check health: `docker compose ps`
+1. **Installs Docker** along with git, openssl and jq, small tools the setup scripts need. On a Mac it then opens Docker Desktop and waits until it's ready.
+   ```bash
+   open -a Docker
+   ```
 
-**Good to know**
-- Needs 4 GB RAM and 40 GB of disk at minimum (8 GB and 80 GB recommended).
-- Re-applying is safe: existing secrets are never regenerated.
-- Sign-up emails need SMTP settings in `.env`.
-- On a public server, put Caddy or Nginx with TLS in front of port 8000.
-- To remove everything, including data: `cd ~/supabase-project && sh reset.sh`
+2. **Downloads Supabase's setup files.** It fetches only the `docker` folder of Supabase's code at the release you picked, copies it to `~/supabase-project` (`~` is your home folder) and makes a settings file, `.env`, from the example one. Skipped if the folder already has them.
+   ```bash
+   git clone --depth=1 --filter=blob:none --no-checkout --branch self-hosted/v0.8.5 https://github.com/supabase/supabase
+   cd supabase && git sparse-checkout set docker && git checkout
+   cp -r docker/. ~/supabase-project && cd ~/supabase-project && cp .env.example .env
+   ```
+
+3. **Replaces the example passwords and keys** in `.env` with new random ones, using Supabase's own script. It also writes your two addresses into the file and makes it readable only by you. This only runs once, while the file still has the example values.
+   ```bash
+   sh utils/generate-keys.sh --update-env
+   chmod 600 .env
+   ```
+   ```
+   SUPABASE_PUBLIC_URL=http://localhost:8000
+   API_EXTERNAL_URL=http://localhost:8000/auth/v1
+   SITE_URL=http://localhost:3000
+   ```
+
+4. **Lets you use Docker without `sudo`** on Linux by adding you to the `docker` group. Anyone in that group can control Docker, which is as good as admin rights on the machine. Skipped if you're already in it.
+   ```bash
+   sudo usermod -aG docker $USER
+   ```
+
+5. **Creates the API keys** your apps use to talk to Supabase (a publishable key and a secret key), again with Supabase's script. It uses Node.js if you have version 16 or newer, and runs Node in a container if you don't.
+   ```bash
+   sh utils/add-new-auth-keys.sh --update-env
+   ```
+
+6. **Starts Supabase.** Studio opens at http://localhost:8000. Skipped if it's already running.
+   ```bash
+   sh run.sh start
+   ```
+   Sign in with the dashboard user and password from `.env`. `sh run.sh secrets` prints them, along with your keys.
+
+### Before you apply
+
+Supabase needs at least 4 GB of memory and 40 GB of free disk (8 GB and 80 GB are better). On a public server, put Caddy or Nginx with HTTPS in front of port 8000 before you share the address.
+
+### Uninstalling
+
+`codify uninstall @codify/supabase-self-hosted` uninstalls Docker, and every Supabase container and its data goes with it, so back up your database first. It also offers to remove git, openssl and jq. The setup steps above can't be undone automatically, so `~/supabase-project` and its `.env` stay until you delete them.

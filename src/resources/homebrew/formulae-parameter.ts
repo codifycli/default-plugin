@@ -1,5 +1,6 @@
 import { ParameterSetting, SpawnStatus, StatefulParameter, getPty, Utils } from '@codifycli/plugin-core';
 
+import { shellArgs } from '../../utils/shell-escape.js';
 import { HomebrewConfig } from './homebrew.js';
 
 export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[]> {
@@ -64,7 +65,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
     }
 
     const $ = getPty();
-    const result = await $.spawnSafe(`brew install --formulae ${formulae.join(' ')}`, {
+    const result = await $.spawnSafe(`brew install --formulae ${shellArgs(formulae)}`, {
       interactive: true,
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })
@@ -80,7 +81,7 @@ export class FormulaeParameter extends StatefulParameter<HomebrewConfig, string[
     }
 
     const $ = getPty();
-    const result = await $.spawnSafe(`brew uninstall ${formulae.join(' ')}`, {
+    const result = await $.spawnSafe(`brew uninstall ${shellArgs(formulae)}`, {
       interactive: true,
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })

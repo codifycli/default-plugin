@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { TestUtils } from '../test-utils.js';
 import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 
-describe('Apt resource integration tests', { skip: !Utils.isLinux() }, () => {
+describe('Apt resource integration tests', { skip: !Utils.isLinux() || !Utils.isDebianBased() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Can install and uninstall apt packages', { timeout: 300000 }, async () => {

@@ -17,7 +17,7 @@ import path from 'node:path';
 import { UvGlobalParameter } from './global-parameter.js';
 import { UvPythonVersionsParameter } from './python-versions-parameter.js';
 import { UvToolsParameter } from './tools-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 const UV_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 const UV_LOCAL_BIN_PATH_EXPORT = `export PATH="$HOME/.local/bin:$PATH"`;
@@ -71,7 +71,7 @@ export class UvResource extends Resource<UvConfig> {
   getSettings(): ResourceSettings<UvConfig> {
     return {
       id: 'uv',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['curl'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -79,7 +79,6 @@ export class UvResource extends Resource<UvConfig> {
         global: { stateful: new UvGlobalParameter(), order: 2, primary: true },
         tools: { stateful: new UvToolsParameter(), order: 3, primary: true, destroyItems: true },
       },
-      dependencies: [...(Utils.isMacOS() ? ['homebrew'] : [])],
       destroy: {
         removeStatefulParametersFirst: true,
       },
@@ -130,16 +129,10 @@ async function uninstallOnMacOS(): Promise<void> {
 }
 
 async function installOnLinux(): Promise<void> {
-  const $ = getPty();
-
-  const { status: curlStatus } = await $.spawnSafe('which curl');
-  if (curlStatus === SpawnStatus.ERROR) {
-    await Utils.installViaPkgMgr('curl');
-  }
 
   await fs.mkdir(UV_LOCAL_BIN, { recursive: true });
 
-  await $.spawn('curl -LsSf https://astral.sh/uv/install.sh | sh', {
+  await runInstallScript('https://astral.sh/uv/install.sh', {
     interactive: true,
     env: { UV_NO_MODIFY_PATH: '1' },
   });

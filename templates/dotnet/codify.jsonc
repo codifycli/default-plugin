@@ -1,0 +1,127 @@
+// ### .NET developer setup
+//
+// Installs the .NET SDK for C# and F#, with an editor, an AI coding agent and Git if you want them.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "tools",
+    "valueType": "multiEnum",
+    "label": "Which .NET tools do you want?",
+    "description": "dotnet-ef creates and runs database migrations for apps that use Entity Framework Core (most ASP.NET Core apps with a database). csharpier formats your C# code. dotnet-outdated-tool lists the NuGet packages in a project that have newer versions. Pick none if you're just starting.",
+    "options": ["dotnet-ef", "csharpier", "dotnet-outdated-tool"],
+    "default": []
+  },
+  {
+    "type": "variable",
+    "name": "telemetryOptOut",
+    "valueType": "boolean",
+    "label": "Turn off the usage data the dotnet command sends to Microsoft? (recommended)",
+    "description": "The .NET SDK sends anonymous usage data by default. This sets DOTNET_CLI_TELEMETRY_OPTOUT=1 in your shell startup file.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up on this computer yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets Microsoft's C# Dev Kit extension. Rider is JetBrains' .NET IDE (a large download, free for non-commercial use).",
+    "options": ["VS Code", "Rider", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test the ASP.NET Core apps you build. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: dr for dotnet run, dw for dotnet watch (reruns your app when you save), db for dotnet build and dt for dotnet test.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### .NET SDK
+  { "type": "dotnet", "sdkVersions": ["lts"], "globalTools": "${{ tools }}", "telemetryOptOut": true, "when": { "telemetryOptOut": true } },
+  { "type": "dotnet", "sdkVersions": ["lts"], "globalTools": "${{ tools }}", "when": { "telemetryOptOut": false } },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["ms-dotnettools.csdevkit"],
+    "settings": { "[csharp]": { "editor.formatOnSave": true } },
+    "when": { "editor": "VS Code" }
+  },
+  { "type": "rider", "when": { "editor": "Rider" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "Google Chrome (recommended)" }, "when": { "browser": "Google Chrome" } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": ["Firefox", "Brave"] } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "dr", "value": "dotnet run" },
+      { "alias": "dw", "value": "dotnet watch" },
+      { "alias": "db", "value": "dotnet build" },
+      { "alias": "dt", "value": "dotnet test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "dotnet-ready",
+    "level": "success",
+    "title": ".NET is ready",
+    "message": "The .NET SDK is in `~/.dotnet`. Open a new terminal so `dotnet` is on your PATH, then say hello:\n  `dotnet new console -o hello && cd hello && dotnet run`\nFor a web API, try `dotnet new webapi -o my-api` and `dotnet watch` inside it. Any tools you picked are in `~/.dotnet/tools`."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

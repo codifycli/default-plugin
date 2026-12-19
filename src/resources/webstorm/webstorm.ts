@@ -10,6 +10,8 @@ import {
   Utils,
   PackageManager,
   getPty,
+  resolvePathWithVariables,
+  untildify,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -17,7 +19,17 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { MACOS_APP_PATH, MACOS_BINARY, PluginsParameter, findConfigDir, getOrCreateConfigDir } from './plugins-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
+import { JetBrainsTarballProduct, installTarball, isTarballInstalled, uninstallTarball } from '../jetbrains/common/jetbrains-tarball.js';
+
+/** The tarball install on distributions without snap (Arch). */
+const TARBALL_PRODUCT: JetBrainsTarballProduct = {
+  displayName: 'WebStorm',
+  installName: 'webstorm',
+  launcher: 'webstorm',
+  linuxCommand: 'webstorm',
+  productCode: 'WS',
+};
 
 const schema = z
   .object({
@@ -83,7 +95,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
   getSettings(): ResourceSettings<WebStormConfig> {
     return {
       id: 'webstorm',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -180,7 +192,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
     await Utils.installViaPkgMgr('webstorm', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
     // Create a CLI launcher symlink so `webstorm` works from the terminal
     await $.spawnSafe(
-      `ln -sf "${MACOS_BINARY}" /usr/local/bin/webstorm`,
+      `ln -sf ${shellArg(MACOS_BINARY)} /usr/local/bin/webstorm`,
       { requiresRoot: true }
     );
   }
@@ -195,6 +207,14 @@ export class WebStormResource extends Resource<WebStormConfig> {
 
   private async installLinux(): Promise<void> {
     const $ = getPty();
+
+    // snapd isn't in Arch's official repositories: install JetBrains' tarball instead
+    if (Utils.isArchBased()) {
+      await installTarball(TARBALL_PRODUCT);
+      await Utils.installViaPkgMgr('unzip');
+      return;
+    }
+
     const snapCheck = await $.spawnSafe('which snap');
     if (snapCheck.status !== SpawnStatus.SUCCESS) {
       await Utils.installViaPkgMgr('snapd');
@@ -208,6 +228,11 @@ export class WebStormResource extends Resource<WebStormConfig> {
   }
 
   private async uninstallLinux(): Promise<void> {
+    if (await isTarballInstalled(TARBALL_PRODUCT)) {
+      await uninstallTarball(TARBALL_PRODUCT);
+      return;
+    }
+
     const $ = getPty();
     await $.spawnSafe('snap remove webstorm', { requiresRoot: true });
   }
@@ -243,7 +268,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
     }
 
     await fs.mkdir(configDir, { recursive: true });
-    await $.spawn(`unzip -o "${settingsZip}" -d "${configDir}"`, { interactive: true });
+    await $.spawn(`unzip -o ${shellArg(resolvePathWithVariables(untildify(settingsZip)))} -d ${shellArg(configDir)}`, { interactive: true });
   }
 }
 

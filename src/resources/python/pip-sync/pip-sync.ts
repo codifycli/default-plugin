@@ -2,7 +2,8 @@ import { CreatePlan, DestroyPlan, ExampleConfig, getPty, RefreshContext, Resourc
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 
 import { RequirementFilesParameter } from './requirement-files-parameter.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export const schema = z.object({
   virtualEnv: z.string().optional().describe('Virtual environment to sync. Without it, pip-sync runs against the active Python.'),
@@ -33,7 +34,7 @@ export class PipSync extends Resource<PipSyncConfig> {
   getSettings(): ResourceSettings<PipSyncConfig> {
     return {
       id: 'pip-sync',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -87,7 +88,7 @@ export class PipSync extends Resource<PipSyncConfig> {
       return command;
     }
 
-    return `( set -e; source ${virtualEnv}/bin/activate; ${command}; deactivate )`;
+    return `( set -e; source ${shellArg(`${untildify(virtualEnv)}/bin/activate`)}; ${command}; deactivate )`;
   }
 
 }

@@ -1,0 +1,167 @@
+// ### PHP and Laravel developer setup
+//
+// PHP, Composer and the Laravel installer, with a database and the Node.js that Laravel's frontend build needs.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "database",
+    "valueType": "enum",
+    "label": "Which database should your Laravel apps use?",
+    "description": "SQLite (recommended) is Laravel's default and needs no server: each app keeps its data in a file. MySQL and PostgreSQL run in a Docker container on this computer, for apps that use them in production. Docker Desktop is a large download on macOS.",
+    "options": ["SQLite (recommended)", "MySQL", "PostgreSQL"],
+    "default": "SQLite (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "frontend",
+    "valueType": "boolean",
+    "label": "Install Node.js for Laravel's frontend? (recommended)",
+    "description": "Laravel's starter kits (React, Vue, Livewire) build their CSS and JavaScript with Vite, which runs on Node.js. Skip it if you only build APIs.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets Intelephense (PHP autocomplete) and Blade highlighting. Cursor is VS Code with AI built in. PhpStorm is JetBrains' PHP IDE with Laravel support built in (a large download, paid after the trial).",
+    "options": ["VS Code", "Cursor", "PhpStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to try your app in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "art for php artisan, aserve for php artisan serve, amig for php artisan migrate, atink for php artisan tinker and cdev for composer run dev.",
+    "default": false
+  },
+
+  // ### PHP, Composer and the Laravel installer
+  {
+    "type": "php",
+    "composer": true,
+    "globalPackages": ["laravel/installer"]
+  },
+
+  // ### Node.js for the frontend
+  { "type": "nvm", "nodeVersions": ["current"], "global": "current", "when": { "frontend": true } },
+
+  // ### Database (optional)
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "variables": { "databases": ["MySQL"] },
+    "when": { "database": "MySQL" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "variables": { "databases": ["PostgreSQL (recommended)"] },
+    "when": { "database": "PostgreSQL" }
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["bmewburn.vscode-intelephense-client", "onecentlin.laravel-blade"],
+    "settings": { "[php]": { "editor.defaultFormatter": "bmewburn.vscode-intelephense-client" } },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["bmewburn.vscode-intelephense-client", "onecentlin.laravel-blade"],
+    "settings": { "[php]": { "editor.defaultFormatter": "bmewburn.vscode-intelephense-client" } },
+    "when": { "editor": "Cursor" }
+  },
+  { "type": "phpstorm", "when": { "editor": "PhpStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "Google Chrome (recommended)" }, "when": { "browser": "Google Chrome" } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": ["Firefox", "Brave"] } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "art", "value": "php artisan" },
+      { "alias": "aserve", "value": "php artisan serve" },
+      { "alias": "amig", "value": "php artisan migrate" },
+      { "alias": "atink", "value": "php artisan tinker" },
+      { "alias": "cdev", "value": "composer run dev" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "docker-download",
+    "stage": "plan",
+    "level": "info",
+    "title": "Docker Desktop is a large download",
+    "message": "Your database runs in Docker. On macOS that means installing Docker Desktop (about 1 GB), which asks you to accept its terms the first time it starts.",
+    "os": ["macOS"],
+    "when": { "database": ["MySQL", "PostgreSQL"] }
+  },
+  {
+    "type": "notice",
+    "name": "laravel-ready-sqlite",
+    "level": "success",
+    "title": "Artisan at your service",
+    "message": "PHP, Composer and the Laravel installer are ready. Open a new terminal, then make an app (it asks which starter kit you want):\n  `laravel new my-app && cd my-app`\n  `composer run dev`\nand open http://localhost:8000. SQLite keeps the data in `database/database.sqlite`, so there's nothing else to start.",
+    "when": { "database": "SQLite (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "laravel-ready-mysql",
+    "level": "success",
+    "title": "Artisan at your service",
+    "message": "PHP, Composer and the Laravel installer are ready, and MySQL is running in Docker. Open a new terminal, then make an app and pick MySQL when it asks for a database:\n  `laravel new my-app && cd my-app`\nSet `DB_HOST=127.0.0.1`, `DB_USERNAME=root` and `DB_PASSWORD=<your password>` in `.env`, then:\n  `php artisan migrate && composer run dev`\nand open http://localhost:8000.",
+    "when": { "database": "MySQL" }
+  },
+  {
+    "type": "notice",
+    "name": "laravel-ready-postgres",
+    "level": "success",
+    "title": "Artisan at your service",
+    "message": "PHP, Composer and the Laravel installer are ready, and PostgreSQL is running in Docker. Open a new terminal, then make an app and pick PostgreSQL when it asks for a database:\n  `laravel new my-app && cd my-app`\nSet `DB_HOST=127.0.0.1`, `DB_USERNAME=postgres` and `DB_PASSWORD=<your password>` in `.env`, then:\n  `php artisan migrate && composer run dev`\nand open http://localhost:8000.",
+    "when": { "database": "PostgreSQL" }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

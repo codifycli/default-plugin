@@ -1,0 +1,68 @@
+// ### Trusted HTTPS on localhost
+//
+// Makes HTTPS work on your own computer without the "Your connection is not private" warning: mkcert creates a small
+// certificate authority, your computer trusts it, and it signs a certificate for localhost and a .localhost name.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "certFolder",
+    "valueType": "directory",
+    "label": "Where should the certificate go?",
+    "description": "The certificate (localhost.pem) and its private key (localhost-key.pem) are written here. Point your dev server at them.",
+    "default": "~/certs"
+  },
+  {
+    "type": "variable",
+    "name": "appName",
+    "valueType": "text",
+    "label": "Name for your app's local address",
+    "description": "The certificate also covers <name>.localhost and every address under it (api.<name>.localhost). Browsers send any .localhost address to your own computer, so nothing else needs setting up. Lowercase letters, numbers and dashes.",
+    "default": "my-app"
+  },
+  {
+    "type": "variable",
+    "name": "nodeTrust",
+    "valueType": "boolean",
+    "label": "Make Node.js trust it too? (recommended)",
+    "description": "Node.js ignores the certificates your computer trusts, so a Node script calling your local HTTPS server would fail. This sets NODE_EXTRA_CA_CERTS in your shell startup file to fix that.",
+    "default": true
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "password",
+    "stage": "plan",
+    "level": "info",
+    "title": "Codify will ask for your password",
+    "message": "Adding a certificate authority to the system's trusted certificates needs admin rights. Restart your browser after the apply: Firefox only reads its certificates at startup."
+  },
+
+  // ### mkcert
+  // Trusts the local CA (system store, plus Firefox and Chrome's own stores) and writes the certificate.
+  {
+    "type": "mkcert",
+    "installCa": true,
+    "certificates": [
+      {
+        "certFile": "${{ certFolder }}/localhost.pem",
+        "keyFile": "${{ certFolder }}/localhost-key.pem",
+        "domains": ["localhost", "127.0.0.1", "::1", "${{ appName }}.localhost", "*.${{ appName }}.localhost"]
+      }
+    ]
+  },
+
+  // ### Node.js (optional)
+  { "type": "env-var", "variable": "NODE_EXTRA_CA_CERTS", "value": "$HOME/Library/Application Support/mkcert/rootCA.pem", "os": ["macOS"], "when": { "nodeTrust": true } },
+  { "type": "env-var", "variable": "NODE_EXTRA_CA_CERTS", "value": "$HOME/.local/share/mkcert/rootCA.pem", "os": ["linux"], "when": { "nodeTrust": true } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "https-ready",
+    "level": "success",
+    "title": "No more scary padlock warnings",
+    "message": "Your certificate is `${{ certFolder }}/localhost.pem` and its key `${{ certFolder }}/localhost-key.pem`. It works for https://localhost and https://${{ appName }}.localhost.\n\nNext.js:\n  `next dev --experimental-https --experimental-https-cert ${{ certFolder }}/localhost.pem --experimental-https-key ${{ certFolder }}/localhost-key.pem`\nVite: set `server.https` to `{ cert, key }` read from those files.\n\nKeep `rootCA-key.pem` in mkcert's folder to yourself: it can sign certificates your computer trusts."
+  }
+]

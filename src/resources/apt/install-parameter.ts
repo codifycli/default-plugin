@@ -1,5 +1,6 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArgs } from '../../utils/shell-escape.js';
 import { AptConfig } from './apt.js';
 
 // Extracts the package name without the version specifier (e.g. "nodejs=20.*" → "nodejs")
@@ -78,7 +79,7 @@ export class AptInstallParameter extends StatefulParameter<AptConfig, string[]> 
     }
 
     const $ = getPty();
-    await $.spawn(`apt-get -qq install -o Dpkg::Progress-Fancy=0 -y ${packages.join(' ')}`, {
+    await $.spawn(`apt-get -qq install -o Dpkg::Progress-Fancy=0 -y ${shellArgs(packages)}`, {
       requiresRoot: true,
       env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' }
     });
@@ -90,7 +91,7 @@ export class AptInstallParameter extends StatefulParameter<AptConfig, string[]> 
     }
 
     const $ = getPty();
-    await $.spawn(`apt-get -qq auto-remove -o Dpkg::Progress-Fancy=0 -y ${packages.map(packageName).join(' ')}`, {
+    await $.spawn(`apt-get -qq auto-remove -o Dpkg::Progress-Fancy=0 -y ${shellArgs(packages.map(packageName))}`, {
       requiresRoot: true,
       env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' }
     });

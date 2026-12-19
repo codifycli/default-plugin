@@ -10,8 +10,8 @@ import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleSshConfigs } from '../../ssh/examples.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({
   repository: z.string().optional().describe('URL of the repository to clone, HTTPS or SSH (e.g. git@github.com:org/repo.git).'),
@@ -44,7 +44,7 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
   getSettings(): ResourceSettings<GitRepositoryConfig> {
     return {
       id: 'git-repository',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'], linux: ['git'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -91,6 +91,11 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
       },
       import: {
         disabled: true,
+      },
+      // A clone may hold work that isn't pushed: Codify never deletes it. CLIs that know the mode leave it out of a
+      // destroy (with a warning that it's kept); older ones call destroy(), which says to delete the folder by hand.
+      destroy: {
+        mode: 'never',
       },
       registry: {
         category: ResourceCategory.GIT_GITHUB,
@@ -146,11 +151,11 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
     if (parentDirectory) {
       const resolvedParent = path.resolve(parentDirectory);
       await FileUtils.createDirIfNotExists(resolvedParent);
-      await $.spawn(`git clone ${repository}`, { cwd: resolvedParent });
+      await $.spawn(`git clone ${shellArg(repository!)}`, { cwd: resolvedParent });
     } else {
       const resolvedDir = path.resolve(directory!);
       await FileUtils.createDirIfNotExists(path.dirname(resolvedDir));
-      await $.spawn(`git clone ${repository} ${resolvedDir}`);
+      await $.spawn(`git clone ${shellArg(repository!)} ${shellArg(resolvedDir)}`);
     }
   }
 
@@ -189,13 +194,13 @@ export class GitRepositoryResource extends Resource<GitRepositoryConfig> {
     await $.spawnSafe('touch ~/.ssh/known_hosts')
 
     const baseUrl = groups!.url!
-    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${baseUrl}`)
+    const { data: existingKey } = await $.spawnSafe(`ssh-keygen -F ${shellArg(baseUrl)}`)
 
     if (!this.isBlank(existingKey)) {
       return;
     }
 
-    await $.spawn(`ssh-keyscan ${baseUrl} >> ~/.ssh/known_hosts `)
+    await $.spawn(`ssh-keyscan ${shellArg(baseUrl)} >> ~/.ssh/known_hosts `)
   }
 
   isBlank(str: string): boolean {

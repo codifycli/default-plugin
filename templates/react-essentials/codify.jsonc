@@ -1,6 +1,6 @@
 // ### React essentials
 //
-// Everything you need to build React apps with Vite on macOS or Linux: Node.js LTS through nvm, pnpm and a
+// Everything you need to build React apps with Vite on macOS or Linux: Node.js through nvm, pnpm and a
 // create-react-project alias, plus a few optional extras: Git and GitHub, a code editor, an AI coding agent, a web
 // browser and shell aliases. Git, the editor, the browser and shell aliases are only set up if you pick them, while
 // Claude Code is picked as the AI agent by default.
@@ -69,6 +69,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should it be cloned?",
     "default": "~/projects/web-app",
     "when": { "setupProject": true }
@@ -92,11 +93,11 @@
   },
 
   // ### Node.js
-  // Tracks the current LTS release: each apply installs a newer LTS when one is out.
+  // Keeps the Node.js you already have. Without one, installs the newest LTS release and makes it the default.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current"],
+    "global": "current",
     "dependsOn": ["apt"]
   },
   {
@@ -192,7 +193,7 @@
     "name": "react-ready",
     "level": "success",
     "title": "Ready to React",
-    "message": "Node.js LTS and pnpm are installed.\n\nStart a new React + TypeScript app:\n  `create-react-project`\nThen `cd` into it and run `pnpm install && pnpm dev`.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet.",
+    "message": "Node.js and pnpm are installed.\n\nStart a new React + TypeScript app:\n  `create-react-project`\nThen `cd` into it and run `pnpm install && pnpm dev`.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet.",
     "when": { "setupProject": false }
   },
   {

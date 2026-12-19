@@ -40,5 +40,5 @@ Destroying renames `~/.ssh/config` to `~/.ssh/config_deleted_by_codify` instead 
 
 ## Notes
 
-- `UseKeychain` is macOS only. If the same file is used on Linux, add `"IgnoreUnknown": "UseKeychain"` to the block.
+- `UseKeychain` is macOS only, so Codify doesn't write it on Linux, where ssh would refuse the whole file. A block that already has it there gets rewritten without it. For a `~/.ssh/config` you share between machines, `"IgnoreUnknown": "UseKeychain"` makes Linux skip the line: Codify always writes `IgnoreUnknown` right below the `Host` line, because ssh only skips options listed after it.
 - See the [ssh_config manual](https://man.openbsd.org/ssh_config.5) for every option.

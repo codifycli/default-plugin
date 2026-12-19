@@ -3,6 +3,8 @@ import { StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { JetBrainsTarballProduct, installTarball, isTarballInstalled, uninstallTarball } from './jetbrains-tarball.js';
 
 /**
  * Static metadata describing a single JetBrains IDE product. Each product
@@ -23,6 +25,21 @@ export interface JetBrainsProductInfo {
   snapName: string;
   /** CLI command name available on Linux after the snap is installed, e.g. 'pycharm-community', 'clion'. */
   linuxCommand: string;
+  /**
+   * Product code of JetBrains' release API, for the tarball install on distributions without snap (Arch), e.g. 'CL'.
+   * IntelliJ IDEA and PyCharm use the unified editions (IIU, PCP): the Community ones stopped at 2025.3.
+   */
+  productCode: string;
+}
+
+function toTarballProduct(product: JetBrainsProductInfo): JetBrainsTarballProduct {
+  return {
+    displayName: product.macAppName,
+    installName: product.snapName,
+    launcher: product.macBinaryName,
+    linuxCommand: product.linuxCommand,
+    productCode: product.productCode,
+  };
 }
 
 export class JetBrainsCommon {
@@ -74,7 +91,7 @@ export class JetBrainsCommon {
 
     if (Utils.isMacOS()) {
       const result = await $.spawnSafe(
-        `/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" "${JetBrainsCommon.getMacAppPath(product)}/Contents/Info.plist"`
+        `/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" ${shellArg(`${JetBrainsCommon.getMacAppPath(product)}/Contents/Info.plist`)}`
       );
       if (result.status !== SpawnStatus.SUCCESS) return null;
       const parts = result.data.trim().split('.');
@@ -82,7 +99,7 @@ export class JetBrainsCommon {
     }
 
     if (Utils.isLinux()) {
-      const result = await $.spawnSafe(`snap list ${product.snapName}`);
+      const result = await $.spawnSafe(`snap list ${shellArg(product.snapName)}`);
       if (result.status !== SpawnStatus.SUCCESS) return null;
       const lines = result.data.split('\n');
       const line = lines.find((l) => l.startsWith(product.snapName));
@@ -138,7 +155,7 @@ export class JetBrainsCommon {
           return aMatch - bMatch;
         });
       for (const entry of jars) {
-        const result = await $.spawnSafe(`unzip -p "${path.join(libDir, entry)}" META-INF/plugin.xml`);
+        const result = await $.spawnSafe(`unzip -p ${shellArg(path.join(libDir, entry))} META-INF/plugin.xml`);
         if (result.status !== SpawnStatus.SUCCESS || !result.data) continue;
         const match = result.data.match(/<id>([^<]+)<\/id>/);
         if (match) return match[1].trim();
@@ -212,7 +229,7 @@ export class JetBrainsCommon {
     }
 
     const $ = getPty();
-    const result = await $.spawnSafe(`which ${product.linuxCommand}`);
+    const result = await $.spawnSafe(`which ${shellArg(product.linuxCommand)}`);
     return result.status === SpawnStatus.SUCCESS;
   }
 
@@ -221,7 +238,7 @@ export class JetBrainsCommon {
     await Utils.installViaPkgMgr(product.caskName, { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
     // Create a CLI launcher symlink so `<macBinaryName>` works from the terminal
     await $.spawnSafe(
-      `ln -sf "${JetBrainsCommon.getMacBinary(product)}" /usr/local/bin/${product.macBinaryName}`,
+      `ln -sf ${shellArg(JetBrainsCommon.getMacBinary(product))} /usr/local/bin/${shellArg(product.macBinaryName)}`,
       { requiresRoot: true }
     );
   }
@@ -229,16 +246,24 @@ export class JetBrainsCommon {
   static async uninstallMacOS(product: JetBrainsProductInfo): Promise<void> {
     const $ = getPty();
     await Utils.uninstallViaPkgMgr(product.caskName, { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
-    await $.spawnSafe(`rm -f /usr/local/bin/${product.macBinaryName}`, { requiresRoot: true });
+    await $.spawnSafe(`rm -f /usr/local/bin/${shellArg(product.macBinaryName)}`, { requiresRoot: true });
   }
 
   static async installLinux(product: JetBrainsProductInfo): Promise<void> {
     const $ = getPty();
+
+    // snapd isn't in Arch's official repositories: install JetBrains' tarball instead
+    if (Utils.isArchBased()) {
+      await installTarball(toTarballProduct(product));
+      await Utils.installViaPkgMgr('unzip');
+      return;
+    }
+
     const snapCheck = await $.spawnSafe('which snap');
     if (snapCheck.status !== SpawnStatus.SUCCESS) {
       await Utils.installViaPkgMgr('snapd');
     }
-    await $.spawn(`snap install ${product.snapName} --classic`, {
+    await $.spawn(`snap install ${shellArg(product.snapName)} --classic`, {
       interactive: true,
       requiresRoot: true,
     });
@@ -247,8 +272,13 @@ export class JetBrainsCommon {
   }
 
   static async uninstallLinux(product: JetBrainsProductInfo): Promise<void> {
+    if (await isTarballInstalled(toTarballProduct(product))) {
+      await uninstallTarball(toTarballProduct(product));
+      return;
+    }
+
     const $ = getPty();
-    await $.spawnSafe(`snap remove ${product.snapName}`, { requiresRoot: true });
+    await $.spawnSafe(`snap remove ${shellArg(product.snapName)}`, { requiresRoot: true });
   }
 }
 
@@ -334,7 +364,7 @@ export class JetBrainsPluginsParameter<C extends StringIndexedObject> extends Ar
     const $ = getPty();
     const binary = JetBrainsCommon.getBinary(this.product);
     try {
-      await $.spawn(`"${binary}" installPlugins ${item}`, { interactive: true });
+      await $.spawn(`${shellArg(binary)} installPlugins ${shellArg(item)}`, { interactive: true });
     } catch (e: unknown) {
       const msg = (e instanceof Error ? e.message : String(e)).toLowerCase();
       if (msg.includes('already installed')) return;

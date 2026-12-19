@@ -3,6 +3,8 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { newestVersion, parseNodeReleaseList, stripV, VersionAlias } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { NvmConfig } from './nvm.js';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { spawnToFile } from '../../../utils/spawn-to-file.js';
 
 // Requires whitespace or end of line after the version so prereleases (v27.0.0-alpha.0) never match
 const VERSION_REGEX = /v?(\d+\.\d+\.\d+)(?=\s|$)/m;
@@ -25,14 +27,14 @@ export class NvmNodeVersionsParameter extends VersionsParameter<NvmConfig> {
 
   // nvm has its own partial matching logic (20 -> 20.15.1) that we defer to.
   protected async matchInstalled(desired: string): Promise<null | string> {
-    return this.nvmVersion(`nvm version ${desired}`);
+    return this.nvmVersion(`nvm version ${shellArg(desired)}`);
   }
 
   // `nvm ls-remote` marks LTS releases with "(LTS: <codename>)". Prereleases are skipped by the parser.
-  // Falls back to nvm's local aliases when the remote can't be reached.
+  // Falls back to nvm's local aliases when the remote can't be reached. Read through a file: the list is ~900 lines
+  // and the newest releases come last, which an apply's terminal can cut off (spawnToFile).
   protected async resolveAlias(alias: VersionAlias): Promise<null | string> {
-    const $ = getPty();
-    const { data, status } = await $.spawnSafe('nvm ls-remote --no-colors', { interactive: true });
+    const { data, status } = await spawnToFile('nvm ls-remote --no-colors', { interactive: true });
 
     if (status === SpawnStatus.SUCCESS) {
       const remote = parseNodeReleaseList(data).filter((r) => alias !== 'lts' || r.isLts);
@@ -47,12 +49,12 @@ export class NvmNodeVersionsParameter extends VersionsParameter<NvmConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`nvm install ${version}`, { interactive: true });
+    await $.spawn(`nvm install ${shellArg(version)}`, { interactive: true });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`nvm uninstall ${version}`, { interactive: true });
+    await $.spawn(`nvm uninstall ${shellArg(version)}`, { interactive: true });
   }
 
   /** Runs an nvm command that prints a single version (or N/A) and returns it without the v prefix. */

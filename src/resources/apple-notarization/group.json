@@ -1,0 +1,11 @@
+{
+  "id": "apple-notarization",
+  "name": "Apple notarization",
+  "homepage": "https://developer.apple.com/documentation/security/notarizing-macos-software-before-distribution",
+  "description": "Mac apps downloaded from the internet only open without a warning when they are signed with a Developer ID certificate and notarized: uploaded to Apple, scanned for malware and given a ticket that macOS checks. Setting that up by hand means a signing request, a certificate from the Apple Developer site, Apple's intermediate certificate, and saved credentials for notarytool.",
+  "howItFits": "xcode-tools brings the codesign and notarytool commands. developer-id-certificate creates the signing request, waits while you download the certificate from the Apple Developer site and imports it into your keychain. notarytool-profile then saves your Apple Account or App Store Connect API key credentials, so `xcrun notarytool submit --keychain-profile` works without typing them again.",
+  "resources": [
+    "developer-id-certificate",
+    "notarytool-profile"
+  ]
+}

@@ -21,6 +21,8 @@ export interface TemplateMetadata {
   version: string;
   category?: string;
   tags?: string[];
+  /** The systems the template is listed for, only when the ones worked out from the config are wrong. */
+  os?: Array<'macOS' | 'linux'>;
   /** What changed in this version, shown on the template page. */
   changelog?: string;
   /** The dashboard document the template is published from. Set by the first sync of a new template. */
@@ -38,7 +40,7 @@ export interface TemplateFiles {
 const VERSION = /^\d+\.\d+\.\d+$/;
 const NAME = /^[a-z0-9](?:[a-z0-9.-]{0,62}[a-z0-9])?$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const METADATA_KEYS = new Set(['$schema', 'name', 'displayName', 'description', 'version', 'category', 'tags', 'changelog', 'documentId']);
+const METADATA_KEYS = new Set(['$schema', 'name', 'displayName', 'description', 'version', 'category', 'tags', 'os', 'changelog', 'documentId']);
 
 export function listTemplateNames(): string[] {
   return fs.readdirSync(TEMPLATES_DIR, { withFileTypes: true })
@@ -151,6 +153,9 @@ export function checkTemplate(t: TemplateFiles, allNames: ReadonlySet<string>): 
   else if (m.description.trim().length > 160) problems.push(`template.json: description is ${m.description.trim().length} characters, keep it under 160`);
   if (!VERSION.test(m.version ?? '')) problems.push(`template.json: version "${m.version}" must look like 1.2.0`);
   if (m.tags !== undefined && (!Array.isArray(m.tags) || m.tags.length > 5)) problems.push('template.json: tags must be a list of at most 5');
+  if (m.os !== undefined && (!Array.isArray(m.os) || m.os.length === 0 || m.os.some((o) => o !== 'macOS' && o !== 'linux'))) {
+    problems.push('template.json: os must be a list of "macOS" and/or "linux"');
+  }
   if (m.documentId !== undefined && !UUID.test(m.documentId)) problems.push('template.json: documentId must be a document id (uuid)');
 
   let blocks: unknown;

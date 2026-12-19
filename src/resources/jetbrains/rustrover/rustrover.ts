@@ -9,6 +9,8 @@ import {
   SpawnStatus,
   Utils,
   getPty,
+  resolvePathWithVariables,
+  untildify,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -19,7 +21,7 @@ import {
   JetBrainsPluginsParameter,
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
   macAppName: 'RustRover',
@@ -28,6 +30,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'rustrover',
   snapName: 'rustrover',
   linuxCommand: 'rustrover',
+  productCode: 'RR',
 };
 
 const schema = z
@@ -94,11 +97,11 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
   getSettings(): ResourceSettings<RustRoverConfig> {
     return {
       id: 'rustrover',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settingsZip: { type: 'string', setting: true },
+        settingsZip: { type: 'file', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<RustRoverConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
@@ -198,6 +201,6 @@ export class RustRoverResource extends Resource<RustRoverConfig> {
     }
 
     await fs.mkdir(configDir, { recursive: true });
-    await $.spawn(`unzip -o "${settingsZip}" -d "${configDir}"`, { interactive: true });
+    await $.spawn(`unzip -o ${shellArg(resolvePathWithVariables(untildify(settingsZip)))} -d ${shellArg(configDir)}`, { interactive: true });
   }
 }

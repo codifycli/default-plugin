@@ -15,6 +15,7 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { getCodeBinary } from '../extensions-parameter.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export const schema = z
   .object({
@@ -144,7 +145,7 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
 
   private async listInstalled(directory?: string): Promise<string[] | null> {
     const $ = getPty();
-    const { data, status } = await $.spawnSafe(`"${getCodeBinary(directory)}" --list-extensions`, { interactive: true });
+    const { data, status } = await $.spawnSafe(`${shellArg(getCodeBinary(directory))} --list-extensions`, { interactive: true });
     if (status !== SpawnStatus.SUCCESS || data == null) {
       return null;
     }
@@ -155,14 +156,14 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   private async install(extensions: string[], directory?: string): Promise<void> {
     const $ = getPty();
     for (const ext of extensions) {
-      await $.spawn(`"${getCodeBinary(directory)}" --install-extension ${ext} --force`, { interactive: true });
+      await $.spawn(`${shellArg(getCodeBinary(directory))} --install-extension ${shellArg(ext)} --force`, { interactive: true });
     }
   }
 
   private async uninstall(extensions: string[], directory?: string): Promise<void> {
     const $ = getPty();
     for (const ext of extensions) {
-      await $.spawnSafe(`"${getCodeBinary(directory)}" --uninstall-extension ${ext}`, { interactive: true });
+      await $.spawnSafe(`${shellArg(getCodeBinary(directory))} --uninstall-extension ${shellArg(ext)}`, { interactive: true });
     }
   }
 
@@ -179,7 +180,7 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
     }
 
     const $ = getPty();
-    const { status } = await $.spawnSafe(`command -v ${code}`, { interactive: true });
+    const { status } = await $.spawnSafe(`command -v ${shellArg(code)}`, { interactive: true });
     return status === SpawnStatus.SUCCESS;
   }
 }

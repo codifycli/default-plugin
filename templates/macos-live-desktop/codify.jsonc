@@ -45,28 +45,19 @@
   },
 
   // ### Apps
-  // Homebrew is installed first. Each app is installed in its own action because
-  // only the apps you picked should be installed.
+  // Homebrew is installed first if it's missing. The cask list depends on the Übersicht question, so there is one
+  // block per answer (only one of them applies).
   {
     "type": "homebrew",
-    "os": ["macOS"]
+    "casks": ["${{ wallpaperApp }}", "ubersicht"],
+    "os": ["macOS"],
+    "when": { "widgets": true }
   },
   {
-    "type": "action",
-    "name": "wallpaper-app",
-    "condition": "brew list --cask ${{ wallpaperApp }} >/dev/null 2>&1",
-    "action": "brew install --cask ${{ wallpaperApp }}",
+    "type": "homebrew",
+    "casks": ["${{ wallpaperApp }}"],
     "os": ["macOS"],
-    "dependsOn": ["homebrew"]
-  },
-  {
-    "type": "action",
-    "name": "ubersicht",
-    "condition": "brew list --cask ubersicht >/dev/null 2>&1",
-    "action": "brew install --cask ubersicht",
-    "os": ["macOS"],
-    "when": { "widgets": true },
-    "dependsOn": ["homebrew"]
+    "when": { "widgets": false }
   },
 
   // ### Clean desktop
@@ -78,22 +69,10 @@
       "autohide": true,
       "showRecents": false
     },
-    "os": ["macOS"],
-    "when": { "cleanDesktop": true }
-  },
-  {
-    "type": "action",
-    "name": "hide-desktop-icons",
-    "condition": "[ \"$(defaults read com.apple.finder CreateDesktop 2>/dev/null)\" = \"0\" ]",
-    "action": "defaults write com.apple.finder CreateDesktop -bool false && killall Finder",
-    "os": ["macOS"],
-    "when": { "cleanDesktop": true }
-  },
-  {
-    "type": "action",
-    "name": "no-click-to-show-desktop",
-    "condition": "[ \"$(defaults read com.apple.WindowManager EnableStandardClickToShowDesktop 2>/dev/null)\" = \"0\" ]",
-    "action": "defaults write com.apple.WindowManager EnableStandardClickToShowDesktop -bool false",
+    "desktop": {
+      "showIcons": false,
+      "clickToShowDesktop": false
+    },
     "os": ["macOS"],
     "when": { "cleanDesktop": true }
   },

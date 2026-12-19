@@ -23,15 +23,41 @@
     "type": "variable",
     "name": "workspace",
     "label": "Where should the assistant keep its files?",
-    "valueType": "text",
+    "valueType": "directory",
     "default": "~/openclaw-workspace"
+  },
+  {
+    "type": "variable",
+    "name": "installChrome",
+    "valueType": "boolean",
+    "label": "Install Google Chrome for the assistant's web browsing? (recommended)",
+    "description": "The assistant opens web pages in its own hidden Chrome window. Brave, Edge or Chromium work too, so answer no if you already have one of them. On Linux, Chrome only installs on 64-bit Intel or AMD Debian and Ubuntu.",
+    "default": true
+  },
+  {
+    "type": "notice",
+    "name": "model-key",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Your assistant needs an AI model",
+    "message": "Codify doesn't set up a model key, and the assistant can't answer until it has one. After the apply, run `openclaw models auth paste-api-key --provider anthropic` and paste an API key from console.anthropic.com. To use another provider, run `openclaw onboard` instead."
   },
 
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts"
+    "nodeVersions": ["current", ">=24.16 <25 || >=26.1"],
+    "global": "current"
   },
+
+  // ### Browser for the assistant (optional)
+  // OpenClaw's browser tool drives a Chromium browser it finds on the machine (Chrome first). It doesn't bring one.
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "installChrome": true }
+  },
+
   {
     "type": "openclaw",
     "dependsOn": ["nvm"],
@@ -63,6 +89,6 @@
     "type": "notice",
     "level": "success",
     "title": "Your assistant is on call",
-    "message": "Start it with `openclaw` and say hi to your Telegram bot. Want a 7am briefing? Ask it to schedule one, or add a job to ~/.openclaw/cron/jobs.json."
+    "message": "OpenClaw runs in the background and starts at login. Give it a model key with `openclaw models auth paste-api-key --provider anthropic`, then say hi to your Telegram bot. Want a 7am briefing? Ask it to schedule one, or add a job to ~/.openclaw/cron/jobs.json."
   }
 ]

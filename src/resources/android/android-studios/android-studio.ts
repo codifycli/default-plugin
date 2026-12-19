@@ -1,4 +1,4 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, Resource, ResourceSettings, Utils, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import * as fs from 'node:fs/promises';
 import os from 'node:os';
@@ -7,6 +7,8 @@ import plist from 'plist';
 
 import { Utils as LocalUtils } from '../../../utils/index.js';
 import { AndroidStudioPlist, AndroidStudioVersionData } from './types.js';
+import { shellArg } from '../../../utils/shell-escape.js';
+import { downloadFile } from '../../../utils/download.js';
 
 export const schema = z.object({
   version: z
@@ -77,7 +79,7 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     } else {
       const $ = getPty();
       const directory = plan.currentConfig.directory ?? LINUX_INSTALL_DIR;
-      await $.spawnSafe(`rm -rf "${path.join(directory, LINUX_STUDIO_DIR)}"`, { requiresRoot: true });
+      await $.spawnSafe(`rm -rf ${shellArg(path.join(directory, LINUX_STUDIO_DIR))}`, { requiresRoot: true });
     }
   }
 
@@ -145,7 +147,7 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-android-'))
 
     try {
-      await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused --retry-all-errors ${downloadLink.link} -o android-studio.dmg`, { cwd: temporaryDir });
+      await downloadFile(downloadLink.link, path.join(temporaryDir, 'android-studio.dmg'));
       const mountedDir = '/Volumes/android-studio'
 
       const { data } = await $.spawn('hdiutil attach android-studio.dmg -mountpoint "/Volumes/android-studio"', { cwd: temporaryDir });
@@ -164,9 +166,9 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
         const appName = contents.find((l) => l.includes('Android'))
 
         // Must rsync because mounted dirs are read-only (can't delete via mv)
-        await $.spawn(`rsync -rl "${appName}" Applications/`, { cwd: mountedDir })
+        await $.spawn(`rsync -rl ${shellArg(appName!)} Applications/`, { cwd: mountedDir })
       } finally {
-        await $.spawnSafe(`hdiutil detach "${mountedDir}"`)
+        await $.spawnSafe(`hdiutil detach ${shellArg(mountedDir)}`)
       }
     } finally {
       await fs.rm(temporaryDir, { recursive: true, force: true });
@@ -191,18 +193,13 @@ export class AndroidStudioResource extends Resource<AndroidStudioConfig> {
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-android-'))
 
     try {
-      const { status: curlStatus } = await $.spawnSafe('curl --version');
-      if (curlStatus === SpawnStatus.SUCCESS) {
-        await $.spawn(`curl -fsSL --retry 5 --retry-delay 3 --retry-connrefused --retry-all-errors ${downloadLink.link} -o android-studio.tar.gz`, { cwd: temporaryDir });
-      } else {
-        await $.spawn(`wget -q --tries=5 --waitretry=3 -O android-studio.tar.gz ${downloadLink.link}`, { cwd: temporaryDir });
-      }
+      await downloadFile(downloadLink.link, path.join(temporaryDir, 'android-studio.tar.gz'));
       await $.spawn(`tar -xzf android-studio.tar.gz`, { cwd: temporaryDir });
 
       // Remove existing install if present
       await fs.rm(path.join(directory, LINUX_STUDIO_DIR), { force: true, recursive: true });
 
-      await $.spawn(`mv android-studio "${directory}/"`, { cwd: temporaryDir, requiresRoot: true });
+      await $.spawn(`mv android-studio ${shellArg(directory)}/`, { cwd: temporaryDir, requiresRoot: true });
     } finally {
       await fs.rm(temporaryDir, { recursive: true, force: true });
     }

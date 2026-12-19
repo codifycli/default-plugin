@@ -288,6 +288,15 @@ await $.spawn('my-tool configure', { interactive: true })
 await $.spawn('gh auth login --web', { interactive: true, stdin: true })
 ```
 
+**AppleScript (`osascript`) needs `ensureAutomationPermission()` first** (`src/utils/automation-permission.ts`). macOS
+asks once per terminal whether it may control the target app, in a dialog outside the terminal, and the command hangs
+until it's answered. The helper sends a harmless test command and, when it doesn't answer within a second, shows the CLI's
+"waiting for you" panel (the press-key prompt, `src/utils/wait-prompt.ts`) pointing at the dialog. The command's result
+says what they clicked. Pass `onDenied: 'ask'` (waits for them to fix it in System Settings, also during a plan),
+`'throw'`, or `'return'` when the resource can do without it. In AppleScript, prefix variables with `codify`
+(`codifyVm`): a short name like `st` can clash with a term of the app's dictionary and the script won't compile. `automation-permission.test.ts`
+fails when a resource folder runs `osascript` without it.
+
 **Never use `sudo` inside `$.spawn` or `$.spawnSafe`.** Use `{ requiresRoot: true }` in the options instead. The framework handles privilege escalation through the parent process.
 
 ```typescript
@@ -307,6 +316,11 @@ progress or success ("Installed formula: jq", "Installing Docker..."): the CLI's
 nobody sees it (`src/utils/console-log.test.ts` fails). `codifySpawn` registers its commands with `RunningCommands`
 (the CLI prints `Running command: ...` and can stop them) and sends their stdout and stderr to stdout.
 `MIN_SUPPORTED_CLI_VERSION` (`src/index.ts`) keeps older CLIs, which show all plugin stdout, from getting this plugin.
+
+**Long output you parse goes through a file.** During an apply each command runs in its own PTY, and node-pty gives the
+reader 200 ms after the shell exits before closing it, so the end of a long output is sometimes lost (2 runs in 20 of
+`nvm ls-remote`, where the newest releases are last). Read lists of hundreds of lines with `spawnToFile(command, options)`
+(`src/utils/spawn-to-file.ts`), which sends stdout to a temporary file. Short outputs (a version, a path) are fine.
 
 **File Operations:**
 ```typescript
@@ -359,6 +373,44 @@ await $.spawn('brew install --cask cursor', { ... });
 
 This applies to prerequisite checks too. When a resource needs a system dependency (e.g. `curl`, `git`, `make`), always install via `Utils.installViaPkgMgr` rather than spawning a package manager directly.
 
+**Downloads — never run `curl` or `wget` directly.** Minimal Linux installs (Debian/Ubuntu server and container
+images, fresh VMs) ship neither. Use the helpers in `src/utils/download.ts`:
+
+```typescript
+// A file: Node's fetch with retries, so it needs nothing installed. requiresRoot puts it in a root owned folder.
+await downloadFile(url, path.join(temporaryDir, 'tool.tar.gz'));
+await downloadFile(keyUrl, '/etc/apt/keyrings/tool.asc', { requiresRoot: true }); // apt reads .asc keys, no gpg needed
+
+// A `curl -fsSL <url> | sh` installer: installs curl first (the scripts download with it), then runs the script
+await runInstallScript('https://example.com/install.sh', { shell: 'bash', args: ['-y'], env: { FOO: '1' }, interactive: true });
+```
+
+`src/utils/download.test.ts` fails when a resource runs curl or wget. Code that only runs on macOS (which always has
+`/usr/bin/curl`) can be added to its `ALLOWED` list.
+
+**Linux distributions.** Resources support Debian-based (apt), Red Hat-based (dnf, yum) and Arch-based (pacman: Arch,
+Manjaro, EndeavourOS, CachyOS) systems. Check the family with `Utils.isDebianBased()`, `Utils.isRedhatBased()` and
+`Utils.isArchBased()`, or ask `Utils.getPackageManager()`. When a package is named differently on a package manager,
+pass the name in that manager's options instead of branching:
+
+```typescript
+await Utils.installViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
+```
+
+- Resources install from Arch's official repositories, never the AUR (snapd, Cursor and Microsoft's VS Code are AUR
+  only: `snap` refuses with an explanation, Cursor uses its AppImage, VS Code and the JetBrains IDEs their tarballs).
+  AUR packages are only installed when the user lists them in the `aur` resource (yay or paru, installed from the AUR's
+  prebuilt `-bin` packages with `makepkg` + `pacman -U`). The helper runs sudo itself, so it gets the terminal
+  (`stdin: true`); makepkg refuses to run as root. The CLI asks before installing AUR packages declared in templates.
+- A third-party pacman repository is a section of `/etc/pacman.conf`: use `src/utils/pacman-repo.ts`
+  (`addPacmanRepo` / `removePacmanRepo` / `updatePacmanConf`) and install with `{ [PackageManager.PACMAN]: { sync: true } }`
+  so the new repository's database is downloaded (sublime-text does this).
+- plugin-core upgrades an Arch system (`pacman -Syu`) on the first install of a run: Arch doesn't support partial
+  upgrades. Never run `pacman -Sy <pkg>`.
+- The **Test (Arch Linux)** workflow runs integration tests in the `archlinux` container as a user with passwordless sudo
+  (`gh workflow run run-tests-arch.yaml --ref <branch> -f tests='pacman gcc'`). There is no systemd there, so resources
+  that start services (docker, syncthing) aren't in its default list.
+
 **Imports — `Utils` from plugin-core vs local utils:**
 
 Always import `Utils` from `@codifycli/plugin-core`, not from `../../utils` or `../../../utils`. The local `src/utils/` module contains macOS-specific helpers (`findApplication`, `isArmArch`, `isRosetta2Installed`, `downloadUrlIntoFile`, etc.) that are only needed when those specific capabilities are required. For everything else — OS detection, package management, shell utilities — use the plugin-core `Utils`.
@@ -377,7 +429,8 @@ The build process (`scripts/build.ts`) does:
 
 1. Removes `dist/` folder
 2. Runs Rollup to compile TypeScript → ES modules
-3. Forks the built plugin and queries it for all resource schemas
+3. Reads every resource's schema and metadata with `describeResources()` from plugin-core, straight from
+   `createResources()` (no CLI, IPC or shell). `requires` is kept per OS, so the metadata is the same whatever OS builds
 4. Merges each resource schema with base `ResourceSchema`
 5. Rebuilds with Rollup → CommonJS
 6. Writes `dist/schemas.json` containing all resource schemas
@@ -391,6 +444,24 @@ GitHub: Actions → Deploy (any branch, optional version), or comment `/deploy <
 Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 - Production: `plugins/{name}/{version}/index.js`
 - Beta: `plugins/{name}/beta/index.js`
+
+### Automated releases
+
+Two scheduled Claude tasks merge and deploy their own pull requests, without waiting for review (Kevin authorized
+this):
+
+- **Daily additions** (new resources and templates) bump the **minor** version. **Nightly test fixes** bump the
+  **patch** version.
+- Bump `version` in `package.json` and `package-lock.json` in the pull request, starting from the higher of
+  `package.json` and the newest git tag (the tag can be ahead when a version was typed into Deploy). Merge `main` into
+  the branch right before merging and bump again if the version moved.
+- Merge only when the integration tests of the resources the change adds or touches pass on Linux and macOS, run with
+  the `tests` input of the Test all workflows (never the whole suite), and the pull request's checks are green. On a
+  failure, fix the cause and rerun the same tests; never skip or weaken a test. After 5 rounds that still fail, leave
+  the pull request open and say what blocks it.
+- Deploy from `main` after the merge, tag only: `gh workflow run deploy.yaml --ref main -f github_release=tag`
+  (no version input: Deploy uses `package.json`). Check the registry shows the new resources before publishing
+  templates that use them.
 
 ## Templates (`templates/`)
 
@@ -509,8 +580,16 @@ parameterSettings: {
   // Boolean setting (not tracked in state)
   skipAlreadyInstalledCasks: { type: 'boolean', default: true, setting: true },
 
-  // Directory path (~ expansion + path aware comparison)
+  // Directory path (~ expansion + path aware comparison). Suggests the folders under what's typed
   directory: { type: 'directory' },
+
+  // File path (same expansion and comparison as directory). Suggests files and folders under what's typed: use it for
+  // keys, settings zips, symlink targets, anything that points at a file
+  keyFile: { type: 'file' },
+
+  // Your own suggestions from the user's machine (CLI prompts, the dashboard when a CLI is connected):
+  // what they typed and the other values of the resource being edited
+  profile: { suggest: async (query, parameters) => readAwsProfiles() },
 
   // Modifiable array of directories
   paths: { canModify: true, itemType: 'directory' },
@@ -608,15 +687,46 @@ The CLI shows parameters with labels made from their names (`nodeVersions` => "N
 "SSH key path", `backoffMs` => "Backoff (ms)"). When that reads wrong, set a title on the field:
 `.meta({ title: 'CLAUDE.md' })`. The dashboard's forms use the same title.
 
-### "latest" / "lts" Keywords for Version-List Parameters
+### Version Keywords and Ranges
+
+Every parameter with `type: 'version'` (or a list with `itemType: 'version'`) is matched by plugin-core (3.4+):
+release numbers by segment (`1.10` is any 1.10.x), npm style ranges (`>=1.4`, `^22`) and the keywords `current`
+(whatever is installed), `latest` and `lts` (the newest (LTS) release, rolling). After refresh, plugin-core reports an
+installed version that fits the config with the config's wording, so plan converges and `codify import` keeps a range
+the system fits (one it doesn't becomes the installed version). Optional hooks on the parameter let plans look
+releases up (plugin-core caches the answers for an hour and starts `latest` / `lts` lookups during refresh):
+
+| Hook | What it adds |
+|---|---|
+| `releases: (config) => string[] \| { versions, lts?, latest? }` | resolves ranges and partial versions; answers the other questions when their hook is missing |
+| `latest: (config) => string` | `latest` upgrades, cheaply. Without any hook `latest` installs once and is kept like `current` |
+| `exists: (version, config) => boolean` | a release that doesn't exist fails the plan instead of the apply |
+| `lts: true` (from `releases`) or `(config) => string` | the `lts` keyword; without it `lts` fails validation |
+
+A lookup that fails (offline, or the tool that lists releases isn't installed yet) doesn't fail the plan: plugin-core
+resolves the value again right before applying it. Refresh only reports what's installed. Terraform has all hooks
+(HashiCorp's API for `latest` / `exists`, its `index.json` for `releases`).
+
+| In the config | Plan | Import |
+|---|---|---|
+| `1.10.3` / `1.10` | install it if it's missing | kept if installed, else the installed version |
+| `>=1.4` | nothing if an installed version fits, else install the newest (LTS) release inside it | kept if something fits, else the installed version |
+| `current` | nothing if anything is installed, else install the newest LTS (else newest) release | kept if anything is installed |
+| `lts` / `latest` | upgrade when a newer release is out | kept while on the newest, else the installed version |
+
+Destroy (and `codify uninstall` of a template) removes the version an entry matched, also for `current` and ranges.
 
 When a resource manages a list of installed versions (nvm, fnm, pyenv, rbenv, goenv, asdf-plugin, xcodes), extend
-`VersionsParameter` from `src/utils/versions-parameter.ts` instead of `ArrayStatefulParameter`. It implements the
-`latest` / `lts` keywords once; subclasses only describe how to talk to their CLI.
+`VersionsParameter` from `src/utils/versions-parameter.ts` instead of `ArrayStatefulParameter`. It gives plugin-core
+`latest` / `lts` hooks from `resolveAlias`, so plugin-core labels and caches; subclasses only describe how to talk to
+their CLI.
 
-**Semantics are rolling:** every plan resolves a keyword to the newest release available right now. If that release
-isn't installed, the plan proposes installing it (older installs are kept). Once installed, `refresh()` relabels it
-with the keyword so the plan converges. Import without a config returns concrete versions.
+**`latest` / `lts` are rolling:** every plan resolves a keyword to the newest release available right now. If that
+release isn't installed, the plan proposes installing it (older installs are kept). Once installed, `refresh()`
+relabels it with the keyword so the plan converges. Import without a config returns concrete versions. `current` and
+ranges are met by any installed version that fits; when none does they install through `lts` (else `latest`), or
+through `listAvailable()` for a range when the subclass implements it (needed for ranges with an upper bound, like
+`^20`).
 
 ```typescript
 export class MyVersionsParameter extends VersionsParameter<MyConfig> {
@@ -644,9 +754,13 @@ export class MyVersionsParameter extends VersionsParameter<MyConfig> {
   `src/utils/version-aliases.test.ts`; add parsing tests next to them rather than in integration tests.
 - The sibling global/default parameter extends `GlobalVersionParameter` (`src/utils/global-version-parameter.ts`) and
   only implements `readGlobal` / `setGlobal` / `remove`. It resolves keywords through the versions parameter so both
-  always agree on what a keyword means. Build its schema with `globalVersionSchema(supportedAliases, description)`.
-- Add the keywords as hardcoded first entries in the versions parameter's completions file. The global's completions
-  should mirror the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords carry over.
+  always agree on what a keyword means. `current` keeps the default unless a range of the versions list rules it out
+  (templates write the tool's minimum there, `[">=22.12"]`): then the newest installed version inside the ranges
+  becomes the default. Build its schema with `globalVersionSchema(supportedAliases, description)`.
+- The completions runner adds the keywords of version parameters with hooks (`current`, `latest`, and `lts` when there's
+  an `lts` hook; the CLI leaves `current` out of its suggestions and the dashboard ranks it after `lts` / `latest`). The
+  global's completions should mirror the versions parameter (`{ mirrorParameter: '$.<versions>' }`) so the keywords
+  carry over.
 - Completion filenames must start with the resource **id** (`fnm.$.nodeVersions.ts`), not the folder name.
 
 ### defaultConfig and exampleConfigs
@@ -732,29 +846,43 @@ getSettings() {
 The framework automatically validates dependencies exist and orders execution. `dependencies` are soft: they only order
 resources that are already in the config.
 
-### Requires (Homebrew and Xcode Command Line Tools)
+### Requires (Homebrew, Xcode Command Line Tools, curl, git, unzip)
 
 Use `requires` for prerequisites that must exist. The CLI adds a default config for every required type the user didn't
-declare (transitively), so on macOS `xcode-tools` is only installed when something needs it (ex: `macos-settings` alone
-doesn't install it).
+declare (transitively) and applies it first, so on macOS `xcode-tools` is only installed when something needs it (ex:
+`macos-settings` alone doesn't install it).
+
+`requires` is a list (every OS) or a list per OS, keyed like a config's `os` field. Don't branch on the OS
+(`Utils.isMacOS() ? [...] : []`): the build collects `requires` for every OS with `describeResources()` (plugin-core),
+and the registry shows them per OS ("Requires homebrew on macOS and curl on Linux").
 
 ```typescript
-import { requiresOnMacOS } from '../../utils/requires.js';
-
 getSettings() {
   return {
-    id: 'cursor',
-    requires: requiresOnMacOS('homebrew'), // homebrew requires xcode-tools, so both are added
+    id: 'uv',
+    requires: { macOS: ['homebrew'], linux: ['curl'] }, // homebrew requires xcode-tools, so both are added on macOS
   }
 }
+
+requires: ['mise'],                                     // every OS
+requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
 ```
 
-- `requiresOnMacOS('homebrew')`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
-- `requiresOnMacOS('xcode-tools')`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
-  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog.
+- `macOS: ['homebrew']`: the resource installs/uninstalls with brew on macOS (`Utils.installViaPkgMgr`, `PackageManager.BREW`).
+- `macOS: ['xcode-tools']`: the resource runs `git`, `make`, a compiler or `/usr/bin/python3`, builds native
+  code, or installs project dependencies (`project-install`). `action` requires nothing: a script that needs the Command Line Tools must add an `xcode-tools` resource itself (and `dependsOn` it). On a fresh Mac these are stubs that open an install dialog. `xcode-tools` doesn't exist on Linux.
+- `linux: ['curl']`: the resource runs an install script (`runInstallScript`). The scripts download with curl and
+  minimal Linux installs don't have it.
+- `linux: ['git']`: the resource runs `git` on Linux (clones itself like rbenv and jenv, or clones repositories).
+  The `git` resource installs it with the package manager. Minimal Linux installs don't have it.
+- `linux: ['unzip']`: the resource unpacks a `.zip` on Linux (aws-cli, terraform, fnm, the JetBrains IDEs). The
+  `unzip` resource installs it, like `curl` it is never removed.
 - Resources that only write files, run `defaults` or download binaries/dmg/pkg require nothing.
-- Always use the helper (or an `Utils.isMacOS()` conditional): `xcode-tools` doesn't exist on Linux.
-- `src/utils/requires.test.ts` scans the resource sources and fails if a resource uses brew or git without declaring it.
+- A required type is also applied before the resource, so don't repeat it in `dependencies`. `dependencies` stay a plain
+  list on every OS: they only order resources that are in the config.
+- `src/utils/requires.test.ts` reads every resource's requires with `describeResources()` and fails if a resource uses
+  brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
+  curl, git without requiring git, or unzip without requiring unzip.
 
 ### Return Semantics in refresh()
 
@@ -813,6 +941,18 @@ config and the example configs. The README covers what they can't:
   descriptions), no "not X but Y", no filler or marketing words. Plain Markdown only (no MDX components or frontmatter).
 - Check every claim against the code.
 
+### Icons
+
+Each resource folder can have an `icon.svg`: the tool's logo, shown on a white tile on the registry pages (main-site
+and the dashboard). Resources without one use the closest `icon.svg` in a parent folder (`github-cli-auth` uses
+`github-cli/icon.svg`, every `git/` resource the Git logo), else letters. Most come from Simple Icons (CC0, brand
+colors): `curl -o icon.svg https://cdn.simpleicons.org/<slug>`. Leave it out when the tool has no logo there (asdf,
+VS Code, OpenSSH): letters look better than a lookalike.
+
+`src/resources/icons.ts` finds them and `icons.test.ts` checks that each is a small plain SVG (no scripts, styles,
+links or images, under 8 KB). The deploy uploads them to `plugins.codifycli.com/<name>/icons/<hash>.svg` (named by
+content, skipped when already there) and stores the URL in `registry_resources.icon_url`.
+
 ### Categories, groups and registry metadata
 
 Every resource sets its registry metadata in the `registry` group of `getSettings()`:
@@ -849,7 +989,9 @@ Declare an alternative on one side only: the build lists it on both (fnm also sh
 `resources` must be exactly the resources in the folder, in setup order. Groups don't nest, so a resource is in at most
 one group. `src/resources/groups.test.ts` checks the metadata and the groups.
 
-The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, `import` and `destroy` to
+The build adds the `registry` fields, `group`, `requires`, `primaryParameters`, `suggestParameters` (the parameters with
+suggestions from the user's machine: folders, files, versions, `suggest` hooks; the dashboard asks the connected CLI for
+them), `import` and `destroy` to
 `dist/metadata.json` (the deploy uploads them, the dashboard reads them) and writes
 `dist/catalog.json` with the category names and the groups. Each group there also has `needs`: for every member, the
 other members it depends on or requires (the diagram on the group page).

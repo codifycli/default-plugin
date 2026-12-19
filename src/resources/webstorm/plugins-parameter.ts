@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { WebStormConfig } from './webstorm.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export const MACOS_APP_PATH = '/Applications/WebStorm.app';
 export const MACOS_BINARY = `${MACOS_APP_PATH}/Contents/MacOS/webstorm`;
@@ -111,7 +112,7 @@ async function readPluginIdFromDir(pluginDir: string): Promise<string | null> {
         return aMatch - bMatch;
       });
     for (const entry of jars) {
-      const result = await $.spawnSafe(`unzip -p "${path.join(libDir, entry)}" META-INF/plugin.xml`);
+      const result = await $.spawnSafe(`unzip -p ${shellArg(path.join(libDir, entry))} META-INF/plugin.xml`);
       if (result.status !== SpawnStatus.SUCCESS || !result.data) continue;
       const match = result.data.match(/<id>([^<]+)<\/id>/);
       if (match) return match[1].trim();
@@ -199,7 +200,7 @@ export class PluginsParameter extends ArrayStatefulParameter<WebStormConfig, str
     const $ = getPty();
     const binary = getWebStormBinary();
     try {
-      await $.spawn(`"${binary}" installPlugins ${item}`, { interactive: true });
+      await $.spawn(`${shellArg(binary)} installPlugins ${shellArg(item)}`, { interactive: true });
     } catch (e: unknown) {
       const msg = (e instanceof Error ? e.message : String(e)).toLowerCase();
       if (msg.includes('already installed')) return;

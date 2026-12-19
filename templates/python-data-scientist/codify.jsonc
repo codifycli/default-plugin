@@ -15,6 +15,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should your data science workspace live?",
     "description": "Codify writes a requirements.txt here and installs it into a virtualenv (.venv).",
     "default": "~/projects/data-science"
@@ -31,6 +32,7 @@
   {
     "type": "variable",
     "name": "exampleRepoDirectory",
+    "valueType": "directory",
     "label": "Where should it be cloned?",
     "description": "Keep it inside the workspace so `dslab` (JupyterLab) can open its notebooks.",
     "default": "${{ projectDirectory }}/PythonDataScienceHandbook",

@@ -1,0 +1,11 @@
+{
+  "id": "libvirt",
+  "name": "libvirt",
+  "homepage": "https://libvirt.org",
+  "description": "libvirt is the standard way to run virtual machines on Linux. It manages VMs that run on KVM, the hypervisor built into the Linux kernel, through QEMU. You control it with the virsh command, create VMs with virt-install, and see and open them in the virt-manager app. People use it for Linux and Windows VMs on a Linux desktop or server, close to native speed.",
+  "howItFits": "libvirt installs QEMU/KVM, the libvirt daemon, virsh and virt-install, and optionally virt-manager. Each libvirt-vm then creates one VM, either from a distro's cloud image that boots ready to use with your user and SSH keys, or from an installer ISO, and sets its memory, CPUs and disk size.",
+  "resources": [
+    "libvirt",
+    "libvirt-vm"
+  ]
+}

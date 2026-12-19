@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { Utils } from '@codifycli/plugin-core';
 import { PluginTester } from '@codifycli/plugin-test';
 import * as path from 'node:path';
 import * as fs from 'node:fs/promises';
@@ -8,6 +9,8 @@ import { ResourceOperation } from '@codifycli/schemas';
 
 describe('Ssh config tests', () => {
   const pluginPath = path.resolve('./src/index.ts');
+  // UseKeychain is Apple's addition to OpenSSH: Codify only writes it on macOS (ssh on Linux refuses it)
+  const useKeychain = Utils.isMacOS() ? '\n  UseKeychain yes' : '';
 
   it('Can generate a new .ssh/config file if it doesn\'t exist', { timeout: 300000 }, async () => {
 
@@ -39,9 +42,8 @@ describe('Ssh config tests', () => {
   IdentityFile id_ed25519
 
 Host github.com
-  AddKeysToAgent yes
-  UseKeychain yes
   IgnoreUnknown UseKeychain
+  AddKeysToAgent yes${useKeychain}
   IdentityFile ~/.ssh/id_ed25519`)
       }
     })
@@ -87,8 +89,7 @@ Match User bob,joe,phil
   PasswordAuthentication yes
 
 Host github.com
-  AddKeysToAgent yes
-  UseKeychain yes`
+  AddKeysToAgent yes${useKeychain}`
         )
       }
     })
@@ -158,8 +159,7 @@ Match User bob,joe,phil
   PasswordAuthentication yes
 
 Host github.com
-  AddKeysToAgent yes
-  UseKeychain yes
+  AddKeysToAgent yes${useKeychain}
 
 Host new.com_2
   AddKeysToAgent yes

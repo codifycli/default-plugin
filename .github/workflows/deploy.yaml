@@ -1,7 +1,7 @@
 # Deploys the plugin from any branch: Actions > Deploy > Run workflow, or a `/deploy <version> [overwrite]` comment on a
 # pull request (deploy-comment.yaml).
-# Builds on macOS (the registry's `requires` only exist in a macOS build), uploads the bundle to R2 and updates the
-# registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
+# Builds on Linux (the registry metadata is still collected as on macOS, see scripts/as-macos.mjs), uploads the bundle
+# to R2 and updates the registry (scripts/deploy.ts). A version containing "beta" is a beta deploy: the registry's latest version is not
 # changed and the resources are uploaded as prerelease. A production deploy from main also tags the commit <version>
 # (like the earlier tags, no "v") and drafts a GitHub release with the bundle attached (github_release input).
 #
@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   deploy:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: read
     env:

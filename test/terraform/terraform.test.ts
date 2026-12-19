@@ -61,4 +61,29 @@ describe('Terraform tests', async () => {
       }
     })
   })
+
+  it('Keeps a Terraform inside a range and upgrades one outside it', { timeout: 300000 }, async () => {
+    await PluginTester.install(pluginPath, [{ type: 'terraform', version: '1.4.2' }]);
+
+    await PluginTester.fullTest(pluginPath, [{ type: 'terraform', version: '>=1.4' }], {
+      skipUninstall: true,
+      validateApply: async () => {
+        // 1.4.2 is inside the range, so it stays
+        expect((await testSpawn('terraform -v')).data).to.include('1.4.2')
+      },
+      validateImport: (results) => {
+        expect(results[0]?.parameters.version).toBe('>=1.4');
+      },
+    })
+
+    await PluginTester.fullTest(pluginPath, [{ type: 'terraform', version: '>=1.5' }], {
+      validateApply: async () => {
+        // Outside the range: the newest release is installed
+        expect((await testSpawn('terraform -v')).data).not.to.include('1.4.2')
+      },
+      validateDestroy: async () => {
+        expect(await testSpawn('terraform -v')).toMatchObject({ status: SpawnStatus.ERROR });
+      }
+    })
+  })
 })

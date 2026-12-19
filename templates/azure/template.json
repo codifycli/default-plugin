@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "azure",
+  "displayName": "Azure developer setup",
+  "description": "Get the Azure CLI installed and signed in, with the extensions you use and optional tools for AKS, containers and Terraform.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "azure",
+    "azure-cli",
+    "aks",
+    "cloud",
+    "terraform"
+  ],
+  "documentId": "126f4ded-b547-4617-8f14-1260b08cfe4f"
+}

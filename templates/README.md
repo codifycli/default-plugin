@@ -5,7 +5,7 @@ The official Codify templates, published as `@codify/<name>`. Each folder is one
 | File | What it is |
 |---|---|
 | `codify.jsonc` | The config. The header comment is the long description on the dashboard, and `// ### Title` comments split it into sections. |
-| `template.json` | The template page: `displayName`, `description` (one sentence, under 160 characters), `version`, `category`, `tags`, `changelog` and the dashboard `documentId`. |
+| `template.json` | The template page: `displayName`, `description` (one sentence, under 160 characters), `version`, `category`, `tags`, `changelog`, the dashboard `documentId` and, only when the systems worked out from the config are wrong, `os`. |
 | `README.md` | Optional. The README on the template page. |
 
 ## Changing a template

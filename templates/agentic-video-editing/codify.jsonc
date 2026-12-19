@@ -32,6 +32,7 @@
   {
     "type": "variable",
     "name": "remotionDirectory",
+    "valueType": "directory",
     "label": "Where should the Remotion project go?",
     "default": "~/videos/remotion-studio",
     "when": { "remotionStarter": true }
@@ -42,6 +43,14 @@
     "level": "warning",
     "title": "Before you start",
     "message": "Claude Code will be allowed to run ffmpeg, whisper-cli, auto-editor and the other media tools without asking. Keep your source footage backed up and work on copies."
+  },
+  {
+    "type": "notice",
+    "name": "claude-md",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Your global CLAUDE.md gets replaced",
+    "message": "Codify writes the video editing rules to ~/.claude/CLAUDE.md and replaces whatever that file holds now. Copy it somewhere first if you wrote your own. Uninstalling the template deletes the file."
   },
 
   // ### Media command-line tools
@@ -78,8 +87,8 @@
   },
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts"     // for Remotion and MCP servers
+    "nodeVersions": ["current", "^20.19 || ^22.13 || >=24"],
+    "global": "current"     // for Remotion and MCP servers
   },
 
   // ### Speech model for whisper.cpp

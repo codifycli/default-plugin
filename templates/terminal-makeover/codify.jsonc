@@ -1,0 +1,171 @@
+// ### Terminal makeover
+//
+// A new terminal is plain on purpose: a bare prompt, a short history that each window keeps to itself, and tab
+// completion that gives up when you get the case wrong. Fixing that by hand means copying snippets into ~/.zshrc,
+// cloning a few plugins and hoping they load in the right order.
+//
+// This template does it in one go. It asks how you want your prompt to look: Oh My Zsh, the popular zsh framework,
+// with a theme and the two plugins most people add first (autosuggestions from your history, and syntax highlighting
+// that turns a mistyped command red before you press enter), or a light prompt that shows the folder and git branch
+// without installing anything. It can also keep a long history shared between windows, search it with the arrow keys,
+// make tab completion forgiving, load each project's .env file when you cd into it (direnv), and add a few short
+// aliases for moving around.
+//
+// Your own lines in ~/.zshrc and ~/.bashrc stay. Everything Codify adds can be removed again with codify destroy.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "promptStyle",
+    "valueType": "enum",
+    "label": "How should your prompt look?",
+    "description": "Oh My Zsh is a zsh framework with themes and plugins, including suggestions from your history as you type and syntax highlighting. It needs zsh, the default shell on macOS. Simple prompt adds the folder and git branch to the prompt you have, in zsh or bash, without installing anything. Pick Keep my prompt if you already like yours.",
+    "options": ["Oh My Zsh (recommended)", "Simple prompt", "Keep my prompt"],
+    "default": "Oh My Zsh (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "betterHistory",
+    "valueType": "boolean",
+    "label": "Better history and tab completion? (recommended)",
+    "description": "Keeps 100,000 commands of history shared between open terminals, makes the up and down arrows search history for what you've typed, and makes tab completion ignore upper and lower case.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "projectEnv",
+    "valueType": "boolean",
+    "label": "Load each project's .env file when you cd into it? (recommended)",
+    "description": "Installs direnv, which sets a project's variables (from .env or .envrc) when you enter its folder and unsets them when you leave. Skip it if you don't keep settings in .env files.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "codeFolder",
+    "label": "Where do you keep your own projects?",
+    "description": "direnv loads .env files in this folder without asking first. Elsewhere it waits for you to run direnv allow, so code you clone from strangers can't run in your shell. Ex: ~/projects",
+    "default": "~/projects",
+    "when": { "projectEnv": true }
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases? (recommended)",
+    "description": "ll and la for detailed file lists, .. and ... to go up one or two folders, c to clear the screen, and reload to load your shell config again after editing it.",
+    "default": true
+  },
+
+  // ### Prompt
+  // Oh My Zsh is zsh only, so its block is macOS and Linux alike but only helps when zsh is your shell. Linux users get a
+  // notice below with the command to switch. The custom plugins are cloned into ~/.oh-my-zsh/custom/plugins.
+  {
+    "type": "oh-my-zsh",
+    "theme": "robbyrussell",
+    "plugins": ["git", "z"],
+    "customPlugins": [
+      { "name": "zsh-autosuggestions", "url": "https://github.com/zsh-users/zsh-autosuggestions" },
+      { "name": "zsh-syntax-highlighting", "url": "https://github.com/zsh-users/zsh-syntax-highlighting" }
+    ],
+    "updateMode": "reminder",
+    "when": { "promptStyle": "Oh My Zsh (recommended)" }
+  },
+
+  // ### History, completion and the simple prompt
+  // shell-tweaks is a single resource, so each mix of answers gets its own block. It leaves the prompt alone when
+  // Oh My Zsh draws it.
+  {
+    "type": "shell-tweaks",
+    "showPath": true,
+    "showGitBranch": true,
+    "showExitStatus": true,
+    "betterHistory": true,
+    "historySearch": true,
+    "smartCompletion": true,
+    "when": { "promptStyle": "Simple prompt", "betterHistory": true },
+    "dependsOn": ["oh-my-zsh"]
+  },
+  {
+    "type": "shell-tweaks",
+    "showPath": true,
+    "showGitBranch": true,
+    "showExitStatus": true,
+    "when": { "promptStyle": "Simple prompt", "betterHistory": false }
+  },
+  {
+    "type": "shell-tweaks",
+    "betterHistory": true,
+    "historySearch": true,
+    "smartCompletion": true,
+    "when": { "promptStyle": { "not": "Simple prompt" }, "betterHistory": true },
+    "dependsOn": ["oh-my-zsh"]
+  },
+
+  // ### Project variables (optional)
+  {
+    "type": "direnv",
+    "loadDotenv": true,
+    "trustedDirectories": ["${{ codeFolder }}"],
+    "when": { "projectEnv": true },
+    "dependsOn": ["oh-my-zsh"]
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lh" },
+      { "alias": "la", "value": "ls -lah" },
+      { "alias": "..", "value": "cd .." },
+      { "alias": "...", "value": "cd ../.." },
+      { "alias": "c", "value": "clear" },
+      { "alias": "reload", "value": "exec $SHELL -l" }
+    ],
+    "when": { "shellAliases": true },
+    "dependsOn": ["oh-my-zsh"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "zsh-on-linux",
+    "stage": "plan",
+    "level": "info",
+    "title": "Oh My Zsh runs in zsh",
+    "message": "Most Linux systems start bash, so Oh My Zsh won't show up until zsh is your shell. After the apply, switch with `chsh -s $(which zsh)` and log out and back in.",
+    "os": ["linux"],
+    "when": { "promptStyle": "Oh My Zsh (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "terminal-ready-omz",
+    "level": "success",
+    "title": "Your terminal got a makeover",
+    "message": "Open a new terminal to see it. Start typing a command you've run before and accept the grey suggestion with the right arrow. Try another theme by changing `ZSH_THEME` in `~/.zshrc` (the list is at github.com/ohmyzsh/ohmyzsh/wiki/Themes), or change `theme` in your Codify config.",
+    "when": { "promptStyle": "Oh My Zsh (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "terminal-ready-simple",
+    "level": "success",
+    "title": "Your terminal got a makeover",
+    "message": "Open a new terminal to see it. `cd` into a git repository and the branch shows up in your prompt, and the arrow turns red when a command fails. The settings live in a marked block in your shell RC file.",
+    "when": { "promptStyle": "Simple prompt" }
+  },
+  {
+    "type": "notice",
+    "name": "terminal-ready-keep",
+    "level": "success",
+    "title": "Your terminal is set up",
+    "message": "Open a new terminal for the changes to take effect. Your prompt is untouched.",
+    "when": { "promptStyle": "Keep my prompt" }
+  },
+  {
+    "type": "notice",
+    "name": "direnv",
+    "level": "info",
+    "title": "Try direnv",
+    "message": "Put `export HELLO=world` in `${{ codeFolder }}/<project>/.envrc` (or `HELLO=world` in a `.env`), then `cd` into the project and run `echo $HELLO`. Projects outside `${{ codeFolder }}` need `direnv allow` once.",
+    "when": { "projectEnv": true }
+  }
+]

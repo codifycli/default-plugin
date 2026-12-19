@@ -66,7 +66,7 @@
     "name": "shellAliases",
     "valueType": "boolean",
     "label": "Add shell aliases?",
-    "description": "cmc configures the project in the current folder into ./build with Ninja (and vcpkg's libraries if you picked vcpkg), cmb builds it, ctt runs its tests, plus ll for a detailed file list.",
+    "description": "cmc configures the project in the current folder into ./build with Ninja and the libraries of the package manager you picked (with Conan it runs conan install first), cmb builds it, ctt runs its tests, plus ll for a detailed file list.",
     "default": false
   },
 
@@ -164,11 +164,18 @@
     "value": "cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_TOOLCHAIN_FILE=$VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake",
     "when": { "shellAliases": true, "packageManager": "vcpkg (recommended)" }
   },
+  // Conan writes its toolchain into ./build, and its default profile builds Release, so CMake has to match.
+  {
+    "type": "alias",
+    "alias": "cmc",
+    "value": "conan install . --output-folder=build --build=missing && cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DCMAKE_BUILD_TYPE=Release -DCMAKE_TOOLCHAIN_FILE=$PWD/build/conan_toolchain.cmake",
+    "when": { "shellAliases": true, "packageManager": "Conan" }
+  },
   {
     "type": "alias",
     "alias": "cmc",
     "value": "cmake -S . -B build -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=ON",
-    "when": { "shellAliases": true, "packageManager": { "not": "vcpkg (recommended)" } }
+    "when": { "shellAliases": true, "packageManager": "None" }
   },
 
   // ### Next steps

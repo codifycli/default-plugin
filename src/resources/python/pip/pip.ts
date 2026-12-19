@@ -12,7 +12,8 @@ import {
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 
 import { PipInstallFilesParameter } from './install-files.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
+import { untildify } from '../../../utils/untildify.js';
 
 export const schema = z.object({
   virtualEnv: z.string().optional().describe('Virtual environment to install into. Without it, packages go to the active Python.'),
@@ -75,7 +76,7 @@ export class Pip extends Resource<PipResourceConfig> {
   getSettings(): ResourceSettings<PipResourceConfig> {
     return {
       id: 'pip',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -206,7 +207,7 @@ export class Pip extends Resource<PipResourceConfig> {
     });
 
     await $.spawn(
-      Pip.withVirtualEnv(`pip install ${packagesToInstall.join(' ')}`, virtualEnv),
+      Pip.withVirtualEnv(`pip install ${shellArgs(packagesToInstall)}`, virtualEnv),
       { interactive: true }
     )
   }
@@ -222,7 +223,7 @@ export class Pip extends Resource<PipResourceConfig> {
     });
 
     await $.spawn(
-      Pip.withVirtualEnv(`pip uninstall -y ${packagesToUninstall.join(' ')}`, virtualEnv),
+      Pip.withVirtualEnv(`pip uninstall -y ${shellArgs(packagesToUninstall)}`, virtualEnv),
       { interactive: true }
     )
   }
@@ -268,6 +269,6 @@ export class Pip extends Resource<PipResourceConfig> {
       return command;
     }
 
-    return `( set -e; source ${virtualEnv}/bin/activate; ${command}; deactivate )`;
+    return `( set -e; source ${shellArg(`${untildify(virtualEnv)}/bin/activate`)}; ${command}; deactivate )`;
   }
 }

@@ -6,7 +6,7 @@ This resource installs version 2 of the AWS CLI. To give it credentials, add an 
 
 ## How it works
 
-On Apple silicon Macs with Homebrew, Codify installs the `awscli` formula. On other Macs, it installs Amazon's official `.pkg`. On Linux, it downloads Amazon's installer for your CPU and runs it. The resource has no parameters:
+On Apple silicon Macs, Codify installs the `awscli` formula with Homebrew, which it sets up first when it's missing. On Intel Macs it installs Amazon's official `.pkg`. On Linux, it downloads Amazon's installer for your CPU and runs it. The resource has no parameters:
 
 ```json
 [

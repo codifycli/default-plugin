@@ -1,0 +1,12 @@
+{
+  "id": "netlify",
+  "name": "Netlify",
+  "homepage": "https://www.netlify.com",
+  "description": "Netlify hosts websites. You hand it a project, it builds the site and serves it from servers around the world, with a free netlify.app address and HTTPS. It is popular for static sites and frameworks like Astro, Hugo, Gatsby and Next.js, and comes with extras like form handling and preview deploys for pull requests.",
+  "howItFits": "netlify installs the Netlify CLI with npm, so Node.js has to be set up first (nvm, fnm or asdf). netlify-auth logs it in through the browser. netlify-site comes last: it creates a site on Netlify, builds a project folder and deploys it, usually a folder you cloned with git-repository earlier in the same config.",
+  "resources": [
+    "netlify",
+    "netlify-auth",
+    "netlify-site"
+  ]
+}

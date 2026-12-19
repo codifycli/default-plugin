@@ -6,6 +6,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should Hermes Agent be cloned?",
     "default": "~/projects/hermes-agent"
   },

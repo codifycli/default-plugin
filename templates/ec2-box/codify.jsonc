@@ -10,7 +10,7 @@
 // It asks which AWS profile and region to use, a name for the box, its size, its operating system and the script to
 // run. You need AWS credentials on this machine first (`aws configure` or `aws sso login`).
 //
-// When you're done, run `codify destroy aws-ec2-instance` to terminate the box so it stops costing money.
+// When you're done, run `codify uninstall @codify/ec2-box` to terminate the box so it stops costing money.
 [
   // ### Questions
   {
@@ -68,7 +68,7 @@
     "stage": "plan",
     "level": "warning",
     "title": "This launches a server you pay for",
-    "message": "The box costs money by the second while it runs (a t3.small is about $0.02 an hour). Run `codify destroy aws-ec2-instance` when you're done. The profile `${{ awsProfile }}` needs working credentials: run `aws configure` or `aws sso login --profile ${{ awsProfile }}` first."
+    "message": "The box costs money by the second while it runs (a t3.small is about $0.02 an hour). Run `codify uninstall @codify/ec2-box` when you're done. That also deletes ~/.ssh/id_ed25519, so back it up if you use it elsewhere. The profile `${{ awsProfile }}` needs working credentials: run `aws configure` or `aws sso login --profile ${{ awsProfile }}` first."
   },
 
   // ### AWS CLI and SSH key
@@ -93,21 +93,21 @@
     "type": "notice",
     "level": "success",
     "title": "${{ instanceName }} is up",
-    "message": "Connect with the `ssh` command printed above, as the `ubuntu` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "message": "Connect with the `ssh` command printed above, as the `ubuntu` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify uninstall @codify/ec2-box` sends it to the big server farm in the sky.",
     "when": { "image": "ubuntu-24.04" }
   },
   {
     "type": "notice",
     "level": "success",
     "title": "${{ instanceName }} is up",
-    "message": "Connect with the `ssh` command printed above, as the `ec2-user` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "message": "Connect with the `ssh` command printed above, as the `ec2-user` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify uninstall @codify/ec2-box` sends it to the big server farm in the sky.",
     "when": { "image": "amazon-linux-2023" }
   },
   {
     "type": "notice",
     "level": "success",
     "title": "${{ instanceName }} is up",
-    "message": "Connect with the `ssh` command printed above, as the `admin` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify destroy aws-ec2-instance` sends it to the big server farm in the sky.",
+    "message": "Connect with the `ssh` command printed above, as the `admin` user. Your script is running in the background: watch it with `tail -f /var/log/cloud-init-output.log`. Done? `codify uninstall @codify/ec2-box` sends it to the big server farm in the sky.",
     "when": { "image": "debian-12" }
   }
 ]

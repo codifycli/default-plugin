@@ -1,0 +1,15 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "signed-commits",
+  "displayName": "Signed Git commits (Verified on GitHub)",
+  "description": "Sign every Git commit and tag with your SSH key so GitHub shows them as Verified, with the key added to your GitHub account for you.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "git",
+    "github",
+    "ssh",
+    "security"
+  ],
+  "documentId": "0ed3aa0d-c5dc-45bf-960b-441755cbdb36"
+}

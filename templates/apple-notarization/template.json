@@ -3,7 +3,7 @@
   "name": "apple-notarization",
   "displayName": "Sign and notarize Mac apps",
   "description": "Get your Developer ID certificate and notarytool login set up so the Mac apps you share open without Gatekeeper warnings.",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "category": "mobile",
   "tags": [
     "macos",

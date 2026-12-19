@@ -1,13 +1,14 @@
 // ### Node.js runtime
 //
-// Just Node.js, nothing else: the current LTS release through nvm, so you can switch versions per project with
-// `nvm use`. Want an editor, pnpm and your repo cloned too? Use @codify/nodejs-full (Node.js developer setup).
+// Just Node.js, nothing else, through nvm, so you can switch versions per project with `nvm use`. Keeps the Node.js
+// you already have, or installs the current LTS release. Want an editor, pnpm and your repo cloned too? Use
+// @codify/nodejs-full (Node.js developer setup).
 [
-  // Tracks the current LTS release: each apply installs a newer LTS when one is out (older ones are kept).
+  // Keeps the Node.js you already have. With none installed, installs the newest LTS release and makes it the default.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts"
+    "nodeVersions": ["current"],
+    "global": "current"
   },
   {
     "type": "notice",

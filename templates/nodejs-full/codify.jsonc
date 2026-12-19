@@ -1,6 +1,6 @@
 // ### Node.js developer setup
 //
-// A complete JavaScript machine: Node.js LTS with pnpm, plus a few optional extras: Git and GitHub, a code editor,
+// A complete JavaScript machine: Node.js with pnpm, plus a few optional extras: Git and GitHub, a code editor,
 // an AI coding agent, a web browser and shell aliases. Git, the editor, the browser and shell aliases are only set up
 // if you pick them; Claude Code is picked as the AI agent by default.
 // Building a backend? Answer yes to the local databases question and Codify runs PostgreSQL, MySQL, Redis or MongoDB
@@ -77,11 +77,11 @@
   },
 
   // ### Node.js
-  // Tracks the current LTS release: each apply installs a newer LTS when one is out.
+  // Keeps the Node.js you already have. Without one, installs the newest LTS release and makes it the default.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current"],
+    "global": "current",
     "dependsOn": ["apt"]
   },
   {
@@ -162,7 +162,7 @@
     "name": "node-ready",
     "level": "success",
     "title": "Your JavaScript machine is ready",
-    "message": "Node.js LTS and pnpm are installed. Open a new terminal, then start something: `pnpm create vite@latest`."
+    "message": "Node.js and pnpm are installed. Open a new terminal, then start something: `pnpm create vite@latest`."
   },
   {
     "type": "notice",

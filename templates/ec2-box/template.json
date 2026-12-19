@@ -3,7 +3,7 @@
   "name": "ec2-box",
   "displayName": "Launch an EC2 box",
   "description": "Spin up a Linux server on AWS you can SSH into, and have it run your script the first time it boots.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "category": "devops",
   "tags": [
     "aws",

@@ -69,8 +69,8 @@ export class SymlinksResource extends Resource<SymlinksConfig> {
       schema,
       parameterSettings: {
         symlinks: { canModify: true, key: 'path', primary: true },
-        'symlinks[*].path': { type: 'directory' },
-        'symlinks[*].target': { type: 'directory' },
+        'symlinks[*].path': { type: 'file' },
+        'symlinks[*].target': { type: 'file' },
       },
       refreshInput: {
         map(input) {

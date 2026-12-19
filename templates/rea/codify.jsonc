@@ -14,6 +14,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should the REA repository be cloned?",
     "default": "~/projects/rea",
     "when": { "installMode": "source" }
@@ -31,8 +32,8 @@
   // ### Node.js (REA supports Node 22, 24 and 26)
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current", "^22.23.4 || ^24.22.1 || >=26.12.1"],
+    "global": "current",
     "dependsOn": ["apt.linux-packages"]
   },
 
@@ -87,7 +88,7 @@
     "name": "rea-cli-ready",
     "level": "success",
     "title": "REA is installed",
-    "message": "The `rea` command is ready, along with Node LTS.\n\nConnect it to your coding agent (Claude Code, Cursor, Codex…):\n  `rea-agents setup`\nThen restart your agent and ask it to reverse-engineer something nice.\n\nOr analyze an Electron/JS app directly:\n  `rea analyze-javascript-application /absolute/path/to/app --json`\n\nOpen a new terminal first if `rea` isn't found yet.",
+    "message": "The `rea` command is ready, along with Node.js.\n\nConnect it to your coding agent (Claude Code, Cursor, Codex…):\n  `rea-agents setup`\nThen restart your agent and ask it to reverse-engineer something nice.\n\nOr analyze an Electron/JS app directly:\n  `rea analyze-javascript-application /absolute/path/to/app --json`\n\nOpen a new terminal first if `rea` isn't found yet.",
     "when": { "installMode": "cli" }
   },
   {

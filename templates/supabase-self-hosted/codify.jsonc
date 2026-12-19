@@ -8,7 +8,7 @@
   {
     "type": "variable",
     "name": "installDir",
-    "valueType": "text",
+    "valueType": "directory",
     "label": "Where should the Supabase project live?",
     "default": "~/supabase-project"
   },

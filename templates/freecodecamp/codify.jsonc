@@ -6,6 +6,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should freeCodeCamp be cloned?",
     "default": "~/projects/freeCodeCamp"
   },
@@ -31,13 +32,22 @@
   {
     "type": "docker"
   },
+  // Installing Docker Desktop doesn't start it. Open it and wait until the Docker daemon answers.
+  {
+    "type": "action",
+    "name": "docker-running-macos",
+    "condition": "docker info >/dev/null 2>&1",
+    "action": "open -a Docker && until docker info >/dev/null 2>&1; do sleep 3; done",
+    "os": ["macOS"],
+    "dependsOn": ["docker"]
+  },
 
-  // ### Node.js LTS (needs 26+) and pnpm
+  // ### Node.js (needs 26+) and pnpm
   // pnpm switches itself to the version pinned in the repo's package.json.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current", ">=26"],
+    "global": "current",
     "dependsOn": ["apt.linux-packages"]
   },
   {
@@ -64,12 +74,13 @@
   },
 
   // ### Start MongoDB + Mailpit
+  // Skipped only when Mailpit answers and MongoDB's replica set is initiated. Running it again is harmless.
   // On Linux a fresh Docker install only lets root use the socket until you log in again, so this runs as root there.
   {
     "type": "action",
     "name": "fcc-services-linux",
     "action": "docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up -d --wait db mailpit && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up setup",
-    "condition": "curl -s -o /dev/null http://127.0.0.1:8025",
+    "condition": "curl -s -o /dev/null http://127.0.0.1:8025 && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml exec -T db mongosh --quiet --eval 'quit(rs.status().ok ? 0 : 1)'",
     "requiresRoot": true,
     "cwd": "${{ projectDirectory }}",
     "os": ["linux"],
@@ -79,10 +90,10 @@
     "type": "action",
     "name": "fcc-services-macos",
     "action": "docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up -d --wait db mailpit && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml up setup",
-    "condition": "curl -s -o /dev/null http://127.0.0.1:8025",
+    "condition": "curl -s -o /dev/null http://127.0.0.1:8025 && docker compose -f docker/docker-compose.yml -f docker/docker-compose.ports.yml exec -T db mongosh --quiet --eval 'quit(rs.status().ok ? 0 : 1)'",
     "cwd": "${{ projectDirectory }}",
     "os": ["macOS"],
-    "dependsOn": ["docker", "git-repository.freecodecamp"]
+    "dependsOn": ["action.docker-running-macos", "git-repository.freecodecamp"]
   },
 
   // ### Install dependencies and seed

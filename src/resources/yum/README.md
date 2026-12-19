@@ -28,5 +28,6 @@ yum is never removed. `codify destroy yum` asks which of the listed packages to 
 
 ## Notes
 
+- Codify only offers yum on Fedora, RHEL, CentOS and Amazon Linux, and refuses a config that uses it on another distribution it recognizes. Rocky Linux and AlmaLinux aren't recognized yet, so they aren't checked.
 - Installing packages needs root. Codify asks for your password when it needs it.
 - On Fedora and RHEL 8 or later, use [dnf](https://codifycli.com/resources/dnf), which replaced yum. On Debian and Ubuntu, use [apt](https://codifycli.com/resources/apt).

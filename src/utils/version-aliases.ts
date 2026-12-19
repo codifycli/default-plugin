@@ -127,7 +127,9 @@ export function versionsArraySchema(supported: readonly VersionAlias[], descript
     )
     .describe(
       `${description} Use ${keywords} to track the newest ${supported.includes('lts') ? 'release or the newest LTS release' : 'release'}: `
-      + 'each apply installs it when a newer one is out, and older installs are kept.'
+      + 'each apply installs it when a newer one is out, and older installs are kept. '
+      + `"current" keeps what's installed and only installs the newest ${supported.includes('lts') ? 'LTS ' : ''}release when nothing is. `
+      + 'A range like ">=22.12" or "^3.11" is met by any installed version inside it.'
       + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} isn't supported.` : ''),
     );
 }
@@ -145,7 +147,9 @@ export function globalVersionSchema(supported: readonly VersionAlias[], descript
       { message: `Unsupported version keyword. Supported keywords: ${keywords}` },
     )
     .describe(
-      `${description} ${supported.map((a) => `"${a}"`).join(' and ')} ${supported.length > 1 ? 'mean' : 'means'} the same version as in the versions list.`
+      `${description} ${supported.map((a) => `"${a}"`).join(' and ')} ${supported.length > 1 ? 'mean' : 'means'} the same version as in the versions list. `
+      + '"current" keeps the default you have, unless a range in the versions list rules it out. '
+      + 'A range like ">=22.12" keeps a default inside it.'
       + (unsupported.length > 0 ? ` ${unsupported.map((a) => `"${a}"`).join(', ')} isn't supported.` : ''),
     );
 }
@@ -163,8 +167,9 @@ export interface NodeReleaseLine {
  * Prereleases (v27.0.0-alpha.0) and non version lines (system, N/A) are skipped.
  */
 export function parseNodeReleaseList(output: string): NodeReleaseLine[] {
+  // Split on \r\n too: `.` doesn't match \r, so a line ending in one would never match and the list would come out empty
   return output
-    .split('\n')
+    .split(/\r?\n/)
     .map((line) => {
       const match = line.match(/v(\d+\.\d+\.\d+)(?=\s|$)(.*)$/);
       if (!match) {

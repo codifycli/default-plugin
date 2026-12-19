@@ -15,11 +15,12 @@ import os from 'node:os';
 import path from 'node:path';
 import { nanoid } from 'nanoid';
 
+import { shellArg, assertSafeUnquotedPath } from '../../utils/shell-escape.js';
 import { untildify } from '../../utils/untildify.js';
 import { CasksParameter } from './casks-parameter.js'
 import { FormulaeParameter } from './formulae-parameter.js';
 import { TapsParameter } from './tap-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { downloadFile, runInstallScript } from '../../utils/download.js';
 
 export const schema = z.object({
   formulae: z.array(z.string()).optional().describe('Formulae (command line tools) to install (e.g. ["jq", "ripgrep"]).'),
@@ -65,7 +66,7 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
       schema,
       operatingSystems: [OS.Darwin, OS.Linux],
       id: 'homebrew',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'], linux: ['curl'] },
       parameterSettings: {
         taps: { stateful: new TapsParameter(), order: 1 },
         formulae: { stateful: new FormulaeParameter(), order: 2, primary: true, destroyItems: true },
@@ -105,16 +106,14 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
   }
 
   override async create(plan: CreatePlan<HomebrewConfig>): Promise<void> {
-    const $ = getPty();
 
     if (plan.desiredConfig.directory) {
       return this.installBrewInCustomDir(plan.desiredConfig.directory)
     }
 
 
-    await $.spawn(
-      '/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"',
-      {
+    await runInstallScript('https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh', {
+      shell: '/bin/bash',
         requiresSudoAskpass: true,
         env: {
           NONINTERACTIVE: 1,
@@ -150,7 +149,7 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
           },
         })
     } else {
-      await $.spawn(`rm -rf ${homebrewDirectory}`, { requiresRoot: true });
+      await $.spawn(`rm -rf ${shellArg(homebrewDirectory)}`, { requiresRoot: true });
     }
 
     // Delete eval from .zshrc
@@ -169,7 +168,10 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
 
     // Un-tar brew in a custom dir: https://github.com/Homebrew/brew/blob/664d0c67d5947605c914c4c56ebcfaa80cb6eca0/docs/Installation.md#untar-anywhere
     // the location where brew is first activated is where it will be installed
-    await $.spawn('curl -L https://github.com/Homebrew/brew/tarball/master | tar xz --strip 1', { cwd: absoluteDir })
+    const tarball = path.join(absoluteDir, 'brew.tar.gz');
+    await downloadFile('https://github.com/Homebrew/brew/tarball/master', tarball);
+    await $.spawn('tar xzf brew.tar.gz --strip 1', { cwd: absoluteDir });
+    await fs.rm(tarball, { force: true });
 
     // Activate brew to install it in the directory
     await $.spawn(
@@ -178,7 +180,8 @@ export class HomebrewResource extends Resource<HomebrewConfig> {
         interactive: true
       })
 
-    // Update shell startup scripts
+    // Update shell startup scripts. The directory sits unquoted inside $(...) in the startup file.
+    assertSafeUnquotedPath(absoluteDir, 'Homebrew directory');
     await FileUtils.addToShellRc(`eval "$(${absoluteDir}/bin/brew shellenv)"`);
   }
 

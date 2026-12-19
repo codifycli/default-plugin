@@ -3,7 +3,7 @@
   "name": "hermes-agent",
   "displayName": "Hermes Agent – development setup",
   "description": "Clone Hermes Agent and provision its pinned Python 3.14, Node and pnpm toolchain, ready for `source ./activate && hermes`.",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "category": "github-repos",
   "tags": [
     "hermes",

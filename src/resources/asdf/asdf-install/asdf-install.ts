@@ -13,7 +13,7 @@ import * as fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
 
 const schema = z.object({
   plugin: z
@@ -72,7 +72,7 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
   getSettings(): ResourceSettings<AsdfInstallConfig> {
     return {
       id: 'asdf-install',
-      requires: requiresOnMacOS('xcode-tools'),
+      requires: { macOS: ['xcode-tools'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       dependencies: ['asdf'],
       schema,
@@ -126,7 +126,7 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
       const desiredTools = await this.getToolVersions(parameters.directory);
 
       for (const { plugin, version } of desiredTools) {
-        const { status, data } = await $.spawnSafe(`asdf current ${plugin} --no-header`, { cwd: parameters.directory });
+        const { status, data } = await $.spawnSafe(`asdf current ${shellArg(plugin)} --no-header`, { cwd: parameters.directory });
         if (status === SpawnStatus.ERROR || data.trim() === '') {
           return null;
         }
@@ -143,13 +143,13 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
     }
 
     // Directly check plugin version
-    const versionsQuery = await $.spawnSafe(`asdf list ${parameters.plugin}`);
+    const versionsQuery = await $.spawnSafe(`asdf list ${shellArg(parameters.plugin!)}`);
     if (versionsQuery.status === SpawnStatus.ERROR || versionsQuery.data.trim().includes('No compatible versions installed')) {
       return null;
     }
 
     const latest = parameters.versions?.includes('latest')
-      ? (await $.spawnSafe(`asdf latest ${parameters.plugin}`)).data.trim()
+      ? (await $.spawnSafe(`asdf latest ${shellArg(parameters.plugin!)}`)).data.trim()
       : null;
 
     const versions = versionsQuery.data.split(/\n/)
@@ -172,8 +172,8 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
 
       // Make sure all of the plugins are installed. If not installed, then install them
       for (const { plugin } of desiredTools) {
-        if ((await $.spawnSafe(`asdf list ${plugin}`)).status === SpawnStatus.ERROR) {
-          await $.spawn(`asdf plugin add ${plugin}`, { interactive: true });
+        if ((await $.spawnSafe(`asdf list ${shellArg(plugin)}`)).status === SpawnStatus.ERROR) {
+          await $.spawn(`asdf plugin add ${shellArg(plugin)}`, { interactive: true });
         }
       }
 
@@ -181,7 +181,7 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
       return;
     }
 
-    await $.spawn(`asdf install ${plan.desiredConfig?.plugin} ${plan.desiredConfig.versions?.join(' ')}`, { interactive: true });
+    await $.spawn(`asdf install ${shellArg(plan.desiredConfig.plugin!)} ${shellArgs(plan.desiredConfig.versions ?? [])}`, { interactive: true });
   }
 
   async destroy(plan: DestroyPlan<AsdfInstallConfig>): Promise<void> {
@@ -191,15 +191,15 @@ export class AsdfInstallResource extends Resource<AsdfInstallConfig> {
 
       // Uninstall plugin versions listed in .tool-versions
       for (const { plugin, version } of desiredTools) {
-        await $.spawn(`asdf uninstall ${plugin} ${version === 'latest'? `$(asdf latest ${plugin})` : version}`, { interactive: true });
+        await $.spawn(`asdf uninstall ${shellArg(plugin)} ${version === 'latest'? `"$(asdf latest ${shellArg(plugin)})"` : shellArg(version)}`, { interactive: true });
       }
 
       return;
     }
 
     // Other path is uninstalled through the stateful parameter
-    await $.spawn(`asdf uninstall ${plan.currentConfig?.plugin} ${plan.currentConfig.versions
-      ?.map(version => version === 'latest'? `$(asdf latest ${plan.currentConfig?.plugin})` : version)
+    await $.spawn(`asdf uninstall ${shellArg(plan.currentConfig.plugin!)} ${plan.currentConfig.versions
+      ?.map(version => version === 'latest'? `"$(asdf latest ${shellArg(plan.currentConfig.plugin!)})"` : shellArg(version))
       .join(' ')}`, { interactive: true });
   }
 

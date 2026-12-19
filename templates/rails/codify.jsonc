@@ -1,0 +1,175 @@
+// ### Ruby on Rails developer setup
+//
+// Ruby on Rails is a framework for building web apps in Ruby. It gives you the database layer, routing, views,
+// background jobs and tests in one package, and `rails new` turns an empty folder into a working app. Setting it up
+// by hand takes some work: macOS ships an old system Ruby you shouldn't install gems into, Linux needs a dozen build
+// libraries before Ruby compiles, and a version manager has to be hooked into your shell before `ruby` points at the
+// right place.
+//
+// This template installs rbenv, keeps a Ruby rbenv already has when it's 3.2 or newer or else builds the newest one
+// (rbenv installs the build libraries on Linux), and installs the Rails gem, so `rails new` works in a new terminal.
+// It asks which database your apps use: SQLite needs nothing more, and PostgreSQL runs in Docker. It also offers Git
+// and GitHub (with one of your repos cloned and its gems installed), an editor with the Ruby LSP extension, an AI
+// coding agent and a few short aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "database",
+    "valueType": "enum",
+    "label": "Which database should your Rails apps use?",
+    "description": "SQLite (recommended) is Rails' default since Rails 8 and needs no server: every app keeps its data in a file. PostgreSQL runs in a Docker container on this computer, for apps that use it in production. Docker Desktop is a large download on macOS.",
+    "options": ["SQLite (recommended)", "PostgreSQL"],
+    "default": "SQLite (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub, and can clone one of your Rails apps with its gems installed. You'll be asked for the details next. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets Shopify's Ruby LSP extension (autocomplete, go to definition, formatting). Cursor is VS Code with AI built in. RubyMine is JetBrains' Ruby and Rails IDE (a large download, paid after the trial for commercial use).",
+    "options": ["VS Code", "Cursor", "RubyMine", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to try your app in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "be for bundle exec, rserve for bin/rails server, rcon for bin/rails console, rmig for bin/rails db:migrate and rtest for bin/rails test.",
+    "default": false
+  },
+
+  // ### Ruby and Rails
+  // rbenv builds Ruby from source. On Linux it installs the build libraries itself, and git is needed to fetch rbenv.
+  {
+    "type": "apt",
+    "install": ["git", "curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  // "current" keeps a Ruby rbenv already has when it's 3.2 or newer (Rails 8 needs 3.2). Otherwise the newest Ruby is
+  // built and becomes the default.
+  {
+    "type": "rbenv",
+    "rubyVersions": ["current", ">=3.2"],
+    "global": "current",
+    "gems": ["rails"],
+    "dependsOn": ["apt"]
+  },
+
+  // ### Database
+  // The pg gem ships with its own copy of libpq, so the PostgreSQL client libraries aren't needed.
+  {
+    "type": "template",
+    "source": "@codify/dev-databases",
+    "variables": { "databases": ["PostgreSQL (recommended)"] },
+    "when": { "database": "PostgreSQL" }
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "when": { "setUpGit": true } },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["Shopify.ruby-lsp"],
+    "settings": {
+      "[ruby]": {
+        "editor.defaultFormatter": "Shopify.ruby-lsp",
+        "editor.formatOnSave": true
+      }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["Shopify.ruby-lsp"],
+    "settings": {
+      "[ruby]": {
+        "editor.defaultFormatter": "Shopify.ruby-lsp",
+        "editor.formatOnSave": true
+      }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  { "type": "rubymine", "when": { "editor": "RubyMine" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "Google Chrome (recommended)" }, "when": { "browser": "Google Chrome" } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": ["Firefox", "Brave"] } },
+
+  // ### Shell aliases (optional)
+  // rs and rc are left alone: rs is a real command on macOS.
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "be", "value": "bundle exec" },
+      { "alias": "rserve", "value": "bin/rails server" },
+      { "alias": "rcon", "value": "bin/rails console" },
+      { "alias": "rmig", "value": "bin/rails db:migrate" },
+      { "alias": "rtest", "value": "bin/rails test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "docker-download",
+    "stage": "plan",
+    "level": "info",
+    "title": "Docker Desktop is a large download",
+    "message": "PostgreSQL runs in Docker. On macOS that means installing Docker Desktop (about 1 GB), which asks you to accept its terms the first time it starts.",
+    "os": ["macOS"],
+    "when": { "database": "PostgreSQL" }
+  },
+  {
+    "type": "notice",
+    "name": "rails-ready-sqlite",
+    "level": "success",
+    "title": "All aboard",
+    "message": "Ruby and Rails are installed with rbenv. Open a new terminal, then start an app:\n  `rails new blog && cd blog`\n  `bin/rails server`\nand open http://localhost:3000. SQLite keeps the data in `storage/`, so there's nothing else to start.",
+    "when": { "database": "SQLite (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "rails-ready-postgres",
+    "level": "success",
+    "title": "All aboard",
+    "message": "Ruby and Rails are installed with rbenv, and PostgreSQL is running in Docker. Open a new terminal, then start an app that uses it:\n  `rails new blog --database=postgresql && cd blog`\n  `export DATABASE_URL=postgres://postgres:<your password>@localhost:5432`\n  `bin/rails db:prepare && bin/rails server`\nand open http://localhost:3000.",
+    "when": { "database": "PostgreSQL" }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

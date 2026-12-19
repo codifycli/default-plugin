@@ -11,6 +11,7 @@ import {
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const simulatorSchema = z.object({
   name: z.string().describe('Name of the simulator (e.g. "iPhone 16 Dev").'),
@@ -207,7 +208,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
       if (existingNames.has(sim.name)) continue;
       const runtimeId = this.resolveRuntimeId(sim.runtime, available);
       const { status, data } = await $.spawnSafe(
-        `xcrun simctl create "${sim.name}" "${sim.deviceType}" "${runtimeId}"`,
+        `xcrun simctl create ${shellArg(sim.name)} ${shellArg(sim.deviceType)} ${shellArg(runtimeId)}`,
         { interactive: true },
       );
       if (status !== SpawnStatus.SUCCESS) {
@@ -245,7 +246,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
     const toRemove = previous.filter((p) => !desired.some((d) => d.name === p.name));
     for (const sim of toRemove) {
       const udid = findUdid(sim.name);
-      if (udid) await $.spawn(`xcrun simctl delete "${udid}"`, { interactive: true });
+      if (udid) await $.spawn(`xcrun simctl delete ${shellArg(udid)}`, { interactive: true });
     }
 
     const toAdd = desired.filter((d) => !previous.some((p) => p.name === d.name));
@@ -258,7 +259,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
     for (const sim of toAdd) {
       const runtimeId = this.resolveRuntimeId(sim.runtime, available);
       await $.spawn(
-        `xcrun simctl create "${sim.name}" "${sim.deviceType}" "${runtimeId}"`,
+        `xcrun simctl create ${shellArg(sim.name)} ${shellArg(sim.deviceType)} ${shellArg(runtimeId)}`,
         { interactive: true },
       );
     }
@@ -276,7 +277,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
       for (const devices of Object.values(allDevices)) {
         const match = devices.find((d) => d.name === sim.name);
         if (match) {
-          await $.spawn(`xcrun simctl delete "${match.udid}"`, { interactive: true });
+          await $.spawn(`xcrun simctl delete ${shellArg(match.udid)}`, { interactive: true });
           break;
         }
       }
@@ -360,7 +361,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
     const $ = getPty();
     const platforms = [...new Set(missing.map(runtimeToXcodebuildPlatform))];
     for (const platform of platforms) {
-      await $.spawn(`xcodebuild -downloadPlatform ${platform}`, { stdin: true });
+      await $.spawn(`xcodebuild -downloadPlatform ${shellArg(platform)}`, { stdin: true });
     }
 
     // `xcodebuild -downloadPlatform` only ever fetches the single latest runtime for a
@@ -400,7 +401,7 @@ export class IosSimulatorResource extends Resource<IosSimulatorConfig> {
     const $ = getPty();
     for (const runtimeId of candidateRuntimes) {
       if (!stillInUse.has(runtimeId)) {
-        await $.spawnSafe(`xcrun simctl runtime delete "${runtimeId}"`);
+        await $.spawnSafe(`xcrun simctl runtime delete ${shellArg(runtimeId)}`);
       }
     }
   }

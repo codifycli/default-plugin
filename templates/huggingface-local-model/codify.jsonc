@@ -1,0 +1,113 @@
+// ### Run a Hugging Face model locally
+//
+// [Hugging Face](https://huggingface.co) is where most open AI models are published, along with the fine-tunes people
+// train on top of them. This template runs one of them on your own computer with [Ollama](https://ollama.com), so you
+// can chat with it and call it from your apps without sending anything to a cloud service. It works on macOS, Linux
+// and Windows through WSL.
+//
+// It asks for the model's Hugging Face repo (yours or someone else's) and a short name to run it as. Codify looks at
+// the repo's files and imports whatever is there: a GGUF file, a full fine-tune in safetensors or a LoRA adapter on
+// top of its base model. Private repos and gated models like Llama ask you to sign in to Hugging Face during the apply.
+//
+// You can also give the model a system prompt, and add Open WebUI, a ChatGPT-like chat page in your browser.
+//
+// After the apply, chat with `ollama run <name>`, or point any app that speaks the OpenAI API at
+// `http://localhost:11434/v1`.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "repo",
+    "label": "Which Hugging Face model do you want to run?",
+    "description": "The repo as owner/name, from the model's page on huggingface.co. Ex: your-name/llama-3-support-bot. The default is Llama 3.2 3B, a small model that runs well on most laptops.",
+    "default": "bartowski/Llama-3.2-3B-Instruct-GGUF"
+  },
+  {
+    "type": "variable",
+    "name": "modelName",
+    "label": "What name do you want to run it as?",
+    "description": "A short name for Ollama, used with `ollama run <name>` and in API requests. Letters, numbers, dots, dashes and underscores.",
+    "default": "my-model"
+  },
+  {
+    "type": "variable",
+    "name": "signIn",
+    "valueType": "boolean",
+    "label": "Is it a private repo or a gated model?",
+    "description": "Your own private repos, your organization's, and models like Llama that ask you to accept their terms need you to sign in to Hugging Face. Codify asks you to sign in during the apply. Skip it for public models.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "systemPrompt",
+    "label": "System prompt (optional)",
+    "description": "Instructions the model follows in every conversation. Ex: You answer questions about our product, briefly. Leave it empty to use the model as it is.",
+    "default": ""
+  },
+  {
+    "type": "variable",
+    "name": "chatApp",
+    "valueType": "enum",
+    "label": "How do you want to chat with it?",
+    "description": "Open WebUI is a ChatGPT-like chat page in your browser that keeps your conversations. The terminal option skips it: you chat with `ollama run`, and apps can use the API either way.",
+    "options": ["In the browser with Open WebUI (recommended)", "In the terminal"],
+    "default": "In the browser with Open WebUI (recommended)"
+  },
+
+  // ### Hugging Face
+  { "type": "huggingface-cli" },
+  { "type": "huggingface-cli-auth", "when": { "signIn": true } },
+
+  // ### The model
+  // uv converts fine-tunes Ollama can't convert itself (with llama.cpp) and installs Open WebUI.
+  { "type": "uv" },
+  {
+    "type": "ollama",
+    "huggingfaceModels": [
+      {
+        "repo": "${{ repo }}",
+        "name": "${{ modelName }}",
+        "systemPrompt": "${{ systemPrompt }}",
+        "contextLength": 8192
+      }
+    ]
+  },
+
+  // ### Chat in the browser (optional)
+  { "type": "open-webui", "when": { "chatApp": "In the browser with Open WebUI (recommended)" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "download-size",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This downloads a few gigabytes",
+    "message": "Models are large: a small GGUF is 2 GB, a full fine-tune 15 GB or more before it's converted. The apply can take a while on a slow connection."
+  },
+  {
+    "type": "notice",
+    "name": "sign-in",
+    "stage": "plan",
+    "level": "info",
+    "title": "You'll sign in to Hugging Face",
+    "message": "hf asks whether to sign in with your browser or a token from huggingface.co/settings/tokens. For gated models, accept the terms on the model's page first.",
+    "when": { "signIn": true }
+  },
+  {
+    "type": "notice",
+    "name": "browser-ready",
+    "level": "success",
+    "title": "${{ modelName }} is ready",
+    "message": "Open http://localhost:8080 and create an account (the first one is the admin, and it never leaves your machine), then pick `${{ modelName }}` at the top. The first start takes a minute or two.\n\nPrefer the terminal? `ollama run ${{ modelName }}`\nApps that speak the OpenAI API can use `http://localhost:11434/v1` with model `${{ modelName }}`.",
+    "when": { "chatApp": "In the browser with Open WebUI (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "terminal-ready",
+    "level": "success",
+    "title": "${{ modelName }} is ready",
+    "message": "Chat with it: `ollama run ${{ modelName }}` (type /bye to leave).\n\nApps that speak the OpenAI API can use `http://localhost:11434/v1` with model `${{ modelName }}`. No API key needed, it's your machine.",
+    "when": { "chatApp": "In the terminal" }
+  }
+]

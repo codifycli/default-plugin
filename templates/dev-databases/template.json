@@ -3,7 +3,7 @@
   "name": "dev-databases",
   "displayName": "Local databases in Docker",
   "description": "Run PostgreSQL, MySQL, Redis, MongoDB or a test email inbox on your computer for development, each in its own Docker container.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "backend",
   "tags": [
     "docker",

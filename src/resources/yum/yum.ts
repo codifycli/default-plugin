@@ -51,6 +51,8 @@ export class YumResource extends Resource<YumConfig> {
     return {
       id: 'yum',
       operatingSystems: [OS.Linux],
+      // By name, not LinuxDistro.RPM_BASED: openSUSE uses zypper, and older CLIs don't match families
+      linuxDistros: [LinuxDistro.FEDORA, LinuxDistro.RHEL, LinuxDistro.CENTOS, LinuxDistro.AMAZON_LINUX],
       schema,
       parameterSettings: {
         install: { stateful: new YumInstallParameter(), primary: true, destroyItems: true },

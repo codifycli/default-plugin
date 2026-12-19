@@ -10,7 +10,7 @@ On macOS, goenv is installed with Homebrew. On Linux, Codify clones it from GitH
 
 - `goVersions` are installed with `goenv install`. The `latest` keyword tracks the newest release, and each apply installs it when a newer one is out (older installs are kept). `lts` isn't supported.
 - `global` sets the default Go version and accepts `latest` too. Codify uses `goenv use --global` with goenv 3 (what Homebrew installs) and `goenv global` with goenv 2.
-- `packages` are installed with `go install` using the global Go version. Use the full module path with a version, as `go install` expects.
+- `packages` are installed with `go install` using the global Go version. Use the full module path with a version, as `go install` expects. Codify then runs `goenv rehash`, so goenv's shims find the new programs in a new terminal.
 
 ```json
 [

@@ -16,14 +16,17 @@ import semver from 'semver';
 
 import { HashicorpReleaseInfo, HashicorpReleasesAPIResponse, TerraformVersionInfo } from './terraform-types.js';
 import { codifySpawn } from '../../utils/codify-spawn.js';
+import { assertSafeUnquotedPath, shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
   directory: z.string().optional().describe('Directory to install the terraform binary into. Defaults to /usr/local/bin.'),
-  version: z.string().optional().describe('Terraform version to install (e.g. 1.10.3). Defaults to the latest release.'),
+  version: z.string().optional().describe('Terraform version to install: a release (1.10.3, or 1.10 for the newest 1.10.x), a range like ">=1.4" (any installed version inside it is kept, otherwise the newest release inside it is installed), "latest" (upgraded when a new release is out) or "current" (keeps the installed version). Defaults to the latest release.'),
 })
   .describe('Installs the Terraform CLI, HashiCorp\'s infrastructure as code tool, optionally a specific version.');
 
 const TERRAFORM_RELEASES_API_URL = 'https://api.releases.hashicorp.com/v1/releases/terraform';
+const TERRAFORM_RELEASES_INDEX_URL = 'https://releases.hashicorp.com/terraform/index.json';
 const TERRAFORM_RELEASE_INFO_API_URL = (version: string) => `https://api.releases.hashicorp.com/v1/releases/terraform/${version}`;
 
 export type TerraformConfig = z.infer<typeof schema>;
@@ -56,6 +59,7 @@ export class TerraformResource extends Resource<TerraformConfig> {
   getSettings(): ResourceSettings<TerraformConfig> {
     return {
       id: 'terraform',
+      requires: { linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -64,12 +68,17 @@ export class TerraformResource extends Resource<TerraformConfig> {
         },
         version: {
           type: 'version',
+          // plugin-core resolves ranges and keywords with these before create, so create gets a release number
+          latest: async () => (await this.getLatestTerraformInfo()).version,
+          exists: (version) => this.releaseExists(version),
+          releases: () => this.listReleases(),
         }
       },
       refreshInput: {
         keys: ['directory', 'version'],
         defaultValues: {
-          version: 'latest',
+          // Any value makes refresh read the installed version (import writes it, destroy only checks it exists)
+          version: 'current',
         },
       },
       registry: {
@@ -106,12 +115,8 @@ export class TerraformResource extends Resource<TerraformConfig> {
       const versionJson = JSON.parse(versionQuery.data.trim().replaceAll('\n', '')) as TerraformVersionInfo;
       const installedVersion = versionJson.terraform_version;
 
-      if (parameters.version === 'latest') {
-        const latestInfo = await this.getLatestTerraformInfo();
-        results.version = semver.eq(installedVersion, latestInfo.version) ? 'latest' : installedVersion;
-      } else {
-        results.version = installedVersion;
-      }
+      // plugin-core reports it as "latest", ">=1.4" and so on when it fits the config
+      results.version = installedVersion;
     }
 
     return results;
@@ -123,6 +128,7 @@ export class TerraformResource extends Resource<TerraformConfig> {
     const directory = plan.desiredConfig.directory ?? '/usr/local/bin';
     const $ = getPty();
 
+    // A release number: plugin-core resolved latest, current and ranges with listReleases() during the plan
     const releaseInfo = await (version ? this.getReleaseInfo(version) : this.getLatestTerraformInfo());
     if (!releaseInfo) {
       throw new Error(`Resource ${this.getSettings().id} unable to resolve Terraform download url ${version}`);
@@ -138,28 +144,24 @@ ${JSON.stringify(releaseInfo, null, 2)}
     // Create a temporary tmp dir
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'terraform-'));
 
-    // Ensure curl and unzip are available (not installed by default on some Linux distros)
-    const curlCheck = await $.spawnSafe('which curl');
-    if (curlCheck.status === SpawnStatus.ERROR) {
-      await Utils.installViaPkgMgr('curl');
-    }
-
+    // unzip isn't installed by default on some Linux distros
     const unzipCheck = await $.spawnSafe('which unzip');
     if (unzipCheck.status === SpawnStatus.ERROR) {
       await Utils.installViaPkgMgr('unzip');
     }
 
     // Download and unzip the terraform binary
-    await $.spawn(`curl -fsSL ${downloadUrl} -o terraform.zip`, { cwd: temporaryDir });
+    await downloadFile(downloadUrl, path.join(temporaryDir, 'terraform.zip'));
     await $.spawn('unzip -q terraform.zip', { cwd: temporaryDir });
 
     // Ensure that /usr/local/bin exists. If not then create it
     await (directory === '/usr/local/bin' ? this.createBinDirectoryIfNotExists() : this.createDirectoryIfNotExists(directory));
 
-    await $.spawn(`mv ./terraform ${directory}`, { cwd: temporaryDir, requiresRoot: true })
-    await $.spawn(`rm -rf ${temporaryDir}`)
+    await $.spawn(`mv ./terraform ${shellArg(directory)}`, { cwd: temporaryDir, requiresRoot: true })
+    await $.spawn(`rm -rf ${shellArg(temporaryDir)}`)
 
     if (!(await Utils.isDirectoryOnPath(directory))) {
+      assertSafeUnquotedPath(directory, 'terraform directory');
       await FileUtils.addToShellRc(`export PATH=$PATH:${directory}`);
     }
   }
@@ -178,7 +180,7 @@ ${JSON.stringify(releaseInfo, null, 2)}
       return;
     }
 
-    await $.spawn(`rm ${installLocation}`, { requiresRoot: true });
+    await $.spawn(`rm ${shellArg(installLocation)}`, { requiresRoot: true });
     const directory = installLocation.slice(0, Math.max(0, installLocation.lastIndexOf('/')));
     await FileUtils.removeLineFromShellRc(`export PATH=$PATH:${directory}`);
   }
@@ -197,6 +199,22 @@ ${JSON.stringify(releaseInfo, null, 2)}
       .sort((a, b) =>
         semver.rcompare(a.version, b.version)
       )[0];
+  }
+
+  /** Every Terraform release, from HashiCorp's index of the whole history (one request). */
+  private async listReleases(): Promise<string[]> {
+    const response = await fetch(TERRAFORM_RELEASES_INDEX_URL);
+    if (!response.ok) {
+      throw new Error(`Unable to fetch the Terraform releases (${response.status})`);
+    }
+
+    const index = await response.json() as { versions: Record<string, unknown> };
+    return Object.keys(index.versions);
+  }
+
+  private async releaseExists(version: string): Promise<boolean> {
+    const response = await fetch(TERRAFORM_RELEASE_INFO_API_URL(version));
+    return response.ok;
   }
 
   private async getReleaseInfo(version: string): Promise<HashicorpReleaseInfo | null> {

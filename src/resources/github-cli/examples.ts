@@ -126,3 +126,25 @@ export const exampleGithubCliSshKeyFull: ExampleConfig = {
     },
   ],
 };
+
+export const exampleGithubPagesUserSite: ExampleConfig = {
+  title: 'Publish a site to <login>.github.io',
+  description: 'Clone an Astro site, install its packages, then build it and publish it to your user site on GitHub Pages.',
+  configs: [
+    { type: 'github-cli' },
+    { type: 'github-cli-auth' },
+    { type: 'git-repository', repository: 'https://github.com/<Replace me here!>.git', directory: '~/projects/my-site' },
+    { type: 'project-install', directory: '~/projects/my-site' },
+    { type: 'github-pages', directory: '~/projects/my-site', publishDirectory: 'dist' },
+  ],
+};
+
+export const exampleGithubPagesProject: ExampleConfig = {
+  title: 'Publish plain HTML to a project site',
+  description: 'Publish a folder of HTML files without a build step from a repository of its own, served at <login>.github.io/docs.',
+  configs: [
+    { type: 'github-cli' },
+    { type: 'github-cli-auth' },
+    { type: 'github-pages', directory: '~/projects/docs', repository: 'docs', publishDirectory: '.', buildCommand: '' },
+  ],
+};

@@ -1,6 +1,7 @@
 import { ArrayStatefulParameter, Plan, SpawnStatus, getPty } from '@codifycli/plugin-core';
 
 import { TartConfig } from './tart.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 export interface TartLoginItem {
   host: string;
@@ -34,8 +35,8 @@ export class TartLoginParameter extends ArrayStatefulParameter<TartConfig, TartL
 
     // Simple host - will prompt for credentials interactively, or login with credentials
     const command = typeof item === 'string'
-      ? `tart login ${item}`
-      : `tart login ${item.host} --username ${item.username} --password ${item.password}`;
+      ? `tart login ${shellArg(item)}`
+      : `tart login ${shellArg(item.host)} --username ${shellArg(item.username)} --password ${shellArg(item.password)}`;
     await pty.spawn(command, { interactive: true });
   }
 
@@ -44,6 +45,6 @@ export class TartLoginParameter extends ArrayStatefulParameter<TartConfig, TartL
 
     const host = typeof item === 'string' ? item : item.host;
     // tart logout command
-    await pty.spawn(`tart logout ${host}`, { interactive: true });
+    await pty.spawn(`tart logout ${shellArg(host)}`, { interactive: true });
   }
 }

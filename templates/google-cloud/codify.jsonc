@@ -1,0 +1,204 @@
+// ### Google Cloud developer setup
+//
+// The Google Cloud CLI (gcloud) is how you work with Google Cloud from a terminal: sign in, pick a project, deploy
+// to Cloud Run, connect to GKE clusters and run local emulators for Firestore and Pub/Sub. Getting it right by hand
+// takes a few detours: on Linux you add Google's package repository first, kubectl and the GKE auth plugin are
+// separate installs, Homebrew's components folder isn't on your PATH, and the client libraries need a second sign-in
+// (application default credentials) that people find out about from an error message.
+//
+// This template installs gcloud and asks what you build on Google Cloud, then adds the matching pieces:
+// kubectl and the GKE auth plugin for Kubernetes, Docker for Cloud Run images, the Firestore and Pub/Sub emulators
+// for local development and Terraform for infrastructure. It signs you in through the browser (both the CLI and the
+// client libraries), sets your default project, and offers Git and GitHub, an editor, an AI coding agent and a few
+// short aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "project",
+    "label": "Your Google Cloud project id",
+    "description": "The project gcloud uses when you don't pass --project. Find it on the Google Cloud console's project picker, e.g. my-app-prod. You can change it later with gcloud config set project.",
+    "default": "my-project-id"
+  },
+  {
+    "type": "variable",
+    "name": "useGke",
+    "valueType": "boolean",
+    "label": "Do you use Google Kubernetes Engine (GKE)?",
+    "description": "Installs kubectl and the GKE auth plugin from gcloud, which kubectl needs to sign in to GKE clusters. Skip it if you don't run Kubernetes.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "useCloudRun",
+    "valueType": "boolean",
+    "label": "Build containers for Cloud Run? (recommended)",
+    "description": "Installs Docker so you can build and test images locally before gcloud run deploy. Docker Desktop is a large download on macOS. Skip it if you deploy from source only.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "emulators",
+    "valueType": "boolean",
+    "label": "Install the Firestore and Pub/Sub emulators?",
+    "description": "Run Firestore and Pub/Sub on your machine for tests and local development, without touching your real project. They need Java, which gcloud asks you to install the first time you start one.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "useTerraform",
+    "valueType": "boolean",
+    "label": "Manage infrastructure with Terraform?",
+    "description": "Installs Terraform. It signs in to Google Cloud with the application default credentials this template sets up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub? (recommended)",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Skip it if Git is already set up.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "VS Code is free and gets the Google Cloud Code extension for Cloud Run and Kubernetes. Cursor is VS Code with AI built in. Pick None if you already have an editor.",
+    "options": ["VS Code (recommended)", "Cursor", "None"],
+    "default": "VS Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Claude Code and Codex run in your terminal and can write code and run gcloud commands for you. Pick None to skip.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases? (recommended)",
+    "description": "gcp for gcloud, gcpp to show the current project and account, gcrd for gcloud run deploy, and k for kubectl when you picked GKE.",
+    "default": true
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Google Cloud CLI
+  // gcloud signs in twice: once for the CLI (gcloud auth login) and once for code and Terraform
+  // (application default credentials). Both open your browser.
+  {
+    "type": "gcloud",
+    "components": [],
+    "project": "${{ project }}",
+    "interactiveLogin": true,
+    "applicationDefaultCredentials": true,
+    "when": { "useGke": false, "emulators": false }
+  },
+  {
+    "type": "gcloud",
+    "components": ["kubectl", "gke-gcloud-auth-plugin"],
+    "project": "${{ project }}",
+    "interactiveLogin": true,
+    "applicationDefaultCredentials": true,
+    "when": { "useGke": true, "emulators": false }
+  },
+  {
+    "type": "gcloud",
+    "components": ["cloud-firestore-emulator", "pubsub-emulator"],
+    "project": "${{ project }}",
+    "interactiveLogin": true,
+    "applicationDefaultCredentials": true,
+    "when": { "useGke": false, "emulators": true }
+  },
+  {
+    "type": "gcloud",
+    "components": ["kubectl", "gke-gcloud-auth-plugin", "cloud-firestore-emulator", "pubsub-emulator"],
+    "project": "${{ project }}",
+    "interactiveLogin": true,
+    "applicationDefaultCredentials": true,
+    "when": { "useGke": true, "emulators": true }
+  },
+
+  // ### Containers and infrastructure (optional)
+  { "type": "docker", "when": { "useCloudRun": true } },
+  { "type": "terraform", "version": "latest", "when": { "useTerraform": true } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["googlecloudtools.cloudcode"], "when": { "editor": "VS Code (recommended)" } },
+  { "type": "cursor", "extensions": ["googlecloudtools.cloudcode"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "gcp", "value": "gcloud" },
+      { "alias": "gcpp", "value": "gcloud config list --format='table(core.project,core.account)'" },
+      { "alias": "gcrd", "value": "gcloud run deploy" }
+    ],
+    "when": { "shellAliases": true, "useGke": false }
+  },
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "gcp", "value": "gcloud" },
+      { "alias": "gcpp", "value": "gcloud config list --format='table(core.project,core.account)'" },
+      { "alias": "gcrd", "value": "gcloud run deploy" },
+      { "alias": "k", "value": "kubectl" }
+    ],
+    "when": { "shellAliases": true, "useGke": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "gcloud-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Two browser sign-ins coming up",
+    "message": "gcloud opens your browser twice: once to sign in the CLI and once for application default credentials, which your code and Terraform use. Sign in with the same Google account both times."
+  },
+  {
+    "type": "notice",
+    "name": "gcloud-ready",
+    "level": "success",
+    "title": "Your terminal now speaks Google Cloud",
+    "message": "gcloud is signed in and pointed at `${{ project }}`. Open a new terminal, then check where you are:\n  `gcloud config list`\nSee what's running in the project with `gcloud run services list`, or set up named configurations for more projects with `gcloud init`."
+  },
+  {
+    "type": "notice",
+    "name": "gke",
+    "level": "info",
+    "title": "Connect kubectl to a cluster",
+    "message": "Fetch credentials for a GKE cluster, then kubectl talks to it:\n  `gcloud container clusters get-credentials <cluster> --region <region>`",
+    "when": { "useGke": true }
+  },
+  {
+    "type": "notice",
+    "name": "cloud-run",
+    "level": "info",
+    "title": "Push images to Artifact Registry",
+    "message": "Let Docker push to Artifact Registry once per region:\n  `gcloud auth configure-docker <region>-docker.pkg.dev`\nOr skip the image and deploy straight from source with `gcloud run deploy --source .`",
+    "when": { "useCloudRun": true }
+  },
+  {
+    "type": "notice",
+    "name": "emulators",
+    "level": "info",
+    "title": "Start an emulator",
+    "message": "Run `gcloud emulators firestore start` or `gcloud beta emulators pubsub start` in a separate terminal. They need Java 11 or newer.",
+    "when": { "emulators": true }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

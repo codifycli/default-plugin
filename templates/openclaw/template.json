@@ -3,7 +3,7 @@
   "name": "openclaw",
   "displayName": "OpenClaw – install or build from source",
   "description": "Install the latest OpenClaw release, or clone and build the OpenClaw pnpm workspace from source for contributing.",
-  "version": "1.0.0",
+  "version": "1.3.0",
   "category": "github-repos",
   "tags": [
     "openclaw",

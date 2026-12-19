@@ -1,0 +1,16 @@
+{
+  "$schema": "../template-metadata.schema.json",
+  "name": "local-https",
+  "displayName": "Trusted HTTPS on localhost (mkcert)",
+  "description": "Make HTTPS work on your own computer without browser warnings, with a certificate for localhost and your app's local address.",
+  "version": "1.0.0",
+  "category": "web-development",
+  "tags": [
+    "mkcert",
+    "https",
+    "ssl",
+    "localhost",
+    "certificates"
+  ],
+  "documentId": "0785c748-af49-4758-9fa1-fd3bde42c862"
+}

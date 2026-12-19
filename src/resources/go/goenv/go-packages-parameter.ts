@@ -1,6 +1,7 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, getPty, z } from '@codifycli/plugin-core';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export const goPackageSchema = z.union([
   z.string().describe('Package path, optionally with a version: "golang.org/x/tools/gopls", "golang.org/x/tools/gopls@v0.20.0". Without a version (or with @latest) the newest version is installed and any installed version counts as installed.'),
@@ -120,10 +121,12 @@ export class GoPackagesParameter extends StatefulParameter<GoPackagesConfig, GoP
     const $ = getPty();
 
     for (const pkg of packages) {
-      const tags = typeof pkg === 'object' && pkg.tags && pkg.tags.length > 0 ? ` -tags '${pkg.tags.join(',')}'` : '';
+      const tags = typeof pkg === 'object' && pkg.tags && pkg.tags.length > 0 ? ` -tags ${shellArg(pkg.tags.join(','))}` : '';
       const version = goPackageVersion(pkg) ?? 'latest';
-      await $.spawn(`go install${tags} ${goPackagePath(pkg)}@${version}`, { interactive: true });
+      await $.spawn(`go install${tags} ${shellArg(`${goPackagePath(pkg)}@${version}`)}`, { interactive: true });
     }
+
+    await rehash(packages);
   }
 
   private async uninstall(packages: GoPackage[]): Promise<void> {
@@ -135,7 +138,18 @@ export class GoPackagesParameter extends StatefulParameter<GoPackagesConfig, GoP
         await fs.rm(binary.file, { force: true });
       }
     }
+
+    await rehash(packages);
   }
+}
+
+/**
+ * goenv only finds programs in GOPATH/bin through its shims, which `goenv rehash` makes (goenv install runs it,
+ * go install doesn't). Without it, gopls or air aren't found in a new terminal.
+ */
+async function rehash(packages: GoPackage[]): Promise<void> {
+  if (packages.length === 0) return;
+  await getPty().spawnSafe('goenv rehash', { interactive: true });
 }
 
 /** The binaries in the Go bin directory, or null when Go isn't available */
@@ -159,7 +173,7 @@ async function listInstalledBinaries(): Promise<InstalledGoBinary[] | null> {
     return [];
   }
 
-  const { data, status: versionStatus } = await $.spawnSafe(`go version -m "${binDir}"`, { interactive: true });
+  const { data, status: versionStatus } = await $.spawnSafe(`go version -m ${shellArg(binDir)}`, { interactive: true });
   if (versionStatus === SpawnStatus.ERROR) return [];
 
   return parseGoVersionM(data);

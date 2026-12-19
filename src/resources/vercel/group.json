@@ -1,0 +1,12 @@
+{
+  "id": "vercel",
+  "name": "Vercel",
+  "homepage": "https://vercel.com",
+  "description": "Vercel hosts websites and web apps. You upload a project, Vercel builds it on its servers and serves it worldwide, with a free vercel.app address for personal projects. It is made by the company behind Next.js, so Next.js apps run there without any changes, and Astro, React, Vue and most other frameworks work too.",
+  "howItFits": "vercel installs the Vercel CLI with npm, so Node.js has to be set up first (nvm, fnm or asdf). vercel-auth logs it in through the browser. vercel-project comes last: it creates a project on Vercel and deploys a folder to it, usually one you cloned with git-repository earlier in the same config.",
+  "resources": [
+    "vercel",
+    "vercel-auth",
+    "vercel-project"
+  ]
+}

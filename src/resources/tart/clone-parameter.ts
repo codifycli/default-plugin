@@ -1,6 +1,7 @@
 import { ParameterSetting, ArrayStatefulParameter, Plan, SpawnStatus, getPty } from '@codifycli/plugin-core';
 
 import { TartConfig } from './tart.js';
+import { shellArg } from '../../utils/shell-escape.js';
 
 interface TartCloneItem {
   name: string;
@@ -65,7 +66,7 @@ export class TartCloneParameter extends ArrayStatefulParameter<TartConfig, TartC
     const pty = getPty();
 
     // Clone directly - the name will be derived from the source, or clone with custom name
-    const command = `tart clone ${item.sourceName} ${item.name}`;
+    const command = `tart clone ${shellArg(item.sourceName)} ${shellArg(item.name)}`;
     await pty.spawn(command, { interactive: true });
   }
 
@@ -73,6 +74,6 @@ export class TartCloneParameter extends ArrayStatefulParameter<TartConfig, TartC
     const pty = getPty();
 
     const vmName = item.name;
-    await pty.spawn(`tart delete ${vmName}`, { interactive: true });
+    await pty.spawn(`tart delete ${shellArg(vmName)}`, { interactive: true });
   }
 }

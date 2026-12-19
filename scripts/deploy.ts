@@ -7,6 +7,7 @@ import { createRequire } from 'node:module';
 import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
+import { iconProblems, resourceIcons } from '../src/resources/icons.js';
 import { assertLatestSchemas, CORE_TYPES } from './core-schemas.js';
 
 const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
@@ -58,11 +59,12 @@ const require = createRequire(import.meta.url);
  * that was never uploaded — the CLI then downloaded R2's HTML 404 page as index.js and died
  * with "SyntaxError: Unexpected token '<'".
  */
-// Your PATH (nvm, ...) when deploying from your machine. GitHub's runners have no ~/.zshrc.
-const SOURCE_ZSHRC = existsSync(path.join(homedir(), '.zshrc')) ? 'source ~/.zshrc; ' : '';
+// Your PATH (nvm, ...) when deploying from your machine. GitHub's runners have no ~/.zshrc (and the Ubuntu ones no zsh).
+const HAS_ZSHRC = existsSync(path.join(homedir(), '.zshrc'));
+const SOURCE_ZSHRC = HAS_ZSHRC ? 'source ~/.zshrc; ' : '';
 
 function run(cmd: string): void {
-  const { status, error } = cp.spawnSync(cmd, { shell: 'zsh', stdio: 'inherit' });
+  const { status, error } = cp.spawnSync(cmd, { shell: HAS_ZSHRC ? 'zsh' : 'bash', stdio: 'inherit' });
 
   if (error) {
     throw error;
@@ -152,7 +154,8 @@ const versionRow = await client.from('registry_plugin_versions').upsert({
   .select()
   .throwOnError();
 
-await uploadResources(isBeta);
+const iconUrls = await uploadIcons();
+await uploadResources(isBeta, iconUrls);
 
 if (isBeta) {
   // Generate embeddings for prerelease resources so the AI agent can find them via semantic search
@@ -194,16 +197,52 @@ if (!isBeta) {
   }
 }
 
+/**
+ * Uploads each resource's icon.svg (src/resources/icons.ts) to plugins.codifycli.com/<name>/icons/<hash>.svg and
+ * returns type -> URL. Named by content, so a URL never changes what it shows and icons already there are skipped.
+ */
+async function uploadIcons(): Promise<Map<string, string>> {
+  const icons = resourceIcons();
+  const urls = new Map<string, string>();
+  const uploaded = new Set<string>();
+
+  for (const [type, icon] of icons) {
+    const problems = iconProblems(icon.svg);
+    if (problems.length > 0) {
+      throw new Error(`src/resources/${icon.file} (${type}) ${problems.join(', ')}`);
+    }
+
+    const iconUrl = `https://plugins.codifycli.com/${name}/icons/${icon.hash}.svg`;
+    urls.set(type, iconUrl);
+    if (uploaded.has(icon.hash)) {
+      continue;
+    }
+
+    uploaded.add(icon.hash);
+    const existing = await fetch(iconUrl, { method: 'HEAD' }).catch(() => null);
+    if (existing?.ok) {
+      continue;
+    }
+
+    console.log(`Uploading icon ${icon.file}`);
+    run(`${SOURCE_ZSHRC}npx wrangler r2 object put plugins/${name}/icons/${icon.hash}.svg --file=${path.join(RESOURCES_DIR, icon.file)} --content-type=image/svg+xml --cache-control="public, max-age=31536000, immutable" --remote`);
+  }
+
+  console.log(`${urls.size} resources have an icon (${uploaded.size} files)`);
+  return urls;
+}
+
 // Completions are not refreshed here: the Completions workflow (.github/workflows/completions.yml) regenerates
 // them daily, and can be run by hand from the Actions tab.
 
-async function uploadResources(prerelease: boolean) {
+async function uploadResources(prerelease: boolean, iconUrls: Map<string, string>) {
   const Metadata: Array<Record<string, any>> = require('../dist/metadata.json');
   const Catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> } = require('../dist/catalog.json');
 
-  // requiresOnMacOS() only fills `requires` on macOS, and the registry pages show it ("Requires homebrew on macOS")
-  if (!Metadata.some((m) => m.requires?.length)) {
-    throw new Error('dist/metadata.json has no `requires`: build the plugin on macOS before deploying.');
+  // `requires` per OS ({ "macOS": ["homebrew"], "linux": ["curl"] }), which the registry pages show. scripts/build.ts
+  // collects it with describeResources(), so an empty one everywhere means the metadata is stale or broken.
+  if (!Metadata.some((m) => Object.keys(m.requires ?? {}).length > 0)) {
+    throw new Error('dist/metadata.json has no `requires`: build the plugin with npm run build before deploying.');
   }
 
   const metadataByType = new Map(Metadata.map((m) => [m.type, m]));
@@ -251,12 +290,16 @@ async function uploadResources(prerelease: boolean) {
       category: metadata?.category ?? null,
       keywords: metadata?.keywords ?? [],
       homepage: metadata?.homepage ?? null,
+      // The tool's logo (icon.svg next to the README); the pages show letters without one
+      icon_url: iconUrls.get(type) ?? null,
       alternatives: metadata?.alternatives ?? [],
       group_slug: metadata?.group ?? null,
-      requires: metadata?.requires ?? [],
+      requires: metadata?.requires ?? {},
       dependencies: metadata?.dependencies ?? [],
       // Editors show these (and the required parameters) first and the other optional ones under "More options"
       primary_parameters: metadata?.primaryParameters ?? [],
+      // Parameters with suggestions from the user's machine: the editor asks the connected CLI for them
+      suggest_parameters: metadata?.suggestParameters ?? [],
     }, { onConflict: 'type,plugin_id,prerelease' })
       .select()
       .throwOnError();
@@ -293,6 +336,11 @@ async function uploadCategoriesAndGroups(
   console.log('Upserting resource categories');
   await client.from('registry_resource_categories')
     .upsert(Object.entries(catalog.categories).map(([id, name], i) => ({ id, name, sort_order: i })), { onConflict: 'id' })
+    .throwOnError();
+  // Categories that were renamed or removed (ex: macos-system), so the registry pages don't list an empty heading
+  await client.from('registry_resource_categories')
+    .delete()
+    .not('id', 'in', `(${Object.keys(catalog.categories).join(',')})`)
     .throwOnError();
 
   console.log(`Upserting ${catalog.groups.length} resource groups (prerelease=${prerelease})`);

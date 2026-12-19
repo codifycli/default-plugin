@@ -15,6 +15,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should the OpenClaw repository be cloned?",
     "default": "~/projects/openclaw",
     "when": { "installMode": "source" }
@@ -29,11 +30,12 @@
     "distro": ["debian-based"]
   },
 
-  // ### Node.js LTS (needs 24.16+ or 26.1+)
+  // ### Node.js (needs 24.16+ below 25, or 26.1+)
+  // Keeps the Node.js you have when it fits, otherwise installs the newest LTS.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current", ">=24.16 <25 || >=26.1"],
+    "global": "current",
     "dependsOn": ["apt.linux-packages"]
   },
 
@@ -85,7 +87,7 @@
     "name": "openclaw-cli-ready",
     "level": "success",
     "title": "OpenClaw is installed",
-    "message": "The `openclaw` command is ready, along with Node LTS.\n\nHatch your assistant (picks a model provider and installs the Gateway daemon):\n  `openclaw onboard --install-daemon`\nThen open the Control UI:\n  `openclaw dashboard`\n\nRead the security guide before connecting messaging channels: https://docs.openclaw.ai/gateway/security\nOpen a new terminal first if `openclaw` isn't found yet.",
+    "message": "The `openclaw` command is ready, along with Node.js.\n\nHatch your assistant (picks a model provider and installs the Gateway daemon):\n  `openclaw onboard --install-daemon`\nThen open the Control UI:\n  `openclaw dashboard`\n\nRead the security guide before connecting messaging channels: https://docs.openclaw.ai/gateway/security\nOpen a new terminal first if `openclaw` isn't found yet.",
     "when": { "installMode": "cli" }
   },
   {

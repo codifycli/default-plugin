@@ -1,14 +1,18 @@
-import { CreatePlan, DestroyPlan, Resource, ResourceSettings, getPty, Utils, FileUtils, z } from '@codifycli/plugin-core';
+import { CodifyCliSender, CreatePlan, DestroyPlan, FileUtils, ModifyPlan, ParameterChange, Resource, ResourceSettings, Utils, getPty, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
 import { SpawnStatus } from '../../utils/codify-spawn.js';
+import { shellArg } from '../../utils/shell-escape.js';
+import { ensureSg, userInDockerGroup } from './docker-access.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const schema = z.object({
   acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
   useCurrentUser: z.boolean().optional().describe('Install Docker Desktop for the current user, so docker works without sudo (macOS). Defaults to true.'),
+  addUserToGroup: z.boolean().optional().describe('Add the current user to the docker group, so docker works without sudo (Linux). Members of the group can control the Docker daemon, which gives root access to the machine. Takes effect after you log out and back in. Defaults to true.'),
 })
   .describe('Installs Docker (Docker Desktop on macOS, Docker Engine on Linux) for building and running containers.');
 
@@ -16,6 +20,11 @@ export type DockerConfig = z.infer<typeof schema>;
 
 const ARM_DOWNLOAD_LINK = 'https://desktop.docker.com/mac/main/arm64/Docker.dmg'
 const INTEL_DOWNLOAD_LINK = 'https://desktop.docker.com/mac/main/amd64/Docker.dmg'
+
+const UNSUPPORTED_DISTRO = 'Unsupported Linux distribution. Docker is installed on Debian-based (Ubuntu, Debian), Red Hat-based (RHEL, CentOS, Fedora) and Arch-based (Arch, Manjaro, EndeavourOS) systems.';
+
+/** Docker Engine, Buildx and Compose from Arch's extra repository. */
+const ARCH_PACKAGES = 'docker docker-buildx docker-compose';
 
 export class DockerResource extends Resource<DockerConfig> {
   getSettings(): ResourceSettings<DockerConfig> {
@@ -36,7 +45,12 @@ export class DockerResource extends Resource<DockerConfig> {
           type: 'boolean',
           setting: true,
           default: true,
-        }
+        },
+        addUserToGroup: {
+          type: 'boolean',
+          default: true,
+          canModify: true,
+        },
       },
       registry: {
         category: ResourceCategory.CONTAINERS_VMS,
@@ -46,7 +60,7 @@ export class DockerResource extends Resource<DockerConfig> {
     };
   }
 
-  async refresh(): Promise<Partial<DockerConfig> | Partial<DockerConfig>[] | null> {
+  async refresh(parameters: Partial<DockerConfig>): Promise<Partial<DockerConfig> | Partial<DockerConfig>[] | null> {
     const $ = getPty();
 
     const versionResult = await $.spawnSafe('docker --version');
@@ -55,6 +69,11 @@ export class DockerResource extends Resource<DockerConfig> {
     }
 
     const result: DockerConfig = {};
+
+    // The docker group only matters on Linux: Docker Desktop's socket belongs to the user on macOS
+    result.addUserToGroup = Utils.isLinux()
+      ? await userInDockerGroup()
+      : parameters.addUserToGroup ?? undefined;
 
     // TODO: support versioning in the future
     // const version = /Docker version (.*), build/.exec(versionResult.data)?.[1];
@@ -85,7 +104,7 @@ export class DockerResource extends Resource<DockerConfig> {
       try {
         await $.spawn('hdiutil attach Docker.dmg', { cwd: tmpDir })
 
-        await $.spawn(`/Volumes/Docker/Docker.app/Contents/MacOS/install ${plan.desiredConfig.acceptLicense ? '--accept-license' : ''} ${plan.desiredConfig.useCurrentUser ? `--user ${user}` : ''}`,
+        await $.spawn(`/Volumes/Docker/Docker.app/Contents/MacOS/install ${plan.desiredConfig.acceptLicense ? '--accept-license' : ''} ${plan.desiredConfig.useCurrentUser ? `--user ${shellArg(user)}` : ''}`,
           { requiresRoot: true }
         )
 
@@ -107,12 +126,26 @@ export class DockerResource extends Resource<DockerConfig> {
         await this.installDockerDebian($);
       } else if (isRedHatBased) {
         await this.installDockerRedHat($);
+      } else if (Utils.isArchBased()) {
+        await this.installDockerArch($);
       } else {
-        throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian) and RedHat-based (RHEL, CentOS, Fedora) systems are supported.');
+        throw new Error(UNSUPPORTED_DISTRO);
+      }
+
+      if (plan.desiredConfig.addUserToGroup) {
+        await this.addUserToDockerGroup();
       }
     } else {
       throw new Error('Unsupported operating system');
     }
+  }
+
+  async modify(pc: ParameterChange<DockerConfig>, _plan: ModifyPlan<DockerConfig>): Promise<void> {
+    if (pc.name !== 'addUserToGroup' || !Utils.isLinux()) {
+      return;
+    }
+
+    await (pc.newValue ? this.addUserToDockerGroup() : this.removeUserFromDockerGroup());
   }
 
   async destroy(_plan: DestroyPlan<DockerConfig>): Promise<void> {
@@ -130,12 +163,18 @@ export class DockerResource extends Resource<DockerConfig> {
       const isDebianBased = await this.isDebianBased($);
       const isRedHatBased = await this.isRedHatBased($);
 
+      if (await userInDockerGroup()) {
+        await this.removeUserFromDockerGroup();
+      }
+
       if (isDebianBased) {
         await this.uninstallDockerDebian($);
       } else if (isRedHatBased) {
         await this.uninstallDockerRedHat($);
+      } else if (Utils.isArchBased()) {
+        await this.uninstallDockerArch($);
       } else {
-        throw new Error('Unsupported Linux distribution. Only Debian-based (Ubuntu, Debian) and RedHat-based (RHEL, CentOS, Fedora) systems are supported.');
+        throw new Error(UNSUPPORTED_DISTRO);
       }
 
       // Remove Docker data directories (common across all Linux distributions)
@@ -143,6 +182,31 @@ export class DockerResource extends Resource<DockerConfig> {
     } else {
       throw new Error('Unsupported operating system');
     }
+  }
+
+  /**
+   * Docker's recommended setup on Linux (https://docs.docker.com/engine/install/linux-postinstall/). Group membership
+   * is read at login, so docker-container reaches the daemon with `sg docker` until the user logs in again.
+   */
+  private async addUserToDockerGroup(): Promise<void> {
+    const $ = getPty();
+    const user = Utils.getUser();
+
+    await $.spawn('groupadd -f docker', { requiresRoot: true });
+    await $.spawn(`usermod -aG docker ${shellArg(user)}`, { requiresRoot: true });
+    // docker-container uses `sg docker` until the next login, and refresh (which can't use root) relies on it too
+    await ensureSg();
+
+    Utils.log(`Added ${user} to the docker group, so docker runs without sudo. Members of this group have root access through Docker.`);
+    CodifyCliSender.sendApplyNote('Log out and back in to use docker without sudo.', 'docker');
+  }
+
+  private async removeUserFromDockerGroup(): Promise<void> {
+    const $ = getPty();
+    const user = Utils.getUser();
+
+    await $.spawnSafe(`gpasswd -d ${shellArg(user)} docker`, { requiresRoot: true });
+    Utils.log(`Removed ${user} from the docker group.`);
   }
 
   async sleep(ms: number): Promise<void> {
@@ -172,27 +236,21 @@ export class DockerResource extends Resource<DockerConfig> {
       { requiresRoot: true, env: { DEBIAN_FRONTEND: 'noninteractive', NEEDRESTART_MODE: 'a' } }
     );
 
-    // Add Docker's official GPG key
-    await $.spawn(
-      'install -m 0755 -d /etc/apt/keyrings',
-      { requiresRoot: true }
-    );
-    await $.spawn(
-      `bash -c 'curl -fsSL https://download.docker.com/linux/ubuntu/gpg | gpg --batch --yes --dearmor -o /etc/apt/keyrings/docker.gpg'`,
-      { requiresRoot: true }
-    );
-    await $.spawn(
-      'chmod a+r /etc/apt/keyrings/docker.gpg',
-      { requiresRoot: true }
-    );
+    // Add Docker's official GPG key. apt reads an armored key when the file ends in .asc, so gpg isn't needed
+    await downloadFile('https://download.docker.com/linux/ubuntu/gpg', '/etc/apt/keyrings/docker.asc', { requiresRoot: true });
 
     // Set up the repository
     const archResult = await $.spawn('dpkg --print-architecture');
     const arch = archResult.data.trim();
+    // arch goes inside the bash -c '...' script below, so only allow a plain architecture name (amd64, arm64, ...)
+    if (!/^[\w-]+$/.test(arch)) {
+      throw new Error(`Unexpected architecture from dpkg --print-architecture: ${JSON.stringify(arch)}`);
+    }
+
     const distro = await this.getDebianDistro($);
 
     await $.spawn(
-      `bash -c 'echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/${distro} $(lsb_release -cs 2>/dev/null) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null'`,
+      `bash -c 'echo "deb [arch=${arch} signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/${distro} $(lsb_release -cs 2>/dev/null) stable" | tee /etc/apt/sources.list.d/docker.list > /dev/null'`,
       { requiresRoot: true }
     );
 
@@ -235,6 +293,24 @@ export class DockerResource extends Resource<DockerConfig> {
 
   }
 
+  /** Arch packages Docker Engine itself (extra/docker), so there is no repository to add. */
+  private async installDockerArch($: ReturnType<typeof getPty>): Promise<void> {
+    await Utils.installViaPkgMgr(ARCH_PACKAGES, undefined, PackageManager.PACMAN);
+
+    await $.spawn('systemctl start docker', { requiresRoot: true });
+    await $.spawn('systemctl enable docker', { requiresRoot: true });
+  }
+
+  private async uninstallDockerArch($: ReturnType<typeof getPty>): Promise<void> {
+    await $.spawnSafe('systemctl stop docker', { requiresRoot: true });
+    await $.spawnSafe('systemctl stop docker.socket', { requiresRoot: true });
+
+    await Utils.uninstallViaPkgMgr(ARCH_PACKAGES, undefined, PackageManager.PACMAN);
+
+    await $.spawnSafe('rm -rf /var/lib/docker', { requiresRoot: true });
+    await $.spawnSafe('rm -rf /var/lib/containerd', { requiresRoot: true });
+  }
+
   private async getDebianDistro($: ReturnType<typeof getPty>): Promise<string> {
     // Check if it's Ubuntu or Debian
     const result = await $.spawnSafe('lsb_release -is');
@@ -267,7 +343,7 @@ export class DockerResource extends Resource<DockerConfig> {
 
     // Remove Docker repository and GPG key
     await $.spawnSafe('rm -f /etc/apt/sources.list.d/docker.list', { requiresRoot: true });
-    await $.spawnSafe('rm -f /etc/apt/keyrings/docker.gpg', { requiresRoot: true });
+    await $.spawnSafe('rm -f /etc/apt/keyrings/docker.asc /etc/apt/keyrings/docker.gpg', { requiresRoot: true });
 
     // Remove Docker data directories
     await $.spawnSafe('rm -rf /var/lib/docker', { requiresRoot: true });

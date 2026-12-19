@@ -10,6 +10,7 @@ import {
   ProjectFiles,
   resolvePackageManagers,
   wrapCommand,
+  explainIgnoredBuilds,
 } from './package-managers.js';
 
 function files(names: string[], extra: Partial<ProjectFiles> = {}): ProjectFiles {
@@ -160,6 +161,17 @@ describe('Node version switching', () => {
     expect(cmd).not.toContain('nvm use');
   });
 
+  it('installs the version the project asks for only when applying', () => {
+    const f = files(['.nvmrc']);
+    const plan = buildNodeVersionSwitch(f)!;
+    expect(plan).not.toContain('install');
+
+    const apply = buildNodeVersionSwitch(f, { installNode: true })!;
+    expect(apply).toContain('fnm use --install-if-missing');
+    expect(apply).toContain('{ nvm use >/dev/null 2>&1 || nvm install >/dev/null; }');
+    expect(wrapCommand('npm install', '/p', 'npm', f, { installNode: true })).toContain('nvm install');
+  });
+
   it('is only added to Node.js commands', () => {
     const f = files(['.nvmrc']);
     expect(wrapCommand('npm install', '/p', 'npm', f)).toContain('fnm use');
@@ -215,5 +227,62 @@ describe('maven and gradle', () => {
 
   it('rejects an explicit manager without its build file', () => {
     expect(() => resolvePackageManagers('/p', files(['package.json']), ['gradle'])).toThrow(/gradle/);
+  });
+});
+
+describe('vcpkg and conan', () => {
+  const ctx = { options: {} };
+
+  it('detects C and C++ projects', () => {
+    expect(detectPackageManagers(files(['vcpkg.json', 'CMakeLists.txt']))).toEqual(['vcpkg']);
+    expect(detectPackageManagers(files(['conanfile.txt']))).toEqual(['conan']);
+    expect(detectPackageManagers(files(['conanfile.py', 'conan.lock']))).toEqual(['conan']);
+    expect(detectPackageManagers(files(['CMakeLists.txt']))).toEqual([]);
+  });
+
+  it('picks vcpkg when a project has both manifests', () => {
+    expect(detectPackageManagers(files(['vcpkg.json', 'conanfile.txt']))).toEqual(['vcpkg']);
+    expect(resolvePackageManagers('/p', files(['vcpkg.json', 'conanfile.txt']), ['conan'])).toEqual(['conan']);
+  });
+
+  it('builds the install commands', () => {
+    expect(buildInstallCommand('vcpkg', { ...ctx, files: files(['vcpkg.json']) })).toBe('vcpkg install');
+    expect(buildInstallCommand('conan', { ...ctx, files: files(['conanfile.txt']) })).toBe('conan install . --build=missing');
+    expect(buildInstallCommand('conan', { files: files(['conanfile.py']), options: { args: ['-s', 'build_type=Debug'] } }))
+      .toBe("conan install . --build=missing '-s' 'build_type=Debug'");
+  });
+
+  it('uses the lockfile-hash marker', () => {
+    expect(buildCheckCommand('vcpkg', {})).toBeUndefined();
+    expect(buildCheckCommand('conan', {})).toBeUndefined();
+    expect(binaryFor('vcpkg', files(['vcpkg.json']))).toBe('vcpkg');
+    expect(binaryFor('conan', files(['conanfile.txt']))).toBe('conan');
+  });
+
+  it('rejects a manager without its manifest', () => {
+    expect(() => resolvePackageManagers('/p', files(['CMakeLists.txt']), ['vcpkg'])).toThrow(/vcpkg/);
+    expect(() => resolvePackageManagers('/p', files(['vcpkg.json']), ['conan'])).toThrow(/conan/);
+  });
+});
+
+describe('explainIgnoredBuilds', () => {
+  const output = [
+    'Lockfile is up to date, resolution step is skipped',
+    '[ERR_PNPM_IGNORED_BUILDS] Ignored build scripts: esbuild@0.28.2, workerd@1.20261207.1, @parcel/watcher@2.5.1.',
+    'Run "pnpm approve-builds" to pick which dependencies should be allowed to run scripts.',
+  ].join('\n');
+
+  it('names the packages and the command that approves them', () => {
+    const message = explainIgnoredBuilds(output, '/Users/me/projects/site');
+    expect(message).toContain('esbuild, workerd, @parcel/watcher');
+    expect(message).toContain("cd '/Users/me/projects/site' && pnpm approve-builds esbuild workerd @parcel/watcher");
+  });
+
+  it('ignores other failures', () => {
+    expect(explainIgnoredBuilds('ERR_PNPM_FETCH_404 Not found', '/tmp/site')).toBeUndefined();
+  });
+
+  it('still explains the error when the package list is missing', () => {
+    expect(explainIgnoredBuilds('[ERR_PNPM_IGNORED_BUILDS]', '/tmp/site')).toContain("pnpm approve-builds`");
   });
 });

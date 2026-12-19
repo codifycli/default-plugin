@@ -1,0 +1,145 @@
+// ### Neovim, ready to code
+//
+// Installs the current Neovim, puts a starter configuration in ~/.config/nvim (LazyVim or kickstart.nvim) and installs
+// what it needs to download plugins, search files and show icons.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "starter",
+    "valueType": "enum",
+    "label": "Which starter configuration do you want?",
+    "description": "LazyVim turns Neovim into something close to an IDE: file search, code completion, language servers and a git screen, ready on the first start. kickstart.nvim is one short init.lua that explains every line, for people who want to build their own setup. Pick None to keep your own config. A config already in ~/.config/nvim is moved to ~/.config/nvim.bak first.",
+    "options": ["LazyVim (recommended)", "kickstart.nvim", "None"],
+    "default": "LazyVim (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "nerdFont",
+    "valueType": "boolean",
+    "label": "Install a font with icons? (recommended)",
+    "description": "Installs JetBrains Mono Nerd Font, a coding font with the file and git icons LazyVim and kickstart.nvim show. Without one you see empty boxes where the icons go. You pick the font in your terminal's settings afterwards.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "defaultEditor",
+    "valueType": "boolean",
+    "label": "Make Neovim your default editor? (recommended)",
+    "description": "Sets EDITOR and VISUAL to nvim in your shell startup file, so git opens Neovim for commit messages, and so do crontab -e and sudoedit.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up on this computer yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in a terminal next to Neovim, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "v opens Neovim (v . opens the current folder) and vconf opens your Neovim configuration.",
+    "default": false
+  },
+
+  // ### What the starters need
+  // Plugins are downloaded with git, syntax parsers are compiled with a C compiler, and file search uses ripgrep and fd.
+  // On macOS git and the compiler come with the Xcode Command Line Tools, which Homebrew installs.
+  { "type": "homebrew", "formulae": ["ripgrep", "fd"], "os": ["macOS"] },
+  { "type": "apt", "install": ["git", "curl", "unzip", "ripgrep", "fd-find"], "os": ["linux"], "distro": ["debian-based"] },
+  { "type": "dnf", "install": ["git", "curl", "unzip", "ripgrep", "fd-find"], "os": ["linux"], "distro": ["rpm-based"] },
+  { "type": "pacman", "install": ["git", "curl", "unzip", "ripgrep", "fd"], "os": ["linux"], "distro": ["arch-based"] },
+  { "type": "gcc", "os": ["linux"] },
+
+  // ### Font with icons (optional)
+  { "type": "nerd-fonts", "fonts": ["JetBrainsMono"], "when": { "nerdFont": true } },
+
+  // ### Neovim
+  // neovim is a single resource, so each mix of answers gets its own block.
+  { "type": "neovim", "starter": "lazyvim", "defaultEditor": true, "when": { "starter": "LazyVim (recommended)", "defaultEditor": true } },
+  { "type": "neovim", "starter": "lazyvim", "when": { "starter": "LazyVim (recommended)", "defaultEditor": false } },
+  { "type": "neovim", "starter": "kickstart", "defaultEditor": true, "when": { "starter": "kickstart.nvim", "defaultEditor": true } },
+  { "type": "neovim", "starter": "kickstart", "when": { "starter": "kickstart.nvim", "defaultEditor": false } },
+  { "type": "neovim", "defaultEditor": true, "when": { "starter": "None", "defaultEditor": true } },
+  { "type": "neovim", "when": { "starter": "None", "defaultEditor": false } },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "v", "value": "nvim" },
+      { "alias": "vconf", "value": "nvim ~/.config/nvim" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "lazyvim-ready",
+    "level": "success",
+    "title": "Neovim with LazyVim is ready",
+    "message": "Open a new terminal and run `nvim`. The first start downloads LazyVim's plugins, so give it a minute. Press Space and wait to see what you can do, `Space Space` to find a file and `:q` to quit. Run `:LazyHealth` if something looks off.",
+    "when": { "starter": "LazyVim (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "kickstart-ready",
+    "level": "success",
+    "title": "Neovim with kickstart.nvim is ready",
+    "message": "Open a new terminal and run `nvim`. The first start downloads the plugins. Then read your config with `nvim ~/.config/nvim/init.lua`: every section explains itself. `:q` quits, which is the hardest part of Vim.",
+    "when": { "starter": "kickstart.nvim" }
+  },
+  {
+    "type": "notice",
+    "name": "neovim-ready",
+    "level": "success",
+    "title": "Neovim is installed",
+    "message": "Run `nvim` to start it. Your own configuration in `~/.config/nvim` was left as it is.",
+    "when": { "starter": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "nerd-font",
+    "level": "info",
+    "title": "Pick the font in your terminal",
+    "message": "Choose JetBrainsMono Nerd Font in your terminal's settings (Terminal: Settings > Profiles > Text, iTerm2: Settings > Profiles > Text) so the icons show up.",
+    "when": { "nerdFont": true }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

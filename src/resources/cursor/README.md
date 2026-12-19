@@ -6,7 +6,7 @@ This resource installs Cursor and manages its extensions, settings and MCP serve
 
 ## How it works
 
-On macOS, Cursor is installed with the `cursor` Homebrew cask. Cursor has been renamed Grok Build, so the cask now installs `Grok Build.app`. Codify treats either app as Cursor, and its settings and extensions stay in the same place. On Linux, Codify adds Cursor's package repository on apt- and dnf-based systems, or downloads the AppImage to `~/.local/bin` elsewhere.
+On macOS, Cursor is installed with the `cursor` Homebrew cask. Cursor has been renamed Grok Build, so the cask now installs `Grok Build.app`. Codify treats either app as Cursor, and its settings and extensions stay in the same place. On Linux, Codify adds Cursor's package repository on apt- and dnf-based systems, or downloads the AppImage to `~/.local/bin` elsewhere, Arch included (there it also installs `fuse2`, which AppImages need).
 
 - `extensions` are installed by ID, the same IDs VS Code uses. Cursor installs them from the [Open VSX Registry](https://open-vsx.org), which has most popular VS Code extensions. Removing an extension from the list uninstalls it.
 - `settings` are merged into Cursor's user `settings.json`. Only the keys you declare are written.

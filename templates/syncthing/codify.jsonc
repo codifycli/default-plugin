@@ -54,6 +54,7 @@
   {
     "type": "variable",
     "name": "folderPath",
+    "valueType": "directory",
     "label": "Folder to sync",
     "description": "Created if it doesn't exist. ~/Sync is the folder Syncthing makes on every device.",
     "default": "~/Sync",

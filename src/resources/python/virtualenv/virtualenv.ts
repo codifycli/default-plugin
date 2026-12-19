@@ -1,6 +1,5 @@
-import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, Utils, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ExampleConfig, getPty, Resource, ResourceSettings, Utils, z, PackageManager } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
-import { requiresOnMacOS } from '../../../utils/requires.js';
 
 export const schema = z.object({})
   .describe('Installs virtualenv, a tool for creating Python virtual environments: folders with their own Python and packages, one per project.');
@@ -30,7 +29,7 @@ export class Virtualenv extends Resource<VirtualenvConfig> {
   getSettings(): ResourceSettings<VirtualenvConfig> {
     return {
       id: 'virtualenv',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       dependencies: ['homebrew'],
@@ -53,10 +52,10 @@ export class Virtualenv extends Resource<VirtualenvConfig> {
   }
 
   async create(plan: CreatePlan<VirtualenvConfig>): Promise<void> {
-    await Utils.installViaPkgMgr('virtualenv');
+    await Utils.installViaPkgMgr('virtualenv', { [PackageManager.PACMAN]: { packageName: 'python-virtualenv' } });
   }
 
   async destroy(plan: DestroyPlan<VirtualenvConfig>): Promise<void> {
-    await Utils.uninstallViaPkgMgr('virtualenv');
+    await Utils.uninstallViaPkgMgr('virtualenv', { [PackageManager.PACMAN]: { packageName: 'python-virtualenv' } });
   }
 }

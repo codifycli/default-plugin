@@ -54,6 +54,7 @@ async function sync(apiUrl: string, apiKey: string, t: TemplateFiles, dryRun: bo
       readme: t.readme,
       category: m.category ?? null,
       tags: m.tags ?? [],
+      os: m.os ?? null,
       changelog: m.changelog ?? null,
       documentId: m.documentId ?? null,
     }),

@@ -34,8 +34,12 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
         return current.filter((c) => desired.some((d) => SshConfigHostsParameter.isHostObjectSame(c, d)))
       },
       transformation: {
+        // UseKeychain is Apple's addition to OpenSSH: ssh on Linux stops at it ("Bad configuration option:
+        // usekeychain"), so it's never written there. Leaving it out of the desired value and the state also makes
+        // the plan rewrite a Linux block that still has it.
         to: (hosts: SshConfigOptions[]) =>  hosts.map((h) => Object.fromEntries(
             Object.entries(h)
+              .filter(([k]) => Utils.isMacOS() || k.toLowerCase() !== 'usekeychain')
               .map(([k, v]) => [
                 k,
                 typeof v === 'boolean'
@@ -143,10 +147,7 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
   }
 
   private removeHostBlock(hostBlocks: string[], host: Partial<SshConfigOptions>) {
-    const index = hostBlocks.findIndex((b) => host.Host
-      ? new RegExp('Host\\s*\\b' + host.Host + '\\b\\s+').test(b)
-      : new RegExp('Match\\s*\\b' + host.Match + '\\b\\s+').test(b))
-
+    const index = findHostBlockIndex(hostBlocks, host);
     if (index === -1) {
       return;
     }
@@ -155,19 +156,7 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
   }
 
   private hostObjectToString(h: Partial<SshConfigOptions>): string {
-    const result = [];
-
-    // Push host or match first. Either host or match is guaranteed to exist
-    h.Host
-      ? result.push(`Host ${h.Host}`)
-      : result.push(`Match ${h.Match}`);
-
-    const data = { ...h, Host: undefined, Match: undefined };
-    Object.entries(data)
-      .filter(([k, v]) => v !== undefined && v !== null)
-      .forEach(([k, v]) => result.push(`  ${k} ${v}`))
-
-    return result.join('\n');
+    return hostObjectToString(h);
   }
 
   private parseHostBlocks(sshConfigFile: string): string[] {
@@ -178,22 +167,7 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
   }
 
   private parseHostObjects(hostBlocks: string[]): Array<Partial<SshConfigOptions>> {
-    return hostBlocks
-      .map((block) => {
-        const options = block.split(/\n/)
-          .filter(Boolean)
-          .map((l) => l.trim())
-          .map((l) => {
-            const [_, option, value] = l.match(SSH_CONFIG_OPTION_REGEX) ?? [];
-            if (!_ || !option || !value) {
-              throw new Error(`Malformed .ssh/config file could not parse line: ${l}`)
-            }
-
-            return [option, value] as const;
-          })
-
-        return Object.fromEntries(options) as Partial<SshConfigOptions>;
-      })
+    return hostBlocks.map((block) => parseHostObject(block));
   }
 
   private calculateEndingNewLines(str: string): number {
@@ -204,3 +178,63 @@ export class SshConfigHostsParameter extends StatefulParameter<SshConfig, SshCon
   }
 
 }
+
+/**
+ * A host block as written to ~/.ssh/config. IgnoreUnknown comes right after the Host (or Match) line: ssh reads the
+ * options in order and IgnoreUnknown only covers the lines after it, so `UseKeychain` before it stops ssh on Linux
+ * ("Bad configuration option: usekeychain").
+ */
+export function hostObjectToString(h: Partial<SshConfigOptions>): string {
+  // Either Host or Match is guaranteed to exist
+  const result = [h.Host ? `Host ${h.Host}` : `Match ${h.Match}`];
+
+  const { Host: _host, Match: _match, IgnoreUnknown, ...options } = h;
+  const entries = [['IgnoreUnknown', IgnoreUnknown] as const, ...Object.entries(options)];
+  for (const [key, value] of entries) {
+    if (value !== undefined && value !== null) {
+      result.push(`  ${key} ${value}`);
+    }
+  }
+
+  return result.join('\n');
+}
+
+/**
+ * The options of one host block. An IgnoreUnknown that comes after an option it names doesn't take effect, so it's left
+ * out: the plan then rewrites the block in the right order (files written by older Codify versions).
+ */
+export function parseHostObject(block: string): Partial<SshConfigOptions> {
+  const options = block.split(/\n/)
+    .filter(Boolean)
+    .map((l) => l.trim())
+    .filter(Boolean)
+    .map((l) => {
+      const [_, option, value] = l.match(SSH_CONFIG_OPTION_REGEX) ?? [];
+      if (!_ || !option || !value) {
+        throw new Error(`Malformed .ssh/config file could not parse line: ${l}`)
+      }
+
+      return [option, value] as const;
+    });
+
+  const ignoreIndex = options.findIndex(([option]) => option.toLowerCase() === 'ignoreunknown');
+  if (ignoreIndex !== -1) {
+    const ignored = new Set(options[ignoreIndex][1].split(',').map((o) => o.trim().toLowerCase()));
+    if (options.slice(0, ignoreIndex).some(([option]) => ignored.has(option.toLowerCase()))) {
+      options.splice(ignoreIndex, 1);
+    }
+  }
+
+  return Object.fromEntries(options) as Partial<SshConfigOptions>;
+}
+
+/** The index of the block whose Host (or Match) line is exactly the host's. Hosts like `*` are patterns, not regexes. */
+export function findHostBlockIndex(hostBlocks: string[], host: Partial<SshConfigOptions>): number {
+  const [keyword, value] = host.Host ? ['host', host.Host] : ['match', host.Match];
+  return hostBlocks.findIndex((block) => {
+    const firstLine = block.trim().split(/\n/)[0]?.trim() ?? '';
+    const match = firstLine.match(/^(\S+)\s+(.*)$/);
+    return match !== null && match[1].toLowerCase() === keyword && match[2].trim() === value;
+  });
+}
+

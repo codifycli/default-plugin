@@ -1,20 +1,90 @@
 // ### iOS development
 //
-// Sets up a Mac for iOS, iPadOS, macOS and tvOS development: the newest Xcode installed and selected through
-// xcodes, an iPhone 17 Pro simulator, CocoaPods, SwiftLint, SwiftFormat and XcodeGen from Homebrew, and the latest
-// Ruby through rbenv for fastlane and other Gemfile tools. Then a few optional extras: Git and GitHub, an AI coding
-// agent and shell aliases. Git and GitHub and the shell aliases are only set up if you pick them; Claude Code is
-// picked as the AI agent by default.
-//
-// This template is macOS only: on Linux it installs nothing.
+// Sets up a Mac for iPhone and iPad development (Xcode, a simulator, the usual Homebrew tools and Ruby), and can
+// start you off with an app: a small notes app, an empty app or your own repository. It can also send the app to
+// TestFlight, so it's on your iPhone without a cable. The page's long description is the readme passed when
+// publishing.
 [
   // ### Questions
+  {
+    "type": "variable",
+    "name": "project",
+    "valueType": "enum",
+    "label": "Which app do you want to start with?",
+    "description": "Notes app is a small SwiftUI app (a list of notes saved on the phone, and an editor) to learn from and change. Empty app is one screen to start from scratch. Clone an existing app sets up an app you already have in a Git repository. Pick None to only set up the tools.",
+    "options": ["Notes app (recommended)", "Empty app", "Clone an existing app", "None"],
+    "default": "Notes app (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "projectRepository",
+    "label": "Git URL of the app",
+    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/ios-app.git",
+    "when": { "project": "Clone an existing app" }
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should the app go?",
+    "default": "~/projects/my-ios-app",
+    "when": { "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "appName",
+    "label": "App name",
+    "description": "The name under the app's icon, up to 30 characters. Ex: Notes",
+    "default": "My App",
+    "when": { "project": ["Notes app (recommended)", "Empty app"] }
+  },
+  {
+    "type": "variable",
+    "name": "testflight",
+    "valueType": "boolean",
+    "label": "Send the app to TestFlight?",
+    "description": "TestFlight is Apple's app for installing test builds on your iPhone or iPad, and sending them to up to 100 people on your team. It needs a paid Apple Developer Program membership ($99 a year). Codify walks you through the two steps Apple keeps in the browser: creating an API key and creating the app in App Store Connect. For your own app, Codify sets the bundle ID you give next on its app target.",
+    "default": false,
+    "when": { "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "bundleId",
+    "label": "Bundle ID",
+    "description": "The app's unique ID, written like a reversed web address: com.<your name>.<app>. It must be unique across the App Store, so use your own name or domain. Ex: com.adalovelace.notes",
+    "default": "com.yourname.myapp",
+    "when": { "project": { "not": "None" }, "any": [{ "project": ["Notes app (recommended)", "Empty app"] }, { "testflight": true }] }
+  },
+  {
+    "type": "variable",
+    "name": "teamId",
+    "label": "Apple Developer Team ID",
+    "description": "10 letters and numbers, under Membership details on https://developer.apple.com/account. Ex: AB12CD34EF",
+    "when": { "testflight": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "appStoreName",
+    "label": "Name of the app in App Store Connect",
+    "description": "Up to 30 characters. It must be unique on the App Store even while you only test, so add your name. Ex: Notes by Ada",
+    "default": "My App by Me",
+    "when": { "testflight": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "variable",
+    "name": "deployNow",
+    "valueType": "boolean",
+    "label": "Upload a build now? (recommended)",
+    "description": "Builds the app and uploads it to TestFlight at the end. Apply this template again later and answer yes to upload your latest changes, or no to keep working locally.",
+    "default": true,
+    "when": { "testflight": true, "project": { "not": "None" } }
+  },
   {
     "type": "variable",
     "name": "setUpGit",
     "valueType": "boolean",
     "label": "Set up Git and GitHub?",
-    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Skip it if Git is already set up.",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You'll be asked for the details next. Pick it if Git isn't set up yet.",
     "default": false
   },
   {
@@ -33,27 +103,6 @@
     "label": "Add shell aliases?",
     "description": "sim-ios boots the iPhone simulator, xo opens the Xcode project or workspace in the current folder, and podi runs pod install.",
     "default": false
-  },
-  {
-    "type": "variable",
-    "name": "setupProject",
-    "valueType": "boolean",
-    "label": "Clone an existing app and install its Ruby gems?",
-    "default": false
-  },
-  {
-    "type": "variable",
-    "name": "projectRepository",
-    "label": "Git URL of the app",
-    "description": "HTTPS URLs work without an SSH key. Ex: https://github.com/you/ios-app.git",
-    "when": { "setupProject": true }
-  },
-  {
-    "type": "variable",
-    "name": "projectDirectory",
-    "label": "Where should it be cloned?",
-    "default": "~/projects/ios-app",
-    "when": { "setupProject": true }
   },
 
   // ### Before you start
@@ -75,6 +124,16 @@
     "message": "Xcode and the iOS simulator runtime need about 20 GB of free space and can take 30 minutes or more to download.\nxcodes asks you to sign in with your Apple ID the first time it downloads Xcode.",
     "os": ["macOS"]
   },
+  {
+    "type": "notice",
+    "name": "testflight-steps",
+    "stage": "plan",
+    "level": "info",
+    "title": "Two stops in App Store Connect",
+    "message": "To send the app to TestFlight, Codify opens App Store Connect in your browser twice and tells you what to click:\n1. Create an API key with the Admin role and download it (Codify picks it up from Downloads and asks for the Issuer ID shown on the page)\n2. Create the app (New App) with the bundle ID Codify registers for you\nYou need to be the Account Holder or an Admin of a paid Apple Developer Program team. Not enrolled yet? https://developer.apple.com/programs/enroll/",
+    "os": ["macOS"],
+    "when": { "testflight": true, "project": { "not": "None" } }
+  },
 
   // ### Tools
   // libyaml is needed to build Ruby 3.2 and newer.
@@ -83,10 +142,13 @@
     "formulae": ["swiftlint", "swiftformat", "xcodegen", "cocoapods", "libyaml"],
     "os": ["macOS"]
   },
+  // Xcode is pinned to the version whose iOS runtime the simulator below uses. `xcodebuild -downloadPlatform` only
+  // downloads the runtime of the selected Xcode, so with "latest" the apply would fail once a newer Xcode is out.
+  // Update both together.
   {
     "type": "xcodes",
-    "xcodeVersions": ["latest"],
-    "selected": "latest",
+    "xcodeVersions": ["27.2"],
+    "selected": "27.2",
     "acceptLicense": true,
     "os": ["macOS"],
     "dependsOn": ["homebrew"]
@@ -94,15 +156,14 @@
   // Ruby for fastlane and other Gemfile tools. CocoaPods from Homebrew bundles its own Ruby.
   {
     "type": "rbenv",
-    "rubyVersions": ["latest"],
-    "global": "latest",
+    "rubyVersions": ["current"],
+    "global": "current",
     "os": ["macOS"],
     "dependsOn": ["homebrew"]
   },
 
   // ### Simulator
-  // The runtime matches the iOS SDK in Xcode 27.2. If a newer Xcode is installed, the iOS 27.2 runtime is
-  // downloaded alongside it.
+  // The runtime matches the iOS SDK in Xcode 27.2, which is downloaded with it if it's missing.
   {
     "type": "ios-simulators",
     "simulators": [
@@ -114,6 +175,98 @@
     ],
     "os": ["macOS"],
     "dependsOn": ["xcodes"]
+  },
+
+  // ### Your app (optional)
+  // A new SwiftUI app made with XcodeGen, signed with your team when you send it to TestFlight. Nothing happens when
+  // the folder already exists.
+  {
+    "type": "ios-app",
+    "name": "notes",
+    "directory": "${{ projectDirectory }}",
+    "appName": "${{ appName }}",
+    "bundleId": "${{ bundleId }}",
+    "template": "notes",
+    "os": ["macOS"],
+    "when": { "project": "Notes app (recommended)", "testflight": false },
+    "dependsOn": ["xcodes"]
+  },
+  {
+    "type": "ios-app",
+    "name": "notes-signed",
+    "directory": "${{ projectDirectory }}",
+    "appName": "${{ appName }}",
+    "bundleId": "${{ bundleId }}",
+    "teamId": "${{ teamId }}",
+    "template": "notes",
+    "os": ["macOS"],
+    "when": { "project": "Notes app (recommended)", "testflight": true },
+    "dependsOn": ["xcodes"]
+  },
+  {
+    "type": "ios-app",
+    "name": "empty",
+    "directory": "${{ projectDirectory }}",
+    "appName": "${{ appName }}",
+    "bundleId": "${{ bundleId }}",
+    "template": "empty",
+    "os": ["macOS"],
+    "when": { "project": "Empty app", "testflight": false },
+    "dependsOn": ["xcodes"]
+  },
+  {
+    "type": "ios-app",
+    "name": "empty-signed",
+    "directory": "${{ projectDirectory }}",
+    "appName": "${{ appName }}",
+    "bundleId": "${{ bundleId }}",
+    "teamId": "${{ teamId }}",
+    "template": "empty",
+    "os": ["macOS"],
+    "when": { "project": "Empty app", "testflight": true },
+    "dependsOn": ["xcodes"]
+  },
+  {
+    "type": "git-repository",
+    "name": "project",
+    "repository": "${{ projectRepository }}",
+    "directory": "${{ projectDirectory }}",
+    "os": ["macOS"],
+    "when": { "project": "Clone an existing app" },
+    "dependsOn": ["xcodes"]
+  },
+
+  // ### TestFlight (optional)
+  // An App Store Connect API key, the app in App Store Connect, fastlane in the project, then the upload.
+  {
+    "type": "app-store-connect-api-key",
+    "os": ["macOS"],
+    "when": { "testflight": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "app-store-connect-app",
+    "bundleId": "${{ bundleId }}",
+    "appName": "${{ appStoreName }}",
+    "os": ["macOS"],
+    "when": { "testflight": true, "project": { "not": "None" } },
+    "dependsOn": ["app-store-connect-api-key"]
+  },
+  {
+    "type": "fastlane-project",
+    "directory": "${{ projectDirectory }}",
+    "ios": { "bundleId": "${{ bundleId }}", "teamId": "${{ teamId }}" },
+    "os": ["macOS"],
+    "when": { "testflight": true, "project": { "not": "None" } },
+    "dependsOn": ["rbenv", "ios-app.notes-signed", "ios-app.empty-signed", "git-repository.project"]
+  },
+  {
+    "type": "fastlane-lane",
+    "directory": "${{ projectDirectory }}",
+    "lane": "ios testflight",
+    "redeploy": true,
+    "os": ["macOS"],
+    "when": { "testflight": true, "deployNow": true, "project": { "not": "None" } },
+    "dependsOn": ["fastlane-project", "app-store-connect-app", "ios-simulators"]
   },
 
   // ### Git and GitHub (optional)
@@ -143,25 +296,6 @@
     "dependsOn": ["ios-simulators"]
   },
 
-  // ### Your app (optional)
-  {
-    "type": "git-repository",
-    "name": "project",
-    "repository": "${{ projectRepository }}",
-    "directory": "${{ projectDirectory }}",
-    "os": ["macOS"],
-    "when": { "setupProject": true },
-    "dependsOn": ["xcodes"]
-  },
-  {
-    "type": "project-install",
-    "directory": "${{ projectDirectory }}",
-    "packageManagers": ["bundler"],
-    "os": ["macOS"],
-    "when": { "setupProject": true },
-    "dependsOn": ["rbenv", "git-repository.project"]
-  },
-
   // ### Getting started
   {
     "type": "notice",
@@ -170,16 +304,43 @@
     "title": "Your Mac is ready for iOS development",
     "message": "Xcode, the iPhone 17 Pro simulator, CocoaPods, SwiftLint, SwiftFormat, XcodeGen and Ruby are installed.\n\n1. Open Xcode and create a project (File > New > Project)\n2. Boot the simulator from Xcode, or with `sim-ios` if you added the aliases\n3. Run `pod install` in projects that have a Podfile",
     "os": ["macOS"],
-    "when": { "setupProject": false }
+    "when": { "project": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "new-app-ready",
+    "level": "success",
+    "title": "Your app is ready to run",
+    "message": "Your new app is in `${{ projectDirectory }}`.\n\n1. Open it: `open ${{ projectDirectory }}/*.xcodeproj`\n2. Pick the iPhone 17 Pro simulator at the top of Xcode and press Run (Cmd+R)\n3. Change the code in the folder named after your app: the preview next to the code updates as you type\n\nThe app icon is a placeholder: swap `Assets.xcassets/AppIcon.appiconset/AppIcon.png` for your own 1024x1024 image.",
+    "os": ["macOS"],
+    "when": { "project": ["Notes app (recommended)", "Empty app"] }
   },
   {
     "type": "notice",
     "name": "project-ready",
     "level": "success",
     "title": "Your app is ready",
-    "message": "`${{ projectRepository }}` is cloned to `${{ projectDirectory }}`, and Xcode, the simulator, CocoaPods and SwiftLint are installed.\n\n1. `cd ${{ projectDirectory }}`\n2. Run `pod install` if it has a Podfile, then open the `.xcworkspace` (or the `.xcodeproj`)\n3. Boot the simulator from Xcode, or with `sim-ios` if you added the aliases",
+    "message": "`${{ projectRepository }}` is cloned to `${{ projectDirectory }}`, and Xcode, the simulator, CocoaPods and SwiftLint are installed.\n\n1. `cd ${{ projectDirectory }}`\n2. Run `pod install` if it has a Podfile and `bundle install` if it has a Gemfile, then open the `.xcworkspace` (or the `.xcodeproj`)\n3. Boot the simulator from Xcode, or with `sim-ios` if you added the aliases",
     "os": ["macOS"],
-    "when": { "setupProject": true }
+    "when": { "project": "Clone an existing app" }
+  },
+  {
+    "type": "notice",
+    "name": "testflight-uploaded",
+    "level": "success",
+    "title": "Your app is on its way to TestFlight",
+    "message": "The build is uploaded. Apple processes it in 5 to 30 minutes and emails you when it's ready.\n\nTo install it on your iPhone:\n1. In App Store Connect, open your app > TestFlight > Internal Testing, click + to make a group and add yourself (https://appstoreconnect.apple.com/apps)\n2. Install the TestFlight app from the App Store on your iPhone and accept the invite\n\nShip changes by applying this template again with \"Upload a build now?\" answered yes, or run:\n  `cd ${{ projectDirectory }} && bundle exec fastlane ios testflight`",
+    "os": ["macOS"],
+    "when": { "testflight": true, "deployNow": true, "project": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "testflight-later",
+    "level": "info",
+    "title": "Upload when you're ready",
+    "message": "TestFlight is set up but nothing is uploaded yet. When the app looks the way you want, apply this template again and answer yes to \"Upload a build now?\", or run:\n  `cd ${{ projectDirectory }} && bundle exec fastlane ios testflight`",
+    "os": ["macOS"],
+    "when": { "testflight": true, "deployNow": false, "project": { "not": "None" } }
   },
   {
     "type": "notice",

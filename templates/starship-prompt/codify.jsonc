@@ -1,0 +1,94 @@
+// ### A better terminal prompt (Starship)
+//
+// Installs the Starship prompt with a ready made look, a Nerd Font for its icons, and optionally Oh My Zsh's
+// autosuggestions and syntax highlighting.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "look",
+    "valueType": "enum",
+    "label": "Which look do you want for your prompt?",
+    "description": "Tokyo Night is dark blue with icons. Pastel Powerline is colorful arrow shaped segments. Gruvbox Rainbow is warm, earthy colors. Plain text uses no icons at all, so it works without a Nerd Font. Pick None to keep Starship's own default look. Screenshots of each are on starship.rs/presets.",
+    "options": ["Tokyo Night (recommended)", "Pastel Powerline", "Gruvbox Rainbow", "Plain text", "None"],
+    "default": "Tokyo Night (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "font",
+    "valueType": "enum",
+    "label": "Which Nerd Font do you want?",
+    "description": "The prompt's icons only show with a Nerd Font, a programming font with icons added. JetBrains Mono is easy to read and the most popular. Fira Code joins symbols like => and != into one sign. Meslo is the font powerlevel10k users know. Hack is plain and compact. Pick None if you already have a Nerd Font or picked Plain text.",
+    "options": ["JetBrains Mono (recommended)", "Fira Code", "Meslo", "Hack", "None"],
+    "default": "JetBrains Mono (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "zshExtras",
+    "valueType": "boolean",
+    "label": "Add command suggestions and syntax highlighting? (zsh only)",
+    "description": "Installs Oh My Zsh with zsh-autosuggestions, which suggests the rest of a command from your history in grey (press the right arrow to accept it), and zsh-syntax-highlighting, which colors a command green when it exists and red when it doesn't. Only works if your shell is zsh, the default on macOS.",
+    "default": false
+  },
+  {
+    "type": "notice",
+    "name": "no-font",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This look needs a Nerd Font",
+    "message": "You picked a look with icons and no font. If your terminal doesn't already use a Nerd Font, the icons show up as empty boxes. Pick a font, or the Plain text look.",
+    "when": { "font": "None", "look": ["Tokyo Night (recommended)", "Pastel Powerline", "Gruvbox Rainbow"] }
+  },
+
+  // ### Oh My Zsh (optional)
+  // Applied before Starship, so Starship's line comes last in .zshrc and its prompt wins over the Oh My Zsh theme.
+  {
+    "type": "oh-my-zsh",
+    "plugins": ["git"],
+    "customPlugins": [
+      { "name": "zsh-autosuggestions", "url": "https://github.com/zsh-users/zsh-autosuggestions" },
+      { "name": "zsh-syntax-highlighting", "url": "https://github.com/zsh-users/zsh-syntax-highlighting" }
+    ],
+    "when": { "zshExtras": true }
+  },
+
+  // ### Nerd Font
+  { "type": "nerd-fonts", "fonts": ["JetBrainsMono"], "when": { "font": "JetBrains Mono (recommended)" } },
+  { "type": "nerd-fonts", "fonts": ["FiraCode"], "when": { "font": "Fira Code" } },
+  { "type": "nerd-fonts", "fonts": ["Meslo"], "when": { "font": "Meslo" } },
+  { "type": "nerd-fonts", "fonts": ["Hack"], "when": { "font": "Hack" } },
+
+  // ### Starship
+  { "type": "starship", "preset": "tokyo-night", "when": { "look": "Tokyo Night (recommended)" } },
+  { "type": "starship", "preset": "pastel-powerline", "when": { "look": "Pastel Powerline" } },
+  { "type": "starship", "preset": "gruvbox-rainbow", "when": { "look": "Gruvbox Rainbow" } },
+  { "type": "starship", "preset": "plain-text-symbols", "when": { "look": "Plain text" } },
+  { "type": "starship", "when": { "look": "None" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "pick-font-macos",
+    "level": "info",
+    "title": "Switch your terminal to the new font",
+    "message": "Codify installed the font, but your terminal keeps its old one until you pick it. In Terminal: Settings > Profiles > Text > Change. In iTerm2: Settings > Profiles > Text > Font. Pick the one ending in \"Nerd Font Mono\", e.g. JetBrainsMono Nerd Font Mono.",
+    "os": ["macOS"],
+    "when": { "font": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "pick-font-linux",
+    "level": "info",
+    "title": "Switch your terminal to the new font",
+    "message": "Codify installed the font, but your terminal keeps its old one until you pick it. In GNOME Terminal: Preferences > your profile > Custom font. Pick the one ending in \"Nerd Font Mono\", e.g. JetBrainsMono Nerd Font Mono.",
+    "os": ["linux"],
+    "when": { "font": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "prompt-ready",
+    "level": "success",
+    "title": "Your prompt got a glow up",
+    "message": "Open a new terminal window to see it. Starship's settings are in `~/.config/starship.toml`: change a module there (https://starship.rs/config/) or try another look with `starship preset --list`."
+  }
+]

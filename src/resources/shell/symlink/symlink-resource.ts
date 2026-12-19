@@ -52,8 +52,8 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        path: { type: 'directory' },
-        target: { type: 'directory', canModify: true },
+        path: { type: 'file' },
+        target: { type: 'file', canModify: true },
       },
       allowMultiple: {
         identifyingParameters: ['path'],

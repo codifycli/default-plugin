@@ -20,7 +20,8 @@ import { findCursorApps } from './cursor-paths.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
-import { requiresOnMacOS } from '../../utils/requires.js';
+import { shellArg } from '../../utils/shell-escape.js';
+import { downloadFile } from '../../utils/download.js';
 
 export const CURSOR_LOCAL_BIN = path.join(os.homedir(), '.local', 'bin');
 const CURSOR_LOCAL_BIN_EXPORT = `export PATH="${CURSOR_LOCAL_BIN}:$PATH"`;
@@ -98,7 +99,7 @@ export class CursorResource extends Resource<CursorConfig> {
     return {
       id: 'cursor',
       description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -145,7 +146,7 @@ export class CursorResource extends Resource<CursorConfig> {
     if (Utils.isMacOS()) {
       const directory = plan.currentConfig.directory ?? '/Applications';
       for (const appPath of await findCursorApps(directory)) {
-        await $.spawn(`rm -rf "${appPath}"`);
+        await $.spawn(`rm -rf ${shellArg(appPath)}`);
       }
     } else if (Utils.isLinux()) {
       const aptCheck = await $.spawnSafe('which apt-get');
@@ -155,7 +156,7 @@ export class CursorResource extends Resource<CursorConfig> {
         await Utils.uninstallViaPkgMgr('cursor');
       } else {
         const directory = plan.currentConfig.directory ?? CURSOR_LOCAL_BIN;
-        await $.spawnSafe(`rm -f "${path.join(directory, 'cursor')}"`);
+        await $.spawnSafe(`rm -f ${shellArg(path.join(directory, 'cursor'))}`);
         await FileUtils.removeLineFromShellRc(CURSOR_LOCAL_BIN_EXPORT);
       }
     }
@@ -186,12 +187,10 @@ export class CursorResource extends Resource<CursorConfig> {
 
     const aptCheck = await $.spawnSafe('which apt-get');
     if (aptCheck.status === SpawnStatus.SUCCESS) {
+      // apt reads an armored key when the file ends in .asc, so gpg isn't needed
+      await downloadFile('https://downloads.cursor.com/keys/anysphere.asc', '/etc/apt/keyrings/cursor.asc', { requiresRoot: true });
       await $.spawn(
-        'bash -c "curl -fsSL https://downloads.cursor.com/keys/anysphere.asc | gpg --dearmor | tee /etc/apt/keyrings/cursor.gpg > /dev/null"',
-        { requiresRoot: true },
-      );
-      await $.spawn(
-        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.gpg] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
+        'bash -c \'echo "deb [arch=amd64,arm64 signed-by=/etc/apt/keyrings/cursor.asc] https://downloads.cursor.com/aptrepo stable main" | tee /etc/apt/sources.list.d/cursor.list > /dev/null\'',
         { requiresRoot: true },
       );
       await Utils.installViaPkgMgr('cursor');
@@ -210,7 +209,12 @@ export class CursorResource extends Resource<CursorConfig> {
       return;
     }
 
-    // Fallback: AppImage
+    // Fallback (Arch and others): AppImage. AppImages run through FUSE 2, which Arch doesn't install by default.
+    if (Utils.isArchBased() && (await $.spawnSafe('pacman -Q fuse2')).status !== SpawnStatus.SUCCESS) {
+      Utils.log('Installing fuse2, which Cursor\'s AppImage needs to run.');
+      await Utils.installViaPkgMgr('fuse2', undefined, PackageManager.PACMAN);
+    }
+
     const isArm = await Utils.isArmArch();
     const downloadUrl = `https://api2.cursor.sh/updates/download/golden/linux-${isArm ? 'arm64' : 'x64'}/cursor/latest`;
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'cursor-'));
@@ -222,7 +226,7 @@ export class CursorResource extends Resource<CursorConfig> {
       await fs.mkdir(destDir, { recursive: true });
       const destPath = path.join(destDir, 'cursor');
       await fs.rename(tmpAppImage, destPath);
-      await $.spawn(`chmod +x "${destPath}"`);
+      await $.spawn(`chmod +x ${shellArg(destPath)}`);
     } finally {
       await fs.rm(tmpDir, { recursive: true, force: true });
     }

@@ -1,6 +1,7 @@
 import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { isStableVersion, newestVersion } from '../../../utils/version-aliases.js';
+import { spawnToFile } from '../../../utils/spawn-to-file.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { goenvCommands } from './goenv-cli.js';
 import { GoenvConfig } from './goenv.js';
@@ -22,8 +23,8 @@ export class GoVersionsParameter extends VersionsParameter<GoenvConfig> {
   // `goenv install --list` prints every release goenv knows about, including betas and release candidates
   // (1.23rc1), which isStableVersion filters out. Falls back to the newest installed version.
   protected async resolveAlias(_alias: unknown, installed: string[]): Promise<null | string> {
-    const $ = getPty();
-    const { data, status } = await $.spawnSafe('goenv install --list', { interactive: true });
+    // Through a file: the newest releases come last in a long list, which an apply's terminal can cut off
+    const { data, status } = await spawnToFile('goenv install --list', { interactive: true });
     const available = status === SpawnStatus.SUCCESS ? parseLines(data) : [];
 
     return newestVersion(available, isStableVersion) ?? newestVersion(installed, isStableVersion);

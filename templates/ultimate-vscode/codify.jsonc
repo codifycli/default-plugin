@@ -17,7 +17,7 @@
     "name": "font",
     "valueType": "boolean",
     "label": "Install the JetBrains Mono font? (recommended)",
-    "description": "A free coding font with ligatures, used by the editor and terminal. Without it VS Code falls back to Menlo or your system's monospace font.",
+    "description": "A free coding font with ligatures, used by the editor and terminal. Codify installs it on macOS, Debian, Ubuntu and Fedora. Without it VS Code falls back to Menlo or your system's monospace font.",
     "default": true
   },
   {
@@ -49,6 +49,13 @@
     "install": ["fonts-jetbrains-mono"],
     "os": ["linux"],
     "distro": ["debian-based"],
+    "when": { "font": true }
+  },
+  {
+    "type": "dnf",
+    "install": ["jetbrains-mono-fonts"],
+    "os": ["linux"],
+    "distro": ["fedora"],
     "when": { "font": true }
   },
 
@@ -173,6 +180,6 @@
     "type": "notice",
     "level": "success",
     "title": "VS Code is ready to go",
-    "message": "VS Code is installed with inline errors, GitLens and format-on-save.\n\nOpen any project with:\n  `code .`\n\nOpen a new terminal first if `code` isn't found yet. Your old settings.json was merged, not overwritten."
+    "message": "VS Code is installed with inline errors, GitLens and format-on-save.\n\nOpen any project with:\n  `code .`\n\nOpen a new terminal first if `code` isn't found yet. Only the settings this template sets were written to settings.json, so any others you had are still there."
   }
 ]

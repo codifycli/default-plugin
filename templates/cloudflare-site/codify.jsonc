@@ -12,6 +12,7 @@
     "name": "siteSource",
     "valueType": "enum",
     "label": "What do you want to deploy?",
+    "description": "\"new\" creates a site from a starter for the framework you pick next. \"existing\" downloads your own site from its Git URL and installs its packages before deploying it.",
     "options": ["new", "existing"],
     "default": "new"
   },
@@ -42,8 +43,9 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should the project live?",
-    "default": "~/projects/my-site"
+    "default": "~/projects/${{ workerName }}"
   },
   {
     "type": "variable",
@@ -91,7 +93,7 @@
   },
 
   // ### Tools and login
-  { "type": "nvm", "nodeVersions": ["lts"], "global": "lts" },
+  { "type": "nvm", "nodeVersions": ["current", ">=22.19"], "global": "current" },
   { "type": "wrangler", "dependsOn": ["nvm"] },
   { "type": "wrangler-auth", "dependsOn": ["wrangler"] },
 

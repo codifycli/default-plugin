@@ -1,4 +1,5 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, getPty } from '@codifycli/plugin-core';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 type GemsConfig = { gems?: string[] } & Record<string, unknown>;
 
@@ -114,8 +115,8 @@ export class GemsParameter extends StatefulParameter<GemsConfig, string[]> {
 
     for (const gem of gems) {
       const version = gemVersion(gem);
-      const versionFlag = version ? ` --version ${version}` : '';
-      await $.spawn(`rbenv exec gem install ${gemName(gem)}${versionFlag} --no-document`, { interactive: true });
+      const versionFlag = version ? ` --version ${shellArg(version)}` : '';
+      await $.spawn(`rbenv exec gem install ${shellArg(gemName(gem))}${versionFlag} --no-document`, { interactive: true });
     }
 
     // Make the gems' executables available on PATH through rbenv's shims
@@ -129,7 +130,7 @@ export class GemsParameter extends StatefulParameter<GemsConfig, string[]> {
     for (const gem of gems) {
       // --all: every installed version, --executables: remove binaries without asking, --ignore-dependencies: no prompt
       await $.spawnSafe(
-        `rbenv exec gem uninstall ${gemName(gem)} --all --executables --ignore-dependencies`,
+        `rbenv exec gem uninstall ${shellArg(gemName(gem))} --all --executables --ignore-dependencies`,
         { interactive: true },
       );
     }

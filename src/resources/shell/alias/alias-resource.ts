@@ -17,6 +17,7 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export const schema = z.object({
   alias: z.string().regex(new RegExp('^[^ 	\n/\\$`=|&;()<>\'"]*$')).describe('Name of the alias, the word you type (e.g. gs).'),
@@ -82,7 +83,7 @@ export class AliasResource extends Resource<AliasConfig> {
     const $ = getPty();
 
     const { alias: desired } = parameters;
-    const { data, status } = await $.spawnSafe(`alias ${desired}`)
+    const { data, status } = await $.spawnSafe(`alias ${shellArg(desired!)}`)
 
     if (status === SpawnStatus.ERROR) {
       return null;

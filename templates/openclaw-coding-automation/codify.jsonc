@@ -23,15 +23,15 @@
     "type": "variable",
     "name": "workspace",
     "label": "Where should the agents work?",
-    "valueType": "text",
+    "valueType": "directory",
     "default": "~/openclaw-code-workspace"
   },
 
   // ### Tools
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts"
+    "nodeVersions": ["current", ">=24.16 <25 || >=26.1"],
+    "global": "current"
   },
   {
     "type": "apt",

@@ -11,6 +11,7 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 
+import { shellArg } from '../../../utils/shell-escape.js';
 import { exampleGithubCliAliasBasic, exampleGithubCliAliasShell } from '../examples.js';
 
 export const schema = z
@@ -99,7 +100,7 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
     const $ = getPty();
     const { alias, expansion, shell } = plan.desiredConfig;
     const shellFlag = shell ? ' --shell' : '';
-    await $.spawn(`gh alias set ${alias} '${expansion.replace(/'/g, "'\\''")}'${shellFlag}`, { interactive: true });
+    await $.spawn(`gh alias set ${shellArg(alias)} ${shellArg(expansion)}${shellFlag}`, { interactive: true });
   }
 
   async modify(pc: ParameterChange<GithubCliAliasConfig>, plan: ModifyPlan<GithubCliAliasConfig>): Promise<void> {
@@ -108,7 +109,7 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
       const { alias, expansion, shell } = plan.desiredConfig;
       const shellFlag = shell ? ' --shell' : '';
       await $.spawn(
-        `gh alias set --clobber ${alias} '${expansion.replace(/'/g, "'\\''")}'${shellFlag}`,
+        `gh alias set --clobber ${shellArg(alias)} ${shellArg(expansion)}${shellFlag}`,
         { interactive: true },
       );
     }
@@ -118,7 +119,7 @@ export class GithubCliAliasResource extends Resource<GithubCliAliasConfig> {
     const $ = getPty();
     const { status } = await $.spawnSafe('which gh', { interactive: true });
     if (status === SpawnStatus.ERROR) return;
-    await $.spawn(`gh alias delete ${plan.currentConfig.alias}`, { interactive: true });
+    await $.spawn(`gh alias delete ${shellArg(plan.currentConfig.alias)}`, { interactive: true });
   }
 
   private parseAliasList(output: string): Array<{ alias: string; expansion: string; shell: boolean }> {

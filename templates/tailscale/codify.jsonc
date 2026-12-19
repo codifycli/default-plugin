@@ -1,0 +1,93 @@
+// ### Reach your computers from anywhere (Tailscale)
+//
+// Puts this computer on your private Tailscale network, so your other devices can reach it from anywhere.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "deviceName",
+    "label": "What should this computer be called on your Tailscale network?",
+    "description": "Other devices reach it by this name, e.g. home-server or work-laptop. Letters, digits and dashes. Leave it empty to use the computer's own name.",
+    "default": ""
+  },
+  {
+    "type": "variable",
+    "name": "sshServer",
+    "valueType": "boolean",
+    "label": "Let your other devices SSH into this computer through Tailscale? (Linux)",
+    "description": "Turns on Tailscale SSH: you log in with ssh <your user>@<name> from any of your devices, without SSH keys or an open port. Tailscale checks who you are. Only works on Linux, the question is ignored on a Mac.",
+    "default": false
+  },
+
+  // ### Tailscale
+  {
+    "type": "tailscale",
+    "connect": true,
+    "hostname": "${{ deviceName }}",
+    "os": ["macOS"]
+  },
+  {
+    "type": "tailscale",
+    "connect": true,
+    "hostname": "${{ deviceName }}",
+    "operator": true,
+    "ssh": true,
+    "os": ["linux"],
+    "when": { "sshServer": true }
+  },
+  {
+    "type": "tailscale",
+    "connect": true,
+    "hostname": "${{ deviceName }}",
+    "operator": true,
+    "os": ["linux"],
+    "when": { "sshServer": false }
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "sign-in",
+    "stage": "plan",
+    "level": "info",
+    "title": "You'll sign in to Tailscale in a browser",
+    "message": "Tailscale prints a link during the apply. Open it on any device and sign in with Google, Microsoft, GitHub or Apple. The first sign-in creates your tailnet, the private network your devices join."
+  },
+  {
+    "type": "notice",
+    "name": "macos-allow",
+    "stage": "plan",
+    "level": "info",
+    "title": "macOS will ask to allow Tailscale",
+    "message": "The first time the Tailscale app opens, click Allow when macOS asks to add a VPN configuration. Codify waits while you do.",
+    "os": ["macOS"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "tailscale-ready-macos",
+    "level": "success",
+    "title": "You're on the tailnet",
+    "message": "This Mac is connected. The Tailscale icon in the menu bar shows your other devices and their addresses.\n\nInstall Tailscale on your phone and other computers (https://tailscale.com/download), or run this template on them, and sign in with the same account. Then reach any of them by name, e.g. `ping home-server`.",
+    "os": ["macOS"]
+  },
+  {
+    "type": "notice",
+    "name": "tailscale-ready-ssh",
+    "level": "success",
+    "title": "You're on the tailnet",
+    "message": "This computer is connected and accepts SSH through Tailscale. From another device on your tailnet:\n  `ssh $USER@<this computer's name>`\nSee every device with `tailscale status`. Who may SSH in is set in the access controls at https://login.tailscale.com/admin/acls.",
+    "os": ["linux"],
+    "when": { "sshServer": true }
+  },
+  {
+    "type": "notice",
+    "name": "tailscale-ready-linux",
+    "level": "success",
+    "title": "You're on the tailnet",
+    "message": "This computer is connected. See your devices and their addresses with `tailscale status` (no sudo needed).\n\nInstall Tailscale on your other devices (https://tailscale.com/download), or run this template on them, and sign in with the same account.",
+    "os": ["linux"],
+    "when": { "sshServer": false }
+  }
+]

@@ -3,7 +3,7 @@
   "name": "freecodecamp",
   "displayName": "freeCodeCamp – local development",
   "description": "Run freeCodeCamp locally: Node, pnpm, Docker with MongoDB and Mailpit, dependencies and a seeded demo user.",
-  "version": "1.0.0",
+  "version": "1.4.0",
   "category": "github-repos",
   "tags": [
     "freecodecamp",

@@ -1,0 +1,59 @@
+// ### Share an app on your computer with a public link (ngrok)
+//
+// Installs ngrok and connects it to your ngrok account, so `ngrok http 3000` gives the app you're running on
+// localhost an HTTPS address anyone can open.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "authtoken",
+    "valueType": "text",
+    "label": "Your ngrok authtoken",
+    "description": "Sign up for a free account at ngrok.com, then copy the token from dashboard.ngrok.com/get-started/your-authtoken. It's saved in ngrok's config file on this computer only.",
+    "sensitive": true
+  },
+  {
+    "type": "variable",
+    "name": "port",
+    "valueType": "number",
+    "label": "Which port does your app run on?",
+    "description": "Used in the command shown at the end. 3000 is the usual one for Node.js, Next.js and Rails, 5173 for Vite, 8000 for Django and 8080 for many Java and Go servers. You can share any port later.",
+    "default": 3000
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add a shell alias?",
+    "description": "Adds share, so `share 3000` runs ngrok http 3000.",
+    "default": false
+  },
+
+  // ### ngrok
+  // Homebrew on macOS, ngrok's own build in /usr/local/bin on Linux. The authtoken goes into ngrok.yml.
+  { "type": "ngrok", "authtoken": "${{ authtoken }}" },
+
+  // ### Shell alias (optional)
+  {
+    "type": "aliases",
+    "aliases": [{ "alias": "share", "value": "ngrok http" }],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Before and after
+  {
+    "type": "notice",
+    "name": "ngrok-account",
+    "level": "info",
+    "stage": "plan",
+    "title": "You need an ngrok account",
+    "message": "ngrok only opens tunnels for signed up users. The free plan is enough. Your authtoken is on dashboard.ngrok.com under Your Authtoken."
+  },
+  {
+    "type": "notice",
+    "name": "ngrok-ready",
+    "level": "success",
+    "title": "Your localhost is going places",
+    "message": "Start your app, then run `ngrok http ${{ port }}` in another terminal. Open the `https://` address it prints, or send it to someone. Ctrl-C closes the tunnel. While it runs, http://localhost:4040 shows every request that came in, handy for checking webhooks."
+  }
+]

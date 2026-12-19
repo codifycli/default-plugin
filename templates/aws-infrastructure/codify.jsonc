@@ -1,11 +1,27 @@
+// ### AWS infrastructure
+//
+// Installs the tools for describing AWS infrastructure as code: Terraform, the AWS CLI it signs in with, and Docker
+// for building and testing containers before they go to AWS. It doesn't ask any questions.
 [
+  // ### Docker
+  // Docker Desktop on macOS. On Linux, Docker Engine from Docker's package repository, and you're added to the docker
+  // group so docker runs without sudo.
+  { "type": "docker" },
+
+  // ### Terraform
+  // The latest release from releases.hashicorp.com, unpacked into /usr/local/bin. On Linux, Codify installs unzip
+  // first if it's missing.
+  { "type": "terraform" },
+
+  // ### AWS CLI
+  // Version 2. Homebrew on Apple silicon Macs that have it, Amazon's installer everywhere else.
+  { "type": "aws-cli" },
+
+  // ### Next steps
   {
-    "type": "docker"
-  },
-  {
-    "type": "terraform"
-  },
-  {
-    "type": "aws-cli"
+    "type": "notice",
+    "level": "success",
+    "title": "Ready to build on AWS",
+    "message": "Sign in with `aws configure` (an access key) or `aws configure sso` (your company's AWS access portal). Terraform uses the same credentials: run `terraform init` and then `terraform plan` in a project folder to see what it would create before anything costs money."
   }
 ]

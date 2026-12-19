@@ -12,10 +12,10 @@ export const exampleSshConfigs: ExampleConfigs = {
         "type": "ssh-config",
         "hosts": [{
           "Host": "github.com",
+          "IgnoreUnknown": "UseKeychain",
           "AddKeysToAgent": true,
           "UseKeychain": true,
-          "IdentityFile": "~/.ssh/id_ed25519",
-          "IgnoreUnknown": "UseKeychain"
+          "IdentityFile": "~/.ssh/id_ed25519"
         }]
       },
       {

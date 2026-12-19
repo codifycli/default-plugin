@@ -1,6 +1,6 @@
 // ### Go backend
 //
-// Essentials for Go backend development on macOS or Linux: the latest Go through goenv, with gopls, Delve,
+// Essentials for Go backend development on macOS or Linux: Go 1.21 or newer through goenv, with gopls, Delve,
 // golangci-lint, air hot reload, sqlc and migrate installed as Go programs. Then a question per category you can
 // skip: Git and GitHub, a code editor, an AI coding agent, a web browser and shell aliases. Git and GitHub, the
 // editor, the browser and shell aliases are only set up if you pick them. Claude Code is picked as the AI agent by
@@ -80,6 +80,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should it be cloned?",
     "default": "~/projects/api",
     "when": { "setupProject": true }
@@ -104,11 +105,12 @@
   },
 
   // ### Go and its tools
-  // Tracks the newest Go release: each apply installs it when a newer one is out.
+  // Keeps the Go goenv already has when it's 1.21 or newer (from 1.21 on, Go downloads the newer toolchain a tool
+  // asks for). Otherwise the newest Go release is installed and becomes the default.
   {
     "type": "goenv",
-    "goVersions": ["latest"],
-    "global": "latest",
+    "goVersions": ["current", ">=1.21"],
+    "global": "current",
     "packages": [
       "golang.org/x/tools/gopls@latest",
       "github.com/go-delve/delve/cmd/dlv@latest",
@@ -119,6 +121,16 @@
       "golang.org/x/tools/cmd/gonew@latest"
     ],
     "dependsOn": ["apt"]
+  },
+  // goenv puts go install programs in ~/go/<version>/bin, which isn't on PATH. They're found through goenv's shims,
+  // and goenv only makes those on `goenv rehash` (goenv install runs it, go install doesn't). Skipped once every
+  // tool is found.
+  {
+    "type": "action",
+    "name": "goenv-rehash",
+    "condition": "command -v gopls && command -v dlv && command -v golangci-lint && command -v air && command -v sqlc && command -v migrate && command -v gonew",
+    "action": "goenv rehash",
+    "dependsOn": ["goenv"]
   },
 
   // ### Local databases (optional)

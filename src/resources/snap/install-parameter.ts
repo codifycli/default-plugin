@@ -1,5 +1,6 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArg } from '../../utils/shell-escape.js';
 import { SnapConfig } from './snap.js';
 
 export type SnapPackage = {
@@ -93,12 +94,12 @@ export class SnapInstallParameter extends StatefulParameter<SnapConfig, Array<Sn
       let command = 'snap install';
 
       if (typeof p === 'string') {
-        command += ` ${p}`;
+        command += ` ${shellArg(p)}`;
       } else {
-        command += ` ${p.name}`;
+        command += ` ${shellArg(p.name)}`;
 
         if (p.channel) {
-          command += ` --channel=${p.channel}`;
+          command += ` --channel=${shellArg(p.channel)}`;
         }
 
         if (p.classic) {
@@ -120,7 +121,7 @@ export class SnapInstallParameter extends StatefulParameter<SnapConfig, Array<Sn
     // Uninstall packages one by one
     for (const p of packages) {
       const name = typeof p === 'string' ? p : p.name;
-      await $.spawn(`snap remove ${name}`, { requiresRoot: true, interactive: true, env: { SNAP_QUIET: 1 } });
+      await $.spawn(`snap remove ${shellArg(name)}`, { requiresRoot: true, interactive: true, env: { SNAP_QUIET: 1 } });
     }
   }
 

@@ -9,6 +9,8 @@ import {
   SpawnStatus,
   Utils,
   getPty,
+  resolvePathWithVariables,
+  untildify,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
@@ -19,7 +21,7 @@ import {
   JetBrainsPluginsParameter,
   JetBrainsProductInfo,
 } from '../common/jetbrains-common.js';
-import { requiresOnMacOS } from '../../../utils/requires.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 const PRODUCT: JetBrainsProductInfo = {
   macAppName: 'IntelliJ IDEA',
@@ -28,6 +30,7 @@ const PRODUCT: JetBrainsProductInfo = {
   caskName: 'intellij-idea',
   snapName: 'intellij-idea-community',
   linuxCommand: 'intellij-idea-community',
+  productCode: 'IIU',
 };
 
 const schema = z
@@ -94,11 +97,11 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
   getSettings(): ResourceSettings<IntellijIdeaConfig> {
     return {
       id: 'intellij-idea',
-      requires: requiresOnMacOS('homebrew'),
+      requires: { macOS: ['homebrew'], linux: ['unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settingsZip: { type: 'string', setting: true },
+        settingsZip: { type: 'file', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new JetBrainsPluginsParameter<IntellijIdeaConfig>(PRODUCT), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },
@@ -198,6 +201,6 @@ export class IntellijIdeaResource extends Resource<IntellijIdeaConfig> {
     }
 
     await fs.mkdir(configDir, { recursive: true });
-    await $.spawn(`unzip -o "${settingsZip}" -d "${configDir}"`, { interactive: true });
+    await $.spawn(`unzip -o ${shellArg(resolvePathWithVariables(untildify(settingsZip)))} -d ${shellArg(configDir)}`, { interactive: true });
   }
 }

@@ -6,7 +6,7 @@ This resource installs `gh` and sets its global configuration, such as the edito
 
 ## How it works
 
-Codify installs `gh` with your package manager (Homebrew on macOS) and sets each option you give with `gh config set`:
+Codify installs `gh` with your package manager and sets each option you give with `gh config set`. On macOS that's Homebrew. On Debian, Ubuntu, Fedora and RHEL, Codify first adds GitHub's own package repository, because the `gh` in the distributions' repositories is years behind (Ubuntu 22.04 ships 2.4):
 
 ```json
 [
@@ -23,7 +23,7 @@ Codify installs `gh` with your package manager (Homebrew on macOS) and sets each
 
 `interactiveLogin` runs `gh auth login --web` after installing, which opens the browser to sign in. It's a shortcut for the most common case. For tokens, GitHub Enterprise or extra scopes, use [github-cli-auth](https://codifycli.com/resources/github-cli-auth) instead.
 
-Destroying the resource uninstalls `gh`.
+Destroying the resource uninstalls `gh` and removes GitHub's package repository again on Linux.
 
 ## Related resources
 

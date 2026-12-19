@@ -1,5 +1,6 @@
 import { ParameterSetting, SpawnStatus, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
+import { shellArg } from '../../utils/shell-escape.js';
 import { HomebrewConfig } from './homebrew.js';
 
 export class TapsParameter extends StatefulParameter<HomebrewConfig, string[]> {
@@ -51,13 +52,13 @@ export class TapsParameter extends StatefulParameter<HomebrewConfig, string[]> {
 
     const $ = getPty();
     for (const tap of taps) {
-      await $.spawn(`brew tap ${tap}`, {
+      await $.spawn(`brew tap ${shellArg(tap)}`, {
         interactive: true,
         env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 },
       });
       // Homebrew 5.x+ requires taps to be explicitly trusted before their formulae/casks
       // can be installed by short name. Auto-trust user-declared taps since they've opted in.
-      await $.spawnSafe(`brew trust ${tap}`, {
+      await $.spawnSafe(`brew trust ${shellArg(tap)}`, {
         env: { HOMEBREW_NO_AUTO_UPDATE: 1, NONINTERACTIVE: 1 },
       });
     }
@@ -70,7 +71,7 @@ export class TapsParameter extends StatefulParameter<HomebrewConfig, string[]> {
 
     const $ = getPty();
     for (const tap of taps) {
-      await $.spawn(`brew untap ${tap}`, {
+      await $.spawn(`brew untap ${shellArg(tap)}`, {
         interactive: true,
         env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 },
       });

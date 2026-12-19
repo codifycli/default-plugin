@@ -55,8 +55,8 @@ Then find the closest existing resource and copy its shape:
   add the id to `NO_PRIMARY_PARAMETERS` in `src/resources/primary-parameters.test.ts`.
 - **Destroy.** Package and version managers mark their item lists `destroyItems: true`; ones that are never removed
   themselves add `destroy: { mode: 'itemsOnly' }` (CLAUDE.md "destroyItems").
-- **Prerequisites.** `requires: requiresOnMacOS('homebrew')` when it installs with brew, `'xcode-tools'` when it runs git,
-  make or a compiler. `dependencies` only orders resources already in the config (CLAUDE.md "Requires").
+- **Prerequisites.** `requires: { macOS: ['homebrew'] }` when it installs with brew, `'xcode-tools'` when it runs git,
+  make or a compiler, and `linux: ['curl']` when it runs an install script. `dependencies` only orders resources already in the config (CLAUDE.md "Requires").
 - **What templates will need.** If a template would otherwise reach for an `action` (a raw shell script) to finish the
   job, that is a parameter this resource is missing. Add it here.
 
@@ -101,7 +101,9 @@ checks in as an argument (`findCursorApps(dir, exists)`) so tests need no real f
 2. `defaultConfig` and `exampleConfigs`: follow the `add-examples` skill.
 3. `README.md` next to the resource, starting with `# <id>`. Written for someone who has never heard of the tool, links
    to other resources absolute (CLAUDE.md "Documentation"). Run it through the humanizer skill.
-4. Completions for parameters people pick from a list (packages, versions, models): a file in `completions/` named
+4. `icon.svg` next to it when the tool has a logo: `curl -o icon.svg https://cdn.simpleicons.org/<slug>` (brand color,
+   CC0). Skip it when a parent folder's icon already fits or there is no logo (CLAUDE.md "Icons").
+5. Completions for parameters people pick from a list (packages, versions, models): a file in `completions/` named
    `<id>.$.<parameter>.ts`, checked with `npm run completions:dry-run -- --only <id>` (CLAUDE.md "Completions").
 
 ## 7. Register and test

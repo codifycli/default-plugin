@@ -18,6 +18,15 @@
     "default": ["rectangle", "alt-tab"]
   },
   {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "These apps are for Macs",
+    "message": "Rectangle, AltTab and the other apps only run on macOS, so this template installs nothing on Linux.",
+    "os": ["linux"]
+  },
+  {
     "type": "homebrew",
     "casks": "${{ apps }}",
     "os": ["macOS"]

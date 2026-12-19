@@ -1,73 +1,53 @@
 // ### Web browser
 //
-// Installs the browser you pick: Homebrew casks on macOS, snaps or Google's package on Linux.
+// Installs the browser you pick on macOS or Linux (Debian, Ubuntu, Fedora, RHEL, Arch), from the browser maker's own package.
 // Other templates include this one to offer a browser with a "None" answer.
 [
+  // ### Questions
   {
     "type": "variable",
     "name": "browser",
     "valueType": "enum",
     "label": "Which web browser do you want?",
-    "description": "Chrome has the most popular developer tools and is what most of your users browse with. Pick None if you already have the browser you want.",
-    "options": ["Google Chrome (recommended)", "Firefox", "Brave", "None"],
+    "description": "Chrome has the most popular developer tools and is what most of your users browse with. Firefox is the main browser not built on Chrome's engine. Brave blocks ads and trackers. Edge is the default on Windows. Vivaldi lets you rearrange almost everything. Pick None if you already have the browser you want.",
+    "options": ["Google Chrome (recommended)", "Firefox", "Brave", "Microsoft Edge", "Vivaldi", "None"],
     "default": "Google Chrome (recommended)"
   },
 
-  // ### macOS
+  // ### Browser
+  // Each resource uses the Homebrew cask on macOS and the browser maker's package or repository on Linux.
+  { "type": "google-chrome", "when": { "browser": "Google Chrome (recommended)" } },
+  { "type": "firefox", "when": { "browser": "Firefox" } },
+  { "type": "brave-browser", "when": { "browser": "Brave" } },
+  { "type": "microsoft-edge", "when": { "browser": "Microsoft Edge" } },
+  { "type": "vivaldi", "when": { "browser": "Vivaldi" } },
+
+  // Microsoft doesn't build Edge for ARM Linux.
   {
-    "type": "homebrew",
-    "name": "google-chrome",
-    "casks": ["google-chrome"],
-    "os": ["macOS"],
-    "when": { "browser": "Google Chrome (recommended)" }
-  },
-  {
-    "type": "homebrew",
-    "name": "firefox",
-    "casks": ["firefox"],
-    "os": ["macOS"],
-    "when": { "browser": "Firefox" }
-  },
-  {
-    "type": "homebrew",
-    "name": "brave",
-    "casks": ["brave-browser"],
-    "os": ["macOS"],
-    "when": { "browser": "Brave" }
+    "type": "notice",
+    "stage": "plan",
+    "level": "info",
+    "title": "Edge on ARM Linux",
+    "message": "Microsoft only makes Edge for Linux on Intel and AMD (x86_64) computers. On an ARM computer the install stops with an error, so pick another browser there.",
+    "os": ["linux"],
+    "when": { "browser": "Microsoft Edge" }
   },
 
-  // ### Linux
-  // Google only ships Chrome as a .deb for x86_64. Firefox and Brave come from the Snap Store.
-  {
-    "type": "action",
-    "name": "google-chrome-linux",
-    "condition": "command -v google-chrome",
-    "action": "curl -fsSL -o /tmp/google-chrome.deb https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb && apt-get install -y /tmp/google-chrome.deb && rm -f /tmp/google-chrome.deb",
-    "requiresRoot": true,
-    "os": ["linux"],
-    "distro": ["debian-based"],
-    "when": { "browser": "Google Chrome (recommended)" }
-  },
-  {
-    "type": "snap",
-    "name": "firefox",
-    "install": ["firefox"],
-    "os": ["linux"],
-    "when": { "browser": "Firefox" }
-  },
-  {
-    "type": "snap",
-    "name": "brave",
-    "install": ["brave"],
-    "os": ["linux"],
-    "when": { "browser": "Brave" }
-  },
-
+  // ### Next steps
   {
     "type": "notice",
     "level": "success",
     "title": "Your browser is ready",
-    "message": "Open it from your applications. Cmd+Option+I (Ctrl+Shift+I on Linux) opens the developer tools.",
+    "message": "Open it from your applications. Cmd+Option+I opens the developer tools.",
+    "os": ["macOS"],
+    "when": { "browser": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "Your browser is ready",
+    "message": "Open it from your applications. Ctrl+Shift+I opens the developer tools.",
+    "os": ["linux"],
     "when": { "browser": { "not": "None" } }
   }
 ]

@@ -1,6 +1,7 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
 
 import { NpmConfig } from './npm.js';
+import { shellArgs } from '../../../utils/shell-escape.js';
 
 interface NpmLsResponse {
   version: string;
@@ -73,7 +74,7 @@ export class NpmInstallParameter extends StatefulParameter<NpmConfig, string[]> 
       return;
     }
     const $ = getPty();
-    await $.spawn(`npm install --global ${packages.join(' ')}`, { interactive: true });
+    await $.spawn(`npm install --global ${shellArgs(packages)}`, { interactive: true });
   }
 
   async uninstall(packages: string[]): Promise<void> {
@@ -81,7 +82,7 @@ export class NpmInstallParameter extends StatefulParameter<NpmConfig, string[]> 
       return;
     }
     const $ = getPty();
-    await $.spawn(`npm uninstall --global ${packages.map(packageName).join(' ')}`, { interactive: true });
+    await $.spawn(`npm uninstall --global ${shellArgs(packages.map(packageName))}`, { interactive: true });
   }
 
   isEqual(desired: string, current: string): boolean {

@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { isStableVersion } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
 import { PyenvConfig } from './pyenv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class PythonVersionsParameter extends VersionsParameter<PyenvConfig> {
   protected readonly supportedAliases = ['latest'] as const;
@@ -33,17 +34,17 @@ export class PythonVersionsParameter extends VersionsParameter<PyenvConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pyenv install ${version} -s`, { interactive: true });
+    await $.spawn(`pyenv install ${shellArg(version)} -s`, { interactive: true });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pyenv uninstall ${version} -f`, { interactive: true });
+    await $.spawn(`pyenv uninstall ${shellArg(version)} -f`, { interactive: true });
   }
 
   private async pyenvLatest(prefix: string, known = false): Promise<null | string> {
     const $ = getPty();
-    const { status, data } = await $.spawnSafe(`pyenv latest ${known ? '-k ' : ''}${prefix}`, { interactive: true });
+    const { status, data } = await $.spawnSafe(`pyenv latest ${known ? '-k ' : ''}${shellArg(prefix)}`, { interactive: true });
     if (status !== SpawnStatus.SUCCESS) {
       return null;
     }

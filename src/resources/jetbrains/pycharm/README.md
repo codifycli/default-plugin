@@ -6,7 +6,7 @@ This resource installs PyCharm with the plugins and memory settings you choose.
 
 ## How it works
 
-On macOS, PyCharm is installed with the `pycharm` Homebrew cask. On Linux, it's installed with `snap install pycharm-community --classic` (Codify installs `snapd` first if needed).
+On macOS, PyCharm is installed with the `pycharm` Homebrew cask. On Linux, it's installed with `snap install pycharm-community --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/pycharm-community`, links `pycharm-community` into `/usr/local/bin` and adds a launcher entry. It installs the current PyCharm release there, since JetBrains folded the Community edition into it after 2025.3.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.

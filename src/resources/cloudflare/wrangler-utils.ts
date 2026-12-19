@@ -201,3 +201,91 @@ export function hasWranglerConfig(files: ProjectFiles): boolean {
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
+
+/** Converts a Next.js app to run on Workers: adds wrangler.jsonc, open-next.config.ts and the deploy scripts. */
+export const OPENNEXT_MIGRATE_COMMAND = 'npx --yes @opennextjs/cloudflare@latest migrate';
+export const OPENNEXT_BUILD_COMMAND = 'npx opennextjs-cloudflare build';
+export const OPENNEXT_DEPLOY_COMMAND = 'npx opennextjs-cloudflare deploy';
+
+export const NEXT_CONFIG_FILES = ['next.config.js', 'next.config.mjs', 'next.config.cjs', 'next.config.ts', 'next.config.mts'];
+
+export function hasNextConfig(files: ProjectFiles): boolean {
+  return NEXT_CONFIG_FILES.some((f) => files.names.has(f));
+}
+
+/** Dependencies of @opennextjs/cloudflare and wrangler that run install scripts. */
+export const OPENNEXT_BUILD_DEPENDENCIES = ['esbuild', 'workerd'] as const;
+
+/**
+ * pnpm 10 and newer only run the install scripts of approved packages, and pnpm 11 and newer fail the install when one
+ * isn't approved. OpenNext's migrate runs a plain `pnpm add`, so for pnpm projects the adapter is installed first with
+ * the scripts it needs approved. pnpm saves the approval (allowBuilds in pnpm-workspace.yaml), so the add that migrate
+ * runs afterwards, and later installs of the project, pass too. Undefined when nothing has to be installed first.
+ */
+export function openNextPreinstallCommand(files: ProjectFiles, pnpmVersion?: string): string | undefined {
+  const manager = detectPackageManagers(files).find((m) => PACKAGE_MANAGERS[m].ecosystem === 'node');
+  const major = Number.parseInt(pnpmVersion?.trim() ?? '', 10);
+  if (manager !== 'pnpm' || !(major >= 10)) {
+    return undefined;
+  }
+
+  const allow = OPENNEXT_BUILD_DEPENDENCIES.map((name) => `--allow-build=${name}`).join(' ');
+  return `pnpm add @opennextjs/cloudflare@latest ${allow}`;
+}
+
+/** Whether package.json depends on Next.js. */
+export function isNextProject(files: ProjectFiles): boolean {
+  const pkg = files.packageJson as { dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown> } | undefined;
+  return Boolean(pkg?.dependencies?.next ?? pkg?.devDependencies?.next);
+}
+
+/** Next.js apps without a wrangler config need the OpenNext adapter: a static upload can't run their server code. */
+export function needsOpenNext(files: ProjectFiles): boolean {
+  return isNextProject(files) && !hasWranglerConfig(files);
+}
+
+const OPENNEXT_CONFIG_FILES = ['open-next.config.ts', 'open-next.config.js', 'open-next.config.mjs'];
+
+/**
+ * A Next.js app already set up for OpenNext (by an earlier apply or by hand). It has to be built with the OpenNext
+ * build: a plain `next build` doesn't produce the .open-next/worker.js that its wrangler config deploys.
+ */
+export function isOpenNextProject(files: ProjectFiles): boolean {
+  const pkg = files.packageJson as { dependencies?: Record<string, unknown>; devDependencies?: Record<string, unknown> } | undefined;
+  const hasAdapter = Boolean(pkg?.dependencies?.['@opennextjs/cloudflare'] ?? pkg?.devDependencies?.['@opennextjs/cloudflare']);
+  return isNextProject(files) && hasWranglerConfig(files)
+    && (hasAdapter || OPENNEXT_CONFIG_FILES.some((f) => files.names.has(f)));
+}
+
+/**
+ * Sets the Worker name (the first "name" key, the top-level one) in a wrangler.jsonc or wrangler.json file, and in
+ * the service bindings that point at the Worker itself (OpenNext adds one named WORKER_SELF_REFERENCE).
+ */
+export function setWranglerName(config: string, name: string): string {
+  const oldName = config.match(/"name"\s*:\s*"([^"]*)"/)?.[1];
+  if (oldName === undefined) {
+    return config;
+  }
+
+  const escaped = oldName.replaceAll(/[$()*+.?[\\\]^{|}]/g, String.raw`\$&`);
+  return config
+    .replace(/"name"\s*:\s*"[^"]*"/, `"name": ${JSON.stringify(name)}`)
+    .replaceAll(new RegExp(`"service"\\s*:\\s*"${escaped}"`, 'g'), `"service": ${JSON.stringify(name)}`);
+}
+
+/**
+ * Turns off Next.js Cache Components (`cacheComponents: true`, which create-next-app 16.5 turns on) and
+ * `partialPrefetching`, which Next.js only allows with it. On Cloudflare Workers the OpenNext build of such an app
+ * hangs on every request, so the site answers 500. Returns the config unchanged when neither is on.
+ */
+export function disableCacheComponents(config: string): string {
+  return config.replaceAll(/\b(cacheComponents|partialPrefetching)(\s*:\s*)true\b/g, '$1$2false');
+}
+
+/**
+ * Cloudflare refuses to deploy for an account whose email address isn't verified yet. New accounts get the
+ * verification link by email when they sign up.
+ */
+export function isUnverifiedEmailError(output: string): boolean {
+  return /verify (?:your )?e-?mail|e-?mail (?:address )?(?:is )?(?:not |un)verified|unverified e-?mail/i.test(output);
+}

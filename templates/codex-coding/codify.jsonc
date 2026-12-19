@@ -11,10 +11,10 @@
     "default": false
   },
 
+  // No model is set, so Codex uses its own default and keeps up with new releases.
   {
     "type": "codex",
     "config": {
-      "model": "gpt-5.5",
       "approval_policy": "untrusted",
       "sandbox_mode": "workspace-write",
       "model_reasoning_effort": "high",

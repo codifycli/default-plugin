@@ -32,11 +32,11 @@ function flagged(parameterSettings: unknown, flag: 'destroyItems' | 'primary'): 
  * accident.
  */
 const NO_PRIMARY_PARAMETERS = new Set([
-  'action', 'android-studio', 'clion', 'cloudflare-worker', 'cursor', 'docker', 'file', 'git-repositories',
-  'git-repository', 'github-cli', 'github-cli-alias', 'github-cli-auth', 'github-cli-ssh-key', 'goland',
-  'intellij-idea', 'npm-login', 'phpstorm', 'pip', 'pip-sync', 'pnpm', 'project-install', 'project-installs',
-  'pycharm', 'remote-file', 'rider', 'rubymine', 'rustrover', 'ssh-add', 'syncthing', 'tart-vm', 'terraform',
-  'venv-project', 'vscode', 'vscode-extensions', 'webstorm', 'wrangler-auth',
+  'action', 'android-app', 'android-studio', 'app-store-connect-app', 'fastlane-lane', 'firebase-app', 'firebase-auth', 'clion', 'cloudflare-worker', 'cursor', 'docker', 'file', 'git-repositories',
+  'git-repository', 'github-cli', 'github-cli-alias', 'github-cli-auth', 'github-cli-ssh-key', 'github-pages', 'goland', 'huggingface-cli-auth',
+  'intellij-idea', 'mise-tool', 'netlify-site', 'npm-login', 'phpstorm', 'pip', 'pip-sync', 'pnpm', 'project-install', 'project-installs',
+  'pycharm', 'redis', 'remote-file', 'rider', 'rubymine', 'rustrover', 'ssh-add', 'syncthing', 'tart-vm', 'terraform', 'valkey', 'virtualbox',
+  'venv-project', 'vercel-project', 'vscode', 'vscode-extensions', 'wait-for-user', 'webstorm', 'wrangler-auth',
 ]);
 
 /** The version a version manager uses by default (nvm's global, xcodes' selected) */

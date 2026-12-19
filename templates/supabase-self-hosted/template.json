@@ -3,7 +3,7 @@
   "name": "supabase-self-hosted",
   "displayName": "Self-hosted Supabase",
   "description": "Run your own Supabase on Docker in one step, with fresh secrets and API keys generated for you. Works on macOS and Linux.",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "category": "backend",
   "tags": [
     "supabase",

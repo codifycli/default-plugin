@@ -3,7 +3,7 @@
   "name": "uptime-kuma",
   "displayName": "Uptime Kuma status monitoring",
   "description": "Watch your websites and servers from your own machine and get an alert when one goes down.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "category": "devops",
   "tags": [
     "monitoring",

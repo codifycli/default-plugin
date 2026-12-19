@@ -1,19 +1,23 @@
-import { Utils } from '@codifycli/plugin-core';
+import { describeResources } from '@codifycli/plugin-core';
 import fs from 'node:fs';
 import path from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-import { requiresOnMacOS } from './requires.js';
+import { createResources } from '../plugin-resources.js';
 
 const RESOURCES_DIR = path.resolve(import.meta.dirname, '../resources');
 
 // Resources that use brew without needing it: they only use it when it's already installed, or only to remove an
 // install made by brew.
 const BREW_EXCEPTIONS = new Set([
-  'aws-cli/cli/aws-cli.ts', // brew only when it's already installed, else the .pkg installer
   'tart/tart.ts', // brew only to remove a previous brew install
   'terraform/terraform.ts', // brew only to remove a previous brew install
   'homebrew/homebrew.ts', // is homebrew
+]);
+
+// Resources that run git on Linux without requiring the git resource
+const GIT_EXCEPTIONS = new Set([
+  'git/git/git-resource.ts', // is git
 ]);
 
 function resourceFiles(dir = RESOURCES_DIR): string[] {
@@ -25,10 +29,30 @@ function resourceFiles(dir = RESOURCES_DIR): string[] {
 }
 
 /** Resource files with their source, plus the helpers they use (stateful parameters in the same folder, jetbrains/common) */
-function resources(): Array<{ file: string; source: string; requires: string[] }> {
+// What each resource requires on each OS, as the registry gets it (whatever OS the tests run on)
+const REQUIRES = new Map(describeResources('default', createResources()).map((d) => [d.definition.type, d.requires]));
+
+/** The type of a resource that extends an abstract base resource (redis-family-resource.ts: redis) */
+function subclassType(source: string): string {
+  const base = source.match(/abstract class (\w+) extends Resource</)?.[1];
+  if (!base) return '';
+  const subclass = resourceFiles()
+    .map((f) => fs.readFileSync(f, 'utf8'))
+    .find((s) => new RegExp(`extends ${base}\\b`).test(s));
+  return subclass?.match(/\bid: '([^']+)'/)?.[1] ?? '';
+}
+
+type ResourceInfo = { file: string; source: string; requires: string[]; linuxRequires: string[] };
+
+/** Resources that run on macOS (the macOS checks), or every resource with `all` (the Linux checks) */
+function resources(all = false): ResourceInfo[] {
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
     .filter(({ source }) => /extends Resource</.test(source))
+    // Linux-only resources never run on macOS, where these requirements apply (ex: aur clones with git)
+    .filter(({ source }) => all || !/operatingSystems:\s*\[\s*OS\.Linux\s*\]/.test(source))
+    // macOS-only resources never run on Linux
+    .filter(({ source }) => !all || !/operatingSystems:\s*\[\s*OS\.Darwin\s*\]/.test(source))
     .map(({ full, source }) => {
       const folderSources = fs.readdirSync(path.dirname(full))
         .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))
@@ -38,26 +62,16 @@ function resources(): Array<{ file: string; source: string; requires: string[] }
       const common = source.includes('JetBrainsCommon')
         ? [fs.readFileSync(path.join(RESOURCES_DIR, 'jetbrains/common/jetbrains-common.ts'), 'utf8')]
         : [];
-      const requires = [...source.matchAll(/requiresOnMacOS\(([^)]*)\)/g)]
-        .flatMap((m) => [...m[1].matchAll(/'([^']+)'/g)].map((t) => t[1]));
+      const type = source.match(/\bid: '([^']+)'/)?.[1] ?? subclassType(source);
+      const byOs = REQUIRES.get(type) ?? {};
+      const requires = byOs.macOS ?? [];
+      const linuxRequires = byOs.linux ?? [];
 
-      return { file: path.relative(RESOURCES_DIR, full), source: [...folderSources, ...common].join('\n'), requires };
+      return { file: path.relative(RESOURCES_DIR, full), source: [...folderSources, ...common].join('\n'), requires, linuxRequires };
     });
 }
 
-describe('requiresOnMacOS', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('returns the types on macOS and nothing elsewhere', () => {
-    vi.spyOn(Utils, 'isMacOS').mockReturnValue(true);
-    expect(requiresOnMacOS('homebrew', 'xcode-tools')).toEqual(['homebrew', 'xcode-tools']);
-
-    vi.spyOn(Utils, 'isMacOS').mockReturnValue(false);
-    expect(requiresOnMacOS('homebrew')).toEqual([]);
-  });
-
+describe('requires', () => {
   it('finds the resources', () => {
     expect(resources().length).toBeGreaterThan(50);
   });
@@ -77,6 +91,33 @@ describe('requiresOnMacOS', () => {
     (_, { source, requires }) => {
       if (/spawn(Safe)?\(\s*[`'"]git /.test(source)) {
         expect(requires.some((t) => t === 'xcode-tools' || t === 'homebrew')).toBe(true);
+      }
+    },
+  );
+
+  it.each(resources(true).filter((r) => !GIT_EXCEPTIONS.has(r.file)).map((r) => [r.file, r] as const))(
+    '%s requires git on Linux if it runs git',
+    (_, { source, linuxRequires }) => {
+      if (/spawn(Safe)?\(\s*[`'"]git /.test(source)) {
+        expect(linuxRequires).toContain('git');
+      }
+    },
+  );
+
+  it.each(resources(true).filter((r) => r.file !== 'unzip/unzip.ts').map((r) => [r.file, r] as const))(
+    '%s requires unzip on Linux if it runs unzip',
+    (_, { source, linuxRequires }) => {
+      if (/spawn(Safe)?\(\s*[`'"]unzip /.test(source) || /installViaPkgMgr\(\s*'unzip'/.test(source)) {
+        expect(linuxRequires).toContain('unzip');
+      }
+    },
+  );
+
+  it.each(resources(true).map((r) => [r.file, r] as const))(
+    '%s requires curl on Linux if it runs an install script',
+    (_, { source, linuxRequires }) => {
+      if (/runInstallScript\(/.test(source)) {
+        expect(linuxRequires).toContain('curl');
       }
     },
   );

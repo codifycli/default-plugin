@@ -1,4 +1,19 @@
+// ### Kubernetes SRE setup
+//
+// The command line tools for running Kubernetes on AWS: kubectl, Helm and k9s for the cluster, Docker, Terraform and
+// the AWS CLI, plus a few everyday terminal tools. It can also set up Git and GitHub.
 [
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Asks for your name and email for commits, logs in the GitHub CLI in your browser, creates an SSH key (~/.ssh/id_ed25519) and adds it to your GitHub account. Pick it if Git isn't set up on this computer yet.",
+    "default": false
+  },
+
+  // ### Command line tools
   {
     "type": "homebrew",
     "formulae": [
@@ -7,7 +22,6 @@
       "helm",
       "k9s",
       "jq",
-      "gh",
       "htop",
       "watch",
       "wget",
@@ -17,11 +31,11 @@
       "macOS"
     ]
   },
+  // kubectl isn't in Debian's or Ubuntu's own repositories, so it comes from the Snap Store with Helm and k9s.
   {
     "type": "apt",
     "install": [
       "git",
-      "kubectl",
       "jq",
       "htop",
       "wget",
@@ -39,86 +53,49 @@
     "type": "snap",
     "install": [
       {
+        "name": "kubectl",
+        "classic": true
+      },
+      {
         "name": "helm",
         "classic": true
       },
       {
         "name": "k9s",
         "classic": true
-      },
-      {
-        "name": "gh",
-        "classic": true
       }
     ],
     "os": [
       "linux"
-    ]
-  },
-  {
-    "type": "ssh-key",
-    "name": "default",
-    "keyType": "ed25519",
-    "passphrase": "",
-    "dependsOn": [
-      "homebrew",
-      "apt"
-    ]
-  },
-  {
-    "type": "ssh-config",
-    "hosts": [
-      {
-        "Host": "github.com",
-        "AddKeysToAgent": true,
-        "UseKeychain": true,
-        "IdentityFile": "~/.ssh/id_ed25519",
-        "IgnoreUnknown": "UseKeychain"
-      },
-      {
-        "Host": "*",
-        "AddKeysToAgent": true,
-        "UseKeychain": true,
-        "IdentityFile": "~/.ssh/id_ed25519",
-        "IgnoreUnknown": "UseKeychain"
-      }
     ],
-    "dependsOn": [
-      "ssh-key.default"
+    "distro": [
+      "debian-based"
     ]
   },
   {
-    "type": "ssh-add",
-    "name": "macos",
-    "path": "~/.ssh/id_ed25519",
-    "appleUseKeychain": true,
-    "os": [
-      "macOS"
-    ],
-    "dependsOn": [
-      "ssh-config"
-    ]
-  },
-  {
-    "type": "ssh-add",
-    "name": "linux",
-    "path": "~/.ssh/id_ed25519",
+    "type": "notice",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Install kubectl, Helm and k9s yourself",
+    "message": "On this Linux distribution Codify only installs Docker, Terraform and the AWS CLI. Install kubectl, Helm, k9s and the other command line tools with your package manager.",
     "os": [
       "linux"
     ],
-    "dependsOn": [
-      "ssh-config"
+    "distro": [
+      "rpm-based",
+      "arch-based"
     ]
   },
+
+  // ### Git and GitHub (optional)
   {
-    "type": "git",
-    "email": "you@example.com",
-    "username": "Your Name",
-    "dependsOn": [
-      "homebrew",
-      "apt"
-    ]
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "setUpGit": true }
   },
+
+  // ### Containers and infrastructure
   {
     "type": "docker",
     "dependsOn": [
@@ -140,16 +117,12 @@
       "apt"
     ]
   },
+
+  // ### Next steps
   {
-    "type": "aws-profile",
-    "name": "default",
-    "profile": "default",
-    "awsAccessKeyId": "<Replace me here!>",
-    "awsSecretAccessKey": "<Replace me here!>",
-    "region": "us-east-1",
-    "output": "json",
-    "dependsOn": [
-      "aws-cli"
-    ]
+    "type": "notice",
+    "level": "success",
+    "title": "Ready for your on-call shift",
+    "message": "Sign in to AWS with `aws configure` (an access key) or `aws configure sso` (your company's AWS access portal). Then `aws eks update-kubeconfig --name <cluster>` adds an EKS cluster to kubectl, and `k9s` shows what it's up to."
   }
 ]

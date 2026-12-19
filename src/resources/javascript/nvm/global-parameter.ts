@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { GlobalVersionParameter } from '../../../utils/global-version-parameter.js';
 import { NvmNodeVersionsParameter } from './node-versions-parameter.js';
 import { NvmConfig } from './nvm.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class NvmGlobalParameter extends GlobalVersionParameter<NvmConfig> {
   constructor() {
@@ -25,7 +26,7 @@ export class NvmGlobalParameter extends GlobalVersionParameter<NvmConfig> {
 
   protected async setGlobal(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`nvm alias default ${version}`, { interactive: true });
+    await $.spawn(`nvm alias default ${shellArg(version)}`, { interactive: true });
   }
 
   override async remove(valueToRemove: string): Promise<void> {

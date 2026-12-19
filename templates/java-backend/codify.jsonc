@@ -2,8 +2,17 @@
   // ### Java Backend Development Environment
   //
   // Get from zero to a running Spring Boot API fast. This template wires together
-  // Java 21/25 (via jEnv), Maven & Gradle, Spring Boot CLI, a curated VS Code setup and handy aliases.
+  // Java 21/25 (via jEnv), Maven & Gradle, Spring Boot CLI, an optional code editor set up for Java and handy aliases.
   // Homebrew on macOS, apt on Linux. It can also run PostgreSQL (or other databases) for your app in Docker.
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor for Java yet. VS Code is free and gets Microsoft's Java extensions, the Spring Boot tools and Lombok support. Cursor is VS Code with AI built in and gets the same extensions except Lombok. IntelliJ IDEA is JetBrains' IDE made for Java, a large download.",
+    "options": ["VS Code", "Cursor", "IntelliJ IDEA", "None"],
+    "default": "None"
+  },
   {
     "type": "variable",
     "name": "localDatabases",
@@ -23,15 +32,19 @@
     ],
     "os": ["macOS"]
   },
+  // Gradle on Linux comes from SDKMAN below: the apt package is years out of date.
+  // curl, zip and unzip are needed by SDKMAN's installer.
   {
     "type": "apt",
     "install": [
       "git",
       "maven",
-      "gradle",
       "jq",
       "openjdk-21-jdk",
-      "openjdk-25-jdk"
+      "openjdk-25-jdk",
+      "curl",
+      "zip",
+      "unzip"
     ],
     "os": ["linux"],
     "distro": ["debian-based"]
@@ -40,8 +53,10 @@
     "type": "jenv",
     "add": ["21", "25"],
     "global": "25",
-    "dependsOn": ["homebrew"]
+    "dependsOn": ["homebrew", "apt"]
   },
+  // ### Code editor (optional)
+  // The Java extension finds the JDKs by itself (JAVA_HOME, jenv, Homebrew, /usr/lib/jvm).
   {
     "type": "vscode",
     "extensions": [
@@ -50,22 +65,37 @@
       "vscjava.vscode-lombok"
     ],
     "settings": {
-      "editor.formatOnSave": true,
-      "java.configuration.runtimes": [
-        { "name": "JavaSE-21", "path": "$HOME/.jenv/versions/21" },
-        { "name": "JavaSE-25", "path": "$HOME/.jenv/versions/25" }
-      ],
-      "java.jdt.ls.java.home": "$HOME/.jenv/versions/25"
+      "editor.formatOnSave": true
     },
-    "dependsOn": ["jenv"]
+    "dependsOn": ["jenv", "apt"],
+    "when": { "editor": "VS Code" }
   },
-  // Spring Boot CLI via SDKMAN on Linux (Homebrew takes care of macOS)
+  // Cursor installs from Open VSX, which doesn't have the Lombok extension
+  {
+    "type": "cursor",
+    "extensions": [
+      "vscjava.vscode-java-pack",
+      "vmware.vscode-boot-dev-pack"
+    ],
+    "settings": {
+      "editor.formatOnSave": true
+    },
+    "dependsOn": ["jenv", "apt"],
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "intellij-idea",
+    "dependsOn": ["jenv", "apt"],
+    "when": { "editor": "IntelliJ IDEA" }
+  },
+  // Spring Boot CLI and Gradle via SDKMAN on Linux (Homebrew takes care of macOS)
   {
     "type": "action",
     "name": "spring-boot-linux",
-    "condition": "command -v spring &>/dev/null",
-    "action": "curl -s 'https://get.sdkman.io' | bash && source '$HOME/.sdkman/bin/sdkman-init.sh' && sdk install springboot",
-    "os": ["linux"]
+    "condition": "command -v spring &>/dev/null && command -v gradle &>/dev/null",
+    "action": "{ [ -s \"$HOME/.sdkman/bin/sdkman-init.sh\" ] || curl -s 'https://get.sdkman.io' | bash; } && source \"$HOME/.sdkman/bin/sdkman-init.sh\" && { command -v spring >/dev/null || sdk install springboot; } && { command -v gradle >/dev/null || sdk install gradle; }",
+    "os": ["linux"],
+    "dependsOn": ["apt"]
   },
   // ### Local databases (optional)
   // The template asks which databases to run and a password for them.

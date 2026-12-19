@@ -3,6 +3,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 import { GlobalVersionParameter } from '../../../utils/global-version-parameter.js';
 import { RubyVersionsParameter } from './ruby-versions-parameter.js';
 import { RbenvConfig } from './rbenv.js';
+import { shellArg } from '../../../utils/shell-escape.js';
 
 export class RbenvGlobalParameter extends GlobalVersionParameter<RbenvConfig> {
   constructor() {
@@ -21,7 +22,7 @@ export class RbenvGlobalParameter extends GlobalVersionParameter<RbenvConfig> {
 
   protected async setGlobal(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`rbenv global ${version}`, { interactive: true });
+    await $.spawn(`rbenv global ${shellArg(version)}`, { interactive: true });
   }
 
   override async remove(): Promise<void> {

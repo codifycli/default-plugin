@@ -6,6 +6,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should DeepSeek Harness be cloned?",
     "default": "~/projects/deepseek-harness"
   },
@@ -19,12 +20,13 @@
     "distro": ["debian-based"]
   },
 
-  // ### Node.js LTS (needs 24.22.3+ or 26.13.1+) and pnpm
+  // ### Node.js (needs 24.22.3+ or 26.13.1+) and pnpm
+  // Keeps the Node.js you have when it's new enough, otherwise installs the newest LTS.
   // pnpm switches itself to the version pinned in the repo's package.json.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current", "^24.22.3 || >=26.13.1"],
+    "global": "current",
     "dependsOn": ["apt.linux-packages"]
   },
   {
@@ -62,6 +64,6 @@
     "name": "dsh-ready",
     "level": "success",
     "title": "DeepSeek Harness is ready",
-    "message": "Cloned and built in `${{ projectDirectory }}` with Node LTS and pnpm.\n\nStart the Web UI:\n  `cd ${{ projectDirectory }} && pnpm dsh web`\nThen open the `http://127.0.0.1:3080/?token=…` link it prints and add your DeepSeek API key.\n\nHacking on it? `pnpm run dev:web` rebuilds on every save.\nIt's a developer preview: `git pull && pnpm install && pnpm run build:artifacts` often.\nOpen a new terminal first if `pnpm` isn't found yet."
+    "message": "Cloned and built in `${{ projectDirectory }}` with Node.js and pnpm.\n\nStart the Web UI:\n  `cd ${{ projectDirectory }} && pnpm dsh web`\nThen open the `http://127.0.0.1:3080/?token=…` link it prints and add your DeepSeek API key.\n\nHacking on it? `pnpm run dev:web` rebuilds on every save.\nIt's a developer preview: `git pull && pnpm install && pnpm run build:artifacts` often.\nOpen a new terminal first if `pnpm` isn't found yet."
   }
 ]

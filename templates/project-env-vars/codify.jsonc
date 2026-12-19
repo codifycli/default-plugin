@@ -1,0 +1,64 @@
+// ### Automatic project environment variables
+//
+// Most projects keep their settings in environment variables: a database URL, an API key, which port to run on.
+// Usually that means a .env file plus remembering to load it, and variables from one project lingering in your shell
+// when you move to the next. direnv fixes this. It watches the folder you are in, loads a project's .envrc (or .env)
+// when you cd into it and unloads it when you leave.
+//
+// Setting it up by hand has three steps people miss: hooking direnv into the shell (without it nothing happens),
+// telling it to read plain .env files, and running direnv allow in every project before it loads anything. This
+// template installs direnv, hooks it into zsh or bash and turns on .env loading, so a project with only a .env file
+// works too. It asks where you keep your code and whether to trust that folder, so your own projects load without
+// direnv allow. Projects anywhere else still need direnv allow once.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "codeFolder",
+    "label": "Where do you keep your projects?",
+    "description": "The folder that holds your code, e.g. ~/code or ~/projects.",
+    "default": "~/projects"
+  },
+  {
+    "type": "variable",
+    "name": "trustCodeFolder",
+    "valueType": "boolean",
+    "label": "Load projects in that folder without asking? (recommended)",
+    "description": "direnv normally waits for direnv allow before it runs a new or changed .envrc, so a repository you just cloned can't run code in your shell. Say yes if everything in your projects folder is yours. Say no if you clone other people's code there.",
+    "default": true
+  },
+
+  // ### direnv
+  // direnv is a single resource, so the trusted and untrusted variants are two blocks that never apply together.
+  // loadDotenv reads .env files as well as .envrc.
+  {
+    "type": "direnv",
+    "loadDotenv": true,
+    "trustedDirectories": ["${{ codeFolder }}"],
+    "when": { "trustCodeFolder": true }
+  },
+  {
+    "type": "direnv",
+    "loadDotenv": true,
+    "trustedDirectories": [],
+    "when": { "trustCodeFolder": false }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "direnv-trusted",
+    "level": "success",
+    "title": "Your projects now bring their own variables",
+    "message": "Open a new terminal so the hook loads. Projects in `${{ codeFolder }}` load their .envrc as soon as you cd in, no direnv allow needed. Try it:\n  `echo 'export HELLO=world' > ${{ codeFolder }}/<project>/.envrc`\n  `cd ${{ codeFolder }}/<project> && echo $HELLO`",
+    "when": { "trustCodeFolder": true }
+  },
+  {
+    "type": "notice",
+    "name": "direnv-untrusted",
+    "level": "success",
+    "title": "Your projects now bring their own variables",
+    "message": "Open a new terminal so the hook loads. In a project, add an .envrc (for example `export HELLO=world`) and run `direnv allow` once. direnv asks again whenever the file changes, which is the point.",
+    "when": { "trustCodeFolder": false }
+  }
+]

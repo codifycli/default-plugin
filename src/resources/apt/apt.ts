@@ -49,6 +49,8 @@ export class AptResource extends Resource<AptConfig> {
     return {
       id: 'apt',
       operatingSystems: [OS.Linux],
+      // By name, not LinuxDistro.DEBIAN_BASED: older CLIs don't match families
+      linuxDistros: [LinuxDistro.DEBIAN, LinuxDistro.UBUNTU, LinuxDistro.MINT, LinuxDistro.POP_OS, LinuxDistro.ELEMENTARY_OS, LinuxDistro.KALI],
       schema,
       parameterSettings: {
         install: { stateful: new AptInstallParameter(), primary: true, destroyItems: true },

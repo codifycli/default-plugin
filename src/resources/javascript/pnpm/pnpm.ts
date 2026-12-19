@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-parameter.js';
+import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
   version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
@@ -30,6 +31,7 @@ export class Pnpm extends Resource<PnpmConfig> {
     return {
       id: 'pnpm',
       operatingSystems: [OS.Darwin, OS.Linux],
+      requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
         version: { type: 'version' },
@@ -64,12 +66,12 @@ export class Pnpm extends Resource<PnpmConfig> {
   }
 
   async create(plan: CreatePlan<PnpmConfig>): Promise<void> {
-    const $ = getPty();
     const specificVersion = plan.desiredConfig.version;
 
-    specificVersion
-      ? await $.spawn(`curl -fsSL https://get.pnpm.io/install.sh | env PNPM_VERSION=${specificVersion} sh -`, { interactive: true })
-      : await $.spawn('curl -fsSL https://get.pnpm.io/install.sh | sh -', { interactive: true })
+    await runInstallScript('https://get.pnpm.io/install.sh', {
+      interactive: true,
+      env: specificVersion ? { PNPM_VERSION: specificVersion } : undefined,
+    });
   }
 
   async destroy(plan: DestroyPlan<PnpmConfig>): Promise<void> {

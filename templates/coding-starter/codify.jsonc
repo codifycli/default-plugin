@@ -79,8 +79,8 @@
   // ### Languages
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts",
+    "nodeVersions": ["current"],
+    "global": "current",
     "when": { "languages": "JavaScript" }
   },
   {
@@ -96,14 +96,14 @@
   },
   {
     "type": "rbenv",
-    "rubyVersions": ["latest"],
-    "global": "latest",
+    "rubyVersions": ["current"],
+    "global": "current",
     "when": { "languages": "Ruby" }
   },
   {
     "type": "goenv",
-    "goVersions": ["latest"],
-    "global": "latest",
+    "goVersions": ["current", ">=1.21"],
+    "global": "current",
     "packages": ["golang.org/x/tools/gopls@latest"],
     "when": { "languages": "Go" }
   },

@@ -46,6 +46,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should the project be created?",
     "description": "The site is cloned or created in this folder. For empty-nextjs the folder name becomes the app's name, so use lowercase letters, numbers and dashes.",
     "default": "~/projects/my-website"
@@ -55,10 +56,11 @@
     "name": "deployTarget",
     "valueType": "enum",
     "label": "Where do you want to host your site?",
-    "description": "All four are free for a personal site. Cloudflare is fast and has the most generous free plan. Vercel makes Next.js and builds your site on its servers. Netlify is a long-time favorite for static sites. GitHub Pages serves static files from a GitHub repository, so it can't run the Next.js sites (resume, empty-nextjs). Docs sites are hosted by Mintlify, so nothing is deployed for those. Pick None to only work on it locally.",
+    "description": "All four are free for a personal site. Cloudflare is fast and has the most generous free plan. Vercel, the company behind Next.js, builds your site on its servers. Netlify is a long-time favorite for static sites. GitHub Pages serves static files from a GitHub repository, so it can't run the Next.js sites (resume, empty-nextjs). Docs sites are hosted by Mintlify, so nothing is deployed for those. Pick None to only work on it locally.",
     "options": ["Cloudflare (recommended)", "Vercel", "Netlify", "GitHub Pages", "None"],
     "default": "Cloudflare (recommended)"
   },
+  // Only asked when something can be deployed: not for docs sites (Mintlify hosts them) or Next.js on GitHub Pages.
   {
     "type": "variable",
     "name": "deployNow",
@@ -66,7 +68,13 @@
     "label": "Deploy it now? (recommended)",
     "description": "Builds your site and puts it online, so you get a link to share at the end. The first time, that's the starter's sample content. Apply this template again later and answer yes to put your changes online, or answer no to keep working locally.",
     "default": true,
-    "when": { "deployTarget": { "not": "None" } }
+    "when": {
+      "siteType": { "not": "docs" },
+      "any": [
+        { "deployTarget": ["Cloudflare (recommended)", "Vercel", "Netlify"] },
+        { "deployTarget": "GitHub Pages", "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] }
+      ]
+    }
   },
   {
     "type": "variable",
@@ -121,11 +129,12 @@
   },
 
   // ### Tooling
-  // Node.js LTS. The Astro and Next.js starters all need Node 22+.
+  // Keeps the Node.js you have if it's 22.23 or newer, otherwise installs the newest LTS. 22.23 is the highest
+  // minimum of Wrangler, the Netlify CLI, the Vercel CLI and the AstroPaper starter.
   {
     "type": "nvm",
-    "nodeVersions": ["lts"],
-    "global": "lts"
+    "nodeVersions": ["current", ">=22.23"],
+    "global": "current"
   },
   // pnpm for the starters that ship a pnpm lockfile
   {
@@ -371,6 +380,15 @@
     "title": "GitHub Pages can't host a Next.js app",
     "message": "Next.js apps run server code, and GitHub Pages only serves static files. Your app will be set up on your machine but not deployed. Pick Cloudflare, Vercel or Netlify to put it online.",
     "when": { "deployTarget": "GitHub Pages", "siteType": ["resume", "empty-nextjs"] }
+  },
+  {
+    "type": "notice",
+    "name": "pages-replaces-site",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This replaces your current GitHub Pages site",
+    "message": "Codify publishes to your `<your-github-login>.github.io` repository. If you already have a site there, it gets replaced: the new build is force pushed to the `gh-pages` branch and Pages is switched to that branch. The code on your other branches stays. To keep your current site, pick another host or answer no to \"Deploy it now?\".",
+    "when": { "deployTarget": "GitHub Pages", "deployNow": true, "siteType": ["portfolio", "blog", "landing-page", "empty-react", "existing-repo"] }
   },
   {
     "type": "notice",

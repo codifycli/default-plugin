@@ -3,7 +3,7 @@
   "name": "cloudflare-worker",
   "displayName": "Build and deploy a Cloudflare Worker",
   "description": "Go from nothing to a live Cloudflare Worker: an API, a scheduled job or a background workflow running on Cloudflare's network.",
-  "version": "1.1.0",
+  "version": "1.8.0",
   "category": "web-development",
   "tags": [
     "cloudflare",

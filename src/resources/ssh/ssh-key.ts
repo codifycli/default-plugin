@@ -15,11 +15,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
-import { escapeSingleQuoted } from '../../utils/shell-escape.js';
+import { shellArg } from '../../utils/shell-escape.js';
 import { exampleSshConfigs } from './examples.js';
 
 export const schema = z.object({
-  keyType: z.enum(['ecdsa', 'ecdsa-sk', 'ed25519', 'ed25519-sk', 'rsa']).optional().describe('Key algorithm (ssh-keygen -t). Defaults to ed25519.'),
+  keyType: z.enum(['ecdsa', 'ecdsa-sk', 'ed25519', 'ed25519-sk', 'rsa']).optional().describe('Key algorithm (ssh-keygen -t). Defaults to ed25519. Leave it out with fileName to use an existing key of any type.'),
   comment: z.string().optional().describe('Comment stored in the key, usually your email address. Changing it doesn\'t create a new key.'),
   fileName: z.string().optional().describe('File name of the private key (ssh-keygen -f). The public key gets .pub added. Defaults to id_<keyType>, e.g. id_ed25519.'),
   bits: z.number().optional().describe('Key size in bits (ssh-keygen -b). Only matters for rsa and ecdsa keys.'),
@@ -51,11 +51,6 @@ export function parseSshKeygenFingerprint(output: string): { bits: number; comme
   return { bits: Number.parseInt(bits, 10), comment: comment === 'no comment' ? '' : comment, type: type.toLowerCase() };
 }
 
-/** Quotes a value as a single shell argument */
-function shellArg(value: string): string {
-  return `'${escapeSingleQuoted(value)}'`;
-}
-
 export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
@@ -70,11 +65,11 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
       },
       transformation: {
         to(input) {
-          if (!input.keyType) {
-            input.keyType = 'ed25519';
-          }
-
+          // Without a fileName the type picks the file (id_<keyType>). With a fileName, leave keyType out so an
+          // existing key of another type (ex: an rsa key) is used as is: defaulting it to ed25519 would plan to
+          // delete and recreate the key. create() falls back to ed25519.
           if (!input.fileName) {
+            input.keyType ??= 'ed25519';
             input.fileName = `id_${input.keyType}`;
           }
 
@@ -184,7 +179,7 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
     const command = [
       'ssh-keygen',
       `-f ${shellArg(keyPath)}`,
-      `-t ${keyType}`,
+      `-t ${keyType ?? 'ed25519'}`,
       `-N ${shellArg(passphrase ?? '')}`,
     ];
 

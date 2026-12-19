@@ -8,7 +8,7 @@
 // 2. Logs you in to Cloudflare in the browser (you can sign up for a free account on the same page)
 // 3. Creates a new Worker project from Cloudflare's TypeScript starter of your choice
 // 4. Deploys it to `https://<name>.<your-subdomain>.workers.dev`
-// 5. Optionally puts the project on GitHub as a new private repo
+// 5. Optionally puts the project on GitHub as a new private repo, with a fresh Git setup or the one you already have
 //
 // Then a few optional extras: a code editor, an AI coding agent, a web browser and shell aliases. Git and GitHub, the
 // editor, the browser and shell aliases are only set up if you pick them, while Claude Code is picked as the AI agent
@@ -34,6 +34,7 @@
   {
     "type": "variable",
     "name": "projectDirectory",
+    "valueType": "directory",
     "label": "Where should the project be created?",
     "description": "A new folder. Cloudflare's starter is created here.",
     "default": "~/projects/${{ workerName }}"
@@ -42,9 +43,14 @@
     "type": "variable",
     "name": "github",
     "valueType": "enum",
-    "label": "Set up Git and GitHub?",
-    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. The first option also pushes the new project to a private GitHub repo. Pick Skip if Git is already set up or you don't need it.",
-    "options": ["Set up Git and push to a new GitHub repo", "Set up Git only", "Skip"],
+    "label": "Put the project on GitHub?",
+    "description": "Push with my Git setup uses the Git you already have and only signs in the GitHub CLI if it isn't yet. Set up Git also sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Skip leaves Git alone.",
+    "options": [
+      "Push to a new GitHub repo with my Git setup",
+      "Set up Git and push to a new GitHub repo",
+      "Set up Git only",
+      "Skip"
+    ],
     "default": "Skip"
   },
   {
@@ -94,17 +100,32 @@
   },
 
   // ### Git and GitHub (optional)
-  // The template asks its own questions (name, email, Git aliases).
+  // The template asks its own questions (name, email, Git aliases). It's named so that the resources below can depend
+  // on it: a reference to the template resolves to nothing when it's skipped, while a reference to one of its
+  // resources (git) fails.
   {
     "type": "template",
+    "name": "github",
     "source": "@codify/github",
     "variables": { "cloneRepo": false },
-    "when": { "github": { "not": "Skip" } }
+    "when": { "github": ["Set up Git and push to a new GitHub repo", "Set up Git only"] }
+  },
+  // With your own Git setup, only the GitHub CLI is needed to create the repo. Nothing changes if it's already
+  // installed and logged in.
+  {
+    "type": "github-cli",
+    "when": { "github": "Push to a new GitHub repo with my Git setup" }
+  },
+  {
+    "type": "github-cli-auth",
+    "dependsOn": ["github-cli"],
+    "when": { "github": "Push to a new GitHub repo with my Git setup" }
   },
 
   // ### Node.js, wrangler and your Cloudflare login
-  // wrangler needs Node.js 22.12 or newer: the current LTS release is.
-  { "type": "nvm", "nodeVersions": ["lts"], "global": "lts" },
+  // wrangler needs Node.js 22.19 or newer. A Node.js that nvm already has is kept when it's new enough, otherwise the
+  // newest LTS release is installed and becomes the default.
+  { "type": "nvm", "nodeVersions": ["current", ">=22.19"], "global": "current" },
   { "type": "wrangler", "dependsOn": ["nvm"] },
   { "type": "wrangler-auth", "dependsOn": ["wrangler"] },
 
@@ -118,7 +139,7 @@
     "directory": "${{ projectDirectory }}",
     "framework": "worker-api",
     "when": { "workerKind": "API (recommended)" },
-    "dependsOn": ["wrangler-auth", "git"]
+    "dependsOn": ["wrangler-auth", "template.github"]
   },
   {
     "type": "cloudflare-worker",
@@ -127,7 +148,7 @@
     "directory": "${{ projectDirectory }}",
     "framework": "worker",
     "when": { "workerKind": "Basic Worker" },
-    "dependsOn": ["wrangler-auth", "git"]
+    "dependsOn": ["wrangler-auth", "template.github"]
   },
   {
     "type": "cloudflare-worker",
@@ -136,7 +157,7 @@
     "directory": "${{ projectDirectory }}",
     "framework": "worker-cron",
     "when": { "workerKind": "Scheduled job (cron)" },
-    "dependsOn": ["wrangler-auth", "git"]
+    "dependsOn": ["wrangler-auth", "template.github"]
   },
   {
     "type": "cloudflare-worker",
@@ -145,7 +166,7 @@
     "directory": "${{ projectDirectory }}",
     "framework": "worker-durable-object",
     "when": { "workerKind": "Durable Object" },
-    "dependsOn": ["wrangler-auth", "git"]
+    "dependsOn": ["wrangler-auth", "template.github"]
   },
   {
     "type": "cloudflare-worker",
@@ -154,21 +175,22 @@
     "directory": "${{ projectDirectory }}",
     "framework": "worker-workflow",
     "when": { "workerKind": "Workflow" },
-    "dependsOn": ["wrangler-auth", "git"]
+    "dependsOn": ["wrangler-auth", "template.github"]
   },
 
   // ### Push it to GitHub (optional)
   // Commits the project (starting a Git repository if create-cloudflare didn't) and creates a private repo with the
-  // GitHub CLI. Skipped once the project has a remote.
+  // GitHub CLI. Skipped once the project has a remote. github-cli-auth comes from @codify/github or from the block
+  // above, depending on the answer.
   {
     "type": "action",
     "name": "push-to-github",
     "condition": "git -C ${{ projectDirectory }} remote get-url origin >/dev/null 2>&1",
     "action": "(git rev-parse --git-dir >/dev/null 2>&1 || git init -b main) && git add -A && (git diff --cached --quiet || git commit -m 'Initial commit') && gh repo create ${{ workerName }} --private --source=. --remote=origin --push",
     "cwd": "${{ projectDirectory }}",
-    "when": { "github": "Set up Git and push to a new GitHub repo" },
+    "when": { "github": ["Set up Git and push to a new GitHub repo", "Push to a new GitHub repo with my Git setup"] },
     "dependsOn": [
-      "git",
+      "template.github",
       "github-cli-auth",
       "cloudflare-worker.api",
       "cloudflare-worker.basic",
@@ -276,7 +298,7 @@
     "level": "info",
     "title": "Your Worker is on GitHub",
     "message": "The project is in a private repo named `${{ workerName }}`. Open it with `gh repo view --web` from the project folder.",
-    "when": { "github": "Set up Git and push to a new GitHub repo" }
+    "when": { "github": ["Set up Git and push to a new GitHub repo", "Push to a new GitHub repo with my Git setup"] }
   },
   {
     "type": "notice",

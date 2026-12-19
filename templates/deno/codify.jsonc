@@ -1,0 +1,88 @@
+// ### Deno JavaScript and TypeScript setup
+//
+// Deno runs JavaScript and TypeScript and comes with a formatter, linter and test runner built in. This template
+// installs it and, if you want, an editor set up for it, an AI coding agent, Git and a few short aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets the official Deno extension, which brings Deno's type checking, linting and formatting into the editor. Cursor is VS Code with AI built in and gets the same extension. WebStorm is JetBrains' JavaScript IDE, with Deno support built in (a large download).",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "Short commands for everyday work: dr for deno run, dw for deno run --watch, dt for deno task and dtest for deno test.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Deno
+  // The newest release, kept up to date on later applies. Installed into ~/.deno and added to your PATH.
+  { "type": "deno", "version": "latest" },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["denoland.vscode-deno"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["denoland.vscode-deno"], "when": { "editor": "Cursor" } },
+  { "type": "webstorm", "when": { "editor": "WebStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "dr", "value": "deno run" },
+      { "alias": "dw", "value": "deno run --watch" },
+      { "alias": "dt", "value": "deno task" },
+      { "alias": "dtest", "value": "deno test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "deno-ready",
+    "level": "success",
+    "title": "Deno is ready",
+    "message": "Deno is installed in `~/.deno`. Open a new terminal, then start a project:\n  `deno init my-app && cd my-app`\n  `deno task dev`\n\nNeed an npm package? `deno add npm:zod` adds it to `deno.json`, no `node_modules` needed."
+  },
+  {
+    "type": "notice",
+    "name": "editor-deno",
+    "level": "info",
+    "title": "Turn on Deno in the editor",
+    "message": "The Deno extension switches itself on in folders with a `deno.json`. In other folders run \"Deno: Enable\" from the command palette, so the editor doesn't treat your code as Node.js.",
+    "when": { "editor": ["VS Code", "Cursor"] }
+  },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]

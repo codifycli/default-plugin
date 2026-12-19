@@ -2,6 +2,7 @@ import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, Utils, getPty }
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
+import { shellArg, shellArgs } from '../../utils/shell-escape.js';
 import { HomebrewConfig } from './homebrew.js';
 
 export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> {
@@ -102,7 +103,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
     }
 
     for (const cask of casksToInstall) {
-      const result = await $.spawnSafe(`brew install --casks ${cask}`, {
+      const result = await $.spawnSafe(`brew install --casks ${shellArg(cask)}`, {
         interactive: true,
         env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
       })
@@ -112,7 +113,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
       }
 
       if (result.data?.includes('It seems there is already an App at')) {
-        const adoptResult = await $.spawnSafe(`brew install --casks --adopt ${cask}`, {
+        const adoptResult = await $.spawnSafe(`brew install --casks --adopt ${shellArg(cask)}`, {
           interactive: true,
           env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
         })
@@ -134,7 +135,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
     }
 
     const $ = getPty();
-    const result = await $.spawnSafe(`brew uninstall ${casks.join(' ')}`, {
+    const result = await $.spawnSafe(`brew uninstall ${shellArgs(casks)}`, {
       interactive: true,
       env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
     })
@@ -152,7 +153,7 @@ export class CasksParameter extends StatefulParameter<HomebrewConfig, string[]> 
 
     const $ = getPty();
     const result = (await $.spawn(
-      `brew info -q --json=v2 ${casks.map((c) => `"${c}"`).join(' ')}`, {
+      `brew info -q --json=v2 ${shellArgs(casks)}`, {
         interactive: true,
         env: { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 }
       })
