@@ -912,6 +912,16 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
 
+### Virtual resources (node)
+
+`node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
+`RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
+resolves to nothing when `node --version` fits, else to a declared nvm, fnm or mise-tool (only the version added), a
+provider that has the version, an installed one, then nvm. mise-tool is only installed with when declared (its versions
+replace mise's global versions of node) and takes no ranges. Resources that order themselves after a Node.js installer
+list `node` in their `dependencies` too. The integration test harness (`@codifycli/plugin-test`) plans resources
+directly, so virtual resources have unit tests only.
+
 ### Return Semantics in refresh()
 
 - `null` = Resource doesn't exist on system

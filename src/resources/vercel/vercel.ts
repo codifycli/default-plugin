@@ -17,7 +17,7 @@ export class VercelResource extends Resource<VercelConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       // Node.js has to be installed first: the CLI is an npm package.
-      dependencies: ['nvm', 'fnm', 'asdf-install', 'npm'],
+      dependencies: ['nvm', 'fnm', 'node', 'asdf-install', 'npm'],
       registry: {
         category: ResourceCategory.CLOUD_INFRASTRUCTURE,
         keywords: ['hosting', 'deploy', 'nextjs', 'website'],

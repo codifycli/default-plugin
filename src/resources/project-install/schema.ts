@@ -37,6 +37,7 @@ export const DEPENDENCIES = [
   'mise-install',
   'nvm',
   'fnm',
+  'node',
   'npm',
   'npm-login',
   'pnpm',

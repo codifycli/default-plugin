@@ -40,6 +40,7 @@ import { JenvResource } from './resources/java/jenv/jenv.js';
 import { Npm } from './resources/javascript/npm/npm.js';
 import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login.js';
 import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-manager.js';
+import { NodeResource } from './resources/javascript/node/node.js';
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { BunResource } from './resources/javascript/bun/bun.js';
@@ -219,6 +220,7 @@ export function createResources(): Resource<any>[] {
     new TailscaleResource(),
     new NgrokResource(),
     new NvmResource(),
+    new NodeResource(),
     new FnmResource(),
     new JenvResource(),
     new GoenvResource(),
