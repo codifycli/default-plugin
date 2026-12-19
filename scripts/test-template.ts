@@ -67,7 +67,7 @@ const shell = process.env.SHELL ?? '/bin/bash';
 if (dryRun) {
   console.log(fs.readFileSync(configPath, 'utf8'));
   console.log(`\n${apply.join(' ')}\n${plan.join(' ')}`);
-  for (const check of checkCommands(test, testOs)) console.log(`${shell} -ilc '${check}'`);
+  for (const check of checkCommands(test, testOs)) console.log(`${shell} ${testOs === 'macOS' ? '-ilc' : '-ic'} '${check}'`);
   process.exit(0);
 }
 
@@ -117,10 +117,19 @@ if (changes.length > 0) {
 // refuses to load while it's set, which leaves the runner's Node.js on PATH instead of the one the template installed
 const checkEnv = Object.fromEntries(Object.entries(env).filter(([key]) => key.toLowerCase() !== 'npm_config_prefix'));
 
+// The shell of a new terminal, so what the template added to the shell's startup files is loaded: Terminal.app opens
+// login shells (.zprofile and .zshrc), terminals on Linux open non-login ones (.bashrc only)
+const shellFlags = testOs === 'macOS' ? '-ilc' : '-ic';
+
 for (const [index, check] of checkCommands(test, testOs).entries()) {
-  // A login shell, like a new terminal, so what the template added to the shell's startup files is loaded
-  const checked = group(`Check ${index + 1}`, () => spawnSync(shell, ['-ilc', check], { stdio: ['ignore', 'inherit', 'inherit'], env: checkEnv }));
-  if (checked.status !== 0) fail(`check ${index + 1} failed (exit code ${checked.status}): ${check}`);
+  const checked = group(`Check ${index + 1}`, () => spawnSync(shell, [shellFlags, check], { stdio: ['ignore', 'inherit', 'inherit'], env: checkEnv }));
+  if (checked.status !== 0) {
+    // Usually a tool that isn't on PATH in a new terminal: show which startup files set it up
+    group('Shell startup files', () => spawnSync('sh', ['-c',
+      'for f in ~/.bashrc ~/.bash_profile ~/.bash_login ~/.profile ~/.zshrc ~/.zprofile ~/.zshenv; do [ -f "$f" ] && { echo "== $f"; grep -n -v "^[[:space:]]*#" "$f" | grep -v "^[0-9]*:[[:space:]]*$" | tail -n 40; }; done',
+    ], { stdio: ['ignore', 'inherit', 'inherit'] }));
+    fail(`check ${index + 1} failed (exit code ${checked.status}): ${check}`);
+  }
 }
 
 console.log(`@${ref.profile}/${ref.name} passed on ${testOs}`);
