@@ -18,6 +18,29 @@ describe('Pnpm tests', () => {
     })
   })
 
+  it('Can install a pinned pnpm version and switch to another one', { timeout: 300000 }, async () => {
+    await PluginTester.fullTest(pluginPath, [
+      { type: 'pnpm', version: '12.23.0' },
+    ], {
+      validateApply: async () => {
+        const result = await testSpawn('pnpm --version');
+        expect(result.data.trim()).to.eq('12.23.0');
+      },
+      testModify: {
+        // An older release: self-update goes back as well as forward
+        modifiedConfigs: [{ type: 'pnpm', version: '12.20.0' }],
+        validateModify: async () => {
+          const result = await testSpawn('pnpm --version');
+          expect(result.data.trim()).to.eq('12.20.0');
+        },
+      },
+      validateDestroy: async () => {
+        const shellRcFile = fs.readFileSync(TestUtils.getPrimaryShellRc(), 'utf8')
+        expect(shellRcFile).to.not.include('pnpm');
+      }
+    })
+  })
+
   it('Can install nodeJS via pnpm', { timeout: 300000 }, async () => {
     await PluginTester.fullTest(pluginPath, [
       { type: 'pnpm', globalEnvNodeVersion: '20' },

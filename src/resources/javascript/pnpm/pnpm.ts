@@ -1,4 +1,4 @@
-import { CreatePlan, DestroyPlan, ExampleConfig, RefreshContext, Resource, ResourceSettings, getPty, Utils, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ExampleConfig, ModifyPlan, ParameterChange, RefreshContext, Resource, ResourceSettings, getPty, Utils, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -9,12 +9,14 @@ import { PnpmGlobalEnvStatefulParameter } from './pnpm-global-env-stateful-param
 import { runInstallScript } from '../../../utils/download.js';
 
 export const schema = z.object({
-  version: z.string().optional().describe('pnpm version to install. Defaults to the latest release.'),
+  version: z.string().optional().describe('pnpm version to use: a release (12.23.0, or 12 for the newest 12.x), a range like ">=10" (any installed version inside it is kept, otherwise the newest release inside it is installed), "latest" (upgraded when a new release is out) or "current" (keeps the installed version). An installed pnpm is switched to it with pnpm self-update. Defaults to the latest release.'),
   globalEnvNodeVersion: z.string().optional().describe('Node.js version for pnpm to install and use as your global node (pnpm runtime set node -g), e.g. "22".'),
 })
   .describe('Installs pnpm, a fast package manager for JavaScript that saves disk space, and can set the Node.js version it provides globally (pnpm runtime).');
 
 export type PnpmConfig = z.infer<typeof schema>;
+
+const PNPM_REGISTRY_URL = 'https://registry.npmjs.org/pnpm';
 
 const exampleWithNode: ExampleConfig = {
   title: 'Install pnpm with a global Node.js version',
@@ -34,7 +36,14 @@ export class Pnpm extends Resource<PnpmConfig> {
       requires: { linux: ['curl'] },
       schema,
       parameterSettings: {
-        version: { type: 'version' },
+        version: {
+          type: 'version',
+          canModify: true,
+          // plugin-core resolves ranges and keywords with these before create and modify, so they get a release number
+          latest: async () => (await this.registryInfo()).latest,
+          exists: (version) => this.releaseExists(version),
+          releases: async () => (await this.registryInfo()).versions,
+        },
         globalEnvNodeVersion: { stateful: new PnpmGlobalEnvStatefulParameter() }
       },
       registry: {
@@ -59,7 +68,8 @@ export class Pnpm extends Resource<PnpmConfig> {
     // Return a specific version if it's required from the user.
     if (parameters.version || context.commandType === 'import') {
       const { data } = await pty.spawn('pnpm --version');
-      return { version: data }
+      // plugin-core reports it as "latest", ">=10" and so on when it fits the config
+      return { version: data.trim() }
     }
  
     return parameters;
@@ -72,6 +82,15 @@ export class Pnpm extends Resource<PnpmConfig> {
       interactive: true,
       env: specificVersion ? { PNPM_VERSION: specificVersion } : undefined,
     });
+  }
+
+  async modify(pc: ParameterChange<PnpmConfig>, plan: ModifyPlan<PnpmConfig>): Promise<void> {
+    if (pc.name !== 'version' || !plan.desiredConfig.version) {
+      return;
+    }
+
+    // Switches the installed pnpm to the release, up or down. A release number: plugin-core resolved keywords and ranges
+    await getPty().spawn(`pnpm self-update ${plan.desiredConfig.version}`, { interactive: true });
   }
 
   async destroy(plan: DestroyPlan<PnpmConfig>): Promise<void> {
@@ -113,5 +132,21 @@ export class Pnpm extends Resource<PnpmConfig> {
     } else {
       throw new Error(`pnpm is installed at an unrecognized location: ${actual}. Please uninstall manually and re-run Codify`);
     }
+  }
+
+  private async registryInfo(): Promise<{ latest: string; versions: string[] }> {
+    // The abbreviated metadata: dist-tags and the versions, without every release's package.json
+    const response = await fetch(PNPM_REGISTRY_URL, { headers: { Accept: 'application/vnd.npm.install-v1+json' } });
+    if (!response.ok) {
+      throw new Error(`Unable to fetch the pnpm releases (${response.status})`);
+    }
+
+    const info = await response.json() as { 'dist-tags': Record<string, string>; versions: Record<string, unknown> };
+    return { latest: info['dist-tags'].latest, versions: Object.keys(info.versions) };
+  }
+
+  private async releaseExists(version: string): Promise<boolean> {
+    const response = await fetch(`${PNPM_REGISTRY_URL}/${encodeURIComponent(version)}`, { method: 'HEAD' });
+    return response.ok;
   }
 }

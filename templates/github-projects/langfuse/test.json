@@ -1,0 +1,34 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "projectDirectory": "~/projects/langfuse",
+    "exampleData": true,
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "skip": {
+    "macOS": [
+      "docker",
+      "action.docker-running-macos",
+      "action.langfuse-services-macos",
+      "action.langfuse-databases",
+      "action.langfuse-example-data"
+    ]
+  },
+  "check": {
+    "all": "cd ~/projects/langfuse && node --version | grep -q '^v26' && pnpm --version && cargo --version && migrate -version && clickhouse --version"
+  },
+  "serve": {
+    "command": "cd ~/projects/langfuse && pnpm run dev",
+    "url": "http://localhost:3000/api/public/health",
+    "os": [
+      "linux"
+    ],
+    "timeoutMinutes": 20
+  },
+  "timeoutMinutes": 120
+}

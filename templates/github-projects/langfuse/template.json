@@ -1,0 +1,16 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "langfuse",
+  "displayName": "Langfuse – local development",
+  "description": "Run Langfuse from source on your computer, with its databases in Docker and a demo project you can sign in to right away.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "langfuse",
+    "llm-observability",
+    "clickhouse",
+    "docker",
+    "pnpm"
+  ],
+  "changelog": "First version."
+}

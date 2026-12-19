@@ -1,0 +1,248 @@
+// ### Langfuse local development
+//
+// Clones github.com/langfuse/langfuse, installs Node.js 26, pnpm, Rust, golang-migrate and the ClickHouse
+// binary, starts Postgres, ClickHouse, Redis and MinIO in Docker, installs the pnpm workspace and runs the
+// database migrations and seed, so `pnpm run dev` gives you Langfuse on localhost:3000.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should Langfuse be cloned?",
+    "default": "~/projects/langfuse"
+  },
+  {
+    "type": "variable",
+    "name": "exampleData",
+    "valueType": "boolean",
+    "label": "Load example traces and prompts? (recommended)",
+    "description": "Fills the demo project with example data (`pnpm run db:seed:examples`), so the dashboards aren't empty when you first open them. The demo user is created either way.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. WebStorm is JetBrains' IDE for TypeScript.",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Langfuse keeps its agent instructions in AGENTS.md, which both of these read.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "langfuse-downloads",
+    "level": "warning",
+    "stage": "plan",
+    "title": "A few large downloads",
+    "message": "Docker images for Postgres, ClickHouse, Redis and MinIO, the ClickHouse binary (a few hundred MB) and the Rust toolchain. Expect the first apply to take a while."
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### System packages
+  // Rust needs a C compiler and linker to build the worker's native addon and the AI gateway.
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "pkg-config"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Docker (runs Postgres, ClickHouse, Redis and MinIO)
+  {
+    "type": "docker"
+  },
+  // Installing Docker Desktop doesn't start it. Open it and wait until the Docker daemon answers.
+  {
+    "type": "action",
+    "name": "docker-running-macos",
+    "condition": "docker info >/dev/null 2>&1",
+    "action": "open -a Docker && until docker info >/dev/null 2>&1; do sleep 3; done",
+    "os": ["macOS"],
+    "dependsOn": ["docker"]
+  },
+
+  // ### Node.js 26 and pnpm
+  {
+    "type": "nvm",
+    "nodeVersions": ["current", "^26"],
+    "global": "current",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // Langfuse refuses any pnpm but the exact release in its package.json (engines.pnpm and devEngines), so keep this
+  // in step with it. The nightly template test fails when Langfuse moves to a new one.
+  {
+    "type": "pnpm",
+    "version": "12.23.0",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Rust
+  // Each crate pins its toolchain in rust-toolchain.toml; rustup installs it the first time it builds.
+  {
+    "type": "rust",
+    "dependsOn": ["apt.linux-packages"]
+  },
+
+  // ### ClickHouse migrations
+  // The ClickHouse reset scripts need golang-migrate (`migrate`) and the `clickhouse` binary on your PATH.
+  {
+    "type": "mise-tool",
+    "name": "golang-migrate",
+    "tool": "github:golang-migrate/migrate",
+    "versions": ["latest"]
+  },
+  {
+    "type": "mise-tool",
+    "name": "clickhouse",
+    "tool": "clickhouse",
+    "versions": ["latest"]
+  },
+
+  // ### Clone and configure
+  {
+    "type": "git-repository",
+    "name": "langfuse",
+    "repository": "https://github.com/langfuse/langfuse.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // The example values work for local development: they point at the containers below.
+  {
+    "type": "action",
+    "name": "langfuse-env",
+    "action": "cp .env.dev.example .env",
+    "condition": "[ -f .env ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["git-repository.langfuse"]
+  },
+
+  // ### Start the databases
+  // `docker compose up -d --wait` returns once every container is healthy. The ports on 127.0.0.1 can take a moment
+  // longer, so it then waits (up to two minutes) until ClickHouse and MinIO answer there. Running it again is harmless.
+  // On Linux a fresh Docker install only lets you use it without sudo once you log in again: `sg docker` runs the
+  // command with your new docker group right away.
+  {
+    "type": "action",
+    "name": "langfuse-services-linux",
+    "action": "sg docker -c 'docker compose -f docker-compose.dev.yml up -d --wait' && { i=0; until curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null; do i=$((i+1)); if [ \"$i\" -ge 60 ]; then curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse does not answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO does not answer on port 9090\"; exit 1; fi; sleep 2; done; }",
+    "condition": "curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null",
+    "cwd": "${{ projectDirectory }}",
+    "os": ["linux"],
+    "dependsOn": ["docker", "action.langfuse-env"]
+  },
+  {
+    "type": "action",
+    "name": "langfuse-services-macos",
+    "action": "docker compose -f docker-compose.dev.yml up -d --wait && { i=0; until curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null; do i=$((i+1)); if [ \"$i\" -ge 60 ]; then curl -sf http://127.0.0.1:8123/ping >/dev/null || echo \"ClickHouse does not answer on port 8123\"; curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null || echo \"MinIO does not answer on port 9090\"; exit 1; fi; sleep 2; done; }",
+    "condition": "curl -sf http://127.0.0.1:8123/ping >/dev/null && curl -sf http://127.0.0.1:9090/minio/health/live >/dev/null",
+    "cwd": "${{ projectDirectory }}",
+    "os": ["macOS"],
+    "dependsOn": ["action.docker-running-macos", "action.langfuse-env"]
+  },
+
+  // ### Install dependencies
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "pnpm", "git-repository.langfuse"]
+  },
+
+  // ### Build the shared packages
+  // `pnpm run dev` starts the apps and the packages they import at the same time, and the apps import the packages'
+  // compiled dist/ folders. On a fresh clone those don't exist yet and the web app stops with "Module not found", so
+  // they're built once here (turbo builds web's workspace dependencies, generating the Prisma client first).
+  {
+    "type": "action",
+    "name": "langfuse-build-packages",
+    "action": "pnpm exec turbo run build --filter='web^...'",
+    "condition": "[ -f packages/shared/dist/src/index.js ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["project-install"]
+  },
+
+  // ### Create the databases
+  // The same steps as the repo's `pnpm run dx-f`, without starting the dev server at the end. They wipe and
+  // recreate both databases, so they run once: the marker file in .git stops later applies from resetting them.
+  {
+    "type": "action",
+    "name": "langfuse-databases",
+    "action": "pnpm --filter=shared run db:reset -f && SKIP_CONFIRM=1 pnpm --filter=shared run ch:reset && touch .git/codify-langfuse-databases",
+    "condition": "[ -f .git/codify-langfuse-databases ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": [
+      "project-install",
+      "mise-tool.golang-migrate",
+      "mise-tool.clickhouse",
+      "action.langfuse-services-linux",
+      "action.langfuse-services-macos"
+    ]
+  },
+  {
+    "type": "action",
+    "name": "langfuse-example-data",
+    "action": "pnpm --filter=shared run db:seed:examples && touch .git/codify-langfuse-examples",
+    "condition": "[ -f .git/codify-langfuse-examples ]",
+    "cwd": "${{ projectDirectory }}",
+    "when": { "exampleData": true },
+    "dependsOn": ["action.langfuse-databases"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "webstorm", "when": { "editor": "WebStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "langfuse-ready",
+    "level": "success",
+    "title": "Langfuse is ready to hack on",
+    "message": "Cloned to `${{ projectDirectory }}`, with Postgres, ClickHouse, Redis and MinIO running in Docker.\n\nStart the web app, the worker and the AI gateway:\n  `cd ${{ projectDirectory }} && pnpm run dev`\nThen open http://localhost:3000 and sign in as `demo@langfuse.com` with the password `password`. The first start compiles the Rust parts, so give it a few minutes.\n\nAfter a reboot, start the databases again with `pnpm run infra:dev:up`. Open a new terminal first if `pnpm` or `cargo` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
