@@ -460,8 +460,8 @@ this):
   failure, fix the cause and rerun the same tests; never skip or weaken a test. After 5 rounds that still fail, leave
   the pull request open and say what blocks it.
 - Deploy from `main` after the merge, tag only: `gh workflow run deploy.yaml --ref main -f github_release=tag`
-  (no version input: Deploy uses `package.json`). Check the registry shows the new resources before publishing
-  templates that use them.
+  (no version input: Deploy uses `package.json`). The deploy also publishes the templates in `templates/` (see
+  Templates below): check its "Publish the templates" step and the template pages.
 
 ## Templates (`templates/`)
 
@@ -476,9 +476,15 @@ The official `@codify/*` templates are kept here, one folder each, and this repo
   the API worker's `PUT /v1/templates/:name` (codify-infrastructure) with `TEMPLATE_SYNC_API_KEY`. The worker writes
   `codify.jsonc` into the template's dashboard document (edits made on the dashboard are overwritten) and publishes
   as the document's owner, with the same checks as the dashboard.
+- **Released with the plugin**: a production deploy from main (`deploy.yaml`) ends by syncing every template, after
+  the registry has the deployed resources. A template's systems (`registry_templates.os`) and search text are worked
+  out from the registry when it's published, and a resource type the registry doesn't know yet counts as running
+  anywhere, so templates that use new resources must go out after them. Put new resources and the templates that use
+  them in the same pull request; the deploy publishes both.
 - **Workflow** `.github/workflows/sync-templates.yaml`: pull requests touching `templates/` get a dry run of the
-  changed templates, pushes to main sync them all, and Actions > Sync templates > Run workflow syncs all or some
-  (`templates` input) with an optional dry run.
+  changed templates. Pushes to main that only change templates (no `src/`) sync them right away; pushes that also change
+  `src/` are left to the deploy. Actions > Sync templates > Run workflow syncs all or some (`templates` input) with an
+  optional dry run.
 - `src/templates.test.ts` checks every template offline (metadata, the config parses, no saved secrets, included
   `@codify/*` templates have a folder). It doesn't validate resource parameters yet: use `validate_codify_config`.
 - Deleting a folder doesn't unpublish the template: remove it on the dashboard.

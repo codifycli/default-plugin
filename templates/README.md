@@ -14,8 +14,9 @@ The official Codify templates, published as `@codify/<name>`. Each folder is one
 2. Raise `version` in `template.json` and say what changed for the user in `changelog`. The sync won't publish a
    change under a version that is already published.
 3. Run `npx vitest run src/templates.test.ts`.
-4. Open a pull request. The Sync templates workflow checks the templates you changed, and publishes them when the
-   pull request is merged.
+4. Open a pull request. The Sync templates workflow checks the templates you changed. When the pull request is
+   merged they are published right away, or, if it also changes resources (`src/`), by the production deploy that
+   releases those resources.
 
 To add a template, create a folder with a `codify.jsonc` and a `template.json` (no `documentId`). The first sync
 creates its dashboard document and prints the id: add it to `template.json`.
