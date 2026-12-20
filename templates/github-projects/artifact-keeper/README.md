@@ -2,6 +2,10 @@ Artifact Keeper is an open source artifact registry: a server that stores the pa
 
 This template gets your computer ready to work on Artifact Keeper itself. It downloads the code, installs Rust and the tools the backend builds with, starts its database and search engine in Docker and writes a working `.env`, so one `cargo run` starts the API. It asks where to put the code, and can also set up Git and GitHub, a code editor and an AI coding agent.
 
+### Before you apply
+
+You'll need about 16 GB of memory to build the backend: Artifact Keeper's own CI measures its compile at close to 15 GB. If you have less, close other apps or add swap first, or the build can slow to a crawl.
+
 ### What it does
 
 1. **Installs the build tools.** On Linux, Codify installs the packages that Artifact Keeper's CI uses to build the backend: a C compiler, `pkg-config`, OpenSSL's headers, and protoc with the protobuf well-known types for its gRPC code. On a Mac it installs protobuf with Homebrew.

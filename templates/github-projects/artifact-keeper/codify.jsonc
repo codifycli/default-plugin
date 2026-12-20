@@ -46,7 +46,7 @@
     "level": "warning",
     "stage": "plan",
     "title": "The first build takes a while",
-    "message": "The Docker images for Postgres and OpenSearch are a few hundred MB, and the first `cargo run` compiles the whole backend. Expect it to take 15 minutes or more."
+    "message": "The Docker images for Postgres and OpenSearch are a few hundred MB, and the first `cargo run` compiles the whole backend. Expect it to take 15 minutes or more, and about 16 GB of memory: the backend's compile alone peaks near 15 GB, so close other apps or make sure you have swap."
   },
 
   // ### Git and GitHub (optional)
