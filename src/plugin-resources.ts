@@ -107,6 +107,7 @@ import { PathResource } from './resources/shell/path/path-resource.js';
 import { ShellTweaksResource } from './resources/shell/shell-tweaks/shell-tweaks-resource.js';
 import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
+import { FlatpakResource } from './resources/flatpak/flatpak.js';
 import { SnapResource } from './resources/snap/snap.js';
 import { BraveBrowserResource } from './resources/browsers/brave-browser/brave-browser.js';
 import { FirefoxResource } from './resources/browsers/firefox/firefox.js';
@@ -283,6 +284,7 @@ export function createResources(): Resource<any>[] {
     new DnfResource(),
     new PacmanResource(),
     new AurResource(),
+    new FlatpakResource(),
     new SnapResource(),
     new TartResource(),
     new TartVmResource(),
