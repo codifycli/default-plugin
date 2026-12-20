@@ -33,6 +33,30 @@ Set `requiresRoot` for commands that need administrator rights; Codify asks for 
 
 Actions can't be undone, so destroying one does nothing.
 
+## Windows
+
+On Windows, `action` and `condition` run in Windows PowerShell 5.1 (`powershell.exe`, without your profile), so write them in PowerShell, not in a Unix shell. The environment is loaded from the registry first, so a tool installed earlier in the same apply is found. `requiresRoot` runs the command as administrator, and Windows asks you to allow it.
+
+PowerShell cmdlets that answer a question don't set an exit code: `Test-Path` exits with 0 whether the path exists or not. Turn the answer into an exit code yourself:
+
+```json
+[
+  {
+    "type": "action",
+    "condition": "if (-not (Test-Path ~/projects/my-app/node_modules)) { exit 1 }",
+    "action": "npm install",
+    "cwd": "~/projects/my-app"
+  },
+  {
+    "type": "action",
+    "condition": "Get-Command bun -ErrorAction Stop",
+    "action": "irm bun.sh/install.ps1 | iex"
+  }
+]
+```
+
+A command that fails (`-ErrorAction Stop`, or a program that exits with a code other than 0) counts as a failure, so the second condition works as written. Windows PowerShell 5.1 has no `&&` or `||`: use `;` or `if ($?) { ... }`. With WSL, an action without a target runs in WSL, in your Linux shell. Add `"target": "windows"` to run it in PowerShell.
+
 ## Notes
 
 - Actions from templates run arbitrary commands, so Codify asks you to approve them before the plan runs.
