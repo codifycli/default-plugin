@@ -1,5 +1,8 @@
 {
-  "os": ["linux", "macOS"],
+  "os": [
+    "linux",
+    "macOS"
+  ],
   "variables": {
     "projectDirectory": "~/projects/meetily",
     "setUpGit": false,
@@ -7,7 +10,7 @@
     "aiAgent": "None"
   },
   "check": {
-    "all": "cd ~/projects/meetily && node --version && [ \"$(pnpm --version)\" = 9.15.9 ] && [ \"$(rustc --version | cut -d\" \" -f2)\" = 1.99.1 ] && cargo --version && cmake --version && ls frontend/src-tauri/binaries/llama-helper-* && cd frontend && pnpm tauri build --debug --no-bundle"
+    "all": "echo '--- diagnostic (temporary)'; ls -d /usr/lib/llvm-*/lib/clang/*/include/stdbool.h 2>&1; command -v llvm-config && llvm-config --version; echo \"LIBCLANG_PATH=$LIBCLANG_PATH CPATH=$CPATH C_INCLUDE_PATH=$C_INCLUDE_PATH BINDGEN_EXTRA_CLANG_ARGS=$BINDGEN_EXTRA_CLANG_ARGS\"; (cd ~/projects/meetily && cargo build -p whisper-rs -vv 2>&1 | grep -E 'whisper-rs-sys|libclang|clang-sys|Unable to generate|bundled bindings|error:' | grep -v '^\\s*Compiling\\|Running `' | head -40); echo '--- end diagnostic'; cd ~/projects/meetily && node --version && [ \"$(pnpm --version)\" = 9.15.9 ] && [ \"$(rustc --version | cut -d\" \" -f2)\" = 1.99.1 ] && cargo --version && cmake --version && ls frontend/src-tauri/binaries/llama-helper-* && cd frontend && pnpm tauri build --debug --no-bundle"
   },
   "timeoutMinutes": 120
 }
