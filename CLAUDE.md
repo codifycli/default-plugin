@@ -1033,7 +1033,8 @@ The `create-resource` skill (`.claude/skills/create-resource/SKILL.md`) walks th
 7. Set `registry.category` and `registry.keywords` (and `homepage`, `alternatives` when they apply). If it belongs to a
    group, put it in the group's folder and add it to the `group.json`
 8. Create integration test in `test/category/resource-name.test.ts`
-9. Run `npm run test:unit` (the integration tests run in a VM, see the warning at the top)
+9. Run `npm run test:unit` locally, then run the integration test on GitHub on both Linux and macOS (see "Integration
+   tests on GitHub" above) and link the passing runs in the PR. A resource isn't released until both pass.
 
 ## Important Files
 

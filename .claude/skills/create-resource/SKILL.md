@@ -9,8 +9,9 @@ CLAUDE.md is the reference for the framework (lifecycle, parameter settings, `re
 groups, completions). This skill is the order to work in and the decisions that are easy to get wrong. Read the CLAUDE.md
 section a step points to before doing that step.
 
-**Never run integration tests (`test/**`, `npm test`, `npm run test:integration*`).** They install real software.
-Write them; the user runs them in a VM.
+**Never run integration tests on this machine (`test/**`, `npm test`, `npm run test:integration*`).** They install
+real software. Run them on GitHub Actions instead (step 8): a new resource isn't done until its test passes there on
+both macOS and Linux.
 
 ## 1. Research the tool first
 
@@ -111,7 +112,7 @@ checks in as an argument (`findCursorApps(dir, exists)`) so tests need no real f
 1. Add it to `createResources()` in `src/plugin-resources.ts`.
 2. Write `test/<category>/<id>.test.ts` with `PluginTester.fullTest`: apply, modify the parameters that can change,
    destroy, checking each with `testSpawn`. Tests that need an account use `it.skipIf(!process.env.TOKEN)`. Don't run
-   it.
+   it here: it runs on GitHub in step 8.
 3. Run what is safe:
    ```bash
    npm run test:unit
@@ -125,12 +126,26 @@ checks in as an argument (`findCursorApps(dir, exists)`) so tests need no real f
    The unit tests check the README, groups, primary parameters, `requires` and `console.log`. The build checks the
    descriptions.
 
-## 8. Ship it
+## 8. Test on GitHub and ship it
 
-- A branch, a commit and a pull request for every resource or fix. Never push to `main`.
-- The PR says what the resource does for the user, how it installs on each OS, and which integration tests to run in
-  the VM (`npx vitest test/<category>/<id>.test.ts`).
-- The user deploys. Don't use the resource in a published template until it is deployed.
+1. Push a branch (never `main`) and open a pull request for every resource or fix. The PR says what the resource does
+   for the user and how it installs on each OS.
+2. Run its integration test on both operating systems with the test workflows (CLAUDE.md "Integration tests on
+   GitHub"). Pass the test file, so only it runs:
+   ```bash
+   gh workflow run run-all-tests-linux.yaml --ref <branch> -f tests='test/<category>/<id>.test.ts'
+   ```
+   ```bash
+   gh workflow run run-all-tests-macos.yaml --ref <branch> -f tests='test/<category>/<id>.test.ts'
+   ```
+   Without the `gh workflow` command, the same call is
+   `gh api -X POST repos/codifycli/default-plugin/actions/workflows/<file>/dispatches -f ref=<branch> -f 'inputs[tests]=<files>'`.
+3. Wait for both runs. When one fails, read its log (`gh run view <id> --log-failed`, or the jobs API), fix the resource
+   or the test, push, and run that OS again. Don't skip a test or mark it `skipIf` to get a green run, unless the test
+   needs an account the workflow doesn't have.
+4. Put the links to the passing Linux and macOS runs in the PR. A resource that hasn't passed on both isn't released,
+   and isn't used in a template or a tutorial.
+5. The user merges and deploys.
 
 ## Checklist
 
@@ -142,5 +157,5 @@ checks in as an argument (`findCursorApps(dir, exists)`) so tests need no real f
 - [ ] Pure helpers with unit tests
 - [ ] `registry` metadata, `defaultConfig`, two `exampleConfigs`
 - [ ] README, completions where values come from a list
-- [ ] Registered, integration test written (not run), unit tests, tsc and build pass
-- [ ] Pull request opened
+- [ ] Registered, integration test written (not run locally), unit tests, tsc and build pass
+- [ ] Pull request opened, integration test passed on GitHub on macOS and Linux, runs linked in the PR
