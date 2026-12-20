@@ -25,7 +25,13 @@ With `prepend`, the directory goes in front of the existing PATH instead, so its
 
 By default, a directory counts as present when it's in the current `PATH`, however it got there. Set `declarationsOnly` to only count directories added by a line in your startup files.
 
+## Windows
+
+On Windows the directories go into your user `Path`, the list under `HKCU\Environment` that System Properties shows as the Path for your account. Codify doesn't touch the system Path, so no administrator rights are needed, and it tells Windows the list changed so new terminals pick it up. `~` is expanded to your profile folder, backslashes are allowed (`C:\tools\bin`), and entries are compared without case or a trailing backslash. An entry stored as `%USERPROFILE%\bin` counts as `C:\Users\you\bin`. With `declarationsOnly`, only the user Path counts; without it, the whole Path of a new process does.
+
+With WSL, a resource without a target that also runs on Linux goes to WSL. Add `"target": "windows"` for the Windows Path.
+
 ## Notes
 
-- Changes show up in new terminals. Run `exec $SHELL` to reload the current one.
+- Changes show up in new terminals. Run `exec $SHELL` to reload the current one. On Windows, open a new terminal.
 - If Codify can't find the line that adds a directory when it needs to remove it, the apply stops and asks you to remove it yourself.
