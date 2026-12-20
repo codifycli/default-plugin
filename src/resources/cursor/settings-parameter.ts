@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { windowsFolders } from '../../utils/windows-paths.js';
 import { CursorConfig } from './cursor.js';
+import { cursorWindowsSettingsPath } from './cursor-paths.js';
 
 type Settings = Record<string, unknown>;
 
@@ -59,6 +61,10 @@ export class SettingsParameter extends StatefulParameter<CursorConfig, Settings>
 }
 
 function getSettingsPath(): string {
+  if (Utils.isWindows()) {
+    return cursorWindowsSettingsPath(windowsFolders().appData);
+  }
+
   return Utils.isMacOS()
     ? path.join(os.homedir(), 'Library', 'Application Support', 'Cursor', 'User', 'settings.json')
     : path.join(os.homedir(), '.config', 'Cursor', 'User', 'settings.json');

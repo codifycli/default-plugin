@@ -1,7 +1,10 @@
 import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, Utils, getPty } from '@codifycli/plugin-core';
 import { StringIndexedObject } from '@codifycli/schemas';
+import fs from 'node:fs';
 import path from 'node:path';
-import { shellArg } from '../../utils/shell-escape.js';
+
+import { outputLines, programCommand, windowsFolders } from '../../utils/windows-paths.js';
+import { vscodeCodeCmdCandidates } from './vscode-windows.js';
 
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 
@@ -15,6 +18,11 @@ export function getCodeBinary(directory?: string | null): string {
       'Contents', 'Resources', 'app', 'bin', 'code',
     );
   }
+  if (Utils.isWindows()) {
+    // The full path works right after winget installs it, before the Path change reaches new processes
+    return vscodeCodeCmdCandidates(windowsFolders()).find((candidate) => fs.existsSync(candidate)) ?? 'code';
+  }
+
   // On Linux, the package manager installs code to /usr/bin/code (already on PATH).
   return 'code';
 }
@@ -39,18 +47,18 @@ export class ExtensionsParameter extends StatefulParameter<ExtensionsConfig, str
   override async refresh(desired: string[] | null, config: Partial<ExtensionsConfig>): Promise<string[] | null> {
     const $ = getPty();
     const code = getCodeBinary(config.directory);
-    const result = await $.spawnSafe(`${shellArg(code)} --list-extensions`);
+    const result = await $.spawnSafe(programCommand(code, ['--list-extensions']));
     if (result.status !== SpawnStatus.SUCCESS || result.data == null) {
       return null;
     }
-    return result.data.split('\n').filter(Boolean);
+    return outputLines(result.data);
   }
 
   async add(valueToAdd: string[], plan: Plan<ExtensionsConfig>): Promise<void> {
     const $ = getPty();
     const code = getCodeBinary(plan.desiredConfig?.directory);
     for (const ext of valueToAdd) {
-      await $.spawn(`${shellArg(code)} --install-extension ${shellArg(ext)} --force`, { interactive: true });
+      await $.spawn(programCommand(code, ['--install-extension', ext, '--force']), { interactive: true });
     }
   }
 
@@ -65,7 +73,7 @@ export class ExtensionsParameter extends StatefulParameter<ExtensionsConfig, str
     const $ = getPty();
     const code = getCodeBinary(plan.desiredConfig?.directory ?? plan.currentConfig?.directory);
     for (const ext of valueToRemove) {
-      await $.spawnSafe(`${shellArg(code)} --uninstall-extension ${shellArg(ext)}`);
+      await $.spawnSafe(programCommand(code, ['--uninstall-extension', ext]));
     }
   }
 }

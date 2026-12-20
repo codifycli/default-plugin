@@ -11,23 +11,44 @@ import {
   ResourceSettings,
   Utils,
   FileUtils,
+  readUserPath,
   z
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
-import { assertSafeDoubleQuotedShellValue } from '../../../utils/shell-escape.js';
+import { assertSafeDoubleQuotedShellValue, isSafeDoubleQuotedShellValue, UNSAFE_SHELL_VALUE_MESSAGE } from '../../../utils/shell-escape.js';
 import { untildify } from '../../../utils/untildify.js';
-import os from 'node:os';
+import { isValidWindowsPathEntry, storedEntriesFor, windowsPathEntries } from './path-windows.js';
+
+// Backslashes are allowed by the pattern for Windows paths; checkPaths rejects them on macOS and Linux
+const PATH_VALUE_REGEX = new RegExp('^(?:[^\\n\\r"$`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$');
+
+/** The rules that depend on the OS: macOS and Linux write the directory into a shell startup file, Windows into Path */
+export function checkPaths(config: { path?: string; paths?: string[] }, context: z.RefinementCtx, windows = Utils.isWindows()): void {
+  for (const value of [config.path, ...(config.paths ?? [])]) {
+    if (value === undefined) {
+      continue;
+    }
+
+    if (windows ? !isValidWindowsPathEntry(value) : !isSafeDoubleQuotedShellValue(value)) {
+      context.addIssue({
+        code: 'custom',
+        message: windows ? `${value} can't be added to Path: it contains a ; or a new line` : `The path ${UNSAFE_SHELL_VALUE_MESSAGE}`,
+      });
+    }
+  }
+}
 
 export const schema = z.object({
-  path: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).optional().describe('A directory to add to PATH. Can\'t be combined with paths.'),
-  paths: z.array(z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$'))).optional().describe('Directories to add to PATH. Can\'t be combined with path.'),
+  path: z.string().regex(PATH_VALUE_REGEX).optional().describe('A directory to add to PATH. Can\'t be combined with paths.'),
+  paths: z.array(z.string().regex(PATH_VALUE_REGEX)).optional().describe('Directories to add to PATH. Can\'t be combined with path.'),
   prepend: z.boolean().optional().describe('Add the directories to the start of PATH instead of the end, so they win over directories already on it. Defaults to false.'),
   declarationsOnly: z.boolean().default(false).describe('Only count directories added by a line in your shell startup files, instead of everything in the current PATH. Always on in stateful mode.'),
 })
-  .describe('Adds directories to PATH for good by writing an export line to your shell startup file (.zshrc, .bashrc).');
+  .superRefine((config, context) => checkPaths(config, context))
+  .describe('Adds directories to PATH for good: an export line in your shell startup file (.zshrc, .bashrc) on macOS and Linux, your user Path on Windows.');
 
 export type PathConfig = z.infer<typeof schema>;
 
@@ -47,12 +68,15 @@ const exampleConfig: ExampleConfig = {
 
 export class PathResource extends Resource<PathConfig> {
   private readonly PATH_DECLARATION_REGEX = /((export PATH=)|(path\+=\()|(path=\())(.+?)(?:[\n;]|$)/g;
-  private readonly filePaths = Utils.getShellRcFiles()
+  // Looked up when used: on Windows it asks PowerShell, and the rc files aren't used there
+  private get filePaths(): string[] {
+    return Utils.getShellRcFiles();
+  }
 
   getSettings(): ResourceSettings<PathConfig> {
     return {
       id: 'path',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       dependencies: ['env-var', 'env-vars'],
       parameterSettings: {
@@ -101,6 +125,10 @@ export class PathResource extends Resource<PathConfig> {
       throw new Error('Both path and paths cannot be specified together')
     }
 
+    if (Utils.isWindows()) {
+      return;
+    }
+
     // Paths are written into the shell startup file. Reject anything the shell would evaluate.
     for (const p of [parameters.path, ...(parameters.paths ?? [])]) {
       if (p !== undefined) {
@@ -110,6 +138,10 @@ export class PathResource extends Resource<PathConfig> {
   }
 
   override async refresh(parameters: Partial<PathConfig>, context: RefreshContext<PathConfig>): Promise<Partial<PathConfig> | null> {
+    if (Utils.isWindows()) {
+      return this.refreshWindows(parameters, parameters.declarationsOnly || context.isStateful);
+    }
+
     // If declarations only, we only look into files to find potential paths
     if (parameters.declarationsOnly || context.isStateful) {
       const pathsResult = new Set<string>();
@@ -231,13 +263,56 @@ export class PathResource extends Resource<PathConfig> {
     }
   }
 
+  /**
+   * Windows: the user's Path in the registry holds the directories this resource adds (declarations). Without
+   * declarationsOnly, the whole Path of a new process counts (the machine's entries too).
+   */
+  private async refreshWindows(parameters: Partial<PathConfig>, declarationsOnly?: boolean): Promise<Partial<PathConfig> | null> {
+    let pathValue: string;
+    if (declarationsOnly) {
+      pathValue = await readUserPath();
+    } else {
+      const { data } = await getPty().spawnSafe('$env:Path');
+      pathValue = data.replaceAll(/\r?\n/g, '');
+    }
+
+    const desired = parameters.path ? [parameters.path] : (parameters.paths ?? []);
+    const entries = windowsPathEntries(pathValue, desired);
+
+    if (parameters.path !== undefined) {
+      return entries.includes(parameters.path) ? parameters : null;
+    }
+
+    return parameters.paths && entries.length > 0 ? { ...parameters, paths: entries } : null;
+  }
+
   private async addPath(path: string, prepend = false): Promise<void> {
+    if (Utils.isWindows()) {
+      // The user's Path in HKCU\Environment, with the same prepend as the rc file line
+      await FileUtils.addPathToShellRc(path, prepend);
+      return;
+    }
+
     // Validated again here: older @codifycli/plugin-core versions do not quote or validate the path
     assertSafeDoubleQuotedShellValue(path, 'path');
     await FileUtils.addPathToShellRc(path, prepend);
   }
   
   private async removePath(pathValue: string): Promise<void> {
+    if (Utils.isWindows()) {
+      // The entry as it is stored (maybe %USERPROFILE%\bin for C:\Users\me\bin)
+      const stored = storedEntriesFor(await readUserPath(), pathValue);
+      if (stored.length === 0) {
+        throw new Error(`${pathValue} isn't in your user Path. It may come from the system Path, which Codify doesn't change: remove it there and re-run Codify.`);
+      }
+
+      for (const entry of stored) {
+        await FileUtils.removeFromUserPath(entry);
+      }
+
+      return;
+    }
+
     const foundPaths = await this.findPath(pathValue);
     if (foundPaths.length === 0) {
       throw new Error(`Could not find path declaration: ${pathValue}. Please manually remove the path and then re-run Codify`);

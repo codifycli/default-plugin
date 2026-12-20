@@ -43,7 +43,7 @@ export class NerdFontsResource extends Resource<NerdFontsConfig> {
     return {
       id: 'nerd-fonts',
       requires: { linux: ['unzip'] },
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         fonts: { stateful: new NerdFontsParameter(), primary: true, destroyItems: true },

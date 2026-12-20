@@ -78,7 +78,7 @@ export class SshConfigFileResource extends Resource<SshConfig> {
   getSettings(): ResourceSettings<SshConfig> {
     return {
       id: 'ssh-config',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       isSensitive: true,
       parameterSettings: {

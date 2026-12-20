@@ -6,6 +6,7 @@ import path from 'node:path';
 
 import { downloadFile } from '../../utils/download.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { WindowsFolders, windowsFolders } from '../../utils/windows-paths.js';
 import { AptRepository } from './apt-index.js';
 import {
   aptSourceExists,
@@ -53,6 +54,27 @@ export type PacmanInstall =
   /** Not in Arch's official repositories: unpack the vendor's .deb. aurPackages are what a user may have installed instead. */
   | ({ kind: 'vendor-deb'; aurPackages: string[] } & Omit<UnpackedDeb, 'displayName'>);
 
+/** A browser's executable on Windows, under one of the install folders */
+export interface WindowsExe {
+  root: 'localAppData' | 'programFiles' | 'programFilesX86';
+  /** Relative to the root (ex: Google\Chrome\Application\chrome.exe) */
+  path: string;
+}
+
+export interface WindowsInstall {
+  /** The winget package id (ex: Google.Chrome) */
+  wingetId: string;
+  /** Where the browser's executable can be: installed for every user or for the user. Any of them means installed. */
+  exes: WindowsExe[];
+  /** Comes with Windows and can't be uninstalled (Microsoft Edge): destroying it fails with an explanation */
+  partOfWindows?: boolean;
+}
+
+/** The paths where a browser can be installed on Windows */
+export function windowsExePaths(install: WindowsInstall, folders: WindowsFolders): string[] {
+  return install.exes.map((exe) => path.win32.join(folders[exe.root], exe.path));
+}
+
 export interface BrowserDefinition {
   /** ex: Google Chrome */
   name: string;
@@ -72,10 +94,11 @@ export interface BrowserDefinition {
     /** Repository definitions and keys that the browser or Codify added, removed with it */
     repositoryFiles: string[];
   };
+  windows: WindowsInstall;
 }
 
 /**
- * A web browser: the Homebrew cask on macOS, the vendor's package or repository on Linux. Each browser only describes
+ * A web browser: the Homebrew cask on macOS, the vendor's package or repository on Linux, winget on Windows. Each browser only describes
  * where it comes from (BrowserDefinition).
  */
 export abstract class BrowserResource extends Resource<BrowserConfig> {
@@ -88,6 +111,11 @@ export abstract class BrowserResource extends Resource<BrowserConfig> {
   async create(): Promise<void> {
     if (Utils.isMacOS()) {
       await Utils.installViaPkgMgr(this.browser.macOS.cask, { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
+      return;
+    }
+
+    if (Utils.isWindows()) {
+      await Utils.installViaPkgMgr(this.browser.windows.wingetId, undefined, PackageManager.WINGET);
       return;
     }
 
@@ -108,6 +136,11 @@ export abstract class BrowserResource extends Resource<BrowserConfig> {
   async destroy(): Promise<void> {
     if (Utils.isMacOS()) {
       await this.destroyOnMacOS();
+      return;
+    }
+
+    if (Utils.isWindows()) {
+      await this.destroyOnWindows();
       return;
     }
 
@@ -143,7 +176,37 @@ export abstract class BrowserResource extends Resource<BrowserConfig> {
       return (await this.macAppPath()) !== undefined;
     }
 
+    if (Utils.isWindows()) {
+      return (await this.windowsExePath()) !== undefined;
+    }
+
     return (await this.installedCommand()) !== undefined;
+  }
+
+  private async windowsExePath(): Promise<string | undefined> {
+    for (const exe of windowsExePaths(this.browser.windows, windowsFolders())) {
+      try {
+        await fs.access(exe);
+        return exe;
+      } catch {
+        // Not installed there
+      }
+    }
+
+    return undefined;
+  }
+
+  private async destroyOnWindows(): Promise<void> {
+    if (this.browser.windows.partOfWindows) {
+      // Leaving it would fail the check after the destroy with a less helpful message
+      throw new Error(`${this.browser.name} is part of Windows and can't be uninstalled. Remove it from your config instead.`);
+    }
+
+    await Utils.uninstallViaPkgMgr(this.browser.windows.wingetId, undefined, PackageManager.WINGET);
+    const leftover = await this.windowsExePath();
+    if (leftover) {
+      Utils.log(`${this.browser.name} is still installed at ${leftover}: winget couldn't remove it, so remove it from Settings, Apps.`);
+    }
   }
 
   private macAppPaths(): string[] {

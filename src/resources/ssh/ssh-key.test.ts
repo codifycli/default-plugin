@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { SshKeyResource, parseSshKeygenFingerprint } from './ssh-key.js';
+import { SshKeyResource, createKeyArgs, parseSshKeygenFingerprint, sshKeygenCommand } from './ssh-key.js';
 
 describe('ssh key unit test', () => {
   it('Returns null when the key does not exist', async () => {
@@ -42,4 +42,21 @@ describe('ssh key unit test', () => {
     // An existing key named by the user keeps whatever type it has, so it isn't planned for recreation.
     expect(to({ passphrase: '', fileName: 'id_rsa' }).keyType).toBeUndefined();
   });
+
+  it('Builds ssh-keygen for a POSIX shell', () => {
+    expect(sshKeygenCommand(createKeyArgs({ keyPath: '/home/ada/.ssh/id_ed25519', passphrase: '' }), false))
+      .toBe('ssh-keygen \'-f\' \'/home/ada/.ssh/id_ed25519\' \'-t\' \'ed25519\' \'-N\' \'\'');
+  });
+
+  it('Keeps an empty passphrase and quotes on Windows', () => {
+    const command = sshKeygenCommand(createKeyArgs({
+      keyPath: 'C:\\Users\\Ada\\.ssh\\id_rsa',
+      keyType: 'rsa',
+      passphrase: '',
+      comment: 'Ada "the first" Lovelace',
+      bits: 4096,
+    }), true);
+    expect(command).toContain('$codifyStart.Arguments = \'-f C:\\Users\\Ada\\.ssh\\id_rsa -t rsa -N "" -C "Ada \\"the first\\" Lovelace" -b 4096\'');
+  });
 });
+

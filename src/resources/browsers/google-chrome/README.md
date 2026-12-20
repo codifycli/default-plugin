@@ -2,7 +2,7 @@
 
 [Google Chrome](https://www.google.com/chrome) is Google's web browser and the most used browser in the world. Web developers keep it around for its developer tools (Ctrl+Shift+I, or Cmd+Option+I on a Mac) and because it is what most visitors to their sites use. It signs in to a Google account to sync bookmarks, passwords and extensions.
 
-This resource installs Chrome on macOS and Linux.
+This resource installs Chrome on macOS, Windows and Linux.
 
 ## How it works
 
@@ -16,6 +16,8 @@ On Linux, Codify installs Google's own package, for x86_64 and ARM64 machines:
 
 Codify checks for Chrome with the `google-chrome-stable` and `google-chrome` commands on Linux, and `Google Chrome.app` in `/Applications` or `~/Applications` on macOS. A Chrome you installed yourself counts.
 
+On Windows, Codify installs it with winget (`Google.Chrome`) and looks for `Google\Chrome\Application\chrome.exe` in `Program Files`, `Program Files (x86)` or `%LOCALAPPDATA%`.
+
 ```json
 { "type": "google-chrome" }
 ```
@@ -26,8 +28,11 @@ On macOS, Codify uninstalls the cask, or deletes `Google Chrome.app` when you in
 
 On Debian and Fedora, the package is removed along with Google's repository and key. On Arch, Codify deletes the files it unpacked (it keeps a list in `/var/lib/codify/browsers/google-chrome-stable.files`), or removes the AUR `google-chrome` package if that's how Chrome got there. `~/.config/google-chrome` stays.
 
+On Windows, Codify runs `winget uninstall Google.Chrome`. Your profile in `%LOCALAPPDATA%\Google\Chrome\User Data` stays.
+
 ## Notes
 
+- On Windows with WSL, a resource without a target that also runs on Linux goes to WSL. Add `"target": "windows"` to install Chrome on Windows itself.
 - Installing on Linux needs sudo.
 - Chrome isn't made for 32-bit or ARMv7 Linux. The apply stops with an error there.
 - To update Chrome on Arch, destroy it and apply again, or install the AUR package with the [aur](https://codifycli.com/resources/aur) resource instead.

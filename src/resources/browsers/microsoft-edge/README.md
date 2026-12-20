@@ -2,7 +2,7 @@
 
 [Microsoft Edge](https://www.microsoft.com/edge) is Microsoft's web browser, built on Chromium like Google Chrome. It is the default browser on Windows, so web developers test their sites in it, and it signs in to Microsoft work and school accounts.
 
-This resource installs Edge on macOS and Linux.
+This resource installs Edge on macOS, Windows and Linux.
 
 ## How it works
 
@@ -16,6 +16,8 @@ On Linux, Codify installs Microsoft's own package. Microsoft only builds Edge fo
 
 Codify checks for the `microsoft-edge-stable` and `microsoft-edge` commands on Linux, and `Microsoft Edge.app` in `/Applications` or `~/Applications` on macOS.
 
+On Windows, Edge is preinstalled, so the resource searches for it at `Microsoft\Edge\Application\msedge.exe` in either `Program Files (x86)` or `Program Files` and does not install anything. If it is not found, Codify installs it with winget (`Microsoft.Edge`).
+
 ```json
 { "type": "microsoft-edge" }
 ```
@@ -26,7 +28,10 @@ On macOS, Codify uninstalls the cask, or deletes `Microsoft Edge.app` when you i
 
 On Debian and Fedora, the package is removed along with Microsoft's Edge repository and key. On Arch, Codify deletes the files it unpacked (listed in `/var/lib/codify/browsers/microsoft-edge-stable.files`), or removes the AUR `microsoft-edge-stable-bin` package if that's how Edge got there. `~/.config/microsoft-edge` stays.
 
+On Windows, Edge is part of the system and can't be uninstalled, so destroying it stops with an error that says so. Take it out of your config instead.
+
 ## Notes
 
+- On Windows with WSL, a resource without a target that also runs on Linux goes to WSL. Add `"target": "windows"` to install Edge on Windows itself.
 - Installing on Linux needs sudo.
 - To update Edge on Arch, destroy it and apply again, or install `microsoft-edge-stable-bin` with the [aur](https://codifycli.com/resources/aur) resource instead.

@@ -27,8 +27,9 @@ Codify tracks changes with an MD5 hash that it stores in `hash`. Leave that fiel
 
 Set `onlyCreate` to download the file once, when it's missing, and never sync it afterwards. Use this for templates each machine customizes.
 
-Destroying the resource deletes the local file. The dashboard copy stays.
+Destroying the resource moves the local file to the trash (the Recycle Bin on Windows). The dashboard copy stays.
 
 ## Notes
 
+- On Windows, `~` in `path` is your profile folder. With WSL, add `"target": "windows"` for a file on Windows.
 - You need to be logged in (`codify login`) with access to the document that holds the file.

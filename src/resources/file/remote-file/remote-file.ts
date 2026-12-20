@@ -8,7 +8,7 @@ import {
   RefreshContext,
   Resource,
   ResourceSettings,
-  z, Utils } from '@codifycli/plugin-core';
+  getPty, z, Utils } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, ResourceConfig } from '@codifycli/schemas';
 import { createHash } from 'node:crypto';
 import * as fsSync from 'node:fs';
@@ -17,6 +17,8 @@ import path from 'node:path';
 import { Readable } from 'node:stream';
 import { finished } from 'node:stream/promises';
 import trash from 'trash';
+
+import { recycleFileCommand } from '../../../utils/windows-paths.js';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 
@@ -60,7 +62,7 @@ export class RemoteFileResource extends Resource<FileConfig> {
   getSettings(): ResourceSettings<FileConfig> {
     return {
       id: 'remote-file',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       allowMultiple: true,
       schema,
       parameterSettings: {
@@ -117,7 +119,12 @@ export class RemoteFileResource extends Resource<FileConfig> {
     return this.updateCodifyFile(plan.desiredConfig);
   }
 
-  destroy(plan: DestroyPlan<FileConfig>): Promise<void> {
+  async destroy(plan: DestroyPlan<FileConfig>): Promise<void> {
+    if (Utils.isWindows()) {
+      await getPty().spawn(recycleFileCommand(path.resolve(plan.currentConfig.path)));
+      return;
+    }
+
     return trash(plan.currentConfig.path);
   }
 

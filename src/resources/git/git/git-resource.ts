@@ -1,9 +1,10 @@
-import { ExampleConfig, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
+import { ExampleConfig, PackageManager, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 
 import { GitEmailParameter } from './git-email-paramater.js';
 import { GitNameParameter } from './git-name-parameter.js';
 import { GitSigningKeyParameter } from './git-signing-key-parameter.js';
+import { GIT_WINGET_ID, whichGitCommand } from './git-windows.js';
 
 export const schema = z.object({
   email: z.string().optional().describe('The email address for your commits (git config --global user.email).'),
@@ -14,7 +15,7 @@ export const schema = z.object({
     + '(github-cli-ssh-key with keyType "signing") for commits to show as Verified. Needs git 2.34 or newer.',
   ),
 })
-  .describe('Installs git if it\'s missing and sets the name and email your commits are signed with (git config --global user.name and user.email).');
+  .describe('Installs git if it\'s missing (Git for Windows on Windows) and sets the name and email your commits are signed with (git config --global user.name and user.email).');
 
 export type GitConfig = z.infer<typeof schema>;
 
@@ -56,7 +57,7 @@ export class GitResource extends Resource<GitConfig> {
     return {
       id: 'git',
       requires: { macOS: ['xcode-tools'] },
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         email: { stateful: new GitEmailParameter(), primary: true, },
@@ -88,7 +89,8 @@ export class GitResource extends Resource<GitConfig> {
       return;
     }
 
-    await Utils.installViaPkgMgr('git');
+    // Windows: Git for Windows, from winget
+    await Utils.installViaPkgMgr('git', { [PackageManager.WINGET]: { packageName: GIT_WINGET_ID } });
   }
 
   async destroy(): Promise<void> {
@@ -97,14 +99,14 @@ export class GitResource extends Resource<GitConfig> {
       return;
     }
 
-    await Utils.uninstallViaPkgMgr('git');
+    await Utils.uninstallViaPkgMgr('git', { [PackageManager.WINGET]: { packageName: GIT_WINGET_ID } });
   }
 }
 
 const MACOS_SYSTEM_GIT = '/usr/bin/git';
 
 async function gitPath(options?: { interactive?: boolean }): Promise<null | string> {
-  const { data, status } = await getPty().spawnSafe('which git', options);
+  const { data, status } = await getPty().spawnSafe(whichGitCommand(), options);
   return status === SpawnStatus.ERROR || !data.trim() ? null : data.trim();
 }
 

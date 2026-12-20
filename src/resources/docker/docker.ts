@@ -8,13 +8,15 @@ import { SpawnStatus } from '../../utils/codify-spawn.js';
 import { shellArg } from '../../utils/shell-escape.js';
 import { ensureSg, userInDockerGroup } from './docker-access.js';
 import { downloadFile } from '../../utils/download.js';
+import { windowsFolders } from '../../utils/windows-paths.js';
+import { DOCKER_DESKTOP_WINGET_ID, dockerDesktopExe, dockerDesktopUserData, dockerDesktopWingetOptions } from './docker-windows.js';
 
 export const schema = z.object({
-  acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS). Defaults to true.'),
+  acceptLicense: z.boolean().optional().describe('Accept the Docker Desktop license during the install (macOS and Windows). Defaults to true.'),
   useCurrentUser: z.boolean().optional().describe('Install Docker Desktop for the current user, so docker works without sudo (macOS). Defaults to true.'),
   addUserToGroup: z.boolean().optional().describe('Add the current user to the docker group, so docker works without sudo (Linux). Members of the group can control the Docker daemon, which gives root access to the machine. Takes effect after you log out and back in. Defaults to true.'),
 })
-  .describe('Installs Docker (Docker Desktop on macOS, Docker Engine on Linux) for building and running containers.');
+  .describe('Installs Docker (Docker Desktop on macOS and Windows, Docker Engine on Linux) for building and running containers.');
 
 export type DockerConfig = z.infer<typeof schema>;
 
@@ -30,7 +32,7 @@ export class DockerResource extends Resource<DockerConfig> {
   getSettings(): ResourceSettings<DockerConfig> {
     return {
       id: 'docker',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         acceptLicense: {
@@ -63,9 +65,13 @@ export class DockerResource extends Resource<DockerConfig> {
   async refresh(parameters: Partial<DockerConfig>): Promise<Partial<DockerConfig> | Partial<DockerConfig>[] | null> {
     const $ = getPty();
 
-    const versionResult = await $.spawnSafe('docker --version');
-    if (versionResult.status === SpawnStatus.ERROR) {
-      return null;
+    // Windows: Docker Desktop is installed even before its CLI folder reaches the Path of new processes
+    const desktopOnWindows = Utils.isWindows() && await FileUtils.fileExists(dockerDesktopExe(windowsFolders()));
+    if (!desktopOnWindows) {
+      const versionResult = await $.spawnSafe('docker --version');
+      if (versionResult.status === SpawnStatus.ERROR) {
+        return null;
+      }
     }
 
     const result: DockerConfig = {};
@@ -135,6 +141,14 @@ export class DockerResource extends Resource<DockerConfig> {
       if (plan.desiredConfig.addUserToGroup) {
         await this.addUserToDockerGroup();
       }
+    } else if (Utils.isWindows()) {
+      // Docker Desktop for every user (Program Files): Windows asks for administrator rights. It runs containers in
+      // WSL 2, which the wsl resource installs
+      await Utils.installViaPkgMgr(
+        DOCKER_DESKTOP_WINGET_ID,
+        dockerDesktopWingetOptions(plan.desiredConfig.acceptLicense ?? true),
+        PackageManager.WINGET,
+      );
     } else {
       throw new Error('Unsupported operating system');
     }
@@ -179,6 +193,11 @@ export class DockerResource extends Resource<DockerConfig> {
 
       // Remove Docker data directories (common across all Linux distributions)
       await fs.rm(path.join(os.homedir(), '.docker'), { recursive: true, force: true });
+    } else if (Utils.isWindows()) {
+      await Utils.uninstallViaPkgMgr(DOCKER_DESKTOP_WINGET_ID, undefined, PackageManager.WINGET);
+      for (const folder of dockerDesktopUserData(windowsFolders())) {
+        await fs.rm(folder, { recursive: true, force: true });
+      }
     } else {
       throw new Error('Unsupported operating system');
     }

@@ -7,6 +7,7 @@ import {
   Resource,
   ResourceSettings,
   SpawnStatus,
+  Utils,
   z
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
@@ -16,6 +17,7 @@ import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { commandArg, nativeCommand } from '../../utils/windows-paths.js';
 import { exampleSshConfigs } from './examples.js';
 
 export const schema = z.object({
@@ -51,11 +53,33 @@ export function parseSshKeygenFingerprint(output: string): { bits: number; comme
   return { bits: Number.parseInt(bits, 10), comment: comment === 'no comment' ? '' : comment, type: type.toLowerCase() };
 }
 
+/**
+ * An ssh-keygen command. On Windows it runs through nativeCommand: PowerShell 5.1 would drop the empty passphrase of
+ * `-N ''` and mangle double quotes in a comment or passphrase.
+ */
+export function sshKeygenCommand(args: string[], windows = Utils.isWindows()): string {
+  return windows ? nativeCommand('ssh-keygen', args) : ['ssh-keygen', ...args.map((arg) => shellArg(arg))].join(' ');
+}
+
+/** The arguments of ssh-keygen that creates a key */
+export function createKeyArgs(config: { keyPath: string; keyType?: string; passphrase?: string; comment?: string; bits?: number }): string[] {
+  const args = ['-f', config.keyPath, '-t', config.keyType ?? 'ed25519', '-N', config.passphrase ?? ''];
+  if (config.comment) {
+    args.push('-C', config.comment);
+  }
+
+  if (config.bits) {
+    args.push('-b', String(config.bits));
+  }
+
+  return args;
+}
+
 export class SshKeyResource extends Resource<SshKeyConfig> {
   getSettings(): ResourceSettings<SshKeyConfig> {
     return {
       id: 'ssh-key',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         comment: { canModify: true, primary: true },
@@ -125,7 +149,7 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
       return null;
     }
 
-    const { data, status } = await $.spawnSafe(`ssh-keygen -l -f ${shellArg(keyPath)}`);
+    const { data, status } = await $.spawnSafe(`ssh-keygen -l -f ${commandArg(keyPath)}`);
     const fingerprint = status === SpawnStatus.SUCCESS ? parseSshKeygenFingerprint(data) : null;
     if (!fingerprint) {
       // The file exists, so report it as existing: planning a create would make ssh-keygen ask to overwrite it.
@@ -176,22 +200,7 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
       await fs.mkdir(folder!, { recursive: true, mode: 0o700 });
     }
 
-    const command = [
-      'ssh-keygen',
-      `-f ${shellArg(keyPath)}`,
-      `-t ${keyType ?? 'ed25519'}`,
-      `-N ${shellArg(passphrase ?? '')}`,
-    ];
-
-    if (comment) {
-      command.push(`-C ${shellArg(comment)}`);
-    }
-
-    if (bits) {
-      command.push(`-b ${bits}`);
-    }
-
-    await $.spawn(command.join(' '));
+    await $.spawn(sshKeygenCommand(createKeyArgs({ keyPath, keyType, passphrase, comment, bits })));
   }
 
   override async modify(pc: ParameterChange<SshKeyConfig>, plan: ModifyPlan<SshKeyConfig>): Promise<void> {
@@ -200,13 +209,13 @@ export class SshKeyResource extends Resource<SshKeyConfig> {
     const passphrase = plan.desiredConfig.passphrase ?? '';
 
     if (pc.name === 'comment') {
-      await $.spawn(`ssh-keygen -c -f ${shellArg(keyPath)} -P ${shellArg(passphrase)} -C ${shellArg(pc.newValue ?? '')}`);
+      await $.spawn(sshKeygenCommand(['-c', '-f', keyPath, '-P', passphrase, '-C', pc.newValue ?? '']));
       return;
     }
 
     // Passphrase can't be called in stateless mode because we don't know what the previous password is
     if (pc.name === 'passphrase') {
-      await $.spawn(`ssh-keygen -p -f ${shellArg(keyPath)} -P ${shellArg(pc.previousValue ?? '')} -N ${shellArg(pc.newValue ?? '')}`);
+      await $.spawn(sshKeygenCommand(['-p', '-f', keyPath, '-P', pc.previousValue ?? '', '-N', pc.newValue ?? '']));
     }
   }
 
