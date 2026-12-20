@@ -1,0 +1,13 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "projectDirectory": "~/projects/meetily",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "cd ~/projects/meetily && node --version && [ \"$(pnpm --version)\" = 9.15.9 ] && cargo --version && cmake --version && ls frontend/src-tauri/binaries/llama-helper-* && cd frontend && pnpm tauri build --debug --no-bundle"
+  },
+  "timeoutMinutes": 120
+}

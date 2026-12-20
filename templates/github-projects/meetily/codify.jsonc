@@ -1,0 +1,164 @@
+// ### Meetily local development
+//
+// Clones github.com/Zackriya-Solutions/meetily, installs Rust, Node.js, pnpm 9.15.9, CMake and the libraries Tauri and
+// whisper.cpp build against, installs the frontend's dependencies and builds the llama-helper sidecar the desktop app
+// expects, so `pnpm run tauri:dev` in frontend/ opens Meetily.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should Meetily be cloned?",
+    "default": "~/projects/meetily"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. RustRover is JetBrains' IDE for Rust.",
+    "options": ["VS Code", "Cursor", "RustRover", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Meetily keeps its agent instructions in AGENTS.md and CLAUDE.md.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "meetily-build-time",
+    "level": "warning",
+    "stage": "plan",
+    "title": "The first build takes a while",
+    "message": "Building the llama-helper sidecar compiles llama.cpp, and the first `pnpm run tauri:dev` compiles whisper.cpp and a few hundred Rust crates. Expect 10 to 20 minutes on a laptop."
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### System packages
+  // Meetily's CI list (WebKitGTK for the Tauri window, ALSA, OpenBLAS, the X11 libraries), plus what its runners
+  // already have and a fresh Ubuntu doesn't: clang for bindgen, OpenSSL, pkg-config and PulseAudio's headers.
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": [
+      "build-essential", "cmake", "git", "curl", "file", "pkg-config", "clang", "libclang-dev", "libssl-dev",
+      "libwebkit2gtk-4.1-dev", "libappindicator3-dev", "librsvg2-dev", "patchelf",
+      "libasound2-dev", "libpulse-dev", "libopenblas-dev", "libx11-dev", "libxtst-dev", "libxrandr-dev"
+    ],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  // whisper.cpp and llama.cpp build with CMake. The Xcode Command Line Tools (the compiler) come with Rust.
+  {
+    "type": "homebrew",
+    "formulae": ["cmake"],
+    "os": ["macOS"]
+  },
+
+  // ### Rust, Node.js and pnpm
+  {
+    "type": "rust",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "nvm",
+    "nodeVersions": ["current", ">=20"],
+    "global": "current",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // Meetily's build guide installs exactly this version (npm install -g pnpm@9.15.9), and its lockfile is pnpm 9's
+  {
+    "type": "pnpm",
+    "version": "9.15.9",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Clone and install
+  {
+    "type": "git-repository",
+    "name": "meetily",
+    "repository": "https://github.com/Zackriya-Solutions/meetily.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}/frontend",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "pnpm", "git-repository.meetily"]
+  },
+
+  // ### The llama-helper sidecar
+  // The desktop app runs llama-helper next to it and expects it in src-tauri/binaries/, named after the machine's
+  // target (llama-helper-aarch64-apple-darwin). Meetily's build guide has you build and copy it by hand before the
+  // first `pnpm run tauri:dev`. Skipped once it's there.
+  {
+    "type": "action",
+    "name": "meetily-llama-helper",
+    "action": "cargo build -p llama-helper && mkdir -p frontend/src-tauri/binaries && cp target/debug/llama-helper \"frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')\"",
+    "condition": "[ -f \"frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')\" ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["rust", "git-repository.meetily", "homebrew", "apt.linux-packages"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "rustrover", "when": { "editor": "RustRover" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "meetily-ready",
+    "level": "success",
+    "title": "Meetily is ready to build",
+    "message": "Cloned to `${{ projectDirectory }}`, with its dependencies installed and the llama-helper sidecar in place.\n\nOpen the desktop app in development mode:\n  `cd ${{ projectDirectory }}/frontend && pnpm run tauri:dev`\nThe first start compiles whisper.cpp and the Rust app, so give it a while. Open a new terminal first if `pnpm` or `cargo` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "meetily-linux-audio",
+    "level": "info",
+    "title": "System audio on Linux",
+    "message": "Recording what your speakers play needs PulseAudio, or PipeWire with its PulseAudio service (`pipewire-pulse`). Most desktop distributions have one running already.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
