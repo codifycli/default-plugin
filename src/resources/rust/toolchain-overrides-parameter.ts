@@ -1,4 +1,5 @@
 import { ParameterSetting, Plan, StatefulParameter, getPty } from '@codifycli/plugin-core';
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -10,10 +11,27 @@ export interface ToolchainOverride {
   toolchain: string;
 }
 
-/** An absolute path: rustup stores the path of a folder that doesn't exist yet exactly as it was written. */
+/**
+ * The folder as rustup will match it: absolute, with symlinks resolved. rustup resolves the path of a folder that
+ * exists, but stores one that doesn't exist yet exactly as written, while the shell later reports the real path (on a
+ * Mac /var is /private/var). So the existing part is resolved here, and the rest appended.
+ */
 export function absoluteDirectory(directory: string): string {
   const expanded = directory === '~' || directory.startsWith('~/') ? path.join(os.homedir(), directory.slice(1)) : directory;
-  return path.resolve(expanded);
+  const resolved = path.resolve(expanded);
+
+  let existing = resolved;
+  const rest: string[] = [];
+  while (!fs.existsSync(existing) && path.dirname(existing) !== existing) {
+    rest.unshift(path.basename(existing));
+    existing = path.dirname(existing);
+  }
+
+  try {
+    return path.join(fs.realpathSync(existing), ...rest);
+  } catch {
+    return resolved;
+  }
 }
 
 /**

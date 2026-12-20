@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -27,8 +28,21 @@ describe('toolchain overrides', () => {
     expect(toolchainMatches('stable', 'stable')).toBe(true);
   });
 
+  it('resolves symlinks in the part of a not yet existing folder that exists', () => {
+    const base = fs.mkdtempSync(path.join(os.tmpdir(), 'codify-override-'));
+    try {
+      fs.mkdirSync(path.join(base, 'real'));
+      fs.symlinkSync(path.join(base, 'real'), path.join(base, 'link'));
+      const real = fs.realpathSync(path.join(base, 'real'));
+      expect(absoluteDirectory(path.join(base, 'link', 'not-cloned-yet', 'app'))).toBe(path.join(real, 'not-cloned-yet', 'app'));
+      expect(absoluteDirectory(path.join(base, 'link'))).toBe(real);
+    } finally {
+      fs.rmSync(base, { recursive: true, force: true });
+    }
+  });
+
   it('compares folders as absolute paths, with ~ expanded', () => {
-    expect(absoluteDirectory('~/projects/meetily')).toBe(path.join(os.homedir(), 'projects/meetily'));
+    expect(absoluteDirectory('~/projects/meetily')).toBe(path.join(fs.realpathSync(os.homedir()), 'projects/meetily'));
     expect(sameDirectory('~/projects/meetily', path.join(os.homedir(), 'projects', 'meetily', '.'))).toBe(true);
     expect(sameDirectory('~/projects/a', '~/projects/b')).toBe(false);
   });
