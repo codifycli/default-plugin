@@ -2,7 +2,7 @@
 
 WSL (Windows Subsystem for Linux) runs a real Linux distribution, such as Ubuntu or Debian, inside Windows. Developers use it to get Linux tools, shells and package managers on a Windows machine without a separate virtual machine or dual boot. WSL 2 runs each distribution in a lightweight virtual machine with a real Linux kernel.
 
-This resource installs WSL itself when it is missing, installs the distribution you name, creates your Linux user with sudo rights and makes it the user `wsl` logs in as. It can also make the distribution the default one.
+This resource installs WSL itself when it is missing, installs the distribution you name, creates your Linux user with sudo rights and makes it the user `wsl` logs in as. It can also make the distribution the default one. Part of the [WSL group](https://codifycli.com/resources/groups/wsl).
 
 ## How it works
 
