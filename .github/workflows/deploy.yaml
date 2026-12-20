@@ -8,6 +8,9 @@
 # A production deploy from main also publishes the templates in templates/ (scripts/sync-templates.ts) once the
 # registry has the new resources, so templates that use them are released with them.
 #
+# A production deploy from main with no version typed in bumps package.json when its version is already deployed or
+# tagged (bump input, minor by default), commits "Release <version>" to main and deploys that commit.
+#
 # Secrets come from the DEPLOY_SECRETS repository secret, set with codify-infrastructure/scripts/deploy-secrets/sync.mjs.
 
 name: Deploy
@@ -31,13 +34,26 @@ on:
           - draft
           - tag
           - none
+      bump:
+        description: 'Production deploys from main with no version: when package.json''s version is taken, bump past the newest deployed version and commit it to main (none: fail instead)'
+        type: choice
+        default: minor
+        options:
+          - minor
+          - patch
+          - major
+          - none
 
 concurrency:
   group: deploy
   cancel-in-progress: false
 
 jobs:
-  deploy:
+  # Works out the version and, for a production deploy from main whose version is taken, bumps it and commits the bump
+  # to main. Kept apart from the deploy so only this job (which runs no npm code) has the deploy key.
+  # The bump is pushed with DEFAULT_PLUGIN_RELEASE_TOKEN from DEPLOY_SECRETS: a fine-grained token of an org admin, whom
+  # the ruleset on main lets skip its required checks. GitHub Actions' own token can't be added to that bypass list.
+  version:
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -45,15 +61,17 @@ jobs:
       DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
     outputs:
       version: ${{ steps.version.outputs.version }}
+      sha: ${{ steps.version.outputs.sha }}
       github_release: ${{ steps.version.outputs.github_release }}
+      publish_templates: ${{ steps.version.outputs.publish_templates }}
 
     steps:
       - uses: actions/checkout@v4
-
-      - uses: actions/setup-node@v4
         with:
-          node-version: '22.x'
-          cache: 'npm'
+          persist-credentials: false
+
+      - name: Load the release token
+        run: node .github/scripts/deploy-secrets.mjs env 'DEFAULT_PLUGIN_RELEASE_TOKEN?'
 
       - name: Set the version
         id: version
@@ -61,6 +79,7 @@ jobs:
           INPUT_VERSION: ${{ inputs.version }}
           OVERWRITE: ${{ inputs.overwrite }}
           GITHUB_RELEASE: ${{ inputs.github_release }}
+          BUMP: ${{ inputs.bump || 'minor' }}
           GH_TOKEN: ${{ github.token }}
         run: |
           semver='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?$'
@@ -70,12 +89,10 @@ jobs:
               echo "::error::$INPUT_VERSION is not a version (e.g. 1.19.0 or 1.19.0-beta.3)."
               exit 1
             fi
-            # Only on the runner: the version isn't committed
-            npm version "$version" --no-git-tag-version --allow-same-version >/dev/null
+          else
+            version=$(node -p "require('./package.json').version")
           fi
-
           name=$(node -p "require('./package.json').name")
-          version=$(node -p "require('./package.json').version")
 
           # deploy.ts treats only "beta" versions as prereleases: any other prerelease would become the latest version
           case "$version" in
@@ -87,11 +104,59 @@ jobs:
             *) channel=production ;;
           esac
 
-          url="https://plugins.codifycli.com/$name/$version/index.js"
-          # The query string keeps this request (a 404 for a new version) out of the cache the deploy's check reads
-          status=$(curl -s -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' "$url?check=$GITHUB_RUN_ID")
-          if [ "$status" = 200 ] && [ "$OVERWRITE" != true ]; then
-            echo "::error::$name $version is already deployed ($url). Pick another version, or check \"Allow replacing\"."
+          deployed() {
+            # The query string keeps this request (a 404 for a new version) out of the cache the deploy's check reads
+            [ "$(curl -s -o /dev/null -w '%{http_code}' -H 'Cache-Control: no-cache' \
+              "https://plugins.codifycli.com/$name/$1/index.js?check=$GITHUB_RUN_ID")" = 200 ]
+          }
+          tags=$(git ls-remote --tags --refs origin | sed 's#.*refs/tags/##' | grep -E '^[0-9]+\.[0-9]+\.[0-9]+$' || true)
+          tagged() { grep -qxF "$1" <<< "$tags"; }
+
+          # A production deploy of package.json's version from main: when that version is already deployed or tagged, or
+          # older than the newest tag, bump past the newest of them and commit the bump to main before deploying.
+          sha="$GITHUB_SHA"
+          if [ "$channel" = production ] && [ "$GITHUB_REF" = refs/heads/main ] && [ -z "$INPUT_VERSION" ] \
+            && [ "$OVERWRITE" != true ] && [ "$BUMP" != none ]; then
+            newest=$(printf '%s\n' "$version" $tags | sort -V | tail -1)
+            if [ "$newest" != "$version" ] || deployed "$version" || tagged "$version"; then
+              bump() {
+                IFS=. read -r major minor patch <<< "$1"
+                case "$BUMP" in
+                  major) echo "$((major + 1)).0.0" ;;
+                  minor) echo "$major.$((minor + 1)).0" ;;
+                  patch) echo "$major.$minor.$((patch + 1))" ;;
+                esac
+              }
+              # Versions typed into Deploy are deployed without a tag: walk past those too
+              while true; do
+                if deployed "$(BUMP=minor bump "$newest")"; then newest=$(BUMP=minor bump "$newest")
+                elif deployed "$(BUMP=patch bump "$newest")"; then newest=$(BUMP=patch bump "$newest")
+                else break
+                fi
+              done
+              next=$(bump "$newest")
+              while deployed "$next" || tagged "$next"; do next=$(bump "$next"); done
+
+              echo "$version is taken (newest release: ${newest}). Bumping ($BUMP) to $next on main." | tee -a "$GITHUB_STEP_SUMMARY"
+              npm version "$next" --no-git-tag-version --allow-same-version >/dev/null
+              git config user.name 'github-actions[bot]'
+              git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+              git commit -q -am "Release $next"
+              if [ -z "$DEFAULT_PLUGIN_RELEASE_TOKEN" ]; then
+                echo "::error::$version is taken and DEFAULT_PLUGIN_RELEASE_TOKEN isn't in DEPLOY_SECRETS, so the bump to $next can't be pushed. Add it (codify-infrastructure/scripts/deploy-secrets), or bump package.json in a pull request."
+                exit 1
+              fi
+              if ! git push -q "https://x-access-token:${DEFAULT_PLUGIN_RELEASE_TOKEN}@github.com/$GITHUB_REPOSITORY.git" HEAD:main; then
+                echo "::error::Couldn't push the version bump to main: main moved since this run started, or DEFAULT_PLUGIN_RELEASE_TOKEN expired or can't skip the ruleset on main. Run Deploy again, or bump package.json in a pull request."
+                exit 1
+              fi
+              version="$next"
+              sha=$(git rev-parse HEAD)
+            fi
+          fi
+
+          if deployed "$version" && [ "$OVERWRITE" != true ]; then
+            echo "::error::$name $version is already deployed (https://plugins.codifycli.com/$name/$version/index.js). Pick another version, or check \"Allow replacing\"."
             exit 1
           fi
 
@@ -103,11 +168,12 @@ jobs:
             echo "::notice::No tag or GitHub release: only production deploys from main get one (this run: $channel from $GITHUB_REF_NAME)."
           fi
           # Checked before the deploy, so the deploy doesn't succeed only to fail on the tag
-          if [ "$github_release" != none ] && gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$version" --silent 2>/dev/null; then
+          if [ "$github_release" != none ] && tagged "$version"; then
             echo "::error::The tag $version already exists. Deploy another version, or set GitHub release to none."
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "github_release=$github_release" >> "$GITHUB_OUTPUT"
 
           # Templates have no beta channel: only production deploys from main publish them
@@ -115,7 +181,31 @@ jobs:
             echo "publish_templates=true" >> "$GITHUB_OUTPUT"
           fi
 
-          echo "Deploying $name **$version** ($channel) from \`$GITHUB_REF_NAME\` ($GITHUB_SHA)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "Deploying $name **$version** ($channel) from \`$GITHUB_REF_NAME\` ($sha)" | tee -a "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    needs: version
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: 'npm'
+
+      # A version typed into the run is only set on the runner, it isn't committed
+      - name: Set the version
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version >/dev/null
 
       - run: npm ci
 
@@ -126,7 +216,7 @@ jobs:
         run: npm run deploy
 
       - name: Keep the bundle for the GitHub release
-        if: ${{ steps.version.outputs.github_release == 'draft' }}
+        if: ${{ needs.version.outputs.github_release == 'draft' }}
         uses: actions/upload-artifact@v4
         with:
           name: bundle
@@ -137,11 +227,11 @@ jobs:
       # After the deploy: the registry knows the new resources, so the templates' systems and search text are worked
       # out with them. Unchanged templates are left alone.
       - name: Load the template sync key
-        if: ${{ steps.version.outputs.publish_templates == 'true' }}
+        if: ${{ needs.version.outputs.publish_templates == 'true' }}
         run: node .github/scripts/deploy-secrets.mjs env TEMPLATE_SYNC_API_KEY
 
       - name: Publish the templates
-        if: ${{ steps.version.outputs.publish_templates == 'true' }}
+        if: ${{ needs.version.outputs.publish_templates == 'true' }}
         run: |
           npx tsx scripts/sync-templates.ts 2>&1 | tee sync.log
           status="${PIPESTATUS[0]}"
@@ -149,19 +239,20 @@ jobs:
           exit "$status"
 
   github-release:
-    name: ${{ needs.deploy.outputs.github_release == 'draft' && 'Tag and draft the release' || 'Tag' }} ${{ needs.deploy.outputs.version }}
-    needs: deploy
-    if: ${{ needs.deploy.outputs.github_release == 'tag' || needs.deploy.outputs.github_release == 'draft' }}
+    name: ${{ needs.version.outputs.github_release == 'draft' && 'Tag and draft the release' || 'Tag' }} ${{ needs.version.outputs.version }}
+    needs: [version, deploy]
+    if: ${{ needs.version.outputs.github_release == 'tag' || needs.version.outputs.github_release == 'draft' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
-      TAG: ${{ needs.deploy.outputs.version }}
+      TAG: ${{ needs.version.outputs.version }}
+      SHA: ${{ needs.version.outputs.sha }}
 
     steps:
       - name: Download the bundle
-        if: ${{ needs.deploy.outputs.github_release == 'draft' }}
+        if: ${{ needs.version.outputs.github_release == 'draft' }}
         uses: actions/download-artifact@v4
         with:
           name: bundle
@@ -170,11 +261,11 @@ jobs:
       # Before the release: a draft release doesn't create its tag
       - name: Create the tag
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$GITHUB_SHA" --silent
-          echo "Tagged \`$GITHUB_SHA\` as \`$TAG\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$TAG" >> "$GITHUB_STEP_SUMMARY"
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/$TAG" -f sha="$SHA" --silent
+          echo "Tagged \`$SHA\` as \`$TAG\`: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/tree/$TAG" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Draft the GitHub release
-        if: ${{ needs.deploy.outputs.github_release == 'draft' }}
+        if: ${{ needs.version.outputs.github_release == 'draft' }}
         run: |
           url=$(gh release create "$TAG" bundle/index.js --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "$TAG" --generate-notes)
