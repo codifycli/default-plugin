@@ -16,7 +16,7 @@ On Linux, Codify installs Microsoft's own package. Microsoft only builds Edge fo
 
 Codify checks for the `microsoft-edge-stable` and `microsoft-edge` commands on Linux, and `Microsoft Edge.app` in `/Applications` or `~/Applications` on macOS.
 
-On Windows, Edge comes with the system, so the resource finds it in `Microsoft\Edge\Application\msedge.exe` in `Program Files (x86)` or `Program Files` and installs nothing. If it's missing, Codify installs it with winget (`Microsoft.Edge`).
+On Windows, Edge is preinstalled, so the resource searches for it at `Microsoft\Edge\Application\msedge.exe` in either `Program Files (x86)` or `Program Files` and does not install anything. If it is not found, Codify installs it with winget (`Microsoft.Edge`).
 
 ```json
 { "type": "microsoft-edge" }

@@ -8,7 +8,7 @@ This resource installs VS Code and manages its extensions and user settings. Par
 
 On macOS, Codify downloads VS Code into `directory` (`/Applications` by default) and adds the `code` command to your PATH. On Linux, it installs Microsoft's `.deb` package on Debian and Ubuntu, or the `code` package from Microsoft's repository on Fedora and RHEL. On Arch and Arch-based distributions it unpacks Microsoft's tarball into `/opt/visual-studio-code`, links `code` into `/usr/local/bin` and adds a launcher entry, the same layout as the `visual-studio-code-bin` AUR package. Arch's own `code` package is Code - OSS, which can't use Microsoft's extension marketplace.
 
-On Windows, Codify installs VS Code with winget (`Microsoft.VisualStudioCode`, the installer for your user, which puts it in `%LOCALAPPDATA%\Programs\Microsoft VS Code` and adds `code` to your Path). An install for every user in `Program Files` counts as installed too. `directory` is only used on macOS.
+Codify installs VS Code on Windows using winget (`Microsoft.VisualStudioCode`, the user installer, which installs in `%LOCALAPPDATA%\Programs\Microsoft VS Code` and adds `code` to your Path). An installation for all users in `Program Files` also counts as installed. `directory` is only used on macOS.
 
 - `extensions` are installed by ID with `code --install-extension`. The ID is shown on each extension's Marketplace page, for example `ms-python.python`. Removing an extension from the list uninstalls it on the next apply.
 - `settings` are merged into your user `settings.json` (`~/Library/Application Support/Code/User` on macOS, `~/.config/Code/User` on Linux, `%APPDATA%\Code\User` on Windows). Only the keys you declare are written; settings you change in the editor stay.
