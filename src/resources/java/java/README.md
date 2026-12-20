@@ -30,7 +30,9 @@ mise keeps one list of Java versions as your default. Installing Java 21 with mi
 
 ## Destroying
 
-Destroying `java` removes the matching JDK from mise (and from jenv, when OpenJDK fits), along with its link in `/Library/Java/JavaVirtualMachines`. mise and jenv stay installed. A JDK installed another way, like Homebrew's `openjdk` formula or an Oracle installer, is left alone, and the plan says so.
+`codify uninstall java` lists the JDKs installed with mise and jenv, and you pick the ones to remove (removing one from mise also removes its link in `/Library/Java/JavaVirtualMachines`). The JDKs your codify file matches are picked already. mise and jenv stay installed. A JDK installed another way, like Homebrew's `openjdk` formula or an Oracle installer, is shown above the list and left alone.
+
+With `-y` Codify removes only the JDKs your config matches, and stops when it matches none.
 
 ## Notes
 

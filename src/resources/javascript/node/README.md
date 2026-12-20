@@ -40,7 +40,11 @@ Resources that need Node.js, like [pnpm](https://codifycli.com/resources/pnpm), 
 
 ## Destroying
 
-Destroying `node` removes the version it matches from every version manager that has it: Node.js 22 installed with both nvm and mise is removed from both. Without a version (`codify uninstall node`), that's the newest Node.js each one has. The version managers stay installed. A Node.js installed some other way, like Homebrew's `node` formula, is left alone, and the plan says so.
+`codify uninstall node` lists every Node.js version on the machine, by the version manager it's in (nvm, fnm, mise), and you pick the ones to remove. If your codify file asks for a version, the versions it matches are picked already. The version managers themselves stay installed.
+
+A Node.js installed some other way, like Homebrew's `node` formula or apt's `nodejs`, is shown above the list but can't be picked: Codify leaves it.
+
+With `-y` there's nothing to pick from, so Codify removes only the versions your config matches. Without a version in the config it stops and asks you to run it again without `-y`.
 
 ## Notes
 
