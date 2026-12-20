@@ -19,11 +19,15 @@ export type JavaDistribution = typeof JAVA_DISTRIBUTIONS[number];
 
 const DEFAULT_DISTRIBUTION: JavaDistribution = 'temurin';
 
+/** Installed when the config asks for no release and there is no Java: the newest LTS release (25, September 2025) */
+export const DEFAULT_JAVA_RELEASE = '25';
+
 export const schema = z.object({
   version: z
     .string()
     .regex(/^\d+(\.\d+)*$/, 'Use a Java release number like 21 or 17.0.2')
-    .describe('The Java release you need, like 21, 17 or 21.0.5. A major version like 21 is happy with any 21.x build.'),
+    .describe(`The Java release you need, like 21, 17 or 21.0.5. A major version like 21 is happy with any 21.x build. Leave it out to accept any Java: when there is none, Java ${DEFAULT_JAVA_RELEASE} (the newest LTS release) is installed.`)
+    .optional(),
   distribution: z
     .enum(JAVA_DISTRIBUTIONS)
     .describe('Whose build of Java: temurin (Eclipse Adoptium), zulu (Azul), corretto (Amazon), liberica (BellSoft), microsoft, oracle, sapmachine or openjdk. Leave it out to accept any build that is already installed; Codify installs temurin when there is none.')
@@ -89,7 +93,7 @@ export class JavaResource extends RuntimeResource<JavaConfig> {
         type: 'mise-tool',
         versions: 'versions',
         parameters: { tool: 'java' },
-        version: (config) => `${config.distribution ?? DEFAULT_DISTRIBUTION}-${config.version}`,
+        version: (config) => `${config.distribution ?? DEFAULT_DISTRIBUTION}-${config.version ?? DEFAULT_JAVA_RELEASE}`,
       },
       {
         // jenv installs OpenJDK for a version number (Homebrew's openjdk@21, apt's openjdk-21-jdk)
@@ -111,7 +115,8 @@ export class JavaResource extends RuntimeResource<JavaConfig> {
   }
 
   protected override describeWanted(config: Partial<JavaConfig>): string {
-    return config.distribution ? `${config.version} (${config.distribution})` : config.version ?? '';
+    const version = config.version ?? 'any release';
+    return config.distribution ? `${version} (${config.distribution})` : version;
   }
 
   override async current(config: Partial<JavaConfig>): Promise<null | Partial<JavaConfig>> {

@@ -30,12 +30,17 @@ export function newestGoRelease(releases: Array<{ stable: boolean; version: stri
   return { latest: releases.find((r) => r.stable)?.version.replace(/^go/, '') };
 }
 
+/** The newest release of a product endoflife.date tracks (ex: python, ruby, elixir) */
+export async function endOfLifeReleases(product: string): Promise<RuntimeReleases> {
+  return newestFromEndOfLife(await fetchJson<EndOfLifeCycle[]>(`https://endoflife.date/api/${product}.json`));
+}
+
 export async function pythonReleases(): Promise<RuntimeReleases> {
-  return newestFromEndOfLife(await fetchJson<EndOfLifeCycle[]>('https://endoflife.date/api/python.json'));
+  return endOfLifeReleases('python');
 }
 
 export async function rubyReleases(): Promise<RuntimeReleases> {
-  return newestFromEndOfLife(await fetchJson<EndOfLifeCycle[]>('https://endoflife.date/api/ruby.json'));
+  return endOfLifeReleases('ruby');
 }
 
 export async function goReleases(): Promise<RuntimeReleases> {

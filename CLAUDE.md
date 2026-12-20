@@ -912,7 +912,7 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
 
-### Virtual resources (node, java, python, ruby, go, cpp)
+### Virtual resources (node, java, python, ruby, go, cpp and other languages)
 
 `node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
 `RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
@@ -939,6 +939,14 @@ for node) so a release already installed anywhere counts.
 clang or any). It is satisfied by `c++` / `g++` / `clang++` on PATH (macOS's `/usr/bin` stubs only with the Command
 Line Tools; macOS's `g++` is Clang) or an installed xcode-tools, gcc or llvm, else resolves to the declared one, else
 xcode-tools on macOS and gcc on Linux (llvm for clang on Linux). It never removes a compiler.
+
+Languages with no version manager of their own in the plugin (lua, zig, erlang, elixir, gleam, kotlin, scala, clojure,
+groovy, dart, flutter, julia, haskell (GHC), perl, crystal, nim) extend `MiseLanguageResource`
+(`src/utils/mise-language.ts`): each file is a `MiseLanguage` spec (the command and its version regex, mise's tool name,
+`requires`, an endoflife.date product for `latest`) and the base class has the settings, the probe and one provider,
+mise-tool (`current` written as `latest`, no ranges). elixir and gleam require `erlang`; kotlin, scala, clojure and
+groovy require `java` (its version is optional: any Java, else Java 25). `resource-declarations.ts` finds their ids in
+the spec. rust, php, dotnet, deno and bun stay installers named after their language.
 
 The integration test harness (`@codifycli/plugin-test`) plans resources
 directly, so virtual resources have unit tests only.
