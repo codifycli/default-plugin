@@ -5,11 +5,14 @@ import {
   isNumericVersion,
   ResourceSettings,
   RuntimeProvider,
+  RuntimeReleases,
   RuntimeResource,
   SpawnStatus,
   z,
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
+
+import { loadNodeKeywordReleases } from '../node-release-versions.js';
 
 export const schema = z.object({
   version: z
@@ -89,6 +92,11 @@ export class NodeResource extends RuntimeResource<NodeConfig> {
 
   defaultProvider(): string {
     return 'nvm';
+  }
+
+  // "latest" and "lts" are met by that release when it's already installed (by any version manager)
+  protected override async releases(): Promise<RuntimeReleases> {
+    return loadNodeKeywordReleases();
   }
 
   async probe(): Promise<InstalledRuntime | null> {

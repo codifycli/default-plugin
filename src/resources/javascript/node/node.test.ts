@@ -1,4 +1,5 @@
 import { describeResources } from '@codifycli/plugin-core';
+import { nodeKeywordReleases } from '../node-release-versions.js';
 import { describe, expect, it } from 'vitest';
 
 import { NodeResource } from './node.js';
@@ -30,5 +31,16 @@ describe('node', () => {
       ['fnm', 'nodeVersions', 'defaultVersion'],
       ['mise-tool', 'versions', undefined],
     ]);
+  });
+});
+
+describe('nodeKeywordReleases', () => {
+  it('picks the newest stable release and the newest LTS one', () => {
+    expect(nodeKeywordReleases([
+      { version: 'v27.0.0-rc.1', lts: false },
+      { version: 'v26.15.1', lts: false },
+      { version: 'v24.12.0', lts: 'Krypton' },
+      { version: 'v22.20.0', lts: 'Jod' },
+    ])).toEqual({ latest: '26.15.1', lts: '24.12.0' });
   });
 });
