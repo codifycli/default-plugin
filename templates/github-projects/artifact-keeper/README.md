@@ -26,11 +26,12 @@ You'll need about 16 GB of memory to build the backend: Artifact Keeper's own CI
    git clone https://github.com/artifact-keeper/artifact-keeper.git ~/projects/artifact-keeper
    ```
 
-5. **Writes `.env`**, which the backend reads when it starts. It copies `.env.local-dev`, which points at the containers below, and replaces its `AK_WEBHOOK_SECRET_KEY` placeholder with a random key: the backend refuses to start with the placeholder. It also adds `SQLX_OFFLINE=true`, so the build checks the backend's database queries against the saved copies in `.sqlx` instead of the empty database. `.env` is in `.gitignore`, and an existing one is kept.
+5. **Writes `.env`**, which the backend reads when it starts. It copies `.env.local-dev`, which points at the containers below, with three changes the backend needs before it will start: a random `AK_WEBHOOK_SECRET_KEY` in place of the placeholder, full paths for the `./data/` folders (the backend refuses a relative `STORAGE_PATH`), and a `SCAN_WORKSPACE_PATH` inside the clone, since its default `/scan-workspace` isn't yours to create. It also adds `SQLX_OFFLINE=true`, so the build checks the backend's database queries against the saved copies in `.sqlx` instead of the empty database. `.env` is in `.gitignore`, and an existing one is kept.
    ```bash
    cd ~/projects/artifact-keeper
-   sed "s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|" .env.local-dev > .env
-   echo SQLX_OFFLINE=true >> .env
+   sed -e "s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|" \
+       -e "s|=\./data/|=$PWD/data/|" .env.local-dev > .env
+   printf 'SCAN_WORKSPACE_PATH=%s/data/scan-workspace\nSQLX_OFFLINE=true\n' "$PWD" >> .env
    ```
 
 6. **Starts Postgres and OpenSearch** from `docker-compose.local-dev.yml` and waits until both are healthy. Postgres listens on port 30432 and OpenSearch on 9200. Skipped when both already answer.
