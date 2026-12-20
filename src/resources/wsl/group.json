@@ -1,0 +1,12 @@
+{
+  "id": "wsl",
+  "name": "WSL",
+  "homepage": "https://learn.microsoft.com/windows/wsl/",
+  "description": "WSL (Windows Subsystem for Linux) runs a real Linux distribution, such as Ubuntu, inside Windows, so Linux tools, shells and package managers work on a Windows machine without a separate virtual machine.",
+  "howItFits": "wsl installs WSL and a distribution with your Linux user. wsl-config sets the limits and networking of the WSL 2 virtual machine on the Windows side. wsl-conf sets how one distribution starts (systemd, mounted drives, its default user) from inside it.",
+  "resources": [
+    "wsl",
+    "wsl-config",
+    "wsl-conf"
+  ]
+}

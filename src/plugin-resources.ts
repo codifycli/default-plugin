@@ -115,6 +115,13 @@ import { FlatpakResource } from './resources/flatpak/flatpak.js';
 import { SnapResource } from './resources/snap/snap.js';
 import { WingetResource } from './resources/winget/winget.js';
 import { WslResource } from './resources/wsl/wsl.js';
+import { WslConfResource } from './resources/wsl/wsl-conf/wsl-conf.js';
+import { WslConfigResource } from './resources/wsl/wsl-config/wsl-config.js';
+import { ChocolateyResource } from './resources/chocolatey/chocolatey.js';
+import { ScoopResource } from './resources/scoop/scoop.js';
+import { WindowsFeaturesResource } from './resources/windows-features/windows-features.js';
+import { WindowsSettingsResource } from './resources/windows-settings/windows-settings.js';
+import { WindowsTerminalResource } from './resources/windows-terminal/windows-terminal.js';
 import { BraveBrowserResource } from './resources/browsers/brave-browser/brave-browser.js';
 import { FirefoxResource } from './resources/browsers/firefox/firefox.js';
 import { GoogleChromeResource } from './resources/browsers/google-chrome/google-chrome.js';
@@ -296,6 +303,13 @@ export function createResources(): Resource<any>[] {
     new SnapResource(),
     new WingetResource(),
     new WslResource(),
+    new WslConfigResource(),
+    new WslConfResource(),
+    new ChocolateyResource(),
+    new ScoopResource(),
+    new WindowsSettingsResource(),
+    new WindowsFeaturesResource(),
+    new WindowsTerminalResource(),
     new TartResource(),
     new TartVmResource(),
     new UtmResource(),
