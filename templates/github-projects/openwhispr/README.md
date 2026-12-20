@@ -1,6 +1,6 @@
 OpenWhispr is an open source dictation app for macOS, Windows and Linux. You hold a shortcut, speak, and it types what you said into whatever app you're in. It can transcribe on your own computer with Whisper or NVIDIA Parakeet, so your voice never leaves it, or use a cloud service. It's built with Electron, so the app is a React interface on top of Node.js, plus a few small native helpers for pasting and reading the keyboard.
 
-This template gets your computer ready to work on OpenWhispr itself: it downloads the code, installs Node.js 24, the compilers and libraries its native helpers need, and the app's dependencies, so `npm run dev` opens it. It asks where to put the code, and can also set up Git and GitHub, a code editor and an AI coding agent.
+This template sets up your computer to work on OpenWhispr itself: it downloads the code, installs Node.js 24, the compilers and libraries its native helpers need, and the app's dependencies, so `npm run dev` opens it. It asks you where to put the code, and can also set up Git and GitHub, a code editor and an AI coding agent.
 
 ### What it does
 

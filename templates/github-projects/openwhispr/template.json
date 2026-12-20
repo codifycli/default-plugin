@@ -1,11 +1,17 @@
 {
   "$schema": "../../template-metadata.schema.json",
   "name": "openwhispr",
-  "displayName": "OpenWhispr – local development",
+  "displayName": "OpenWhispr \u2013 local development",
   "description": "Build and run OpenWhispr, the private voice dictation app, from source on your computer, with everything its desktop app needs.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "github-repos",
-  "tags": ["openwhispr", "electron", "whisper", "dictation", "nodejs"],
-  "changelog": "First version.",
+  "tags": [
+    "openwhispr",
+    "electron",
+    "whisper",
+    "dictation",
+    "nodejs"
+  ],
+  "changelog": "Clearer wording on the page.",
   "documentId": "0dd5d8b9-b0de-4e46-8ae4-f7bf54e18fc6"
 }
