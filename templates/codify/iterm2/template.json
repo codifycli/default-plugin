@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "iterm2",
+  "displayName": "iTerm2, set up",
+  "description": "Switch to iTerm2 on your Mac with a readable Nerd Font, Option keys that work in the shell and an optional Starship prompt.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "iterm2",
+    "terminal",
+    "macos",
+    "nerd-fonts",
+    "starship"
+  ],
+  "changelog": "First version.",
+  "documentId": "9ddc76ec-c866-48ed-b7b3-636e41fc426c"
+}

@@ -1,0 +1,181 @@
+// ### MERN stack developer setup
+//
+// MongoDB, Express, React and Node.js on one machine: Node.js with nvm, a MongoDB server that runs in the background,
+// and optional extras (Git and GitHub, a code editor with the MongoDB extension, an AI coding agent, a browser and
+// shell aliases). Express and React come with each project from npm.
+// Rather run MongoDB in Docker? Use @codify/dev-databases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI, uploads an SSH key to GitHub and can clone one of your repos with its dependencies installed. Skip it if Git is already set up.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets the MongoDB extension, ESLint and Prettier. Cursor is VS Code with AI built in and gets the same extensions. WebStorm is JetBrains' JavaScript IDE (a large download).",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you'd like another browser to test your React app in. Chrome has the most popular developer tools.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "nrd for npm run dev, nrb for npm run build, nt for npm test, mdb to open the MongoDB shell (mongosh), plus ll for a detailed file list.",
+    "default": false
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "arch-mongodb",
+    "stage": "plan",
+    "level": "warning",
+    "title": "MongoDB isn't packaged for Arch",
+    "message": "MongoDB only publishes packages for Debian, Ubuntu and Red Hat based systems, so the MongoDB step will fail here. Install mongodb-bin from the AUR, or run MongoDB in Docker with @codify/dev-databases.",
+    "os": ["linux"],
+    "distro": ["arch-based"]
+  },
+
+  // ### Build tools on Linux (native npm modules need them; macOS gets them with the Xcode Command Line Tools)
+  {
+    "type": "apt",
+    "install": ["curl", "build-essential"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Git and GitHub (optional)
+  // The template asks its own questions (name, email, Git aliases, a repo to clone).
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "when": { "setUpGit": true }
+  },
+
+  // ### Node.js
+  // Keeps the Node.js you already have. Without one, installs the newest LTS release and makes it the default.
+  {
+    "type": "nvm",
+    "nodeVersions": ["current"],
+    "global": "current",
+    "dependsOn": ["apt"]
+  },
+
+  // ### MongoDB
+  // MongoDB Community Server 8.0 with mongosh and the database tools, running in the background on port 27017.
+  // It comes from MongoDB's Homebrew tap on macOS and MongoDB's apt or dnf repository on Linux.
+  {
+    "type": "mongodb",
+    "version": "8.0",
+    "autoStart": true
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["mongodb.mongodb-vscode", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["mongodb.mongodb-vscode", "dbaeumer.vscode-eslint", "esbenp.prettier-vscode"],
+    "settings": {
+      "editor.formatOnSave": true,
+      "editor.defaultFormatter": "esbenp.prettier-vscode",
+      "editor.codeActionsOnSave": { "source.fixAll.eslint": "explicit" }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "webstorm",
+    "when": { "editor": "WebStorm" }
+  },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "ll", "value": "ls -lah" },
+      { "alias": "nrd", "value": "npm run dev" },
+      { "alias": "nrb", "value": "npm run build" },
+      { "alias": "nt", "value": "npm test" },
+      { "alias": "mdb", "value": "mongosh" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "mern-ready",
+    "level": "success",
+    "title": "M, E, R and N are all present",
+    "message": "MongoDB is running in the background at `mongodb://localhost:27017` and starts with your computer. Open a new terminal and run `mongosh` to poke around, then start the React side with `npm create vite@latest my-app -- --template react` and add Express to your API with `npm install express mongodb`."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
