@@ -20,11 +20,13 @@ describe('windows-paths', () => {
       APPDATA: 'C:\\Users\\dev\\AppData\\Roaming',
       LOCALAPPDATA: 'C:\\Users\\dev\\AppData\\Local',
       ProgramFiles: 'D:\\Programs',
+      'ProgramFiles(x86)': 'D:\\Programs (x86)',
       USERPROFILE: 'C:\\Users\\dev',
     }, '/ignored')).toEqual({
       appData: 'C:\\Users\\dev\\AppData\\Roaming',
       localAppData: 'C:\\Users\\dev\\AppData\\Local',
       programFiles: 'D:\\Programs',
+      programFilesX86: 'D:\\Programs (x86)',
       userProfile: 'C:\\Users\\dev',
     });
   });
@@ -34,6 +36,7 @@ describe('windows-paths', () => {
       appData: 'C:\\Users\\dev\\AppData\\Roaming',
       localAppData: 'C:\\Users\\dev\\AppData\\Local',
       programFiles: 'C:\\Program Files',
+      programFilesX86: 'C:\\Program Files (x86)',
       userProfile: 'C:\\Users\\dev',
     });
   });

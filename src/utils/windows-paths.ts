@@ -34,6 +34,8 @@ export interface WindowsFolders {
   localAppData: string;
   /** %ProgramFiles%: installs for every user */
   programFiles: string;
+  /** %ProgramFiles(x86)%: 32-bit installs for every user */
+  programFilesX86: string;
   /** %USERPROFILE%: the home folder */
   userProfile: string;
 }
@@ -45,6 +47,7 @@ export function windowsFolders(env: NodeJS.ProcessEnv = process.env, home = os.h
     appData: env.APPDATA || path.win32.join(userProfile, 'AppData', 'Roaming'),
     localAppData: env.LOCALAPPDATA || path.win32.join(userProfile, 'AppData', 'Local'),
     programFiles: env.ProgramFiles || 'C:\\Program Files',
+    programFilesX86: env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
     userProfile,
   };
 }

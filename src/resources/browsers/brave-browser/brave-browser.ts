@@ -6,7 +6,7 @@ import { BrowserConfig, BrowserDefinition, BrowserResource } from '../browser-re
 const schema = z
   .object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/browsers/brave-browser/README.md' })
-  .describe('Installs the Brave web browser, a Chromium based browser that blocks ads and trackers, on macOS (Homebrew cask) and Linux (Brave\'s repository on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
+  .describe('Installs the Brave web browser, a Chromium based browser that blocks ads and trackers, on macOS (Homebrew cask), Windows (winget) and Linux (Brave\'s repository on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
 
 const APT_URL = 'https://brave-browser-apt-release.s3.brave.com';
 const KEY_PATH = '/usr/share/keyrings/brave-browser-archive-keyring.gpg';
@@ -56,6 +56,14 @@ baseurl=https://brave-browser-rpm-release.s3.brave.com/$basearch
     },
     repositoryFiles: ['/etc/apt/sources.list.d/brave-browser.list', '/etc/default/brave-browser'],
   },
+  windows: {
+    wingetId: 'Brave.Brave',
+    exes: [
+      { root: 'programFiles', path: 'BraveSoftware\\Brave-Browser\\Application\\brave.exe' },
+      { root: 'programFilesX86', path: 'BraveSoftware\\Brave-Browser\\Application\\brave.exe' },
+      { root: 'localAppData', path: 'BraveSoftware\\Brave-Browser\\Application\\brave.exe' },
+    ],
+  },
 };
 
 const exampleBrave: ExampleConfig = {
@@ -79,7 +87,7 @@ export class BraveBrowserResource extends BrowserResource {
   getSettings(): ResourceSettings<BrowserConfig> {
     return {
       id: 'brave-browser',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       requires: { macOS: ['homebrew'] },
       schema,
       registry: {
