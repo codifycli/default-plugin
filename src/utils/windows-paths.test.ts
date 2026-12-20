@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { commandArg, nativeCommand, outputLines, programCommand, windowsCommandLineArg, windowsFolders } from './windows-paths.js';
+import { commandArg, nativeCommand, recycleFileCommand, outputLines, programCommand, windowsCommandLineArg, windowsFolders } from './windows-paths.js';
 
 describe('windows-paths', () => {
   it('quotes arguments for PowerShell on Windows and a POSIX shell elsewhere', () => {
@@ -70,5 +70,14 @@ describe('nativeCommand', () => {
     expect(command).toContain('$codifyStart.FileName = (Get-Command \'ssh-keygen\' -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source');
     expect(command).toContain('$codifyStart.Arguments = \'-f C:\\Users\\dev\\.ssh\\id_ed25519 -N "" -C "it\'\'s me"\'');
     expect(command).toContain('exit $codifyProcess.ExitCode');
+  });
+});
+
+describe('recycleFileCommand', () => {
+  it('sends the file to the Recycle Bin', () => {
+    expect(recycleFileCommand('C:\\Users\\dev\\it\'s.txt')).toBe([
+      'Add-Type -AssemblyName Microsoft.VisualBasic',
+      '[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(\'C:\\Users\\dev\\it\'\'s.txt\', \'OnlyErrorDialogs\', \'SendToRecycleBin\')',
+    ].join('\n'));
   });
 });

@@ -104,3 +104,14 @@ export function nativeCommand(program: string, args: string[]): string {
     'exit $codifyProcess.ExitCode',
   ].join('\n');
 }
+
+/**
+ * Moves a file to the Recycle Bin. The trash package needs an executable next to its code on Windows, which isn't
+ * there once the plugin is bundled, so Windows does it through .NET.
+ */
+export function recycleFileCommand(file: string): string {
+  return [
+    'Add-Type -AssemblyName Microsoft.VisualBasic',
+    `[Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile(${psQuote(file)}, 'OnlyErrorDialogs', 'SendToRecycleBin')`,
+  ].join('\n');
+}
