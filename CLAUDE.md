@@ -912,7 +912,7 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
 
-### Virtual resources (node, java)
+### Virtual resources (node, java, python, ruby, go, cpp)
 
 `node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
 `RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
@@ -927,6 +927,18 @@ list `node` in their `dependencies` too. `codify refresh` and `codify import nod
 install), and a distribution, when named, must match. It resolves to a declared mise-tool for java, a declared jenv
 when OpenJDK fits, then mise-tool (`temurin-21` by default). mise-tool links the JDKs it installs on macOS into
 `/Library/Java/JavaVirtualMachines` (`mise-tool/java-home.ts`, sudo) so java_home and IDEs find them.
+
+`python`, `ruby` and `go` work like node (`RuntimeResource`): the runtime on PATH (`python3`, `ruby`, `go`), else a
+declared provider, one that has it, an installed one, then the default. python: uv (only releases and `current`, written
+as `3`; it never touches uv's default `python`), pyenv (ranges, `latest`), mise-tool when declared; default uv. ruby:
+rbenv, mise-tool when declared. go: goenv, mise-tool when declared. None has LTS releases (`lts` is refused).
+`latest` is looked up (`src/utils/runtime-releases.ts`: endoflife.date for Python and Ruby, go.dev for Go, nodejs.org
+for node) so a release already installed anywhere counts.
+
+`cpp` (`src/resources/cpp/cpp/cpp.ts`) is a plain `VirtualResource`: a compiler that works is enough (`compiler`: gcc,
+clang or any). It is satisfied by `c++` / `g++` / `clang++` on PATH (macOS's `/usr/bin` stubs only with the Command
+Line Tools; macOS's `g++` is Clang) or an installed xcode-tools, gcc or llvm, else resolves to the declared one, else
+xcode-tools on macOS and gcc on Linux (llvm for clang on Linux). It never removes a compiler.
 
 The integration test harness (`@codifycli/plugin-test`) plans resources
 directly, so virtual resources have unit tests only.
