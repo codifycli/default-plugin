@@ -1,6 +1,6 @@
 // ### Meetily local development
 //
-// Clones github.com/Zackriya-Solutions/meetily, installs Rust, Node.js, pnpm 9.15.9, CMake and the libraries Tauri and
+// Clones github.com/Zackriya-Solutions/meetily, installs Rust (1.99.1 for the project), Node.js, pnpm 9.15.9, CMake and the libraries Tauri and
 // whisper.cpp build against, installs the frontend's dependencies and builds the llama-helper sidecar the desktop app
 // expects, so `pnpm run tauri:dev` in frontend/ opens Meetily.
 [
@@ -74,8 +74,13 @@
   },
 
   // ### Rust, Node.js and pnpm
+  // Meetily builds with Rust 1.99.1, the version its CI pins. Cargo 1.100 moved build script output folders, and the
+  // tauri-build and llama-cpp-sys-2 versions in Meetily's lockfile still assume the old layout: on the latest stable
+  // Rust the app's build fails with "Is a directory". The override pins only the project folder; everywhere else the
+  // latest stable stays your default.
   {
     "type": "rust",
+    "toolchainOverrides": [{ "directory": "${{ projectDirectory }}", "toolchain": "1.99.1" }],
     "dependsOn": ["apt.linux-packages"]
   },
   {

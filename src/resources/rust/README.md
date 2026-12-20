@@ -21,6 +21,28 @@ Each entry in `cargoPackages` is built and installed with `cargo install`. Pin a
 
 Removing a package from the list uninstalls it on the next apply. Crates you installed with `cargo install` by hand stay.
 
+A project sometimes needs a different Rust than your default: an older release its CI is pinned to, or a nightly.
+`toolchainOverrides` pins the toolchain of a folder, the way `rustup override set` does. In that folder `cargo` and
+`rustc` use the pinned toolchain; everywhere else your default stays.
+
+```json
+[
+  {
+    "type": "rust",
+    "toolchainOverrides": [{ "directory": "~/projects/meetily", "toolchain": "1.99.1" }]
+  }
+]
+```
+
+```bash
+rustup toolchain install 1.99.1
+rustup override set 1.99.1 --path ~/projects/meetily
+```
+
+The folder doesn't have to exist yet, so the override can come before the project is cloned. Taking an entry out of the
+list runs `rustup override unset` for its folder and leaves the toolchain installed. Overrides you set with rustup by
+hand for other folders stay.
+
 ## Destroying
 
 `codify destroy rust` asks which cargo packages to uninstall, or whether to remove Rust itself. Removing Rust runs `rustup self uninstall`, which deletes every toolchain and every package installed with cargo.

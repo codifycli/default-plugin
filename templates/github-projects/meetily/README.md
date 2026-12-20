@@ -16,9 +16,11 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    brew install cmake                                         # macOS
    ```
 
-2. **Installs Rust** with rustup, the official installer, into `~/.rustup` and `~/.cargo` (`~` is your home folder).
+2. **Installs Rust** with rustup, the official installer, into `~/.rustup` and `~/.cargo` (`~` is your home folder), and pins the Meetily folder to Rust 1.99.1, the version Meetily's own builds use. Rust 1.100 changed where build scripts put their files, and the versions of Tauri and llama.cpp's Rust bindings Meetily uses still expect the old layout, so the app doesn't build with the latest Rust yet. Only the Meetily folder uses 1.99.1; everywhere else you keep the latest stable.
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
+   rustup toolchain install 1.99.1
+   rustup override set 1.99.1 --path ~/projects/meetily
    ```
 
 3. **Installs Node.js and pnpm 9.15.9.** If nvm already has Node.js 20 or newer, Codify keeps it; otherwise it installs the newest LTS release. Meetily's build guide installs pnpm 9.15.9 exactly, and its lockfile is pnpm 9's, so that's the version Codify installs. If you already have pnpm, Codify switches it to 9.15.9, which changes the pnpm your other projects use too.
@@ -53,4 +55,4 @@ Then run `pnpm run tauri:dev` in `~/projects/meetily/frontend`. The first start 
 
 ### Uninstalling
 
-`codify uninstall @github-projects/meetily` removes Rust with all its toolchains, nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. The `~/projects/meetily` folder is never deleted, so remove it yourself when you're done with it.
+`codify uninstall @github-projects/meetily` removes Rust with all its toolchains (and the folder's 1.99.1 pin), nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. The `~/projects/meetily` folder is never deleted, so remove it yourself when you're done with it.
