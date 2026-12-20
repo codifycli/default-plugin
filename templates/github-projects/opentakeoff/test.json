@@ -10,7 +10,7 @@
     "all": "cd ~/projects/opentakeoff && [ \"$(backend/.venv/bin/python -c 'import sys; print(\"%d.%d\" % sys.version_info[:2])')\" = 3.12 ] && [ \"$(node --version | cut -d. -f1)\" = v24 ] && [ -f backend/static/index.html ] && [ -d mcp/node_modules ] && cd backend && .venv/bin/python -m pytest -q -p no:cacheprovider tests/test_platform_compat.py tests/test_local_mode.py"
   },
   "serve": {
-    "command": "cd ~/projects/opentakeoff/backend && SPLINE_WORKSPACE=$HOME/OpenTakeoff .venv/bin/python local_server.py --port 8765",
+    "command": "cd ~/projects/opentakeoff/backend && export OTP_LOCAL=1 SPLINE_WORKSPACE=$HOME/OpenTakeoff SPLINE_SESSION_SECRET=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(48))') OTP_SECRET_KEY=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(24))') && .venv/bin/python local_server.py --port 8765",
     "url": "http://127.0.0.1:8765/api/health",
     "timeoutMinutes": 10
   },

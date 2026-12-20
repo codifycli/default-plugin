@@ -38,7 +38,15 @@ This template gets your computer ready to work on OpenTakeoff itself: it downloa
 
 6. **Installs extras** if you picked them: VS Code, Cursor or PyCharm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
-Now you can start the local server from `~/projects/opentakeoff/backend` with `.venv/bin/python local_server.py`. It prints a one-use address (`http://127.0.0.1:8765/api/local/session?code=...`); open it within five minutes and that browser is signed in. The server only listens on your own computer, and your projects are kept in a `workspace` folder inside the clone unless you set `SPLINE_WORKSPACE` to another folder, as the contributing guide does with `~/OpenTakeoff`.
+You can now start the local server. It won't start without two secrets, a session secret of at least 32 characters and a key of at least 16 that encrypts saved tokens, so export them first, like the contributing guide says:
+
+```bash
+cd ~/projects/opentakeoff/backend
+export OTP_LOCAL=1 SPLINE_WORKSPACE=$HOME/OpenTakeoff SPLINE_SESSION_SECRET=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(48))') OTP_SECRET_KEY=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(24))')
+.venv/bin/python local_server.py
+```
+
+It prints a one-time-use address (`http://127.0.0.1:8765/api/local/session?code=...`); open it in a browser within five minutes and that browser will be logged in. The server listens only on your own machine. Projects live in `~/OpenTakeoff`, the `SPLINE_WORKSPACE` you set above; otherwise they'd go in a `workspace` directory in the clone. Secrets are new on each start, so you have to log in after each start.
 
 ### Uninstalling
 

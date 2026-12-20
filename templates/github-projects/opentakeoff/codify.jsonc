@@ -2,7 +2,7 @@
 //
 // Clones github.com/Kentucky-ai/opentakeoff, installs Python 3.12 (its backend doesn't install on 3.13 or newer) and
 // Node.js 24 (its .nvmrc), the backend's packages in backend/.venv, the frontend's and the MCP server's npm packages,
-// and builds the frontend, so `backend/.venv/bin/python backend/local_server.py` serves the app.
+// and builds the frontend, so `local_server.py` serves the app once its two secrets are exported.
 [
   // ### Questions
   {
@@ -128,7 +128,7 @@
     "name": "opentakeoff-ready",
     "level": "success",
     "title": "OpenTakeoff is ready to run",
-    "message": "Cloned to `${{ projectDirectory }}`, with the backend, frontend and MCP packages installed and the frontend built.\n\nStart the local server:\n  `cd ${{ projectDirectory }}/backend && .venv/bin/python local_server.py`\nIt prints a one-use address (`http://127.0.0.1:8765/api/local/session?code=...`); open it within five minutes to sign in. For frontend work, `npm run dev` in `frontend/` serves the UI with hot reload."
+    "message": "Cloned to `${{ projectDirectory }}`, with the backend, frontend and MCP packages installed and the frontend built.\n\nStart the local server with the secrets it needs (new ones each time, as the contributing guide does):\n  `cd ${{ projectDirectory }}/backend`\n  `export OTP_LOCAL=1 SPLINE_WORKSPACE=$HOME/OpenTakeoff SPLINE_SESSION_SECRET=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(48))') OTP_SECRET_KEY=$(.venv/bin/python -c 'import secrets;print(secrets.token_urlsafe(24))')`\n  `.venv/bin/python local_server.py`\nIt prints a one-use address (`http://127.0.0.1:8765/api/local/session?code=...`); open it within five minutes to sign in. For frontend work, `npm run dev` in `frontend/` serves the UI with hot reload."
   },
   {
     "type": "notice",
