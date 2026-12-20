@@ -118,6 +118,10 @@ jobs:
       - name: Test (Linux)
         if: runner.os == 'Linux'
         env:
+          # Projects download their tools from GitHub releases during the checks (OpenWhispr's Qdrant and sherpa-onnx).
+          # Unauthenticated, the API allows 60 requests an hour per IP, and a shared runner's IP has usually spent them.
+          # The token only reads public repositories (permissions: contents: read).
+          GITHUB_TOKEN: ${{ github.token }}
           TEMPLATE: ${{ matrix.template }}
         run: |
           export SHELL=/bin/bash
@@ -128,6 +132,10 @@ jobs:
         if: runner.os == 'macOS'
         shell: zsh {0}
         env:
+          # Projects download their tools from GitHub releases during the checks (OpenWhispr's Qdrant and sherpa-onnx).
+          # Unauthenticated, the API allows 60 requests an hour per IP, and a shared runner's IP has usually spent them.
+          # The token only reads public repositories (permissions: contents: read).
+          GITHUB_TOKEN: ${{ github.token }}
           TEMPLATE: ${{ matrix.template }}
         run: |
           sudo chsh -s $(which zsh) $USER

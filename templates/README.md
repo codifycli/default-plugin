@@ -62,6 +62,9 @@ answers on its URL.
 - `serve`: starts the project the way its README says and waits until the URL answers (a health endpoint). It prints
   the last lines of the project's output every minute and fails as soon as the command exits.
 
+The workflow sets `GITHUB_TOKEN` (read-only) for the apply and the checks, so a project that downloads its tools from
+GitHub releases isn't stopped by the API's limit for unauthenticated requests on a shared runner.
+
 `npx tsx scripts/test-template.ts github-projects/langfuse --dry-run` prints the config and commands a run would use.
 Without `--dry-run` it really installs everything, so only run it on a throwaway machine.
 
