@@ -17,7 +17,8 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import { shellArg } from '../../../utils/shell-escape.js';
+import { escapeSingleQuoted, shellArg } from '../../../utils/shell-escape.js';
+import { parseAliasOutput, removeAliasDeclaration } from '../alias-parser.js';
 
 export const schema = z.object({
   alias: z.string().regex(new RegExp('^[^ 	\n/\\$`=|&;()<>\'"]*$')).describe('Name of the alias, the word you type (e.g. gs).'),
@@ -89,28 +90,14 @@ export class AliasResource extends Resource<AliasConfig> {
       return null;
     }
 
-    const matchedAlias = data.split(/\n/g)
-      .find((l) => {
-        const firstEqualIndex = l.indexOf('=');
-        const name = l.slice(0, firstEqualIndex);
-        return name.endsWith(desired!);
-      });
-
-    if (!matchedAlias) {
+    const matched = parseAliasOutput(data).find((a) => a.alias === desired);
+    if (!matched) {
       return null;
     }
-
-    const aliasMatch = matchedAlias.match(/^(?:alias\s+)?([^=]+)='?(.*?)'?$/);
-    if (!aliasMatch) {
-      return null;
-    }
-
-    const name = aliasMatch[1].trim();
-    const value = this.unescapeAliasValue(aliasMatch[2].trim());
 
     return {
-      alias: name,
-      value,
+      alias: matched.alias,
+      value: matched.value,
     }
   }
 
@@ -134,85 +121,27 @@ export class AliasResource extends Resource<AliasConfig> {
       return;
     }
 
+    // The new line is added even when the old one can't be found: it comes last, so it takes effect
     const { alias, value } = plan.currentConfig as Required<AliasConfig>;
-    const aliasInfo = await this.findAlias(alias, value);
-    if (!aliasInfo) {
-      throw new Error(`Unable to find alias: ${alias} on the system. Codify isn't able to search all locations on the system. Please delete the alias manually and re-run Codify.`);
+    if (!(await removeAliasDeclaration(alias, value))) {
+      Utils.log(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify added the new value after it, so it takes effect, but you may want to delete the old one by hand.`);
     }
 
-    const aliasString = this.aliasString(alias, value);
-    const aliasStringShort = this.aliasStringShort(alias, value);
-
-    const lines = aliasInfo.contents.trimEnd().split(/\n/)
-
-    const aliasLineNum = lines
-      .findIndex((l) => l.trim() === aliasStringShort || l.trim() === aliasString);
-    if (aliasLineNum === -1) {
-      throw new Error(`Unable to modify Alias. Cannot find line ${aliasString} in ${aliasInfo.path}. Please delete the alias manually and re-run Codify.`);
-    }
-    
-    const newAlias = this.aliasString(plan.desiredConfig.alias, plan.desiredConfig.value!);
-    lines.splice(aliasLineNum, 1, newAlias);
-    
-    await fs.writeFile(aliasInfo.path, lines.join('\n'), 'utf8');
+    await FileUtils.addToStartupFile(this.aliasString(plan.desiredConfig.alias, plan.desiredConfig.value!));
 
     CodifyCliSender.sendApplyNote(ApplyNotes.NEW_SHELL_REQUIRED);
   }
 
   async destroy(plan: DestroyPlan<AliasConfig>): Promise<void> {
     const { alias, value } = plan.currentConfig as Required<AliasConfig>;
-    const aliasInfo = await this.findAlias(alias, value);
-    if (!aliasInfo) {
-      throw new Error(`Unable to find alias: ${alias} on the system. Codify isn't able to search all locations on the system. Please delete the alias manually and re-run Codify.`);
+    if (!(await removeAliasDeclaration(alias, value))) {
+      throw new Error(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify can't search every place an alias can be defined, so please delete it by hand and run Codify again.`);
     }
-
-    const aliasString = this.aliasString(alias, value);
-    const aliasStringShort = this.aliasStringShort(alias, value);
-    
-    await FileUtils.removeLineFromFile(aliasInfo.path, aliasString);
-    await FileUtils.removeLineFromFile(aliasInfo.path, aliasStringShort);
 
     CodifyCliSender.sendApplyNote(ApplyNotes.NEW_SHELL_REQUIRED);
   }
 
-  private async findAlias(alias: string, value: string): Promise<{ path: string; contents: string; } | null> {
-    const paths = Utils.getShellRcFiles();
-
-    const aliasString = this.aliasString(alias, value);
-    const aliasStringShort = this.aliasStringShort(alias, value);
-
-    for (const path of paths) {
-      if (await FileUtils.fileExists(path)) {
-        const fileContents = await fs.readFile(path, 'utf8');
-
-        if (fileContents.includes(aliasString) || fileContents.includes(aliasStringShort)) {
-          return {
-            path,
-            contents: fileContents,
-          }
-        }
-      }
-    }
-
-    return null;
-  }
-
   private aliasString(alias: string, value: string): string {
-    return `alias ${alias}='${this.escapeAliasValue(value)}'`
-  }
-
-  private aliasStringShort(alias: string, value: string): string {
-    return `alias ${alias}=${value}`
-  }
-
-  // Escapes single quotes for embedding inside a single-quoted shell string:
-  // close the quote, insert an escaped quote, reopen the quote (POSIX ' -> '\'')
-  private escapeAliasValue(value: string): string {
-    return value.replace(/'/g, `'\\''`);
-  }
-
-  // Reverses escapeAliasValue when parsing alias output the shell echoes back
-  private unescapeAliasValue(value: string): string {
-    return value.replace(/'\\''/g, `'`);
+    return `alias ${alias}='${escapeSingleQuoted(value)}'`
   }
 }

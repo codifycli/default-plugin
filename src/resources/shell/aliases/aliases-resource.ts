@@ -18,14 +18,10 @@ import fs from 'node:fs/promises';
 import { FileUtils } from '../../../utils/file-utils.js';
 import os from 'node:os';
 import path from 'node:path';
-import { escapeSingleQuoted, SAFE_ALIAS_NAME_REGEX, unescapeSingleQuoted } from '../../../utils/shell-escape.js';
+import { escapeSingleQuoted, SAFE_ALIAS_NAME_REGEX } from '../../../utils/shell-escape.js';
+import { AliasDefinition, findAliasDeclarations, parseAliasOutput, removeAliasDeclaration } from '../alias-parser.js';
 
-const ALIAS_REGEX = /^'?([^=]+?)'?='?(.*?)'?$/
-
-interface AliasDeclaration {
-  alias: string;
-  value: string;
-}
+type AliasDeclaration = AliasDefinition;
 
 export const schema = z.object({
   aliases: z
@@ -77,7 +73,6 @@ const exampleSystemAliases: ExampleConfig = {
 }
 
 export class AliasesResource extends Resource<AliasesConfig> {
-  private readonly ALIAS_DECLARATION_REGEX = /^\s*alias\s+([A-Z_a-z][\w-]*)\s*=\s*(["']?)(.+?)\2\s*(?:#.*)?$/gm;
   readonly filePaths = Utils.getShellRcFiles()
 
   getSettings(): ResourceSettings<AliasesConfig> {
@@ -118,19 +113,13 @@ export class AliasesResource extends Resource<AliasesConfig> {
       return null;
     }
 
-    let aliases = data.split(/\n/g)
-      .map((l) => l.trim())
-      .map((l) => l.replace(/^alias\s+/, ''))
-      .map((l) => l.match(ALIAS_REGEX))
-      .filter(Boolean)
-      .map((m) => (m ? { alias: m[1], value: unescapeSingleQuoted(m[2]) } : null))
-      .filter(Boolean) as Array<{ alias: string; value: string }>;
+    let aliases = parseAliasOutput(data);
 
     if (parameters.declarationsOnly) {
       const aliasDeclarations: AliasDeclaration[] = [];
       for (const file of this.filePaths) {
         if (await FileUtils.fileExists(file)) {
-          aliasDeclarations.push(...this.findAllDeclarations(await fs.readFile(file, 'utf8')));
+          aliasDeclarations.push(...findAliasDeclarations(await fs.readFile(file, 'utf8')));
         }
       }
 
@@ -199,28 +188,6 @@ export class AliasesResource extends Resource<AliasesConfig> {
     await this.removeAliases(plan.currentConfig.aliases ?? []);
   }
 
-  private async findAlias(alias: string, value: string): Promise<{ path: string; contents: string; } | null> {
-    const paths = Utils.getShellRcFiles();
-
-    const aliasString = this.aliasString(alias, value);
-    const aliasStringShort = this.aliasStringShort(alias, value);
-
-    for (const path of paths) {
-      if (await FileUtils.fileExists(path)) {
-        const fileContents = await fs.readFile(path, 'utf8');
-
-        if (fileContents.includes(aliasString) || fileContents.includes(aliasStringShort)) {
-          return {
-            path,
-            contents: fileContents,
-          }
-        }
-      }
-    }
-
-    return null;
-  }
-
   private aliasString(alias: string, value: string): string {
     if (!SAFE_ALIAS_NAME_REGEX.test(alias)) {
       throw new Error(`Invalid alias name ${JSON.stringify(alias)}`);
@@ -230,23 +197,11 @@ export class AliasesResource extends Resource<AliasesConfig> {
     return `alias ${alias}='${escapeSingleQuoted(value)}'`
   }
 
-  private aliasStringShort(alias: string, value: string): string {
-    return `alias ${alias}=${value}`
-  }
-
   private async removeAliases(aliasesToRemove: Array<{ alias: string; value: string }>): Promise<void> {
     for (const { alias, value } of aliasesToRemove ?? []) {
-      const aliasInfo = await this.findAlias(alias, value);
-      if (!aliasInfo) {
-        console.warn(`Unable to find alias: ${alias} on the system. Codify isn't able to search all locations on the system. Please delete the alias manually and re-run Codify.`);
-        continue;
+      if (!(await removeAliasDeclaration(alias, value))) {
+        Utils.log(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify can't search every place an alias can be defined, so please delete it by hand and run Codify again.`);
       }
-
-      const aliasString = this.aliasString(alias, value);
-      const aliasStringShort = this.aliasStringShort(alias, value);
-
-      await FileUtils.removeLineFromFile(aliasInfo.path, aliasString);
-      await FileUtils.removeLineFromFile(aliasInfo.path, aliasStringShort);
     }
   }
 
@@ -255,17 +210,5 @@ export class AliasesResource extends Resource<AliasesConfig> {
       const aliasString = this.aliasString(alias, value);
       await FileUtils.addToStartupFile(aliasString);
     }
-  }
-
-  findAllDeclarations(contents: string): AliasDeclaration[] {
-    const results = [];
-    const aliasDeclarations = contents.matchAll(this.ALIAS_DECLARATION_REGEX);
-
-    for (const declaration of aliasDeclarations) {
-      const [_, alias, __, value ] = declaration;
-      results.push({ alias, value });
-    }
-
-    return results;
   }
 }
