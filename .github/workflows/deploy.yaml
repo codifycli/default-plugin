@@ -50,11 +50,13 @@ concurrency:
 
 jobs:
   # Works out the version and, for a production deploy from main whose version is taken, bumps it and commits the bump
-  # to main. Kept apart from the deploy so only this job (which runs no npm code) can push.
+  # to main. Kept apart from the deploy so only this job (which runs no npm code) has the deploy key.
+  # The bump is pushed with the VERSION_BUMP_DEPLOY_KEY deploy key (write access), which the ruleset on main lets bypass
+  # its required checks. GitHub Actions' own token can't be added to that bypass list.
   version:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
@@ -63,6 +65,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ssh-key: ${{ secrets.VERSION_BUMP_DEPLOY_KEY }}
 
       - name: Set the version
         id: version
@@ -134,7 +138,7 @@ jobs:
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
               git commit -q -am "Release $next"
               if ! git push -q origin HEAD:main; then
-                echo "::error::Couldn't push the version bump to main: main moved since this run started, or the ruleset on main doesn't let GitHub Actions push. Run Deploy again, or bump package.json in a pull request."
+                echo "::error::Couldn't push the version bump to main: main moved since this run started, or the VERSION_BUMP_DEPLOY_KEY secret is missing, or the deploy key can't bypass the ruleset on main. Run Deploy again, or bump package.json in a pull request."
                 exit 1
               fi
               version="$next"
