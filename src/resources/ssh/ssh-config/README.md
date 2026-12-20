@@ -30,7 +30,7 @@ Each entry in `hosts` becomes a block in the file. Option names are the ones `ss
 ]
 ```
 
-Every block needs a `Host` or a `Match`. Blocks are matched by their `Host` value: changing an option rewrites that block, and removing a block from the list deletes it on the next apply. Host blocks you wrote by hand stay as they are. If `~/.ssh/config` doesn't exist, Codify creates it with permissions `600`.
+Every block needs a `Host` or a `Match`. Blocks are matched by their `Host` value: changing an option rewrites that block, and removing a block from the list deletes it on the next apply. Host blocks you wrote by hand stay as they are. If `~/.ssh/config` doesn't exist, Codify creates it with permissions `600`. On Windows the file is `%USERPROFILE%\.ssh\config`, which the OpenSSH Client that comes with Windows reads. With WSL, add `"target": "windows"` for this file; the Linux side has its own `~/.ssh/config`.
 
 `codify import ssh-config` reads the blocks that are in the file now.
 

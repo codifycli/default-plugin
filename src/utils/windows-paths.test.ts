@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { commandArg, outputLines, programCommand, windowsFolders } from './windows-paths.js';
+import { commandArg, nativeCommand, outputLines, programCommand, windowsCommandLineArg, windowsFolders } from './windows-paths.js';
 
 describe('windows-paths', () => {
   it('quotes arguments for PowerShell on Windows and a POSIX shell elsewhere', () => {
@@ -43,5 +43,32 @@ describe('windows-paths', () => {
 
   it('splits output lines ending with carriage returns', () => {
     expect(outputLines('ms-python.python\r\neamodio.gitlens\r\n\r\n')).toEqual(['ms-python.python', 'eamodio.gitlens']);
+  });
+});
+
+describe('windowsCommandLineArg', () => {
+  it('leaves plain arguments alone', () => {
+    expect(windowsCommandLineArg('-t')).toBe('-t');
+    expect(windowsCommandLineArg('C:\\Users\\dev\\.ssh\\id_ed25519')).toBe('C:\\Users\\dev\\.ssh\\id_ed25519');
+  });
+
+  it('keeps empty arguments', () => {
+    expect(windowsCommandLineArg('')).toBe('""');
+  });
+
+  it('quotes spaces and escapes quotes and the backslashes before them', () => {
+    expect(windowsCommandLineArg('Ada Lovelace')).toBe('"Ada Lovelace"');
+    expect(windowsCommandLineArg('say "hi"')).toBe('"say \\"hi\\""');
+    expect(windowsCommandLineArg('a\\"b')).toBe('"a\\\\\\"b"');
+    expect(windowsCommandLineArg('C:\\My Keys\\')).toBe('"C:\\My Keys\\\\"');
+  });
+});
+
+describe('nativeCommand', () => {
+  it('passes the exact command line through ProcessStartInfo', () => {
+    const command = nativeCommand('ssh-keygen', ['-f', 'C:\\Users\\dev\\.ssh\\id_ed25519', '-N', '', '-C', 'it\'s me']);
+    expect(command).toContain('$codifyStart.FileName = (Get-Command \'ssh-keygen\' -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source');
+    expect(command).toContain('$codifyStart.Arguments = \'-f C:\\Users\\dev\\.ssh\\id_ed25519 -N "" -C "it\'\'s me"\'');
+    expect(command).toContain('exit $codifyProcess.ExitCode');
   });
 });

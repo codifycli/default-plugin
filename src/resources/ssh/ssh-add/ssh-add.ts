@@ -4,22 +4,37 @@ import path from 'node:path';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { commandArg } from '../../../utils/windows-paths.js';
 
 export const schema = z.object({
   path: z.string().describe('Path to the private key to load (e.g. ~/.ssh/id_ed25519).'),
   appleUseKeychain: z.boolean().optional().describe('macOS only: save the passphrase in the Keychain (ssh-add --apple-use-keychain), so the key loads again after a restart. Only works for keys with a passphrase.'),
 })
-  .describe('Loads an SSH private key into the ssh-agent with ssh-add, so its passphrase is asked once. Can store the passphrase in the macOS Keychain.');
+  .describe('Loads an SSH private key into the ssh-agent with ssh-add, so its passphrase is asked once. Can store the passphrase in the macOS Keychain. On Windows, starts the OpenSSH agent service, which keeps the key across restarts.');
 
 export type SshAddConfig = z.infer<typeof schema>;
 
 const APPLE_KEYCHAIN_REGEX = /Identity added: (.*) \((.*)\)/;
 
+/** Windows' OpenSSH is in System32\OpenSSH, on the Path. On macOS and Linux, the system's ssh-add */
+export function sshAddBinary(windows = Utils.isWindows()): string {
+  return windows ? 'ssh-add' : '/usr/bin/ssh-add';
+}
+
+/** Prints the state of Windows' OpenSSH agent service (Running, Stopped), or nothing when it isn't installed */
+export const WINDOWS_AGENT_STATUS = '(Get-Service -Name ssh-agent -ErrorAction SilentlyContinue).Status';
+
+/**
+ * Starts Windows' OpenSSH agent service now and at every boot. It is disabled by default, and changing a service needs
+ * administrator rights.
+ */
+export const START_WINDOWS_AGENT = 'Set-Service -Name ssh-agent -StartupType Automatic; Start-Service -Name ssh-agent';
+
 export class SshAddResource extends Resource<SshAddConfig> {
   getSettings(): ResourceSettings<SshAddConfig> {
     return {
       id: 'ssh-add',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         path: {
@@ -49,19 +64,19 @@ export class SshAddResource extends Resource<SshAddConfig> {
       return null;
     }
 
-    const { data: keyFingerprint, status: keygenStatus } = await $.spawnSafe(`ssh-keygen -lf ${shellArg(sshPath)}`);
+    const { data: keyFingerprint, status: keygenStatus } = await $.spawnSafe(`ssh-keygen -lf ${commandArg(sshPath)}`);
     if (keygenStatus === SpawnStatus.ERROR) {
       return null;
     }
 
-    const { data: loadedSshKeys, status: sshAddStatus } = await $.spawnSafe('/usr/bin/ssh-add -l');
+    const { data: loadedSshKeys, status: sshAddStatus } = await $.spawnSafe(`${sshAddBinary()} -l`);
     if (sshAddStatus === SpawnStatus.ERROR) {
       return null;
     }
 
     const matchedFingerprint = loadedSshKeys
       .trim()
-      .split(/\n/)
+      .split(/\r?\n/)
       .filter(Boolean)
       .find((l) => l.trim() === keyFingerprint.trim());
 
@@ -92,6 +107,21 @@ export class SshAddResource extends Resource<SshAddConfig> {
       await FileUtils.addToStartupFile(`ssh-add ${shellArg(path)} >/dev/null 2>&1`);
     }
 
+    if (Utils.isWindows()) {
+      const { data: agentStatus } = await $.spawnSafe(WINDOWS_AGENT_STATUS);
+      if (!agentStatus.trim()) {
+        throw new Error('The OpenSSH agent isn\'t installed. Add the OpenSSH Client in Settings > System > Optional features, then apply again.');
+      }
+
+      if (agentStatus.trim() !== 'Running') {
+        Utils.log('Starting the OpenSSH agent service (ssh-agent) and setting it to start with Windows.');
+        await $.spawn(START_WINDOWS_AGENT, { requiresRoot: true });
+      }
+
+      // The Windows agent keeps keys across restarts (encrypted for the user), so nothing goes in a startup file
+      await $.spawn(`ssh-add ${commandArg(path)}`, { interactive: true, stdin: true });
+    }
+
     if (Utils.isMacOS()) {
       await $.spawn(`/usr/bin/ssh-add ${appleUseKeychain && Utils.isMacOS() ? '--apple-use-keychain ' : ''}${shellArg(path)}`, {
         interactive: true,
@@ -111,7 +141,7 @@ export class SshAddResource extends Resource<SshAddConfig> {
 
 
     const $ = getPty();
-    await $.spawnSafe(`/usr/bin/ssh-add -d ${shellArg(path)}`, { interactive: true });
+    await $.spawnSafe(`${sshAddBinary()} -d ${commandArg(path)}`, { interactive: true });
   }
 
   private async isKeyLoadedInKeychain(keyPath: string): Promise<boolean> {
