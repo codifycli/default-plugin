@@ -8,6 +8,11 @@ let startupRcFile: string;
 const pluginPath = path.resolve('./src/index.ts');
 
 beforeAll(async () => {
+  // Windows has no shell rc file to save (the Windows tests don't edit PowerShell profiles)
+  if (process.platform === 'win32') {
+    return;
+  }
+
   if (fs.existsSync(TestUtils.getPrimaryShellRc())) {
     startupRcFile = fs.readFileSync(TestUtils.getPrimaryShellRc(), 'utf8');
   }
