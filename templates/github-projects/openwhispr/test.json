@@ -1,0 +1,13 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "projectDirectory": "~/projects/openwhispr",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "cd ~/projects/openwhispr && [ \"$(node --version | cut -d. -f1)\" = v24 ] && [ -d node_modules/electron ] && npm run predev:main && npm run typecheck && npm run build:renderer"
+  },
+  "timeoutMinutes": 60
+}

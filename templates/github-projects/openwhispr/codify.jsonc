@@ -1,0 +1,127 @@
+// ### OpenWhispr local development
+//
+// Clones github.com/OpenWhispr/openwhispr, installs Node.js 24 (the version its .nvmrc pins), the compilers and
+// libraries its native helpers build with, and its npm dependencies, so `npm run dev` opens the desktop app.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should OpenWhispr be cloned?",
+    "default": "~/projects/openwhispr"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. WebStorm is JetBrains' IDE for JavaScript and TypeScript.",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "OpenWhispr keeps a detailed guide to its code for agents in CLAUDE.md.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Compilers and libraries
+  // `npm run dev` compiles OpenWhispr's native helpers first (the paste, key and text helpers). On Linux they're C
+  // programs that link X11, GLib and AT-SPI: these are the packages OpenWhispr's own CI installs for them.
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": [
+      "build-essential", "pkg-config", "git",
+      "libx11-dev", "libxtst-dev", "libxext-dev", "libglib2.0-dev", "libatspi2.0-dev"
+    ],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  // On a Mac the helpers are Swift programs, compiled with the Xcode Command Line Tools
+  { "type": "xcode-tools", "os": ["macOS"] },
+
+  // ### Node.js 24
+  // OpenWhispr pins Node 24 in .nvmrc, and an npm from another major version rewrites its lockfile
+  {
+    "type": "nvm",
+    "nodeVersions": ["24"],
+    "global": "24",
+    "dependsOn": ["apt.linux-packages"]
+  },
+
+  // ### Clone and install
+  {
+    "type": "git-repository",
+    "name": "openwhispr",
+    "repository": "https://github.com/OpenWhispr/openwhispr.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // npm ci, which also applies OpenWhispr's patches and rebuilds better-sqlite3 for Electron (its postinstall step)
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["npm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "git-repository.openwhispr", "apt.linux-packages", "xcode-tools"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "webstorm", "when": { "editor": "WebStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "openwhispr-ready",
+    "level": "success",
+    "title": "OpenWhispr is ready to run",
+    "message": "Cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart the desktop app in development mode:\n  `cd ${{ projectDirectory }} && npm run dev`\nThe first start compiles the native helpers and downloads the speech and search runtimes it runs locally, so give it a few minutes. Open a new terminal first if `npm` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "openwhispr-macos-permissions",
+    "level": "info",
+    "title": "Microphone and Accessibility",
+    "message": "macOS asks for the microphone the first time you dictate, and for Accessibility so OpenWhispr can paste for you. In development the request names your terminal or Electron, since that's what runs the app.",
+    "os": ["macOS"]
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
