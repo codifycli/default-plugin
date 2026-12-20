@@ -439,7 +439,7 @@ The `dist/schemas.json` file is used by the CLI for validation and documentation
 
 ## Deploy Process
 
-GitHub: Actions → Deploy (any branch, optional version), or comment `/deploy <version> [overwrite]` on a pull request (`deploy-comment.yaml` runs Deploy on the pull request's branch and replies with the run; write access and same-repo branches only). A production deploy from main also tags the commit `<version>` and drafts a GitHub release with `dist/index.js` attached (`github_release` input: draft, tag or none; publish the draft by hand).
+GitHub: Actions → Deploy (any branch, optional version), or comment `/deploy <version> [overwrite]` on a pull request (`deploy-comment.yaml` runs Deploy on the pull request's branch and replies with the run; write access and same-repo branches only). A production deploy from main also tags the commit `<version>` and drafts a GitHub release with `dist/index.js` attached (`github_release` input: draft, tag or none; publish the draft by hand). When a production deploy from main runs with no version and package.json's version is already deployed or tagged, it bumps past the newest release (`bump` input: minor by default, patch, major, or none to fail instead), commits `Release <version>` to main and deploys that commit.
 
 Deployment (`scripts/deploy.ts`) uploads the built plugin to Cloudflare R2:
 - Production: `plugins/{name}/{version}/index.js`
