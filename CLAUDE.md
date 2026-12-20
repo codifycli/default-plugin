@@ -504,7 +504,9 @@ The official templates are kept here, one folder each, and this repository is th
 - **Test templates** (`.github/workflows/test-templates.yaml`, `scripts/test-template.ts`): templates with a
   `test.json` are applied on clean Linux and macOS runners with the plugin built from the branch, planned again
   (nothing may change), then checked with the commands of their `test.json`. Nightly, on pull requests that change a
-  template, and by hand (`gh workflow run test-templates.yaml --ref <branch> -f templates=github-projects/langfuse`).
+  template, and by hand: `gh workflow run test-templates.yaml --ref <branch> -f templates=langfuse`, or a pull request
+  comment `/test-templates langfuse meetily [linux|macOS]` (`all` for every template; `test-templates-comment.yaml`,
+  write access only). A bare name is looked up in every profile (`testRefOf`).
   macOS runners have no Docker: `skip.macOS` leaves those blocks out there. Never run `scripts/test-template.ts` without
   `--dry-run` on your own machine.
 - Deleting a folder doesn't unpublish the template: remove it on the dashboard. Moving a template to another profile

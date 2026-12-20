@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { blockId, checkTest, hasTest, readBlocks, readTest, serveOn, testConfig, testMatrix, varArgs } from '../scripts/template-tests.js';
+import { blockId, checkTest, hasTest, readBlocks, readTest, serveOn, testConfig, testMatrix, testRefOf, varArgs } from '../scripts/template-tests.js';
 import { listTemplates } from '../scripts/templates.js';
 
 const blocks = [
@@ -55,6 +55,23 @@ describe('template tests', () => {
   it('passes the answers as --var', () => {
     expect(varArgs({ variables: { dir: '~/x', seed: true, langs: ['go', 'rust'] } }))
       .toEqual(['--var', 'dir=~/x', '--var', 'seed=true', '--var', 'langs=go,rust']);
+  });
+
+  it('finds a bare name in any profile when codify has no such template', () => {
+    const templates = [
+      { profile: 'codify', name: 'nodejs' },
+      { profile: 'github-projects', name: 'langfuse' },
+      { profile: 'codify', name: 'both' },
+      { profile: 'github-projects', name: 'both' },
+      { profile: 'a', name: 'twice' },
+      { profile: 'b', name: 'twice' },
+    ];
+    expect(testRefOf('langfuse', templates)).toEqual({ profile: 'github-projects', name: 'langfuse' });
+    expect(testRefOf('nodejs', templates)).toEqual({ profile: 'codify', name: 'nodejs' });
+    expect(testRefOf('both', templates)).toEqual({ profile: 'codify', name: 'both' });
+    expect(testRefOf('@github-projects/both', templates)).toEqual({ profile: 'github-projects', name: 'both' });
+    expect(() => testRefOf('twice', templates)).toThrow(/several profiles/);
+    expect(testRefOf('missing', templates)).toEqual({ profile: 'codify', name: 'missing' });
   });
 
   it('runs a job per template and OS', () => {
