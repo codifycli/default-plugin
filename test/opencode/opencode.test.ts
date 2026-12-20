@@ -40,8 +40,10 @@ describe('opencode resource integration tests', { timeout: 900_000 }, () => {
           const config = await readConfig();
           expect(config.model).toBe('anthropic/claude-sonnet-5-5');
           expect(config.instructions).toEqual(['CONTRIBUTING.md']);
-          expect(config.default_agent).toBeUndefined();
-          expect(config.update).toBeUndefined();
+          // Without state Codify only manages what the config declares: keys the first config had and this one
+          // doesn't are no longer managed, so they stay (the README's "keys you didn't declare stay")
+          expect(config.default_agent).toBe('plan');
+          expect(config.update).toBe('notify');
           expect(config.shell).toBe('bash');
         },
       },
@@ -49,8 +51,10 @@ describe('opencode resource integration tests', { timeout: 900_000 }, () => {
         const { status } = await testSpawn('command -v opencode');
         expect(status).toBe(SpawnStatus.ERROR);
 
+        // The declared keys are taken out; the rest of the file stays
         const config = await readConfig();
         expect(config.model).toBeUndefined();
+        expect(config.instructions).toBeUndefined();
         expect(config.shell).toBe('bash');
       },
     });
