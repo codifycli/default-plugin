@@ -1,0 +1,94 @@
+// ### iTerm2, set up
+//
+// iTerm2 with a default profile that uses a Nerd Font at the size you pick and Option keys that act as Alt, plus an
+// optional Starship prompt that shows off the font's icons. macOS only.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "font",
+    "valueType": "enum",
+    "label": "Which font do you want in iTerm2?",
+    "description": "Both are Nerd Fonts: easy to read coding fonts with icons added, which prompts like Starship use. JetBrains Mono is a little wider and clearer. Meslo is the font powerlevel10k users know. Pick None to keep Menlo, the Mac's own coding font.",
+    "options": ["JetBrains Mono (recommended)", "Meslo", "None"],
+    "default": "JetBrains Mono (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "fontSize",
+    "valueType": "number",
+    "label": "Font size",
+    "description": "iTerm2 starts at 12. 14 is easier on the eyes on most screens.",
+    "default": 14
+  },
+  {
+    "type": "variable",
+    "name": "optionKeyAsMeta",
+    "valueType": "boolean",
+    "label": "Use the Option keys as Alt? (recommended)",
+    "description": "Lets Option+Left and Option+Right jump between words and makes Alt shortcuts work in the shell, tmux and Vim. Say no if you type characters like å or © with Option.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "prompt",
+    "valueType": "enum",
+    "label": "Give your prompt a makeover with Starship?",
+    "description": "Starship shows the folder, git branch and language versions in your prompt. With a Nerd Font it uses the Tokyo Night look and its icons, without one a plain text look. Keep my prompt changes nothing in your shell.",
+    "options": ["Starship (recommended)", "Keep my prompt"],
+    "default": "Starship (recommended)"
+  },
+
+  // ### Before you start
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "iTerm2 is a Mac app",
+    "message": "iTerm2 only runs on macOS, so this template installs nothing on Linux.",
+    "os": ["linux"]
+  },
+
+  // ### Font
+  { "type": "nerd-fonts", "fonts": ["JetBrainsMono"], "os": ["macOS"], "when": { "font": "JetBrains Mono (recommended)" } },
+  { "type": "nerd-fonts", "fonts": ["Meslo"], "os": ["macOS"], "when": { "font": "Meslo" } },
+
+  // ### iTerm2
+  // The profile goes in iTerm2's Dynamic Profiles folder (codify.json) and becomes the default for new windows.
+  // Settings it doesn't set (colors, cursor) come from your "Default" profile. Fonts are named by their PostScript name.
+  {
+    "type": "iterm2",
+    "profiles": [{ "name": "Codify", "font": "JetBrainsMonoNF-Regular", "fontSize": "${{ fontSize }}", "optionKeyAsMeta": "${{ optionKeyAsMeta }}", "unlimitedScrollback": true }],
+    "defaultProfile": "Codify",
+    "dependsOn": ["nerd-fonts"],
+    "when": { "font": "JetBrains Mono (recommended)" }
+  },
+  {
+    "type": "iterm2",
+    "profiles": [{ "name": "Codify", "font": "MesloLGSNF-Regular", "fontSize": "${{ fontSize }}", "optionKeyAsMeta": "${{ optionKeyAsMeta }}", "unlimitedScrollback": true }],
+    "defaultProfile": "Codify",
+    "dependsOn": ["nerd-fonts"],
+    "when": { "font": "Meslo" }
+  },
+  {
+    "type": "iterm2",
+    "profiles": [{ "name": "Codify", "font": "Menlo-Regular", "fontSize": "${{ fontSize }}", "optionKeyAsMeta": "${{ optionKeyAsMeta }}", "unlimitedScrollback": true }],
+    "defaultProfile": "Codify",
+    "when": { "font": "None" }
+  },
+
+  // ### Prompt (optional)
+  { "type": "starship", "preset": "tokyo-night", "os": ["macOS"], "when": { "prompt": "Starship (recommended)", "font": { "not": "None" } } },
+  { "type": "starship", "preset": "plain-text-symbols", "os": ["macOS"], "when": { "prompt": "Starship (recommended)", "font": "None" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "iterm2-ready",
+    "level": "success",
+    "title": "Your new terminal is ready",
+    "message": "Open iTerm2 from Applications (quit it first if it was open, so it picks up the new default). New windows use the Codify profile. Press Cmd+D to split the window and Cmd+Shift+D to split it the other way.",
+    "os": ["macOS"]
+  }
+]

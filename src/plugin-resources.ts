@@ -65,6 +65,8 @@ import { PostgresResource } from './resources/postgres/postgres.js';
 import { MysqlResource } from './resources/mysql/mysql.js';
 import { MariadbResource } from './resources/mariadb/mariadb.js';
 import { RedisResource } from './resources/redis/redis.js';
+import { MongoDbResource } from './resources/mongodb/mongodb.js';
+import { Iterm2Resource } from './resources/iterm2/iterm2.js';
 import { UnzipResource } from './resources/unzip/unzip.js';
 import { ValkeyResource } from './resources/valkey/valkey.js';
 import { Pip } from './resources/python/pip/pip.js';
@@ -225,6 +227,8 @@ export function createResources(): Resource<any>[] {
     new MysqlResource(),
     new MariadbResource(),
     new RedisResource(),
+    new MongoDbResource(),
+    new Iterm2Resource(),
     new ValkeyResource(),
     new CursorResource(),
     new VscodeResource(),
