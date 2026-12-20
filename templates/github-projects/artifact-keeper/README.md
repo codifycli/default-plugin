@@ -22,10 +22,11 @@ This template gets your computer ready to work on Artifact Keeper itself. It dow
    git clone https://github.com/artifact-keeper/artifact-keeper.git ~/projects/artifact-keeper
    ```
 
-5. **Writes `.env`**, which the backend reads when it starts. It copies `.env.local-dev`, which points at the containers below, and replaces its `AK_WEBHOOK_SECRET_KEY` placeholder with a random key: the backend refuses to start with the placeholder. `.env` is in `.gitignore`, and an existing one is kept.
+5. **Writes `.env`**, which the backend reads when it starts. It copies `.env.local-dev`, which points at the containers below, and replaces its `AK_WEBHOOK_SECRET_KEY` placeholder with a random key: the backend refuses to start with the placeholder. It also adds `SQLX_OFFLINE=true`, so the build checks the backend's database queries against the saved copies in `.sqlx` instead of the empty database. `.env` is in `.gitignore`, and an existing one is kept.
    ```bash
    cd ~/projects/artifact-keeper
    sed "s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|" .env.local-dev > .env
+   echo SQLX_OFFLINE=true >> .env
    ```
 
 6. **Starts Postgres and OpenSearch** from `docker-compose.local-dev.yml` and waits until both are healthy. Postgres listens on port 30432 and OpenSearch on 9200. Skipped when both already answer.

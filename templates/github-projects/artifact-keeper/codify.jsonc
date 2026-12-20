@@ -100,11 +100,13 @@
   },
   // The backend reads .env from the folder it starts in. .env.local-dev has the right settings for the containers
   // below, but its AK_WEBHOOK_SECRET_KEY is a placeholder the backend refuses to start with, so the copy gets a real
-  // random key. .env is in .gitignore. Skipped once .env exists.
+  // random key. It also sets SQLX_OFFLINE=true: the backend's sqlx macros check every query against DATABASE_URL at
+  // compile time, and the database has no tables until the backend's first start, so they read the query cache
+  // checked in under .sqlx instead, as the project's pre-push hook does. .env is in .gitignore. Skipped once .env exists.
   {
     "type": "action",
     "name": "artifact-keeper-env",
-    "action": "sed \"s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|\" .env.local-dev > .env",
+    "action": "sed \"s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|\" .env.local-dev > .env && echo SQLX_OFFLINE=true >> .env",
     "condition": "[ -f .env ]",
     "cwd": "${{ projectDirectory }}",
     "dependsOn": ["git-repository.artifact-keeper"]
