@@ -15,18 +15,21 @@ export const CORE_TYPES = new Set(
 );
 
 /**
- * The core schemas are copied from the installed @codifycli/schemas, so an old version deploys old schemas. Fails
- * when a newer version is published.
+ * The core schemas are copied from the installed @codifycli/schemas, so an old version deploys old schemas. Returns a
+ * warning when a newer version is published (Dependabot bumps it daily), or null.
  */
-export function assertLatestSchemas(): void {
+export function latestSchemasWarning(): string | null {
   const require = createRequire(import.meta.url);
   const installed: string = require('@codifycli/schemas/package.json').version;
-  const latest = execFileSync('npm', ['view', '@codifycli/schemas', 'version'], { encoding: 'utf8' }).trim();
-
-  if (installed !== latest) {
-    throw new Error(
-      `@codifycli/schemas ${installed} is installed but ${latest} is published. `
-      + `Run \`npm install @codifycli/schemas@${latest}\` so the deployed core schemas (project, template, variable, notice) are current.`,
-    );
+  let latest: string;
+  try {
+    latest = execFileSync('npm', ['view', '@codifycli/schemas', 'version'], { encoding: 'utf8' }).trim();
+  } catch {
+    return null;
   }
+
+  return installed === latest
+    ? null
+    : `@codifycli/schemas ${installed} is installed but ${latest} is published, so dist/schemas.json gets the core schemas `
+      + `(project, template, variable, notice) of ${installed}. Merge Dependabot's update, or run \`npm install @codifycli/schemas@${latest}\`.`;
 }

@@ -8,7 +8,7 @@ import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js';
 
 import { iconProblems, resourceIcons } from '../src/resources/icons.js';
-import { assertLatestSchemas, CORE_TYPES } from './core-schemas.js';
+import { CORE_TYPES, latestSchemasWarning } from './core-schemas.js';
 
 const REPOSITORY_URL = 'https://github.com/codifycli/default-plugin/blob/main';
 const ROOT_DIR = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)), '..');
@@ -75,8 +75,12 @@ function run(cmd: string): void {
   }
 }
 
-// dist/schemas.json gets the core config blocks from the installed @codifycli/schemas
-assertLatestSchemas();
+// dist/schemas.json gets the core config blocks from the installed @codifycli/schemas. An older version only warns:
+// Dependabot keeps it current, and a deploy shouldn't wait for an unrelated schemas release.
+const schemasWarning = latestSchemasWarning();
+if (schemasWarning) {
+  console.warn(process.env.GITHUB_ACTIONS ? `::warning::${schemasWarning}` : `Warning: ${schemasWarning}`);
+}
 
 // This should run the build
 run(`${SOURCE_ZSHRC}npm run build`);
