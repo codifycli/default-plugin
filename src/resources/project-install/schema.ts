@@ -49,6 +49,7 @@ export const DEPENDENCIES = [
   'rbenv',
   'goenv',
   'jenv',
+  'java',
   'gcc',
   'llvm',
   'cmake',

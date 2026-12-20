@@ -36,6 +36,7 @@ import { GitRepositoriesResource } from './resources/git/repositories/git-reposi
 import { GitRepositoryResource } from './resources/git/repository/git-repository.js';
 import { WaitGithubSshKey } from './resources/git/wait-github-ssh-key/wait-github-ssh-key.js';
 import { HomebrewResource } from './resources/homebrew/homebrew.js';
+import { JavaResource } from './resources/java/java/java.js';
 import { JenvResource } from './resources/java/jenv/jenv.js';
 import { Npm } from './resources/javascript/npm/npm.js';
 import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login.js';
@@ -223,6 +224,7 @@ export function createResources(): Resource<any>[] {
     new NodeResource(),
     new FnmResource(),
     new JenvResource(),
+    new JavaResource(),
     new GoenvResource(),
     new PgcliResource(),
     new PostgresResource(),

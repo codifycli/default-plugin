@@ -912,7 +912,7 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
 
-### Virtual resources (node)
+### Virtual resources (node, java)
 
 `node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
 `RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
@@ -920,7 +920,15 @@ resolves to nothing when `node --version` fits, else to a declared nvm, fnm or m
 provider that has the version, an installed one, then nvm. mise-tool is only installed with when declared (its versions
 replace mise's global versions of node) and takes no ranges. Resources that order themselves after a Node.js installer
 list `node` in their `dependencies` too. `codify refresh` and `codify import node` report the version on PATH
-(plugin-core's `RuntimeResource.current`). The integration test harness (`@codifycli/plugin-test`) plans resources
+(plugin-core's `RuntimeResource.current`).
+
+`java` (`src/resources/java/java/java.ts`) takes a release and an optional `distribution`. The probe reads
+`java -version` (on macOS only after `/usr/libexec/java_home` finds a JDK: `/usr/bin/java` is a stub that offers an
+install), and a distribution, when named, must match. It resolves to a declared mise-tool for java, a declared jenv
+when OpenJDK fits, then mise-tool (`temurin-21` by default). mise-tool links the JDKs it installs on macOS into
+`/Library/Java/JavaVirtualMachines` (`mise-tool/java-home.ts`, sudo) so java_home and IDEs find them.
+
+The integration test harness (`@codifycli/plugin-test`) plans resources
 directly, so virtual resources have unit tests only.
 
 ### Return Semantics in refresh()
