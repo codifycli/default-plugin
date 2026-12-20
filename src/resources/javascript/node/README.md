@@ -36,6 +36,8 @@ When nothing needs to happen, the plan lists it under "Already installed".
 
 Resources that need Node.js, like [pnpm](https://codifycli.com/resources/pnpm), can depend on `node` with `dependsOn: ["node"]`. They then run after whichever version manager installed it, or right away when Node.js was already there.
 
+`codify refresh` writes the Node.js you run now, the one on your PATH. A version it still fits stays as you wrote it (`>=20`, `lts`), and one it doesn't is replaced: with Node.js 24 on your PATH, `"20"` becomes `"24"`. `codify import node` adds a `node` block with that version. `codify init` doesn't add one, since it already imports nvm, fnm or mise.
+
 ## Destroying
 
 Destroying `node` removes the version it matches from every version manager that has it: Node.js 22 installed with both nvm and mise is removed from both. The version managers stay installed. A Node.js installed some other way, like Homebrew's `node` formula, is left alone, and the plan says so.

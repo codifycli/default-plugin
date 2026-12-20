@@ -10,7 +10,6 @@ describe('node', () => {
       type: 'node',
       virtual: true,
       providers: ['nvm', 'fnm', 'mise-tool'],
-      import: { disabled: true },
     });
   });
 

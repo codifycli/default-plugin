@@ -919,7 +919,8 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
 resolves to nothing when `node --version` fits, else to a declared nvm, fnm or mise-tool (only the version added), a
 provider that has the version, an installed one, then nvm. mise-tool is only installed with when declared (its versions
 replace mise's global versions of node) and takes no ranges. Resources that order themselves after a Node.js installer
-list `node` in their `dependencies` too. The integration test harness (`@codifycli/plugin-test`) plans resources
+list `node` in their `dependencies` too. `codify refresh` and `codify import node` report the version on PATH
+(plugin-core's `RuntimeResource.current`). The integration test harness (`@codifycli/plugin-test`) plans resources
 directly, so virtual resources have unit tests only.
 
 ### Return Semantics in refresh()
