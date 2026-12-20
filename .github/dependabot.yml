@@ -3,12 +3,17 @@ updates:
   - package-ecosystem: 'npm'
     directory: '/'
     schedule:
-      interval: 'weekly'
-      day: 'saturday'
+      # Daily, so a new @codifycli/schemas reaches the next deploy (it copies the core schemas from it)
+      interval: 'daily'
     versioning-strategy: 'increase'
     labels:
       - 'dependencies'
     open-pull-requests-limit: 5
+    groups:
+      # Codify's own packages in one pull request
+      codify:
+        patterns:
+          - '@codifycli/*'
     pull-request-branch-name:
       separator: '-'
     commit-message:
