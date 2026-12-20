@@ -28,7 +28,7 @@ Apps come from Flathub unless you give an object with a `remote`. Remotes other 
 
 By default apps are installed system wide (`flatpak --system`), which needs your password. Set `"user": true` to install them into your home folder instead: no password, and only your account sees them. The two installations are separate, so Codify only looks at the one you picked.
 
-Take an app off the list and it's uninstalled on the next apply. Apps you installed yourself with `flatpak install` stay.
+Codify only looks at the apps on your list: apps you installed yourself with `flatpak install` are left alone, and so is an app you take off the list. To remove one, use `codify uninstall flatpak` or `flatpak uninstall <app id>`.
 
 ## Destroying
 

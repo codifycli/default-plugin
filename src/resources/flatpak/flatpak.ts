@@ -1,5 +1,5 @@
 import { CreatePlan, ExampleConfig, Resource, ResourceSettings, SpawnStatus, Utils, getPty, z } from '@codifycli/plugin-core';
-import { OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
+import { OS, ResourceCategory } from '@codifycli/schemas';
 
 import { FlatpakInstallParameter } from './install-parameter.js';
 import { FlatpakRemotesParameter } from './remotes-parameter.js';
@@ -26,9 +26,8 @@ export const schema = z.object({
 
 export type FlatpakConfig = z.infer<typeof schema>;
 
-const defaultConfig: Partial<FlatpakConfig & ResourceConfig> = {
+const defaultConfig: Partial<FlatpakConfig> = {
   install: [],
-  os: [ResourceOs.LINUX],
 }
 
 const exampleDesktopApps: ExampleConfig = {
