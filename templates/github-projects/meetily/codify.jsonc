@@ -83,6 +83,16 @@
     "toolchainOverrides": [{ "directory": "${{ projectDirectory }}", "toolchain": "1.99.1" }],
     "dependsOn": ["apt.linux-packages"]
   },
+  // whisper-rs-sys generates its bindings to whisper.cpp with bindgen 0.69, which predates clang 20: with the libclang of
+  // current distributions (Ubuntu 26.04 ships clang 21) it emits whisper_full_params as an empty struct, and the app
+  // fails to compile. This makes it use the bindings it ships for its own copy of whisper.cpp instead. Only crates built
+  // on whisper-rs-sys read it. Meetily's CI builds on Ubuntu 22.04 and 24.04 (clang 14 and 18), so it doesn't see this.
+  {
+    "type": "env-var",
+    "variable": "WHISPER_DONT_GENERATE_BINDINGS",
+    "value": "1",
+    "os": ["linux"]
+  },
   {
     "type": "nvm",
     "nodeVersions": ["current", ">=20"],

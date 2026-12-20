@@ -23,25 +23,30 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    rustup override set 1.99.1 --path ~/projects/meetily
    ```
 
-3. **Installs Node.js and pnpm 9.15.9.** If nvm already has Node.js 20 or newer, Codify keeps it; otherwise it installs the newest LTS release. Meetily's build guide installs pnpm 9.15.9 exactly, and its lockfile is pnpm 9's, so that's the version Codify installs. If you already have pnpm, Codify switches it to 9.15.9, which changes the pnpm your other projects use too.
+3. **On Linux, tells whisper-rs to use its bundled bindings.** The Rust library Meetily uses for Whisper generates its connection to whisper.cpp at build time with a tool that predates clang 20. With the clang of current distributions, like Ubuntu 26.04's clang 21, that step silently produces an empty structure and the app doesn't compile. Codify adds one line to your shell startup file so it uses the bindings it ships for its own copy of whisper.cpp instead. Only projects built on whisper-rs read it.
+   ```bash
+   echo 'export WHISPER_DONT_GENERATE_BINDINGS=1' >> ~/.bashrc
+   ```
+
+4. **Installs Node.js and pnpm 9.15.9.** If nvm already has Node.js 20 or newer, Codify keeps it; otherwise it installs the newest LTS release. Meetily's build guide installs pnpm 9.15.9 exactly, and its lockfile is pnpm 9's, so that's the version Codify installs. If you already have pnpm, Codify switches it to 9.15.9, which changes the pnpm your other projects use too.
    ```bash
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
    nvm install --lts            # only when no installed version is 20 or newer
    curl -fsSL https://get.pnpm.io/install.sh | PNPM_VERSION=9.15.9 sh -
    ```
 
-4. **Downloads Meetily's code** into `~/projects/meetily`.
+5. **Downloads Meetily's code** into `~/projects/meetily`.
    ```bash
    git clone https://github.com/Zackriya-Solutions/meetily.git ~/projects/meetily
    ```
 
-5. **Installs the app's dependencies** exactly as the lockfile lists them. This runs again when the lockfile changes.
+6. **Installs the app's dependencies** exactly as the lockfile lists them. This runs again when the lockfile changes.
    ```bash
    cd ~/projects/meetily/frontend
    pnpm install --frozen-lockfile
    ```
 
-6. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Like Meetily's own CI, it tells llama.cpp's build not to look for OpenSSL: on a Mac it would find Homebrew's and fail. Skipped once it's in place.
+7. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Like Meetily's own CI, it tells llama.cpp's build not to look for OpenSSL: on a Mac it would find Homebrew's and fail. Skipped once it's in place.
    ```bash
    cd ~/projects/meetily
    CMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE cargo build -p llama-helper
@@ -49,10 +54,10 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    cp target/debug/llama-helper "frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')"
    ```
 
-7. **Installs extras** if you picked them: VS Code, Cursor or RustRover, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
+8. **Installs extras** if you picked them: VS Code, Cursor or RustRover, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
 Then run `pnpm run tauri:dev` in `~/projects/meetily/frontend`. The first start downloads an ffmpeg binary next to llama-helper and compiles the app, so it takes a while; after that it starts quickly. On Linux, recording what your speakers play also needs PulseAudio, or PipeWire with its PulseAudio service, which most desktop distributions run already.
 
 ### Uninstalling
 
-`codify uninstall @github-projects/meetily` removes Rust with all its toolchains (and the folder's 1.99.1 pin), nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. The `~/projects/meetily` folder is never deleted, so remove it yourself when you're done with it.
+`codify uninstall @github-projects/meetily` removes Rust with all its toolchains (and the folder's 1.99.1 pin), the `WHISPER_DONT_GENERATE_BINDINGS` line, nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. The `~/projects/meetily` folder is never deleted, so remove it yourself when you're done with it.
