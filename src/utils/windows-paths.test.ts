@@ -1,0 +1,44 @@
+import { describe, expect, it } from 'vitest';
+
+import { commandArg, outputLines, programCommand, windowsFolders } from './windows-paths.js';
+
+describe('windows-paths', () => {
+  it('quotes arguments for PowerShell on Windows and a POSIX shell elsewhere', () => {
+    expect(commandArg('it\'s', true)).toBe('\'it\'\'s\'');
+    expect(commandArg('it\'s', false)).toBe(String.raw`'it'\''s'`);
+    expect(commandArg('$(evil)', true)).toBe('\'$(evil)\'');
+  });
+
+  it('runs a program through the call operator on Windows', () => {
+    expect(programCommand('C:\\Program Files\\Microsoft VS Code\\bin\\code.cmd', ['--install-extension', 'ms-python.python'], true))
+      .toBe('& \'C:\\Program Files\\Microsoft VS Code\\bin\\code.cmd\' \'--install-extension\' \'ms-python.python\'');
+    expect(programCommand('/usr/bin/code', ['--list-extensions'], false)).toBe('\'/usr/bin/code\' \'--list-extensions\'');
+  });
+
+  it('reads the Windows folders from the environment', () => {
+    expect(windowsFolders({
+      APPDATA: 'C:\\Users\\dev\\AppData\\Roaming',
+      LOCALAPPDATA: 'C:\\Users\\dev\\AppData\\Local',
+      ProgramFiles: 'D:\\Programs',
+      USERPROFILE: 'C:\\Users\\dev',
+    }, '/ignored')).toEqual({
+      appData: 'C:\\Users\\dev\\AppData\\Roaming',
+      localAppData: 'C:\\Users\\dev\\AppData\\Local',
+      programFiles: 'D:\\Programs',
+      userProfile: 'C:\\Users\\dev',
+    });
+  });
+
+  it('falls back to the folders under the profile', () => {
+    expect(windowsFolders({ USERPROFILE: 'C:\\Users\\dev' })).toEqual({
+      appData: 'C:\\Users\\dev\\AppData\\Roaming',
+      localAppData: 'C:\\Users\\dev\\AppData\\Local',
+      programFiles: 'C:\\Program Files',
+      userProfile: 'C:\\Users\\dev',
+    });
+  });
+
+  it('splits output lines ending with carriage returns', () => {
+    expect(outputLines('ms-python.python\r\neamodio.gitlens\r\n\r\n')).toEqual(['ms-python.python', 'eamodio.gitlens']);
+  });
+});

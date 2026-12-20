@@ -3,6 +3,7 @@ import {
   DestroyPlan,
   ExampleConfig,
   FileUtils,
+  PackageManager,
   Resource,
   ResourceSettings,
   Utils,
@@ -19,6 +20,8 @@ import { ExtensionsParameter } from './extensions-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
 import { assertSafeDoubleQuotedShellValue, shellArg } from '../../utils/shell-escape.js';
 import { downloadFile } from '../../utils/download.js';
+import { windowsFolders } from '../../utils/windows-paths.js';
+import { VSCODE_WINGET_ID, isVscodeLauncher, vscodeCodeCmdCandidates, vscodeUserInstallDir } from './vscode-windows.js';
 
 const VSCODE_APPLICATION_NAME = 'Visual Studio Code.app';
 const DOWNLOAD_URL = (platform: string) => `https://update.code.visualstudio.com/latest/${platform}/stable`;
@@ -47,6 +50,17 @@ export function archDesktopEntry(): string {
   ].join('\n');
 }
 
+function defaultDirectory(): string {
+  if (Utils.isMacOS()) {
+    return '/Applications';
+  }
+
+  // Not used on Windows and Linux. On Windows it says where the user installer puts VS Code
+  return Utils.isWindows()
+    ? vscodeUserInstallDir(windowsFolders())
+    : path.join(os.homedir(), '.local', 'bin');
+}
+
 function getVscodeBinDir(directory: string): string {
   return path.join(directory, VSCODE_APPLICATION_NAME, 'Contents', 'Resources', 'app', 'bin');
 }
@@ -60,7 +74,7 @@ function getVscodePathExport(binDir: string): string {
 const schema = z.object({
   directory: z
     .string()
-    .describe('Directory to install VS Code into. Defaults to /Applications on macOS.')
+    .describe('Directory to install VS Code into, on macOS. Defaults to /Applications.')
     .optional(),
   extensions: z
     .array(z.string())
@@ -109,12 +123,12 @@ export class VscodeResource extends Resource<VscodeConfig> {
       id: 'vscode',
       requires: { linux: ['unzip'] },
       description: 'Installs Visual Studio Code, Microsoft\'s free code editor, and manages its extensions and settings.json.',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         directory: {
           type: 'directory',
-          default: Utils.isMacOS() ? '/Applications' : path.join(os.homedir(), '.local', 'bin'),
+          default: defaultDirectory(),
         },
         extensions: { stateful: new ExtensionsParameter(), order: 1 },
         settings: { stateful: new SettingsParameter(), order: 2 },
@@ -147,6 +161,9 @@ export class VscodeResource extends Resource<VscodeConfig> {
       await this.installMacOS(plan);
     } else if (Utils.isLinux()) {
       await this.installLinux(plan);
+    } else if (Utils.isWindows()) {
+      // The user installer: no administrator rights, adds code to the user's Path
+      await Utils.installViaPkgMgr(VSCODE_WINGET_ID, { [PackageManager.WINGET]: { flags: ['--scope', 'user'] } }, PackageManager.WINGET);
     } else {
       throw new Error('Unsupported operating system');
     }
@@ -176,6 +193,12 @@ export class VscodeResource extends Resource<VscodeConfig> {
 
       await $.spawnSafe(`rm -rf ${shellArg(path.join(os.homedir(), '.config/Code'))}`);
       await $.spawnSafe(`rm -rf ${shellArg(path.join(os.homedir(), '.vscode'))}`);
+    } else if (Utils.isWindows()) {
+      // winget uninstalls whichever install it finds (for this user or for every user)
+      await Utils.uninstallViaPkgMgr(VSCODE_WINGET_ID, undefined, PackageManager.WINGET);
+      const folders = windowsFolders();
+      await fs.rm(path.win32.join(folders.appData, 'Code'), { recursive: true, force: true });
+      await fs.rm(path.win32.join(folders.userProfile, '.vscode'), { recursive: true, force: true });
     } else {
       throw new Error('Unsupported operating system');
     }
@@ -195,6 +218,19 @@ export class VscodeResource extends Resource<VscodeConfig> {
       const $ = getPty();
       const result = await $.spawnSafe('which code');
       return result.status === SpawnStatus.SUCCESS;
+    }
+
+    if (Utils.isWindows()) {
+      for (const candidate of vscodeCodeCmdCandidates(windowsFolders())) {
+        if (await FileUtils.fileExists(candidate)) {
+          return true;
+        }
+      }
+
+      // Installed somewhere else (a custom folder): its code.cmd is on the Path
+      const $ = getPty();
+      const result = await $.spawnSafe('(Get-Command code.cmd -ErrorAction Stop).Source');
+      return result.status === SpawnStatus.SUCCESS && isVscodeLauncher(result.data);
     }
 
     return false;

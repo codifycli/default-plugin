@@ -16,6 +16,7 @@ import fs from 'node:fs/promises';
 
 import { getCodeBinary } from '../extensions-parameter.js';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { outputLines, programCommand } from '../../../utils/windows-paths.js';
 
 export const schema = z
   .object({
@@ -73,7 +74,7 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
   getSettings(): ResourceSettings<VscodeExtensionsConfig> {
     return {
       id: 'vscode-extensions',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       dependencies: ['vscode'],
       allowMultiple: {
@@ -145,32 +146,33 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
 
   private async listInstalled(directory?: string): Promise<string[] | null> {
     const $ = getPty();
-    const { data, status } = await $.spawnSafe(`${shellArg(getCodeBinary(directory))} --list-extensions`, { interactive: true });
+    const { data, status } = await $.spawnSafe(programCommand(getCodeBinary(directory), ['--list-extensions']), { interactive: true });
     if (status !== SpawnStatus.SUCCESS || data == null) {
       return null;
     }
 
-    return data.split('\n').map((l) => l.trim()).filter(Boolean);
+    return outputLines(data);
   }
 
   private async install(extensions: string[], directory?: string): Promise<void> {
     const $ = getPty();
     for (const ext of extensions) {
-      await $.spawn(`${shellArg(getCodeBinary(directory))} --install-extension ${shellArg(ext)} --force`, { interactive: true });
+      await $.spawn(programCommand(getCodeBinary(directory), ['--install-extension', ext, '--force']), { interactive: true });
     }
   }
 
   private async uninstall(extensions: string[], directory?: string): Promise<void> {
     const $ = getPty();
     for (const ext of extensions) {
-      await $.spawnSafe(`${shellArg(getCodeBinary(directory))} --uninstall-extension ${shellArg(ext)}`, { interactive: true });
+      await $.spawnSafe(programCommand(getCodeBinary(directory), ['--uninstall-extension', ext]), { interactive: true });
     }
   }
 
   private async isCodeAvailable(directory?: string): Promise<boolean> {
     const code = getCodeBinary(directory);
 
-    if (Utils.isMacOS()) {
+    // macOS: the CLI inside the app bundle. Windows: the code.cmd of an install, when one was found
+    if (Utils.isMacOS() || (Utils.isWindows() && code !== 'code')) {
       try {
         await fs.access(code);
         return true;
@@ -180,7 +182,10 @@ export class VscodeExtensionsResource extends Resource<VscodeExtensionsConfig> {
     }
 
     const $ = getPty();
-    const { status } = await $.spawnSafe(`command -v ${shellArg(code)}`, { interactive: true });
+    const { status } = await $.spawnSafe(
+      Utils.isWindows() ? 'Get-Command code.cmd -ErrorAction Stop | Out-Null' : `command -v ${shellArg(code)}`,
+      { interactive: true },
+    );
     return status === SpawnStatus.SUCCESS;
   }
 }

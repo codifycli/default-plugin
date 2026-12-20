@@ -50,3 +50,22 @@ export async function findCursorCliInApps(directory: string, exists: Exists = pa
 
   return null;
 }
+
+/** Cursor's winget id (Anysphere's installer for the user) */
+export const CURSOR_WINGET_ID = 'Anysphere.Cursor';
+
+/** Where Cursor's installer puts it on Windows: `%LOCALAPPDATA%\Programs\cursor` */
+export function cursorWindowsInstallDir(localAppData: string): string {
+  return path.win32.join(localAppData, 'Programs', 'cursor');
+}
+
+/** The CLI launchers of a Windows install, newest name first (builds after the rename only ship `code.cmd`) */
+export function cursorWindowsCliCandidates(localAppData: string): string[] {
+  const bin = path.win32.join(cursorWindowsInstallDir(localAppData), 'resources', 'app', 'bin');
+  return [path.win32.join(bin, 'cursor.cmd'), path.win32.join(bin, 'code.cmd')];
+}
+
+/** Cursor's settings.json on Windows (`%APPDATA%\Cursor\User\settings.json`) */
+export function cursorWindowsSettingsPath(appData: string): string {
+  return path.win32.join(appData, 'Cursor', 'User', 'settings.json');
+}
