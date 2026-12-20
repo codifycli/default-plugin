@@ -1,0 +1,28 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "projectDirectory": "~/projects/artifact-keeper",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "skip": {
+    "macOS": [
+      "docker",
+      "action.docker-running-macos",
+      "action.artifact-keeper-services-macos"
+    ]
+  },
+  "check": {
+    "all": "cd ~/projects/artifact-keeper && cargo --version && protoc --version && grep -q '^AK_WEBHOOK_SECRET_KEY=' .env && ! grep -q REPLACE_ME .env",
+    "macOS": "cd ~/projects/artifact-keeper && cargo build -p artifact-keeper-backend --bin artifact-keeper && (cargo run -p artifact-keeper-backend 2>&1 | tail -3; true)",
+    "linux": "cd ~/projects/artifact-keeper && cargo build -p artifact-keeper-backend --bin artifact-keeper && (cargo run -p artifact-keeper-backend 2>&1 | tail -3; true) && set -a && . ./.env.local-dev && set +a && (timeout 120 ./target/debug/artifact-keeper > /tmp/ak-placeholder.log 2>&1; echo \"exit with the placeholder key: $?\"; grep -i 'AK_WEBHOOK_SECRET_KEY' /tmp/ak-placeholder.log | tail -3; true)"
+  },
+  "serve": {
+    "command": "cd ~/projects/artifact-keeper && cargo run -p artifact-keeper-backend --bin artifact-keeper",
+    "url": "http://localhost:8080/health",
+    "os": ["linux"],
+    "timeoutMinutes": 20
+  },
+  "timeoutMinutes": 150
+}
