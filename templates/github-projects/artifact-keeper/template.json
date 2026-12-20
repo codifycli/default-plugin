@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "artifact-keeper",
+  "displayName": "Artifact Keeper – local development",
+  "description": "Build and run Artifact Keeper, the open source artifact registry, from source on your computer, with its database and search running in Docker.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": ["artifact-keeper", "rust", "docker", "postgres", "registry"],
+  "changelog": "First version.",
+  "documentId": "cf5b2682-0695-4511-a597-1af9ca9f412b"
+}

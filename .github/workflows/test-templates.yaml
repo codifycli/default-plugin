@@ -115,6 +115,22 @@ jobs:
           echo "CODIFY_BIN=/usr/local/bin/codify" >> "$GITHUB_ENV"
           /usr/local/bin/codify --version
 
+      # A GitHub Linux runner has 16 GB of RAM and almost no swap. Some projects' builds go over that (Artifact Keeper's
+      # backend crate peaks near 15 GiB), and then the runner stops answering instead of failing cleanly. A swapfile gives
+      # the kernel room for cold pages, as Artifact Keeper's own CI does. Best effort: a failure is only a warning.
+      - name: Add swap (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          if sudo fallocate -l 12G /template-test-swapfile \
+             && sudo chmod 600 /template-test-swapfile \
+             && sudo mkswap /template-test-swapfile >/dev/null \
+             && sudo swapon /template-test-swapfile; then
+            echo "added a 12 GiB swapfile"
+          else
+            echo "::warning title=No extra swap::could not add a swapfile; the test runs with the runner's default swap"
+          fi
+          free -m
+
       - name: Test (Linux)
         if: runner.os == 'Linux'
         env:
