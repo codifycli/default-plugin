@@ -41,10 +41,10 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    pnpm install --frozen-lockfile
    ```
 
-6. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Skipped once it's in place.
+6. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Like Meetily's own CI, it tells llama.cpp's build not to look for OpenSSL: on a Mac it would find Homebrew's and fail. Skipped once it's in place.
    ```bash
    cd ~/projects/meetily
-   cargo build -p llama-helper
+   CMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE cargo build -p llama-helper
    mkdir -p frontend/src-tauri/binaries
    cp target/debug/llama-helper "frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')"
    ```

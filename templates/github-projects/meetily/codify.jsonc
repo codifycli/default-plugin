@@ -115,11 +115,12 @@
   // ### The llama-helper sidecar
   // The desktop app runs llama-helper next to it and expects it in src-tauri/binaries/, named after the machine's
   // target (llama-helper-aarch64-apple-darwin). Meetily's build guide has you build and copy it by hand before the
-  // first `pnpm run tauri:dev`. Skipped once it's there.
+  // first `pnpm run tauri:dev`. Skipped once it's there. Like Meetily's CI, the build keeps llama.cpp from linking
+  // OpenSSL: on a Mac it finds Homebrew's, and the build fails.
   {
     "type": "action",
     "name": "meetily-llama-helper",
-    "action": "cargo build -p llama-helper && mkdir -p frontend/src-tauri/binaries && cp target/debug/llama-helper \"frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')\"",
+    "action": "CMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE cargo build -p llama-helper && mkdir -p frontend/src-tauri/binaries && cp target/debug/llama-helper \"frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')\"",
     "condition": "[ -f \"frontend/src-tauri/binaries/llama-helper-$(rustc -vV | sed -n 's/^host: //p')\" ]",
     "cwd": "${{ projectDirectory }}",
     "dependsOn": ["rust", "git-repository.meetily", "homebrew", "apt.linux-packages"]
