@@ -42,6 +42,12 @@ function subclassType(source: string): string {
   return subclass?.match(/\bid: '([^']+)'/)?.[1] ?? '';
 }
 
+/** Whether the resource's `operatingSystems` include the OS. Resources that don't list them as a literal count as running there */
+function runsOn(source: string, os: 'Darwin' | 'Linux'): boolean {
+  const list = source.match(/operatingSystems:\s*\[([^\]]*)\]/)?.[1];
+  return list === undefined || new RegExp(`OS\\.${os}\\b`).test(list);
+}
+
 type ResourceInfo = { file: string; source: string; requires: string[]; linuxRequires: string[] };
 
 /** Resources that run on macOS (the macOS checks), or every resource with `all` (the Linux checks) */
@@ -49,10 +55,9 @@ function resources(all = false): ResourceInfo[] {
   return resourceFiles()
     .map((full) => ({ full, source: fs.readFileSync(full, 'utf8') }))
     .filter(({ source }) => /extends Resource</.test(source))
-    // Linux-only resources never run on macOS, where these requirements apply (ex: aur clones with git)
-    .filter(({ source }) => all || !/operatingSystems:\s*\[\s*OS\.Linux\s*\]/.test(source))
-    // macOS-only resources never run on Linux
-    .filter(({ source }) => !all || !/operatingSystems:\s*\[\s*OS\.Darwin\s*\]/.test(source))
+    // The macOS checks only apply to resources that run on macOS (aur, Linux only, clones with git), the Linux checks
+    // to resources that run on Linux (Windows only resources like winget and wsl run on neither)
+    .filter(({ source }) => runsOn(source, all ? 'Linux' : 'Darwin'))
     .map(({ full, source }) => {
       const folderSources = fs.readdirSync(path.dirname(full))
         .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'))

@@ -113,6 +113,8 @@ import { SymlinkResource } from './resources/shell/symlink/symlink-resource.js';
 import { SymlinksResource } from './resources/shell/symlinks/symlinks-resource.js';
 import { FlatpakResource } from './resources/flatpak/flatpak.js';
 import { SnapResource } from './resources/snap/snap.js';
+import { WingetResource } from './resources/winget/winget.js';
+import { WslResource } from './resources/wsl/wsl.js';
 import { BraveBrowserResource } from './resources/browsers/brave-browser/brave-browser.js';
 import { FirefoxResource } from './resources/browsers/firefox/firefox.js';
 import { GoogleChromeResource } from './resources/browsers/google-chrome/google-chrome.js';
@@ -292,6 +294,8 @@ export function createResources(): Resource<any>[] {
     new AurResource(),
     new FlatpakResource(),
     new SnapResource(),
+    new WingetResource(),
+    new WslResource(),
     new TartResource(),
     new TartVmResource(),
     new UtmResource(),

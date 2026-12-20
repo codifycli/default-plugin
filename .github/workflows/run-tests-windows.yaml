@@ -1,0 +1,54 @@
+# Integration tests of the Windows resources (test/windows) on a Windows runner.
+#
+# The wsl test needs WSL 2, which needs nested virtualization. GitHub's standard windows-latest runners don't reliably
+# offer it, so run the wsl test on a larger or self-hosted Windows runner (the runner input), or on a Windows VM.
+
+name: Test (Windows)
+run-name: Test (Windows)${{ inputs.tests && format(' - {0}', inputs.tests) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      tests:
+        description: 'Only these tests (space or comma separated): resource types (winget), folders or files under test/ (test/windows/wsl.test.ts). Empty runs test/windows.'
+        type: string
+        required: false
+        default: ''
+      runner:
+        description: 'Runner label. The wsl test needs one with nested virtualization (a larger or self-hosted runner).'
+        type: string
+        required: false
+        default: 'windows-latest'
+
+jobs:
+  build-and-test:
+    runs-on: ${{ inputs.runner || 'windows-latest' }}
+
+    steps:
+      - uses: actions/checkout@v4
+      - name: Use Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - run: npm ci
+
+      - name: Select tests
+        id: select
+        shell: bash
+        env:
+          TESTS: ${{ inputs.tests }}
+        run: |
+          if [ -n "$TESTS" ]; then
+            files=$(npx tsx scripts/select-tests.ts "$TESTS")
+            echo "Running:"
+            echo "$files"
+            echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
+          else
+            echo "files=./test/windows" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Run tests
+        shell: bash
+        run: npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept
