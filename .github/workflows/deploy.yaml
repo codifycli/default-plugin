@@ -51,11 +51,14 @@ concurrency:
 jobs:
   # Works out the version and, for a production deploy from main whose version is taken, bumps it and commits the bump
   # to main. Kept apart from the deploy so only this job (which runs no npm code) has the deploy key.
-  # The bump is pushed with the workflow's token, so main's ruleset must not require status checks (a new commit has none).
+  # The bump is pushed with DEFAULT_PLUGIN_RELEASE_TOKEN from DEPLOY_SECRETS: a fine-grained token of an org admin, whom
+  # the ruleset on main lets skip its required checks. GitHub Actions' own token can't be added to that bypass list.
   version:
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
+    env:
+      DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
     outputs:
       version: ${{ steps.version.outputs.version }}
       sha: ${{ steps.version.outputs.sha }}
@@ -64,6 +67,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Load the release token
+        run: node .github/scripts/deploy-secrets.mjs env 'DEFAULT_PLUGIN_RELEASE_TOKEN?'
 
       - name: Set the version
         id: version
@@ -134,8 +142,12 @@ jobs:
               git config user.name 'github-actions[bot]'
               git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
               git commit -q -am "Release $next"
-              if ! git push -q origin HEAD:main; then
-                echo "::error::Couldn't push the version bump to main: main moved since this run started, or main's ruleset requires status checks. Run Deploy again, or bump package.json in a pull request."
+              if [ -z "$DEFAULT_PLUGIN_RELEASE_TOKEN" ]; then
+                echo "::error::$version is taken and DEFAULT_PLUGIN_RELEASE_TOKEN isn't in DEPLOY_SECRETS, so the bump to $next can't be pushed. Add it (codify-infrastructure/scripts/deploy-secrets), or bump package.json in a pull request."
+                exit 1
+              fi
+              if ! git push -q "https://x-access-token:${DEFAULT_PLUGIN_RELEASE_TOKEN}@github.com/$GITHUB_REPOSITORY.git" HEAD:main; then
+                echo "::error::Couldn't push the version bump to main: main moved since this run started, or DEFAULT_PLUGIN_RELEASE_TOKEN expired or can't skip the ruleset on main. Run Deploy again, or bump package.json in a pull request."
                 exit 1
               fi
               version="$next"
