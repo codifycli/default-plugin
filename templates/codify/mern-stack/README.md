@@ -22,7 +22,9 @@ Node.js is quick to install. MongoDB takes more work: Homebrew stopped shipping 
 
    On a Mac:
    ```bash
-   brew install mongodb/brew/mongodb-community@8.0
+   brew tap mongodb/brew
+brew trust mongodb/brew
+brew install mongodb/brew/mongodb-community@8.0
    brew services start mongodb-community@8.0
    ```
 

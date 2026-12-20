@@ -6,14 +6,16 @@ This resource installs MongoDB Community Server with the `mongosh` shell and the
 
 ## How it works
 
-On macOS Codify installs the `mongodb-community@<version>` formula from MongoDB's tap (`mongodb/brew`), which also brings `mongosh` and `mongodb-database-tools`:
+On macOS Codify adds MongoDB's tap (`mongodb/brew`), marks it as trusted (Homebrew 5 only installs from taps you trust) and installs the `mongodb-community@<version>` formula, which also brings `mongosh` and `mongodb-database-tools`:
 
 ```bash
+brew tap mongodb/brew
+brew trust mongodb/brew
 brew install mongodb/brew/mongodb-community@8.0
 brew services start mongodb-community@8.0
 ```
 
-On Debian, Ubuntu and their derivatives it adds MongoDB's repository to `/etc/apt/sources.list.d/mongodb-org.sources`, signed by the key it saves in `/etc/apt/keyrings/mongodb-server-<version>.asc`, then installs `mongodb-org` and starts the `mongod` service with `systemctl enable --now mongod`. Ubuntu based systems like Linux Mint use the Ubuntu release they're built on. When MongoDB doesn't build for your release yet (a new Ubuntu or Debian), the packages of the newest release it supports are used, and Codify says so. On Fedora, RHEL, Rocky and AlmaLinux the repository goes in `/etc/yum.repos.d/mongodb-org.repo`. Fedora uses the RHEL 9 packages, since MongoDB doesn't build for Fedora. If you already added MongoDB's repository yourself, Codify uses yours.
+On Debian, Ubuntu and their derivatives it adds MongoDB's repository to `/etc/apt/sources.list.d/mongodb-org.sources`, signed by the key it saves in `/etc/apt/keyrings/mongodb-server-<version>.asc`, then installs `mongodb-org` and starts the `mongod` service with `systemctl enable --now mongod`. Ubuntu based systems like Linux Mint use the Ubuntu release they're built on. When MongoDB doesn't have the server for your release yet (a new Ubuntu or Debian), the packages of the newest release it supports are used, and Codify says so. On Fedora, RHEL, Rocky and AlmaLinux the repository goes in `/etc/yum.repos.d/mongodb-org.repo`. Fedora uses the RHEL 9 packages, since MongoDB doesn't build for Fedora. If you already added MongoDB's repository yourself, Codify uses yours.
 
 - `version` picks the release series, `8.0` (the default) or `7.0`. Each series gets bug fixes from its own repository or formula.
 - `port` is written to `net.port` in `mongod.conf` (`/etc/mongod.conf` on Linux, `$(brew --prefix)/etc/mongod.conf` on macOS), and a running server is restarted to pick it up.
@@ -31,7 +33,7 @@ Then connect with `mongosh --port 27018`, or from your app with `mongodb://local
 
 ## Destroying
 
-Destroy stops the server and uninstalls it. On macOS `mongosh` and the database tools go too, unless you installed them yourself or another formula needs them. On Linux the repository file and key Codify added are removed. Your databases stay: in `/var/lib/mongodb` on Linux and `$(brew --prefix)/var/mongodb` on macOS. Delete that folder yourself if you want them gone.
+Destroy stops the server and uninstalls it. On macOS `mongosh` and the database tools go too, unless you installed them yourself or another formula needs them. On Linux the repository file and key Codify added are removed. The `mongodb/brew` tap stays on macOS. Your databases stay: in `/var/lib/mongodb` on Linux and `$(brew --prefix)/var/mongodb` on macOS. Delete that folder yourself if you want them gone.
 
 Changing `version` reinstalls MongoDB and keeps the databases. Going up (7.0 to 8.0) works. Going back down usually doesn't, since an older server can't open data files a newer one has written.
 

@@ -32,8 +32,10 @@ export function brewFormula(version: string): string {
   return `mongodb-community@${version}`;
 }
 
+export const BREW_TAP = 'mongodb/brew';
+
 export function brewTapFormula(version: string): string {
-  return `mongodb/brew/${brewFormula(version)}`;
+  return `${BREW_TAP}/${brewFormula(version)}`;
 }
 
 /** The MongoDB server formula in `brew list --formula -1`: mongodb-community@8.0, or mongodb-community installed by hand */
@@ -93,8 +95,14 @@ export function aptRepositories(osRelease: OsRelease, version: string): AptRepos
   return suites.map((suite) => ({ component, distro, suite }));
 }
 
-export function aptReleaseUrl(repository: AptRepository, version: string): string {
-  return `https://repo.mongodb.org/apt/${repository.distro}/dists/${repository.suite}/mongodb-org/${version}/Release`;
+/** The package index of a suite. MongoDB creates a suite for a new release before it has the server in it. */
+export function aptPackagesUrl(repository: AptRepository, version: string, architecture: string): string {
+  return `https://repo.mongodb.org/apt/${repository.distro}/dists/${repository.suite}/mongodb-org/${version}/${repository.component}/binary-${architecture}/Packages`;
+}
+
+/** Whether an apt Packages index has a package (a "Package: <name>" line) */
+export function indexHasPackage(index: string, name: string): boolean {
+  return index.split(/\r?\n/).some((line) => line.trim() === `Package: ${name}`);
 }
 
 /** The deb822 source from MongoDB's install guide, signed by the release series' key */

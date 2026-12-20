@@ -33,11 +33,13 @@ import {
   MONGODB_VERSIONS,
   RPM_REPO_PATH,
   aptKeyPath,
-  aptReleaseUrl,
+  aptPackagesUrl,
   aptRepositories,
   aptSources,
+  BREW_TAP,
   brewTapFormula,
   findBrewFormula,
+  indexHasPackage,
   keyUrl,
   parseOsRelease,
   readConfigPort,
@@ -210,7 +212,11 @@ export class MongoDbResource extends Resource<MongoDbConfig> {
 
   private async install(version: string): Promise<void> {
     if (Utils.isMacOS()) {
-      // The formula comes from MongoDB's tap, which brew adds by itself. It brings mongosh and the database tools along.
+      // The formula comes from MongoDB's tap. Homebrew 5 only installs from taps you trust, so Codify trusts it (older
+      // versions have no trust command). It brings mongosh and the database tools along.
+      const env = { HOMEBREW_NO_AUTO_UPDATE: 1, HOMEBREW_NO_ASK: 1, NONINTERACTIVE: 1 };
+      await getPty().spawn(`brew tap ${BREW_TAP}`, { env, interactive: true });
+      await getPty().spawnSafe(`brew trust ${BREW_TAP}`, { env, interactive: true });
       await Utils.installViaPkgMgr(brewTapFormula(version), undefined, PackageManager.BREW);
       return;
     }
@@ -236,10 +242,11 @@ export class MongoDbResource extends Resource<MongoDbConfig> {
     }
 
     const repositories = aptRepositories(osRelease, version);
+    const architecture = await debArchitecture();
     let repository = repositories[0];
     for (const candidate of repositories) {
       // eslint-disable-next-line no-await-in-loop
-      if (await urlExists(aptReleaseUrl(candidate, version))) {
+      if (await aptSuiteHasServer(aptPackagesUrl(candidate, version, architecture))) {
         repository = candidate;
         break;
       }
@@ -255,7 +262,7 @@ export class MongoDbResource extends Resource<MongoDbConfig> {
 
     Utils.log(`Adding MongoDB's apt repository (${APT_SOURCES_PATH}) and its signing key (${aptKeyPath(version)}).`);
     await downloadFile(keyUrl(version), aptKeyPath(version), { requiresRoot: true });
-    await writeRootFile(APT_SOURCES_PATH, aptSources(repository, version, await debArchitecture()));
+    await writeRootFile(APT_SOURCES_PATH, aptSources(repository, version, architecture));
   }
 
   private async addRpmRepository(osRelease: Record<string, string>, version: string): Promise<void> {
@@ -406,7 +413,17 @@ export class MongoDbResource extends Resource<MongoDbConfig> {
   }
 }
 
-/** Whether MongoDB's repository has a release (HEAD request). Offline or blocked: assume it does, apt will say. */
+/** Whether a suite's package index has the server. Offline or blocked: assume it does, apt will say. */
+async function aptSuiteHasServer(url: string): Promise<boolean> {
+  try {
+    const response = await fetch(url);
+    return response.ok && indexHasPackage(await response.text(), LINUX_PACKAGE);
+  } catch {
+    return true;
+  }
+}
+
+/** Whether MongoDB's repository has a release (HEAD request). Offline or blocked: assume it does, dnf will say. */
 async function urlExists(url: string): Promise<boolean> {
   try {
     const response = await fetch(url, { method: 'HEAD' });

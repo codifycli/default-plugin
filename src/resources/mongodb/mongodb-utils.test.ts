@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  aptReleaseUrl,
+  aptPackagesUrl,
   aptRepositories,
   aptSources,
   findBrewFormula,
+  indexHasPackage,
   parseOsRelease,
   readConfigPort,
   releaseSeries,
@@ -70,8 +71,15 @@ describe('mongodb utils', () => {
 
   it('writes the apt source and its release url', () => {
     const repository = { component: 'multiverse', distro: 'ubuntu', suite: 'noble' } as const;
-    expect(aptReleaseUrl(repository, '8.0')).toBe('https://repo.mongodb.org/apt/ubuntu/dists/noble/mongodb-org/8.0/Release');
+    expect(aptPackagesUrl(repository, '8.0', 'amd64')).toBe('https://repo.mongodb.org/apt/ubuntu/dists/noble/mongodb-org/8.0/multiverse/binary-amd64/Packages');
     expect(aptSources(repository, '8.0', 'arm64')).toContain('Suites: noble/mongodb-org/8.0\nComponents: multiverse\nArchitectures: arm64\nSigned-By: /etc/apt/keyrings/mongodb-server-8.0.asc');
+  });
+
+  it('finds a package in an apt index', () => {
+    const index = 'Package: mongodb-mongosh\nVersion: 2.5.0\n\nPackage: mongodb-org\nVersion: 8.0.4\n';
+    expect(indexHasPackage(index, 'mongodb-org')).toBe(true);
+    expect(indexHasPackage('Package: mongodb-mongosh\nPackage: mongodb-org-tools\n', 'mongodb-org')).toBe(false);
+    expect(indexHasPackage('', 'mongodb-org')).toBe(false);
   });
 
   it('picks the RHEL release for rpm systems', () => {
