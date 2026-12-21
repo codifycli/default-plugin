@@ -73,6 +73,7 @@ import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
 import { UvResource } from './resources/python/uv/uv.js';
+import { CondaResource } from './resources/python/conda/conda.js';
 import { MiseResource } from './resources/mise/mise.js';
 import { MiseInstallResource } from './resources/mise/mise-install/mise-install.js';
 import { MiseToolResource } from './resources/mise/mise-tool/mise-tool.js';
@@ -140,6 +141,7 @@ import { PhpResource } from './resources/php/php.js';
 import { NgrokResource } from './resources/ngrok/ngrok.js';
 import { TailscaleResource } from './resources/tailscale/tailscale.js';
 import { CursorResource } from './resources/cursor/cursor.js';
+import { ZedResource } from './resources/zed/zed.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
 import { WebStormResource } from './resources/webstorm/webstorm.js';
@@ -207,6 +209,7 @@ export function createResources(): Resource<any>[] {
     new HomebrewResource(),
     new PyenvResource(),
     new UvResource(),
+    new CondaResource(),
     new GitLfsResource(),
     new AwsCliResource(),
     new AwsProfileResource(),
@@ -231,6 +234,7 @@ export function createResources(): Resource<any>[] {
     new Iterm2Resource(),
     new ValkeyResource(),
     new CursorResource(),
+    new ZedResource(),
     new VscodeResource(),
     new SublimeTextResource(),
     new GoogleChromeResource(),
