@@ -19,8 +19,9 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { runInstallScript } from '../../utils/download.js';
-import { ZedExtensionsParameter, ZedMcpServersParameter, ZedSettingsParameter } from './parameters.js';
-import { EXTENSIONS_KEY, MCP_SERVERS_KEY } from './zed-settings.js';
+import { keepingPaths } from '../../utils/keep-paths.js';
+import { ZedExtensionsParameter, ZedMcpServersParameter, ZedSettingsParameter, zedDataDirectory } from './parameters.js';
+import { EXTENSIONS_KEY, MCP_SERVERS_KEY, zedSettingsPath } from './zed-settings.js';
 
 const INSTALL_SCRIPT_URL = 'https://zed.dev/install.sh';
 
@@ -142,7 +143,10 @@ export class ZedResource extends Resource<ZedConfig> {
     if (Utils.isMacOS()) {
       const { status } = await getPty().spawnSafe('brew list --cask zed', { interactive: true });
       if (status === SpawnStatus.SUCCESS) {
-        await Utils.uninstallViaPkgMgr('zed', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
+        await keepingPaths(
+          [path.dirname(zedSettingsPath()), zedDataDirectory()],
+          () => Utils.uninstallViaPkgMgr('zed', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW),
+        );
       } else {
         await fs.rm(installed, { recursive: true, force: true });
       }
@@ -153,7 +157,7 @@ export class ZedResource extends Resource<ZedConfig> {
       return;
     }
 
-    Utils.log(`Kept your Zed settings (~/.config/zed) and Zed's data, like conversations and extensions (${Utils.isMacOS() ? '~/Library/Application Support/Zed' : '~/.local/share/zed'}). Delete them to remove everything.`);
+    Utils.log(`Kept your Zed settings (${path.dirname(zedSettingsPath())}) and Zed's data, like conversations and extensions (${zedDataDirectory()}). Delete them to remove everything.`);
   }
 
   private async uninstallLinux(): Promise<void> {

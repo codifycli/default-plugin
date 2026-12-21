@@ -21,6 +21,14 @@ describe('zed resource integration tests', () => {
     await fs.mkdir(path.dirname(SETTINGS_FILE), { recursive: true });
     await fs.writeFile(SETTINGS_FILE, '// My settings\n{\n  "tab_size": 3, // three\n}\n');
 
+    // Zed's data (conversations, extensions), which has to survive the uninstall too
+    const dataDirectory = Utils.isMacOS()
+      ? path.join(os.homedir(), 'Library', 'Application Support', 'Zed')
+      : path.join(os.homedir(), '.local', 'share', 'zed');
+    const conversation = path.join(dataDirectory, 'codify-test-conversation');
+    await fs.mkdir(dataDirectory, { recursive: true });
+    await fs.writeFile(conversation, 'hello');
+
     await PluginTester.fullTest(pluginPath, [{
       type: 'zed',
       extensions: ['toml'],
@@ -67,9 +75,11 @@ describe('zed resource integration tests', () => {
         expect(settings).not.toHaveProperty('vim_mode');
         expect(settings).not.toHaveProperty('auto_install_extensions.toml');
         expect(settings).not.toHaveProperty('context_servers.playwright');
+        expect(await fs.readFile(conversation, 'utf8')).toBe('hello');
       },
     });
 
     await fs.rm(SETTINGS_FILE, { force: true });
+    await fs.rm(conversation, { force: true });
   });
 });

@@ -1,6 +1,6 @@
 # zed
 
-[Zed](https://zed.dev) is an open source code editor for macOS and Linux, written in Rust and drawn on the graphics card, so it starts quickly and stays smooth in large projects. It has an AI agent, Git support, a terminal and live collaboration built in.
+[Zed](https://zed.dev) is an open source code editor. It's written in Rust and draws on the graphics card, so it starts fast and stays smooth in large projects. It has an AI agent, Git support, a terminal and live collaboration built in.
 
 This resource installs Zed and manages its extensions, its settings and the MCP servers its agent can use.
 
@@ -35,7 +35,7 @@ Everything goes into `~/.config/zed/settings.json`. Codify changes only the keys
 
 ## Destroying
 
-The declared settings, extensions and MCP servers are taken out of `settings.json`, then Zed is uninstalled. The rest of `~/.config/zed` and Zed's data folder (conversations, language servers) stay. On Linux, a Zed that came from your distribution's package manager is left installed.
+The declared settings, extensions and MCP servers are taken out of `settings.json`, then Zed is uninstalled. The rest of `~/.config/zed` and Zed's data folder (conversations, language servers) stay. On macOS, Homebrew would delete both along with the app, so Codify moves them aside until it's done. On Linux, a Zed that came from your distribution's package manager is left installed.
 
 ## Notes
 

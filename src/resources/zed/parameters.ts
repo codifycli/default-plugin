@@ -27,7 +27,7 @@ export class ZedExtensionsParameter extends ArrayStatefulParameter<ZedConfig, st
 
   async removeItem(id: string): Promise<void> {
     await changeZedSettings([[[EXTENSIONS_KEY, id], undefined]]);
-    await fs.rm(path.join(extensionsDirectory(), 'installed', id), { recursive: true, force: true });
+    await fs.rm(path.join(zedDataDirectory(), 'extensions', 'installed', id), { recursive: true, force: true });
   }
 }
 
@@ -83,9 +83,9 @@ export class ZedMcpServersParameter extends StatefulParameter<ZedConfig, Record<
   }
 }
 
-function extensionsDirectory(): string {
-  const data = Utils.isMacOS()
+/** Where Zed keeps its conversations, installed extensions and language servers */
+export function zedDataDirectory(): string {
+  return Utils.isMacOS()
     ? path.join(os.homedir(), 'Library', 'Application Support', 'Zed')
     : path.join(process.env.XDG_DATA_HOME || path.join(os.homedir(), '.local', 'share'), 'zed');
-  return path.join(data, 'extensions');
 }

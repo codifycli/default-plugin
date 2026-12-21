@@ -1,4 +1,4 @@
-PyTorch is the Python library most AI models are built with. You use it to train your own models, and to run or fine-tune the ones other people publish. The hard part is installing it: there's a different build for each kind of graphics card, and a wrong one either fails or quietly runs on the processor, many times slower.
+PyTorch is the Python library that most AI models are built with. You use it to train your own models, and to run or fine-tune the ones other people publish. The hard part is installing it: there's a different build for each kind of graphics card, and a wrong one either fails or quietly runs on the processor, many times slower.
 
 This template installs PyTorch with conda, a tool that keeps each project's Python and packages in a separate environment. conda checks your computer and picks the build that fits: CUDA for an NVIDIA card on Linux, or a build that uses the GPU in a Mac with Apple silicon. You also get JupyterLab for notebooks and a short script that trains a first model. It can add the Hugging Face libraries, Git and GitHub, a code editor, an AI coding agent and a browser.
 
