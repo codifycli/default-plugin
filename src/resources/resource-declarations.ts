@@ -18,7 +18,8 @@ export function resourceDeclarations(dir = RESOURCES_DIR): Array<{ file: string;
     }
 
     const source = fs.readFileSync(full, 'utf8');
-    const settingsAt = source.indexOf('getSettings()');
+    // A language installed with mise declares its id in its MiseLanguage, the base class has getSettings()
+    const settingsAt = source.includes('extends MiseLanguageResource') ? 0 : source.indexOf('getSettings()');
     const id = settingsAt === -1 ? undefined : source.slice(settingsAt).match(/^\s+id: '([\w-]+)',/m)?.[1];
     return id ? [{ file: path.relative(RESOURCES_DIR, full), id }] : [];
   });

@@ -77,7 +77,7 @@ export class AndroidAppResource extends Resource<AndroidAppConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       requires: ['android-cli'],
-      dependencies: ['jenv'],
+      dependencies: ['jenv', 'java'],
       parameterSettings: {
         directory: { type: 'directory' },
         // Only whether the folder exists is tracked: an app that changed since is still the user's app

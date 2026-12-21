@@ -56,6 +56,8 @@ for (const metadata of metadataList) {
   metadata.suggestParameters = suggestParameters(resourcesByType.get(type)!);
   metadata.import = definition?.import ?? null;
   metadata.destroy = definition?.destroy ?? null;
+  // Virtual resources (node): the resources they can resolve to ("Installs with nvm, fnm or mise")
+  metadata.providers = definition?.virtual ? definition.providers ?? [] : null;
   metadata.alternatives = alternatives[type] ?? [];
 }
 

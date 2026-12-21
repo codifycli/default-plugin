@@ -15,6 +15,7 @@ import { LlvmResource } from './resources/cpp/llvm/llvm.js';
 import { VcpkgResource } from './resources/cpp/vcpkg/vcpkg.js';
 import { CurlResource } from './resources/curl/curl.js';
 import { DnfResource } from './resources/dnf/dnf.js';
+import { GoResource } from './resources/go/go/go.js';
 import { GoenvResource } from './resources/go/goenv/goenv.js';
 import { DockerResource } from './resources/docker/docker.js';
 import { DockerContainerResource } from './resources/docker/docker-container/docker-container.js';
@@ -36,10 +37,30 @@ import { GitRepositoriesResource } from './resources/git/repositories/git-reposi
 import { GitRepositoryResource } from './resources/git/repository/git-repository.js';
 import { WaitGithubSshKey } from './resources/git/wait-github-ssh-key/wait-github-ssh-key.js';
 import { HomebrewResource } from './resources/homebrew/homebrew.js';
+import { JavaResource } from './resources/java/java/java.js';
 import { JenvResource } from './resources/java/jenv/jenv.js';
 import { Npm } from './resources/javascript/npm/npm.js';
 import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login.js';
 import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-manager.js';
+import { NodeResource } from './resources/javascript/node/node.js';
+import { LuaResource } from './resources/lua/lua/lua.js';
+import { ZigResource } from './resources/zig/zig/zig.js';
+import { ErlangResource } from './resources/erlang/erlang/erlang.js';
+import { ElixirResource } from './resources/elixir/elixir/elixir.js';
+import { GleamResource } from './resources/gleam/gleam/gleam.js';
+import { KotlinResource } from './resources/kotlin/kotlin/kotlin.js';
+import { ScalaResource } from './resources/scala/scala/scala.js';
+import { ClojureResource } from './resources/clojure/clojure/clojure.js';
+import { GroovyResource } from './resources/groovy/groovy/groovy.js';
+import { DartResource } from './resources/dart/dart/dart.js';
+import { FlutterResource } from './resources/flutter/flutter/flutter.js';
+import { JuliaResource } from './resources/julia/julia/julia.js';
+import { HaskellResource } from './resources/haskell/haskell/haskell.js';
+import { PerlResource } from './resources/perl/perl/perl.js';
+import { CrystalResource } from './resources/crystal/crystal/crystal.js';
+import { NimResource } from './resources/nim/nim/nim.js';
+import { PythonResource } from './resources/python/python/python.js';
+import { CppResource } from './resources/cpp/cpp/cpp.js';
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
 import { BunResource } from './resources/javascript/bun/bun.js';
@@ -81,6 +102,7 @@ import { VenvProject } from './resources/python/venv/venv-project.js';
 import { Virtualenv } from './resources/python/virtualenv/virtualenv.js';
 import { VirtualenvProject } from './resources/python/virtualenv/virtualenv-project/virtualenv-project.js';
 import { RbenvResource } from './resources/ruby/rbenv/rbenv.js';
+import { RubyResource } from './resources/ruby/ruby/ruby.js';
 import { RustResource } from './resources/rust/rust-resource.js';
 import { CloudflareWorkerResource } from './resources/cloudflare/cloudflare-worker/cloudflare-worker.js';
 import { WranglerResource } from './resources/cloudflare/wrangler.js';
@@ -222,8 +244,30 @@ export function createResources(): Resource<any>[] {
     new TailscaleResource(),
     new NgrokResource(),
     new NvmResource(),
+    new NodeResource(),
+    new PythonResource(),
+    new RubyResource(),
+    new GoResource(),
+    new CppResource(),
+    new LuaResource(),
+    new ZigResource(),
+    new ErlangResource(),
+    new ElixirResource(),
+    new GleamResource(),
+    new KotlinResource(),
+    new ScalaResource(),
+    new ClojureResource(),
+    new GroovyResource(),
+    new DartResource(),
+    new FlutterResource(),
+    new JuliaResource(),
+    new HaskellResource(),
+    new PerlResource(),
+    new CrystalResource(),
+    new NimResource(),
     new FnmResource(),
     new JenvResource(),
+    new JavaResource(),
     new GoenvResource(),
     new PgcliResource(),
     new PostgresResource(),

@@ -54,7 +54,9 @@ export class NvmNodeVersionsParameter extends VersionsParameter<NvmConfig> {
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`nvm uninstall ${shellArg(version)}`, { interactive: true });
+    // Loading nvm activates the default version in the new shell, and nvm refuses to uninstall the active one.
+    // deactivate only changes this shell
+    await $.spawn(`nvm deactivate >/dev/null 2>&1; nvm uninstall ${shellArg(version)}`, { interactive: true });
   }
 
   /** Runs an nvm command that prints a single version (or N/A) and returns it without the v prefix. */
