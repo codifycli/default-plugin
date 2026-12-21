@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "pytorch",
+  "displayName": "PyTorch for machine learning (conda)",
+  "description": "Train and run AI models on your own computer, with PyTorch set up for your graphics card and notebooks ready to open.",
+  "version": "1.0.0",
+  "category": "data-ai",
+  "tags": [
+    "pytorch",
+    "conda",
+    "machine-learning",
+    "jupyter",
+    "cuda"
+  ],
+  "changelog": "First version.",
+  "documentId": "e2e5c0b7-2f17-4ffd-8592-8943fa38a8fb"
+}

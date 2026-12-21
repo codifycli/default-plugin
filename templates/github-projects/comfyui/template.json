@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "comfyui",
+  "displayName": "ComfyUI – make AI images on your computer",
+  "description": "Run ComfyUI on your own computer to make images with AI, with PyTorch set up for your hardware and a first model ready to use.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "comfyui",
+    "stable-diffusion",
+    "ai-images",
+    "pytorch",
+    "python"
+  ],
+  "changelog": "First version.",
+  "documentId": "e62c0d8e-e44d-461a-8e36-7523ea3d85b0"
+}

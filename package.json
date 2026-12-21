@@ -1,6 +1,6 @@
 {
   "name": "default",
-  "version": "1.29.0",
+  "version": "1.30.0",
   "description": "Default plugin for Codify - provides 50+ declarative resources for managing development tools and system configuration across macOS and Linux",
   "main": "dist/index.js",
   "scripts": {
@@ -47,6 +47,7 @@
     "ajv-formats": "^2.1.1",
     "chalk": "^5.3.0",
     "debug": "^4.3.4",
+    "jsonc-parser": "^3.3.1",
     "lodash.isequal": "^4.5.0",
     "nanoid": "^5.0.9",
     "plist": "^3.1.0",
