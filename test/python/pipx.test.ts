@@ -1,12 +1,15 @@
 import { SpawnStatus, Utils } from '@codifycli/plugin-core';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import { ResourceOperation } from '@codifycli/schemas';
+import fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-async function installedPackages(): Promise<Record<string, any>> {
-  const { data } = await testSpawn('pipx list --json');
-  return JSON.parse(data.slice(data.indexOf('{'))).venvs;
+/** pipx_metadata.json of an app. pipx list fails on the runner, where an environment was made by a newer pipx. */
+async function packageMetadata(name: string): Promise<any> {
+  const { data } = await testSpawn('pipx environment --value PIPX_LOCAL_VENVS');
+  const venvs = data.trim().split('\n').at(-1)!.trim();
+  return JSON.parse(await fs.readFile(path.join(venvs, name, 'pipx_metadata.json'), 'utf8'));
 }
 
 describe('pipx resource integration tests', () => {
@@ -51,9 +54,9 @@ describe('pipx resource integration tests', () => {
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
 
-          const venvs = await installedPackages();
-          expect(venvs.httpie.metadata.main_package.include_dependencies).toBe(true);
-          expect(Object.keys(venvs.httpie.metadata.injected_packages)).toContain('pyjokes');
+          const httpie = await packageMetadata('httpie');
+          expect(httpie.main_package.include_dependencies).toBe(true);
+          expect(Object.keys(httpie.injected_packages)).toContain('pyjokes');
 
           // --include-deps puts the commands of httpie's dependencies (Pygments) in pipx's bin folder
           const { data: binDir } = await testSpawn('pipx environment --value PIPX_BIN_DIR');
