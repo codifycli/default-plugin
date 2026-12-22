@@ -73,6 +73,7 @@ import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
 import { UvResource } from './resources/python/uv/uv.js';
+import { PipxResource } from './resources/python/pipx/pipx.js';
 import { CondaResource } from './resources/python/conda/conda.js';
 import { MiseResource } from './resources/mise/mise.js';
 import { MiseInstallResource } from './resources/mise/mise-install/mise-install.js';
@@ -100,6 +101,7 @@ import { StarshipResource } from './resources/starship/starship.js';
 import { DotnetResource } from './resources/dotnet/dotnet.js';
 import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
+import { ZoxideResource } from './resources/zoxide/zoxide.js';
 import { NeovimResource } from './resources/neovim/neovim.js';
 import { ActionResource } from './resources/scripting/action.js';
 import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
@@ -209,6 +211,7 @@ export function createResources(): Resource<any>[] {
     new HomebrewResource(),
     new PyenvResource(),
     new UvResource(),
+    new PipxResource(),
     new CondaResource(),
     new GitLfsResource(),
     new AwsCliResource(),
@@ -347,6 +350,7 @@ export function createResources(): Resource<any>[] {
     new NerdFontsResource(),
     new StarshipResource(),
     new FzfResource(),
+    new ZoxideResource(),
     new DotnetResource(),
     new TmuxResource(),
     new NeovimResource(),
