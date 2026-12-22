@@ -17,8 +17,17 @@ export interface ZedMcpServer {
   headers?: Record<string, string>;
 }
 
-/** Zed reads the same file on macOS and Linux */
-export function zedSettingsPath(home = os.homedir(), xdgConfigHome = process.platform === 'linux' ? process.env.XDG_CONFIG_HOME : undefined): string {
+/**
+ * Zed reads the same file on macOS and Linux. Called without arguments it uses this machine's home folder and, on
+ * Linux, $XDG_CONFIG_HOME. With a home folder it only uses the XDG folder passed (a default parameter would also
+ * fill in an explicit undefined from the environment).
+ */
+export function zedSettingsPath(home?: string, xdgConfigHome?: string): string {
+  if (home === undefined) {
+    home = os.homedir();
+    xdgConfigHome = process.platform === 'linux' ? process.env.XDG_CONFIG_HOME : undefined;
+  }
+
   return path.join(xdgConfigHome || path.join(home, '.config'), 'zed', 'settings.json');
 }
 
