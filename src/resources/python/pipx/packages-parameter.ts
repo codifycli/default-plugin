@@ -1,4 +1,4 @@
-import { ArrayStatefulParameter, ParameterSetting, Plan, SpawnStatus, getPty } from '@codifycli/plugin-core';
+import { ArrayStatefulParameter, ParameterSetting, Plan, getPty } from '@codifycli/plugin-core';
 
 import { spawnToFile } from '../../../utils/spawn-to-file.js';
 import type { PipxConfig } from './pipx.js';
@@ -61,7 +61,11 @@ export class PipxPackagesParameter extends ArrayStatefulParameter<PipxConfig, Pi
   }
 }
 
+/**
+ * pipx list exits with 1 when one of its environments has a problem (one made by a newer pipx, or whose Python was
+ * removed), but still prints the JSON for all of them, so the output counts and not the exit code.
+ */
 async function listInstalled() {
-  const { data, status } = await spawnToFile('pipx list --json', { interactive: true });
-  return status === SpawnStatus.SUCCESS ? parsePipxList(data) : null;
+  const { data } = await spawnToFile('pipx list --json', { interactive: true });
+  return parsePipxList(data);
 }
