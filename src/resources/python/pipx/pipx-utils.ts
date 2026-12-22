@@ -103,6 +103,31 @@ export function parsePipxList(output: string): InstalledPipxPackage[] | null {
 }
 
 /**
+ * Parses one environment's pipx_metadata.json (what pipx list reads), or returns null when it isn't pipx's metadata.
+ * Used when pipx list fails as a whole, for example when another environment was made by a newer pipx.
+ */
+export function parseVenvMetadata(venv: string, contents: string): InstalledPipxPackage | null {
+  let metadata: { main_package?: { package?: string; include_dependencies?: boolean }; injected_packages?: Record<string, { package?: string }> };
+  try {
+    metadata = JSON.parse(contents);
+  } catch {
+    return null;
+  }
+
+  if (!metadata?.main_package) {
+    return null;
+  }
+
+  return {
+    name: normalizeName(metadata.main_package.package ?? venv),
+    includeDeps: Boolean(metadata.main_package.include_dependencies),
+    inject: Object.entries(metadata.injected_packages ?? {})
+      .map(([key, injected]) => normalizeName(injected.package ?? key))
+      .sort(),
+  };
+}
+
+/**
  * The installed packages, written the way the config writes them so the plan only shows real differences: a package
  * the config lists as an object comes back as an object, everything else as its name.
  */

@@ -7,6 +7,7 @@ import {
   normalizeName,
   packageName,
   parsePipxList,
+  parseVenvMetadata,
   requirementName,
   toConfigItems,
   uninstallCommand,
@@ -58,6 +59,17 @@ describe('pipx utils', () => {
     expect(parsePipxList('{"pipx_spec_version": "0.1", "venvs": {}}')).toEqual([]);
     expect(parsePipxList('command not found: pipx')).toBeNull();
     expect(parsePipxList('{ broken')).toBeNull();
+  });
+
+  it('reads an environment\'s pipx_metadata.json', () => {
+    expect(parseVenvMetadata('ansible', JSON.stringify({
+      main_package: { package: 'ansible', include_dependencies: true },
+      injected_packages: { argcomplete: { package: 'argcomplete' } },
+      pipx_metadata_version: '0.5',
+    }))).toEqual({ name: 'ansible', includeDeps: true, inject: ['argcomplete'] });
+    expect(parseVenvMetadata('black', '{"main_package": {}}')).toEqual({ name: 'black', includeDeps: false, inject: [] });
+    expect(parseVenvMetadata('broken', '')).toBeNull();
+    expect(parseVenvMetadata('other', '{"something": 1}')).toBeNull();
   });
 
   it('writes installed packages the way the config does', () => {

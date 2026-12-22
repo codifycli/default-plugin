@@ -1,14 +1,18 @@
-import { ArrayStatefulParameter, ParameterSetting, Plan, getPty } from '@codifycli/plugin-core';
+import { ArrayStatefulParameter, ParameterSetting, Plan, SpawnStatus, getPty } from '@codifycli/plugin-core';
+import fs from 'node:fs/promises';
+import path from 'node:path';
 
 import { spawnToFile } from '../../../utils/spawn-to-file.js';
 import type { PipxConfig } from './pipx.js';
 import {
+  InstalledPipxPackage,
   PipxPackage,
   injectCommand,
   installCommand,
   isSamePackage,
   packageName,
   parsePipxList,
+  parseVenvMetadata,
   toConfigItems,
   uninstallCommand,
 } from './pipx-utils.js';
@@ -62,10 +66,33 @@ export class PipxPackagesParameter extends ArrayStatefulParameter<PipxConfig, Pi
 }
 
 /**
- * pipx list exits with 1 when one of its environments has a problem (one made by a newer pipx, or whose Python was
- * removed), but still prints the JSON for all of them, so the output counts and not the exit code.
+ * The apps pipx installed. pipx list exits with 1 when one of its environments has a problem (one whose Python was
+ * removed) but still prints the JSON, so the output counts and not the exit code. Older pipx versions stop with no
+ * JSON at all on an environment made by a newer pipx: then each environment's pipx_metadata.json is read directly.
  */
-async function listInstalled() {
-  const { data } = await spawnToFile('pipx list --json', { interactive: true });
-  return parsePipxList(data);
+async function listInstalled(): Promise<InstalledPipxPackage[] | null> {
+  const { data, status } = await spawnToFile('pipx list --json', { interactive: true });
+  const parsed = parsePipxList(data);
+  if (parsed !== null) {
+    return parsed;
+  }
+
+  const { data: venvsDir, status: envStatus } = await getPty().spawnSafe('pipx environment --value PIPX_LOCAL_VENVS', { interactive: true });
+  const dir = venvsDir.trim().split('\n').at(-1)?.trim();
+  if (envStatus !== SpawnStatus.SUCCESS || !dir?.startsWith('/')) {
+    // pipx isn't installed (or doesn't answer)
+    return status === SpawnStatus.SUCCESS ? [] : null;
+  }
+
+  const venvs = await fs.readdir(dir).catch(() => [] as string[]);
+  const installed: InstalledPipxPackage[] = [];
+  for (const venv of venvs) {
+    const contents = await fs.readFile(path.join(dir, venv, 'pipx_metadata.json'), 'utf8').catch(() => '');
+    const pkg = parseVenvMetadata(venv, contents);
+    if (pkg) {
+      installed.push(pkg);
+    }
+  }
+
+  return installed;
 }
