@@ -1,0 +1,144 @@
+// ### Ansible
+//
+// Installs Ansible the way its docs recommend (with pipx, in its own Python environment), ansible-lint, an SSH key for
+// your servers and a starter project with an inventory and a playbook you can run right away.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should your Ansible project go?",
+    "description": "Codify creates ansible.cfg, inventory.ini and site.yml here, unless they already exist. Ex: ~/ansible",
+    "default": "~/ansible"
+  },
+  {
+    "type": "variable",
+    "name": "lint",
+    "valueType": "boolean",
+    "label": "Check your playbooks with ansible-lint? (recommended)",
+    "description": "ansible-lint points out mistakes and outdated syntax in playbooks before you run them. The VS Code extension uses it too.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "sshKey",
+    "valueType": "boolean",
+    "label": "Create an SSH key for your servers? (recommended)",
+    "description": "Ansible logs in to servers over SSH. Creates ~/.ssh/id_ed25519 without a passphrase, or keeps the one you have. Pick no if you sign in another way.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and gets Red Hat's Ansible extension, which completes module names and checks your YAML as you type.",
+    "options": ["VS Code", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "An agent in your terminal that can write and explain playbooks for you.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Ansible
+  // pipx gives Ansible its own Python environment, so it can't clash with the system Python (newer Ubuntu and Debian
+  // refuse pip install outside one). --include-deps puts ansible-playbook and the other ansible-core commands on the
+  // PATH, and argcomplete gives them tab completion.
+  {
+    "type": "pipx",
+    "packages": [
+      { "name": "ansible", "includeDeps": true, "inject": ["argcomplete"] },
+      "ansible-lint"
+    ],
+    "when": { "lint": true }
+  },
+  {
+    "type": "pipx",
+    "packages": [
+      { "name": "ansible", "includeDeps": true, "inject": ["argcomplete"] }
+    ],
+    "when": { "lint": false }
+  },
+
+  // ### SSH key (optional)
+  { "type": "ssh-key", "keyType": "ed25519", "passphrase": "", "when": { "sshKey": true } },
+
+  // ### Starter project
+  // Only created when missing, so your own changes are never overwritten.
+  {
+    "type": "file",
+    "name": "ansible-cfg",
+    "path": "${{ projectDirectory }}/ansible.cfg",
+    "onlyCreate": true,
+    "contents": "[defaults]\ninventory = inventory.ini\n"
+  },
+  {
+    "type": "file",
+    "name": "inventory",
+    "path": "${{ projectDirectory }}/inventory.ini",
+    "onlyCreate": true,
+    "contents": "# The machines Ansible manages, in groups. This computer is in [local] so site.yml has something to run on.\n[local]\nlocalhost ansible_connection=local\n\n# Add your servers like this, then run: ansible web -m ping\n# [web]\n# web1.example.com ansible_user=ubuntu\n"
+  },
+  {
+    "type": "file",
+    "name": "playbook",
+    "path": "${{ projectDirectory }}/site.yml",
+    "onlyCreate": true,
+    "contents": "---\n- name: Say hello\n  hosts: all\n  tasks:\n    - name: Show the name of the machine\n      ansible.builtin.debug:\n        var: ansible_facts.hostname\n    - name: Show its operating system\n      ansible.builtin.debug:\n        var: ansible_facts.distribution\n"
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["redhat.ansible"], "when": { "editor": "VS Code" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ansible-ready",
+    "level": "success",
+    "title": "Ansible is ready to boss your servers around",
+    "message": "Open a new terminal, then run your first playbook on this computer:\n  `cd ${{ projectDirectory }} && ansible-playbook site.yml`\n\nAdd your servers to `inventory.ini` and check Ansible can reach them with `ansible all -m ping`."
+  },
+  {
+    "type": "notice",
+    "name": "ssh-key",
+    "level": "info",
+    "title": "Let your servers know your key",
+    "message": "Copy your public key to each server once with `ssh-copy-id ubuntu@web1.example.com` (your user and server), and Ansible can log in without a password.",
+    "when": { "sshKey": true }
+  },
+  {
+    "type": "notice",
+    "name": "lint",
+    "level": "info",
+    "title": "Lint before you run",
+    "message": "`ansible-lint site.yml` checks a playbook for mistakes and outdated syntax.",
+    "when": { "lint": true }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your Ansible folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your Ansible folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

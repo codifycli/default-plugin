@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "ansible",
+  "displayName": "Ansible for automating servers",
+  "description": "Set up and update your servers from one place with Ansible, starting from a playbook that already runs.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "ansible",
+    "automation",
+    "pipx",
+    "ssh",
+    "servers"
+  ],
+  "changelog": "First version.",
+  "documentId": "cb5dc2a0-e9e9-492a-b5b6-195b01b1fc6f"
+}

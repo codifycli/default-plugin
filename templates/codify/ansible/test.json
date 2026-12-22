@@ -1,0 +1,17 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "projectDirectory": "~/ansible",
+    "lint": true,
+    "sshKey": true,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "ansible --version && ansible-lint --version && cd ~/ansible && ansible-playbook site.yml && ansible-lint site.yml && test -f ~/.ssh/id_ed25519.pub"
+  },
+  "timeoutMinutes": 40
+}
