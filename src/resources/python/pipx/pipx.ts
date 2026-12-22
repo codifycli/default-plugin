@@ -116,6 +116,11 @@ export class PipxResource extends Resource<PipxConfig> {
       ? Utils.uninstallViaPkgMgr('pipx', undefined, PackageManager.BREW)
       : Utils.uninstallViaPkgMgr('pipx', { [PackageManager.PACMAN]: { packageName: 'python-pipx' } }));
 
+    const { status, data } = await getPty().spawnSafe('command -v pipx', { interactive: true });
+    if (status === SpawnStatus.SUCCESS && data.trim()) {
+      Utils.log(`Leaving ${data.trim().split('\n').at(-1)!.trim()}: this pipx was installed by something other than your package manager (pip, for example). Remove it the way you installed it.`);
+    }
+
     // ~/.local/bin is shared with other installers (Claude Code, uv, Poetry's own installer), so its PATH line stays
     Utils.log(`Leaving ${DEFAULT_PIPX_BIN_DIR} on your PATH: other tools install their commands there too.`);
   }

@@ -6,15 +6,15 @@ This resource installs zoxide and adds its init line to your shell startup file.
 
 ## How it works
 
-On macOS zoxide is installed with Homebrew, and on Arch based systems with pacman. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`, since Ubuntu 22.04 packages a version too old for `--cmd` and Red Hat based systems only have it in EPEL.
+On macOS zoxide is installed with Homebrew, and on Arch based systems with pacman. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`. Ubuntu 22.04 packages a version too old for `--cmd`, and Red Hat based systems only have it in EPEL.
 
-Codify then appends zoxide's init line to the end of `~/.zshrc` or `~/.bashrc`, where zoxide's docs want it (after Oh My Zsh and other plugins):
+Codify then appends zoxide's init line to the end of `~/.zshrc` or `~/.bashrc`. This is where zoxide's docs want it, after Oh My Zsh and other plugins:
 
 ```bash
 eval "$(zoxide init zsh)"
 ```
 
-With `"command": "cd"` the line becomes `eval "$(zoxide init zsh --cmd cd)"`. `cd` then works as before for folders that exist, jumps to the best match when the name isn't a folder where you are, and `cdi` opens the picker. Changing `command` replaces the line.
+With `"command": "cd"` the line becomes `eval "$(zoxide init zsh --cmd cd)"`. `cd` then works as before for folders that exist. It jumps to the best match when the name isn't a folder where you are, and `cdi` opens the picker. Changing `command` replaces the line.
 
 ```json
 [
@@ -27,7 +27,7 @@ zoxide starts with an empty list and fills it as you `cd` around. To bring over 
 
 ## Destroying
 
-`codify destroy zoxide` removes the init line and uninstalls zoxide if Homebrew, pacman or Codify's download put it there. A zoxide installed another way (cargo, a distribution package) is left in place with a message. The list of folders zoxide learned stays in `~/.local/share/zoxide` (`~/Library/Application Support/zoxide` on macOS), so reinstalling picks up where you left off.
+`codify destroy zoxide` removes the init line. It also uninstalls zoxide if Homebrew, pacman or Codify's download put it there. A zoxide installed another way (cargo, a distribution package) is left in place with a message. The list of folders zoxide learned stays in `~/.local/share/zoxide` (`~/Library/Application Support/zoxide` on macOS), so reinstalling picks up where you left off.
 
 ## Notes
 

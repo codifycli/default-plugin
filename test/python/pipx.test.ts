@@ -13,9 +13,20 @@ describe('pipx resource integration tests', () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   beforeAll(async () => {
-    // GitHub's Ubuntu runners come with pipx from apt: start without it, like a new machine
+    // GitHub's Ubuntu runners come with pipx installed with pip, outside the package manager: start without it, like
+    // a new machine
     if (Utils.isLinux()) {
       await testSpawn('apt-get remove -y pipx', { requiresRoot: true });
+      await testSpawn('python3 -m pip uninstall -y --break-system-packages pipx', { requiresRoot: true });
+      for (let i = 0; i < 3; i++) {
+        const { status, data } = await testSpawn('command -v pipx');
+        const binary = data.trim().split('\n').at(-1)?.trim();
+        if (status !== SpawnStatus.SUCCESS || !binary?.startsWith('/')) {
+          break;
+        }
+
+        await testSpawn(`rm -f '${binary}'`, { requiresRoot: true });
+      }
     }
   });
 
