@@ -9,10 +9,15 @@ import {
 } from '@codifycli/plugin-core';
 import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 
-import { runInstallScript } from '../../utils/download.js';
+import { downloadFile } from '../../utils/download.js';
+import { ensureCurl } from '../../utils/ensure-curl.js';
+import { shellArg } from '../../utils/shell-escape.js';
 import { FileUtils } from '../../utils/file-utils.js';
 import { SdkmanCandidatesParameter } from './candidates-parameter.js';
+import { sdkmanBash } from './sdkman-bash.js';
 import {
   CANDIDATE_NAME_REGEX,
   CANDIDATE_VERSION_REGEX,
@@ -78,8 +83,8 @@ export class SdkmanResource extends Resource<SdkmanConfig> {
   getSettings(): ResourceSettings<SdkmanConfig> {
     return {
       id: 'sdkman',
-      // The installer downloads with curl and unpacks with unzip
-      requires: { linux: ['curl', 'unzip'] },
+      // The installer downloads with curl and unpacks with unzip. On macOS it needs Homebrew's bash (Bash 4+).
+      requires: { macOS: ['homebrew'], linux: ['curl', 'unzip'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
@@ -116,7 +121,17 @@ export class SdkmanResource extends Resource<SdkmanConfig> {
     }
 
     const dir = sdkmanDir();
-    await runInstallScript(INSTALL_SCRIPT_URL, { shell: 'bash', env: { SDKMAN_DIR: dir } });
+    const bash = await sdkmanBash(true);
+    // The installer downloads with curl itself
+    await ensureCurl();
+    const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-sdkman-'));
+    try {
+      const script = path.join(temporaryDir, 'install.sh');
+      await downloadFile(INSTALL_SCRIPT_URL, script);
+      await getPty().spawn(`${bash === 'bash' ? 'bash' : shellArg(bash)} ${shellArg(script)}`, { env: { SDKMAN_DIR: dir } });
+    } finally {
+      await fs.rm(temporaryDir, { recursive: true, force: true });
+    }
 
     if (!(await this.hasInitLine())) {
       await FileUtils.addAllToStartupFile(startupLines(dir));

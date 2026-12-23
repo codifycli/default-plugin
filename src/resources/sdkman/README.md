@@ -6,7 +6,7 @@ This resource installs SDKMAN and the SDKs (SDKMAN calls them candidates) you li
 
 ## How it works
 
-Codify runs SDKMAN's official installer (`curl -s "https://get.sdkman.io?rcupdate=false" | bash`), which puts everything in `~/.sdkman`, or in `SDKMAN_DIR` when you set it. On Linux it first installs `zip`, `unzip` and `tar` when they're missing, because the installer won't start without them. Codify then adds the two lines that load SDKMAN to your shell startup file (`.zshrc` or `.bashrc`):
+Codify runs SDKMAN's official installer (`curl -s "https://get.sdkman.io?rcupdate=false" | bash`), which puts everything in `~/.sdkman`, or in `SDKMAN_DIR` when you set it. On Linux it first installs `zip`, `unzip` and `tar` when they're missing, because the installer won't start without them. SDKMAN needs Bash 4 or newer and macOS comes with Bash 3.2, so on a Mac Codify installs `bash` from Homebrew and runs SDKMAN's commands with it. Your login shell and `/bin/bash` aren't changed, and zsh loads SDKMAN fine. Codify then adds the two lines that load SDKMAN to your shell startup file (`.zshrc` or `.bashrc`):
 
 ```bash
 export SDKMAN_DIR="$HOME/.sdkman"
@@ -29,7 +29,7 @@ Each entry in `candidates` is installed with `sdk install`. A name on its own (`
 ]
 ```
 
-Codify answers SDKMAN's "make this the default?" question with yes, so the version installed last becomes the default in new terminals. It does this for its own commands only: your `~/.sdkman/etc/config` isn't changed. Installed versions live in `~/.sdkman/candidates/<name>/<version>`, which is what Codify reads to see what's there.
+Codify answers SDKMAN's "make this the default?" question with yes, so the version installed last becomes the default in new terminals. Your `~/.sdkman/etc/config` isn't changed. Installed versions live in `~/.sdkman/candidates/<name>/<version>`, which is what Codify reads to see what's there.
 
 Taking an entry out of the list uninstalls it on the next apply. SDKs you installed yourself with `sdk install` stay.
 

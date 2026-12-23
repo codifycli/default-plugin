@@ -1,7 +1,7 @@
 import { Shell } from '@codifycli/plugin-core';
 
 /** Every repository file Codify writes for the 1Password CLI starts with this line, so destroy only removes its own */
-export const CODIFY_MARKER = '# Added by Codify (1password-cli resource)';
+export const CODIFY_MARKER = '# Added by Codify (onepassword-cli resource)';
 
 export const KEY_URL = 'https://downloads.1password.com/linux/keys/1password.asc';
 export const APT_REPO_HOST = 'downloads.1password.com/linux/debian';

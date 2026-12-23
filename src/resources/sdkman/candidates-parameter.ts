@@ -4,6 +4,7 @@ import path from 'node:path';
 
 import { shellArg } from '../../utils/shell-escape.js';
 import type { SdkmanConfig } from './sdkman.js';
+import { sdkmanBash } from './sdkman-bash.js';
 import {
   InstalledCandidates,
   SdkmanCandidate,
@@ -46,7 +47,8 @@ export class SdkmanCandidatesParameter extends ArrayStatefulParameter<SdkmanConf
       return;
     }
 
-    await getPty().spawn(`bash -c ${shellArg(sdkScript(dir, [installCommand(item)]))}`);
+    const bash = await sdkmanBash(true);
+    await getPty().spawn(`${bash === 'bash' ? 'bash' : shellArg(bash)} -c ${shellArg(sdkScript(dir, [installCommand(item)]))}`);
   }
 
   override async removeItem(item: SdkmanCandidate, plan: Plan<SdkmanConfig>): Promise<void> {

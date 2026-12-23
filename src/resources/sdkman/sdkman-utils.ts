@@ -98,24 +98,29 @@ export function toConfigItems(installed: InstalledCandidates, desired: SdkmanCan
   return result;
 }
 
-/**
- * A bash script that loads SDKMAN and runs sdk commands without questions. sdkman_auto_answer answers yes to "make it
- * the default?", so the version installed last becomes the default. The user's own config file isn't changed.
- */
+/** A bash script that loads SDKMAN and runs sdk commands. The user's own config file isn't changed. */
 export function sdkScript(dir: string, commands: string[]): string {
   return [
     `export SDKMAN_DIR=${shellArg(dir)}`,
     `source ${shellArg(initScript(dir))}`,
-    'sdkman_auto_answer=true',
-    'sdkman_selfupdate_feature=false',
-    'sdkman_colour_enable=false',
     ...commands,
   ].join('\n');
 }
 
+/**
+ * sdk install asks "Do you want ... to be set as default? (Y/n)" when another version is installed. sdk reads its
+ * config file again on every call, so a sdkman_auto_answer variable set before it doesn't count: the answer comes from
+ * yes instead, and the version installed last becomes the default.
+ */
 export function installCommand(item: SdkmanCandidate): string {
   const version = candidateVersion(item);
-  return ['sdk install', shellArg(candidateName(item)), version ? shellArg(version) : undefined].filter(Boolean).join(' ');
+  return ['yes | sdk install', shellArg(candidateName(item)), version ? shellArg(version) : undefined].filter(Boolean).join(' ');
+}
+
+/** SDKMAN needs Bash 4 or newer. macOS ships Bash 3.2, so Homebrew's bash runs it there. */
+export function isSupportedBash(versionOutput: string): boolean {
+  const major = Number.parseInt(/version (\d+)\./.exec(versionOutput)?.[1] ?? '', 10);
+  return major >= 4;
 }
 
 /** The lines Codify adds to the shell startup file, the same ones SDKMAN's installer writes */

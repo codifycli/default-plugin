@@ -41,7 +41,7 @@ export const schema = z.object({
   shellCompletion: z.boolean().optional()
     .describe('Add tab completion for op to your shell startup file (.zshrc or .bashrc), so op item get <Tab> completes commands and flags. Defaults to true.'),
 })
-  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/1password-cli/README.md' })
+  .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/onepassword-cli/README.md' })
   .describe('Installs the 1Password CLI (op) from Homebrew or 1Password\'s apt and dnf repositories, and adds its tab completion. op reads passwords, API keys and SSH keys from your 1Password vaults into scripts, .env files and commands.');
 
 export type OnePasswordCliConfig = z.infer<typeof schema>;
@@ -54,7 +54,7 @@ const exampleCli: ExampleConfig = {
   title: '1Password CLI with tab completion',
   description: 'Install op and its tab completion, so scripts can read secrets with op read and op run instead of keeping them in plain text files.',
   configs: [{
-    type: '1password-cli',
+    type: 'onepassword-cli',
     shellCompletion: true,
   }],
 };
@@ -63,7 +63,7 @@ const exampleSecrets: ExampleConfig = {
   title: 'Load project secrets from 1Password',
   description: 'Install op and direnv, so a project\'s .envrc can fill its environment from your vault (export API_KEY=$(op read "op://Dev/Stripe/key")) whenever you enter the folder.',
   configs: [
-    { type: '1password-cli', shellCompletion: true },
+    { type: 'onepassword-cli', shellCompletion: true },
     { type: 'direnv' },
   ],
 };
@@ -71,7 +71,7 @@ const exampleSecrets: ExampleConfig = {
 export class OnePasswordCliResource extends Resource<OnePasswordCliConfig> {
   getSettings(): ResourceSettings<OnePasswordCliConfig> {
     return {
-      id: '1password-cli',
+      id: 'onepassword-cli',
       requires: { macOS: ['homebrew'] },
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,

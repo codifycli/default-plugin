@@ -102,7 +102,7 @@ import { DotnetResource } from './resources/dotnet/dotnet.js';
 import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
 import { ZoxideResource } from './resources/zoxide/zoxide.js';
-import { OnePasswordCliResource } from './resources/1password-cli/1password-cli.js';
+import { OnePasswordCliResource } from './resources/onepassword-cli/onepassword-cli.js';
 import { SdkmanResource } from './resources/sdkman/sdkman.js';
 import { NeovimResource } from './resources/neovim/neovim.js';
 import { ActionResource } from './resources/scripting/action.js';

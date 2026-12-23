@@ -7,12 +7,12 @@ import { describe, expect, it } from 'vitest';
 
 import { TestUtils } from '../test-utils.js';
 
-describe('1password-cli resource integration tests', () => {
+describe('onepassword-cli resource integration tests', () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Installs the 1Password CLI with tab completion, removes the completion and uninstalls it', { timeout: 600_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{
-      type: '1password-cli',
+      type: 'onepassword-cli',
       shellCompletion: true,
     }], {
       validateApply: async () => {
@@ -31,7 +31,7 @@ describe('1password-cli resource integration tests', () => {
       },
       testModify: {
         modifiedConfigs: [{
-          type: '1password-cli',
+          type: 'onepassword-cli',
           shellCompletion: false,
         }],
         validateModify: async (plans) => {

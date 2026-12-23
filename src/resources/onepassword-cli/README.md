@@ -1,4 +1,4 @@
-# 1password-cli
+# onepassword-cli
 
 [1Password](https://1password.com) is a password manager. Besides website logins, developers keep API keys, database passwords and SSH keys in it. The 1Password CLI (`op`) gets those secrets out of your vault from the terminal, so they don't have to sit in plain text in `.env` files or shell history. `op read "op://Dev/Stripe/secret key"` prints one secret, and `op run --env-file=.env -- npm start` starts a program with secret references in its `.env` replaced by the real values.
 
@@ -31,7 +31,7 @@ command -v op >/dev/null 2>&1 && { (( $+functions[compdef] )) || { autoload -Uz 
 
 ```json
 [
-  { "type": "1password-cli", "shellCompletion": true }
+  { "type": "onepassword-cli", "shellCompletion": true }
 ]
 ```
 
@@ -39,7 +39,7 @@ Signing in isn't part of the install. The easiest way is to turn on **Settings â
 
 ## Destroying
 
-`codify destroy 1password-cli` removes the completion line and uninstalls `op` with the cask or package it came from. On Linux the repository and key files Codify wrote are deleted, while ones that 1Password's own guide wrote stay. `~/.config/op`, the list of accounts `op` knows about, is kept. An `op` you installed some other way (a zip download) is left where it is.
+`codify destroy onepassword-cli` removes the completion line and uninstalls `op` with the cask or package it came from. On Linux the repository and key files Codify wrote are deleted, while ones that 1Password's own guide wrote stay. `~/.config/op`, the list of accounts `op` knows about, is kept. An `op` you installed some other way (a zip download) is left where it is.
 
 ## Notes
 

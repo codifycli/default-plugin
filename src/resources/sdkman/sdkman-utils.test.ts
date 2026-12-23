@@ -4,6 +4,7 @@ import {
   INIT_LINE_REGEX,
   hasInitLine,
   installCommand,
+  isSupportedBash,
   isSameCandidate,
   parseCandidateList,
   sdkScript,
@@ -53,13 +54,18 @@ describe('sdkman utils', () => {
   });
 
   it('builds the commands', () => {
-    expect(installCommand('java')).toBe("sdk install 'java'");
-    expect(installCommand({ name: 'maven', version: '3.9.9' })).toBe("sdk install 'maven' '3.9.9'");
+    expect(installCommand('java')).toBe("yes | sdk install 'java'");
+    expect(installCommand({ name: 'maven', version: '3.9.9' })).toBe("yes | sdk install 'maven' '3.9.9'");
 
     const script = sdkScript('/home/ada/.sdkman', ['sdk install gradle']);
     expect(script).toContain("source '/home/ada/.sdkman/bin/sdkman-init.sh'");
-    expect(script).toContain('sdkman_auto_answer=true');
     expect(script.endsWith('sdk install gradle')).toBe(true);
+  });
+
+  it('checks the Bash version', () => {
+    expect(isSupportedBash('GNU bash, version 3.2.57(1)-release (arm64-apple-darwin24)')).toBe(false);
+    expect(isSupportedBash('GNU bash, version 5.2.37(1)-release (aarch64-apple-darwin24.0.0)')).toBe(true);
+    expect(isSupportedBash('')).toBe(false);
   });
 
   it('writes and finds the startup lines', () => {
