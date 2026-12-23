@@ -1,0 +1,25 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "projectDirectory": "~/projects/spring-petclinic",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "java -version && ls ~/.m2/repository/org/springframework/boot/spring-boot >/dev/null && cd ~/projects/spring-petclinic && ./mvnw -v"
+  },
+  "serve": {
+    "command": "cd ~/projects/spring-petclinic && ./mvnw spring-boot:run",
+    "url": "http://localhost:8080/",
+    "os": [
+      "linux",
+      "macOS"
+    ],
+    "timeoutMinutes": 15
+  },
+  "timeoutMinutes": 60
+}

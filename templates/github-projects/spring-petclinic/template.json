@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "spring-petclinic",
+  "displayName": "Spring PetClinic – local development",
+  "description": "Run Spring PetClinic, the classic Spring Boot sample app, on your computer, with Java installed for you and the code ready to explore.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "spring-boot",
+    "java",
+    "maven",
+    "sdkman",
+    "sample-app"
+  ],
+  "changelog": "First version.",
+  "documentId": "e27c6a84-7c6e-41f0-889d-f7945c9c25bc"
+}

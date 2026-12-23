@@ -48,6 +48,7 @@ export const DEPENDENCIES = [
   'rbenv',
   'goenv',
   'jenv',
+  'sdkman',
   'gcc',
   'llvm',
   'cmake',

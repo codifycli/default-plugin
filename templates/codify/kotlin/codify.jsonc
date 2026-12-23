@@ -1,0 +1,139 @@
+// ### Kotlin
+//
+// Java, Kotlin and a build tool from SDKMAN, with an optional code editor, AI coding agent, Git setup and Gradle
+// aliases.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "buildTool",
+    "valueType": "enum",
+    "label": "Which build tool do you want?",
+    "description": "Gradle is what most Kotlin projects and every Android app use, and its Kotlin build scripts (build.gradle.kts) are written in Kotlin too. Maven is common in older Java shops. Projects with a gradlew or mvnw wrapper download their own build tool, so None works for those.",
+    "options": ["Gradle (recommended)", "Maven", "Gradle and Maven", "None"],
+    "default": "Gradle (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. IntelliJ IDEA is made by JetBrains, the company behind Kotlin, and has the best Kotlin support (a large download). VS Code is free and gets the Kotlin extension. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "IntelliJ IDEA", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "gw runs the project's Gradle wrapper (./gradlew), gwb builds, gwr runs the app and gwt runs the tests.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Java, Kotlin and the build tool
+  // SDKMAN installs the JDK it recommends (Eclipse Temurin) and the newest Kotlin compiler into ~/.sdkman.
+  {
+    "type": "sdkman",
+    "candidates": ["java", "kotlin", "gradle"],
+    "when": { "buildTool": "Gradle (recommended)" }
+  },
+  {
+    "type": "sdkman",
+    "candidates": ["java", "kotlin", "maven"],
+    "when": { "buildTool": "Maven" }
+  },
+  {
+    "type": "sdkman",
+    "candidates": ["java", "kotlin", "gradle", "maven"],
+    "when": { "buildTool": "Gradle and Maven" }
+  },
+  {
+    "type": "sdkman",
+    "candidates": ["java", "kotlin"],
+    "when": { "buildTool": "None" }
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["fwcd.kotlin", "vscjava.vscode-gradle"], "dependsOn": ["sdkman"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["fwcd.kotlin", "vscjava.vscode-gradle"], "dependsOn": ["sdkman"], "when": { "editor": "Cursor" } },
+  { "type": "intellij-idea", "dependsOn": ["sdkman"], "when": { "editor": "IntelliJ IDEA" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "gw", "value": "./gradlew" },
+      { "alias": "gwb", "value": "./gradlew build" },
+      { "alias": "gwr", "value": "./gradlew run" },
+      { "alias": "gwt", "value": "./gradlew test" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "kotlin-gradle",
+    "level": "success",
+    "title": "Kotlin is ready, no coffee beans spilled",
+    "message": "Java, Kotlin and Gradle live in `~/.sdkman`. Open a new terminal and start a project:\n  `mkdir hello && cd hello && gradle init --type kotlin-application --dsl kotlin`\n  `./gradlew run`\n\nTry Kotlin on its own with `kotlinc` (an interactive prompt), and see what else SDKMAN can install with `sdk list`.",
+    "when": { "buildTool": ["Gradle (recommended)", "Gradle and Maven"] }
+  },
+  {
+    "type": "notice",
+    "name": "kotlin-maven",
+    "level": "success",
+    "title": "Kotlin is ready, no coffee beans spilled",
+    "message": "Java, Kotlin and Maven live in `~/.sdkman`. Open a new terminal and start a project from JetBrains' Kotlin archetype:\n  `mvn archetype:generate -DarchetypeGroupId=org.jetbrains.kotlin -DarchetypeArtifactId=kotlin-archetype-jvm -DgroupId=com.example -DartifactId=hello -DinteractiveMode=false`\n\nTry Kotlin on its own with `kotlinc` (an interactive prompt), and see what else SDKMAN can install with `sdk list`.",
+    "when": { "buildTool": "Maven" }
+  },
+  {
+    "type": "notice",
+    "name": "kotlin-only",
+    "level": "success",
+    "title": "Kotlin is ready, no coffee beans spilled",
+    "message": "Java and Kotlin live in `~/.sdkman`. Open a new terminal, write `fun main() = println(\"Hi\")` to `hello.kt`, then:\n  `kotlinc hello.kt -include-runtime -d hello.jar && java -jar hello.jar`\n\nProjects with a `gradlew` or `mvnw` wrapper bring their own build tool.",
+    "when": { "buildTool": "None" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

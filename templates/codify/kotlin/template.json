@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "kotlin",
+  "displayName": "Kotlin development",
+  "description": "Write and run Kotlin on your computer, with Java and your build tool installed and kept up to date by SDKMAN.",
+  "version": "1.0.0",
+  "category": "languages",
+  "tags": [
+    "kotlin",
+    "java",
+    "jvm",
+    "gradle",
+    "sdkman"
+  ],
+  "changelog": "First version.",
+  "documentId": "9badbaa0-5529-433f-9734-51329718ba5a"
+}
