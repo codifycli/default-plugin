@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "shell-history",
+  "displayName": "Search every command you've ever run (Atuin)",
+  "description": "Press Ctrl-R or the up arrow to search every command you've run, with where and when, and keep the same history on all your computers.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "atuin",
+    "history",
+    "terminal",
+    "shell",
+    "productivity"
+  ],
+  "changelog": "First version.",
+  "documentId": "a65788d2-8918-4a31-874f-1f11527ec1a6"
+}
