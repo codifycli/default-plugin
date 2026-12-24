@@ -1,0 +1,60 @@
+// ### Search every command you've ever run (Atuin)
+//
+// Installs Atuin, which keeps your shell history in a database and opens a full screen search of it on Ctrl-R (and
+// the up arrow, if you like), with the folder, time and result of every command. Your old history is imported.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "upArrow",
+    "valueType": "boolean",
+    "label": "Open the search with the up arrow too? (recommended)",
+    "description": "The up arrow opens Atuin's search with the commands you ran, newest first. Turn it off to keep the shell's own up arrow and use Ctrl-R for the search.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "enterRuns",
+    "valueType": "boolean",
+    "label": "Run a command as soon as you pick it? (recommended)",
+    "description": "Enter runs the command you picked and Tab puts it on the prompt to edit. Turn it off if you'd rather check every command before it runs: then Enter puts it on the prompt too.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "importHistory",
+    "valueType": "boolean",
+    "label": "Import the history your shell already has? (recommended)",
+    "description": "Copies your ~/.zsh_history or ~/.bash_history into Atuin, so the commands you ran before today show up in the search.",
+    "default": true
+  },
+
+  // ### Atuin
+  {
+    "type": "atuin",
+    "shellHook": true,
+    "importHistory": "${{ importHistory }}",
+    "settings": {
+      "bind_up_arrow": "${{ upArrow }}",
+      "enter_accept": "${{ enterRuns }}",
+      "style": "compact",
+      "show_preview": true
+    }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "atuin-ready",
+    "level": "success",
+    "title": "Your history has a search engine now",
+    "message": "Open a new terminal and press Ctrl-R, then type any part of a command you ran. Ctrl-R again switches between every command, this computer, this terminal and this folder. `atuin stats` shows what you type most."
+  },
+  {
+    "type": "notice",
+    "name": "atuin-sync",
+    "level": "info",
+    "title": "Want the same history on your other computers?",
+    "message": "Run `atuin register` to make a free account (or `atuin login` on your second computer). Atuin encrypts your history before it leaves the machine and syncs it in the background."
+  }
+]

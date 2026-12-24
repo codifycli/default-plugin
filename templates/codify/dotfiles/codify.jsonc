@@ -1,0 +1,65 @@
+// ### Bring your dotfiles to this computer (chezmoi)
+//
+// Installs chezmoi, clones your dotfiles repository and writes your shell, Git and editor settings into your home
+// folder. For a private repository it logs you in to GitHub and adds an SSH key first, so the clone just works.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "dotfilesRepo",
+    "valueType": "text",
+    "label": "Your dotfiles repository",
+    "description": "Your GitHub user name if the repository is github.com/<you>/dotfiles, or <you>/<repo>, gitlab.com/<you>/<repo> or the full URL. Ex: octocat"
+  },
+  {
+    "type": "variable",
+    "name": "privateRepo",
+    "valueType": "boolean",
+    "label": "Is the repository private?",
+    "description": "A private repository is cloned over SSH. Codify sets up Git, logs you in to GitHub in the browser and adds an SSH key to your account first. Leave it off for a public repository: it is cloned over HTTPS and needs no login.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "applyNow",
+    "valueType": "boolean",
+    "label": "Write the dotfiles into your home folder right away? (recommended)",
+    "description": "chezmoi asks before it overwrites a file that is already there and differs. Turn it off to only clone the repository and look at the changes with chezmoi diff first.",
+    "default": true
+  },
+
+  // ### Git and GitHub (private repositories)
+  // Creates the SSH key and adds it to your GitHub account, so chezmoi can clone over SSH.
+  {
+    "type": "template",
+    "source": "@codify/github",
+    "variables": { "cloneRepo": false },
+    "when": { "privateRepo": true }
+  },
+
+  // ### Dotfiles
+  {
+    "type": "chezmoi",
+    "repository": "${{ dotfilesRepo }}",
+    "ssh": "${{ privateRepo }}",
+    "apply": "${{ applyNow }}"
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "dotfiles-applied",
+    "level": "success",
+    "title": "Home sweet home folder",
+    "message": "Your dotfiles are in place. Open a new terminal to pick up your shell settings.\n\n`chezmoi update` pulls and applies new changes from the repository, `chezmoi add ~/.zshrc` starts tracking another file, and `chezmoi cd` opens the repository to commit and push.",
+    "when": { "applyNow": true }
+  },
+  {
+    "type": "notice",
+    "name": "dotfiles-cloned",
+    "level": "success",
+    "title": "Dotfiles cloned, nothing touched yet",
+    "message": "chezmoi cloned your repository into `~/.local/share/chezmoi`. Run `chezmoi diff` to see what it would change in your home folder, then `chezmoi apply` to write it.",
+    "when": { "applyNow": false }
+  }
+]

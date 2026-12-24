@@ -102,6 +102,8 @@ import { DotnetResource } from './resources/dotnet/dotnet.js';
 import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
 import { ZoxideResource } from './resources/zoxide/zoxide.js';
+import { AtuinResource } from './resources/atuin/atuin.js';
+import { ChezmoiResource } from './resources/chezmoi/chezmoi.js';
 import { OnePasswordCliResource } from './resources/onepassword-cli/onepassword-cli.js';
 import { SdkmanResource } from './resources/sdkman/sdkman.js';
 import { NeovimResource } from './resources/neovim/neovim.js';
@@ -353,6 +355,8 @@ export function createResources(): Resource<any>[] {
     new StarshipResource(),
     new FzfResource(),
     new ZoxideResource(),
+    new AtuinResource(),
+    new ChezmoiResource(),
     new OnePasswordCliResource(),
     new SdkmanResource(),
     new DotnetResource(),
