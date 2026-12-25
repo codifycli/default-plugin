@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "kitty",
+  "displayName": "kitty terminal, set up",
+  "description": "Switch to kitty, a fast terminal for Mac and Linux, with a color theme, a readable Nerd Font and an optional Starship prompt.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": ["kitty", "terminal", "theme", "nerd-fonts", "starship"],
+  "changelog": "First version.",
+  "documentId": "c95e1c98-da89-4762-95df-617e50ca4647"
+}
