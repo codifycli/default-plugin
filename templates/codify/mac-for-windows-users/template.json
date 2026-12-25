@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "mac-for-windows-users",
+  "displayName": "Make a Mac feel like Windows",
+  "description": "Moving from Windows? Snap windows to the screen edges, switch windows with Alt+Tab, and scroll and copy the way your hands expect.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": ["macos", "windows", "window-snapping", "rectangle", "alt-tab"],
+  "changelog": "First version.",
+  "documentId": "ac745be9-aad9-49a5-a2a9-7623ea1d5b30"
+}
