@@ -68,6 +68,8 @@ import { RedisResource } from './resources/redis/redis.js';
 import { MongoDbResource } from './resources/mongodb/mongodb.js';
 import { Iterm2Resource } from './resources/iterm2/iterm2.js';
 import { KittyResource } from './resources/kitty/kitty.js';
+import { GhosttyResource } from './resources/ghostty/ghostty.js';
+import { AntigravityCliResource } from './resources/antigravity-cli/antigravity-cli.js';
 import { RectangleResource } from './resources/rectangle/rectangle.js';
 import { UnzipResource } from './resources/unzip/unzip.js';
 import { ValkeyResource } from './resources/valkey/valkey.js';
@@ -242,6 +244,7 @@ export function createResources(): Resource<any>[] {
     new MongoDbResource(),
     new Iterm2Resource(),
     new KittyResource(),
+    new GhosttyResource(),
     new RectangleResource(),
     new ValkeyResource(),
     new CursorResource(),
@@ -331,6 +334,7 @@ export function createResources(): Resource<any>[] {
     new OpenClawResource(),
     new HermesAgentResource(),
     new OpenCodeResource(),
+    new AntigravityCliResource(),
     new LmStudioResource(),
     new RustResource(),
     new GccResource(),

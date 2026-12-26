@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "ghostty",
+  "displayName": "Ghostty terminal, set up",
+  "description": "Switch to Ghostty, the fast terminal for Mac and Linux, with a color theme, a Nerd Font, a drop down terminal on Macs and an optional Starship prompt.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": ["ghostty", "terminal", "theme", "nerd-fonts", "quick-terminal"],
+  "changelog": "First version.",
+  "documentId": "957afb21-4482-4cc5-879b-b5d585eed2ed"
+}
