@@ -56,7 +56,9 @@ describe('antigravity-cli resource integration tests', { timeout: 900_000 }, () 
         validateModify: async () => {
           const mcp = await readJson(MCP_FILE);
           expect(mcp.mcpServers.remote).toEqual({ serverUrl: 'https://mcp.example.com/mcp/' });
-          expect(mcp.mcpServers.playwright).toBeUndefined();
+          // Without state Codify only manages what the config declares: a server the first config had and this one
+          // doesn't is no longer managed, so it stays (the README's "servers you added yourself stay")
+          expect(mcp.mcpServers.playwright).toEqual({ command: 'npx', args: ['-y', '@playwright/mcp@latest'] });
           expect(mcp.mcpServers.mine).toEqual({ command: 'my-server' });
 
           const settings = await readJson(SETTINGS_FILE);
