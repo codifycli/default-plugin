@@ -53,7 +53,7 @@ Ghostty reads the file when it starts. To apply changes to windows that are alre
 
 ## Destroying
 
-Destroying removes Codify's block from the config file (and the file, when nothing else was in it). On macOS it uninstalls the Homebrew cask, and a Ghostty you dragged into Applications yourself stays. On Linux it removes the snap or the package, and on Fedora the COPR repository.
+Destroying removes Codify's block from the config file (and the file, when nothing else was in it). On macOS it uninstalls the Homebrew cask. Homebrew's cleanup for Ghostty would also throw away `~/.config/ghostty` and `~/Library/Application Support/com.mitchellh.ghostty`, so Codify moves them aside while it runs and puts them back: your own settings stay. A Ghostty you dragged into Applications yourself stays too. On Linux it removes the snap or the package, and on Fedora the COPR repository.
 
 ## Notes
 

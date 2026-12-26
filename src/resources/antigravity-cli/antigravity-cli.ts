@@ -129,8 +129,8 @@ export class AntigravityCliResource extends Resource<AntigravityCliConfig> {
     const binDir = path.dirname(binaryPath());
     await fs.mkdir(binDir, { recursive: true });
 
-    // --skip-path: Codify adds ~/.local/bin to PATH itself, with the same line other resources use
-    await runInstallScript(INSTALL_SCRIPT_URL, { shell: 'bash', args: ['--skip-path'], interactive: true });
+    // The script only takes --dir. Codify also adds ~/.local/bin to PATH itself, with the same line other resources use
+    await runInstallScript(INSTALL_SCRIPT_URL, { shell: 'bash', args: ['--dir', binDir], interactive: true });
 
     await FileUtils.addPathToShellRc(binDir, false);
     process.env.PATH = `${binDir}:${process.env.PATH ?? ''}`;

@@ -10,7 +10,7 @@ An agent works better with a few extra tools. MCP servers are small add-ons that
 
 3. **Installs the Antigravity CLI** with Google's install script, which puts `agy` in `~/.local/bin` (`~` is your home folder). Codify adds that folder to your PATH in `~/.zshrc` or `~/.bashrc`.
    ```bash
-   curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --skip-path
+   curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir ~/.local/bin
    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
    ```
 

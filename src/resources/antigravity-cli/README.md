@@ -6,10 +6,10 @@ This resource installs the CLI and manages two of its files: the CLI's settings 
 
 ## How it works
 
-Codify runs Google's install script on macOS and Linux, which puts the `agy` binary in `~/.local/bin`. Codify passes `--skip-path` and adds `~/.local/bin` to your PATH itself, in your shell's startup file. By hand:
+Codify runs Google's install script on macOS and Linux and tells it to put the `agy` binary in `~/.local/bin`. Codify also adds `~/.local/bin` to your PATH in your shell's startup file, so `agy` is found in new terminals. By hand:
 
 ```bash
-curl -fsSL https://antigravity.google/cli/install.sh | bash
+curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir ~/.local/bin
 ```
 
 `mcpServers` is merged into `~/.gemini/config/mcp_config.json`, the file the CLI and the desktop app both read. A server that runs on your computer has a `command` (with `args`, `env` and `cwd`), a remote one a `serverUrl` (with `headers`). Remote servers have to speak MCP's Streamable HTTP transport. Servers you added yourself, with `agy mcp add` or by editing the file, stay. If you still have the older `~/.gemini/antigravity-cli/mcp_config.json` and no new one, Codify writes to the old file.

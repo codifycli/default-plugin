@@ -19,6 +19,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { FileUtils } from '../../utils/file-utils.js';
+import { keepingPaths } from '../../utils/keep-paths.js';
 import {
   FEDORA_COPR,
   GhosttySettings,
@@ -254,7 +255,15 @@ async function installLinux(): Promise<void> {
 }
 
 async function uninstallMacOS(): Promise<void> {
-  const uninstalled = await Utils.uninstallViaPkgMgr('ghostty', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW);
+  // The cask's zap trashes ~/.config/ghostty and Application Support, where the user's own settings live
+  const home = os.homedir();
+  const keep = [
+    path.join(process.env.XDG_CONFIG_HOME || path.join(home, '.config'), 'ghostty'),
+    path.join(home, '.config', 'ghostty'),
+    path.join(home, 'Library', 'Application Support', 'com.mitchellh.ghostty'),
+  ];
+  const uninstalled = await keepingPaths([...new Set(keep)], () =>
+    Utils.uninstallViaPkgMgr('ghostty', { [PackageManager.BREW]: { cask: true } }, PackageManager.BREW));
   const app = MACOS_APP_PATHS.find((p) => fsSync.existsSync(p));
   if (!uninstalled && app) {
     Utils.log(`Leaving ${app}: it wasn't installed with Homebrew. Drag it to the Trash to remove it.`);
