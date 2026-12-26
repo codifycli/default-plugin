@@ -1,0 +1,6 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": { "docs": true, "browserTools": false, "setUpGit": false },
+  "check": { "all": "agy --version && grep -q context7 ~/.gemini/config/mcp_config.json" },
+  "timeoutMinutes": 30
+}

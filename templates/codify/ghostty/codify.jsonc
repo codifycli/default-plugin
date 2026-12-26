@@ -1,0 +1,146 @@
+// ### Ghostty terminal, set up
+//
+// Ghostty, the fast terminal app for macOS and Linux, with a color theme, a Nerd Font at the size you pick and a few
+// settings that make it nicer to use. On a Mac it can also drop down from the top of the screen with a shortcut, and
+// the optional Starship prompt shows off the font's icons.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "theme",
+    "valueType": "enum",
+    "label": "Which color theme do you want?",
+    "description": "Catppuccin Mocha (the default) is soft pastels on a dark background. Dracula is dark with bright pinks and greens. Gruvbox Dark is warm and earthy. Nord is cool blues and grays. Ghostty has a few hundred more built in: run ghostty +list-themes later to browse them.",
+    "options": ["Catppuccin Mocha", "Dracula", "Gruvbox Dark", "Nord"],
+    "default": "Catppuccin Mocha"
+  },
+  {
+    "type": "variable",
+    "name": "font",
+    "valueType": "enum",
+    "label": "Which font do you want in Ghostty?",
+    "description": "JetBrains Mono Nerd Font is Ghostty's own default font with icons added, which prompts like Starship use. Pick None to keep plain JetBrains Mono.",
+    "options": ["JetBrains Mono (recommended)", "None"],
+    "default": "JetBrains Mono (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "fontSize",
+    "valueType": "number",
+    "label": "Font size",
+    "description": "In points. 14 is easy on the eyes on most screens.",
+    "default": 14
+  },
+  {
+    "type": "variable",
+    "name": "quickTerminal",
+    "valueType": "boolean",
+    "label": "Open a drop down terminal from anywhere with Cmd+`? (macOS only)",
+    "description": "Ghostty's quick terminal slides down from the top of the screen, whatever app you're in, and hides again with the same keys. macOS asks you to give Ghostty Accessibility access for the shortcut. Ignored on Linux.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "prompt",
+    "valueType": "enum",
+    "label": "Give your prompt a makeover with Starship?",
+    "description": "Starship shows the folder, git branch and language versions in your prompt. With the Nerd Font it uses the Tokyo Night look and its icons, without it a plain text look. Keep my prompt changes nothing in your shell.",
+    "options": ["Starship (recommended)", "Keep my prompt"],
+    "default": "Starship (recommended)"
+  },
+
+  // ### Font
+  { "type": "nerd-fonts", "fonts": ["JetBrainsMono"], "when": { "font": "JetBrains Mono (recommended)" } },
+
+  // ### Ghostty
+  // Padding around the text, a bar cursor, the mouse pointer hidden while you type, and selected text copied right away.
+  // One block per combination of answers: the font and the Mac-only quick terminal shortcut change what's written.
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "extraConfig": "keybind = global:cmd+grave_accent=toggle_quick_terminal",
+    "dependsOn": ["nerd-fonts"],
+    "os": ["macOS"],
+    "when": {"font": "JetBrains Mono (recommended)", "quickTerminal": true}
+  },
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "dependsOn": ["nerd-fonts"],
+    "os": ["macOS"],
+    "when": {"font": "JetBrains Mono (recommended)", "quickTerminal": false}
+  },
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "extraConfig": "keybind = global:cmd+grave_accent=toggle_quick_terminal",
+    "os": ["macOS"],
+    "when": {"font": "None", "quickTerminal": true}
+  },
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "os": ["macOS"],
+    "when": {"font": "None", "quickTerminal": false}
+  },
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "dependsOn": ["nerd-fonts"],
+    "os": ["linux"],
+    "when": {"font": "JetBrains Mono (recommended)"}
+  },
+  {
+    "type": "ghostty",
+    "theme": "${{ theme }}",
+    "fontSize": "${{ fontSize }}",
+    "settings": {"window-padding-x": "8", "window-padding-y": "6", "cursor-style": "bar", "mouse-hide-while-typing": "true", "copy-on-select": "clipboard"},
+    "os": ["linux"],
+    "when": {"font": "None"}
+  },
+
+  // ### Prompt (optional)
+  { "type": "starship", "preset": "tokyo-night", "when": { "prompt": "Starship (recommended)", "font": "JetBrains Mono (recommended)" } },
+  { "type": "starship", "preset": "plain-text-symbols", "when": { "prompt": "Starship (recommended)", "font": "None" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ghostty-ready",
+    "level": "success",
+    "title": "Boo! Ghostty is ready",
+    "message": "Open Ghostty from Applications. Cmd+T opens a tab and Cmd+D splits the window. Your settings are in a marked block at the end of `~/.config/ghostty/config`, and `ghostty +list-themes` shows the other themes.",
+    "os": ["macOS"],
+    "when": { "quickTerminal": false }
+  },
+  {
+    "type": "notice",
+    "name": "ghostty-ready-linux",
+    "level": "success",
+    "title": "Boo! Ghostty is ready",
+    "message": "Open Ghostty from your app launcher. Ctrl+Shift+T opens a tab and Ctrl+Shift+O splits the window. Your settings are in a marked block at the end of `~/.config/ghostty/config`, and `ghostty +list-themes` shows the other themes.",
+    "os": ["linux"]
+  },
+  {
+    "type": "notice",
+    "name": "ghostty-quick-terminal",
+    "level": "success",
+    "title": "Boo! Ghostty is ready",
+    "message": "Open Ghostty from Applications once and allow it under System Settings > Privacy & Security > Accessibility. After that, Cmd+` drops a terminal down from the top of the screen in any app. Your settings are in a marked block at the end of `~/.config/ghostty/config`.",
+    "os": ["macOS"],
+    "when": { "quickTerminal": true }
+  }
+]
