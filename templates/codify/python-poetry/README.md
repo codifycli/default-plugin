@@ -1,10 +1,10 @@
-Python is one of the most popular programming languages, used for websites, scripts, data work and AI. Almost every project uses packages, code other people wrote that you download from PyPI. Poetry is the tool many Python projects use to manage them. You list what the project needs in `pyproject.toml`, Poetry picks versions that work together and writes them to `poetry.lock`, and everyone who runs `poetry install` gets exactly the same set. Each project gets its own virtual environment, a private folder of packages, so two projects can need different versions of the same package without trouble.
+Python is one of the most popular programming languages. It's used for websites, scripts, data work and AI. Almost every project uses packages: code other people wrote that you download from PyPI. Many Python projects use Poetry to manage packages. The project lists what it needs in `pyproject.toml`, Poetry picks versions that work together and writes them to `poetry.lock`, and anyone who runs `poetry install` gets exactly the same set. Poetry also creates a virtual environment for each project: a private folder of packages, so two projects can need different versions of the same package without trouble.
 
-This template installs Python and Poetry and sets Poetry up the way most people end up wanting it. It also asks about Git and GitHub, a code editor, an AI coding agent and shell aliases, all optional.
+The template installs Python and Poetry, and sets up Poetry the way most people end up wanting it. It also asks about Git and GitHub, a code editor, an AI coding agent and shell aliases, all optional.
 
 ### What it does
 
-1. **Sets up Git and GitHub** if you said yes, with the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template. It asks for your name and email, adds an SSH key to your GitHub account and can download one of your projects. When that project has a `poetry.lock`, `poetry install` runs in it once Poetry is installed.
+1. **Sets up Git and GitHub** if you said yes, using the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template. It asks for your name and email, adds an SSH key to your GitHub account and can download one of your projects. If that project has a `poetry.lock`, `poetry install` runs in it once Poetry is installed.
 
 2. **Installs Python with pyenv.** pyenv lets you keep several Python versions side by side. Codify installs it with its install script, adds three lines to your shell startup file (`~/.zshrc` or `~/.bashrc`) and builds the newest Python release, which then runs when you type `python`. Building takes a few minutes, and Codify first installs the libraries Python needs (with Homebrew on a Mac and your package manager on Linux).
    ```bash
@@ -13,7 +13,7 @@ This template installs Python and Poetry and sets Poetry up the way most people 
    pyenv global 3.14
    ```
 
-3. **Installs pipx and Poetry.** Poetry's own docs recommend pipx, which gives Poetry a private environment of its own so no project can break it. Both commands end up in `~/.local/bin` (`~` is your home folder). On a Mac pipx comes from Homebrew; on Linux from your package manager.
+3. **Installs pipx and Poetry.** Poetry's own docs recommend pipx, which gives Poetry a private environment of its own so no project can break it. Both commands end up in `~/.local/bin` (`~` is your home folder). On a Mac pipx comes from Homebrew. On Linux it comes from your package manager.
    ```bash
    pipx install poetry
    ```
@@ -38,8 +38,8 @@ This template installs Python and Poetry and sets Poetry up the way most people 
 
 8. **Adds shell aliases** if you said yes: `poi` for `poetry install`, `poa` for `poetry add`, `por` for `poetry run` and `pot` for `poetry run pytest`.
 
-Once it's done, open a new terminal and try `poetry new my-app`, then `poetry add requests` inside it.
+When it finishes, open a new terminal and try `poetry new my-app`, then `poetry add requests` inside it.
 
 ### Uninstalling
 
-`codify uninstall @codify/python-poetry` unsets `virtualenvs.in-project`, removes the two plugins and Poetry, removes pyenv along with every Python it built (the whole `~/.pyenv` folder) and takes its lines out of your shell startup file. pipx, your editor and the AI agent are removed if the template installed them. Your projects and their `.venv` folders stay, but a `.venv` made with pyenv's Python stops working once that Python is gone: delete it and run `poetry install` again after installing Python another way.
+Running `codify uninstall @codify/python-poetry` unsets `virtualenvs.in-project`, removes the two plugins and Poetry, removes pyenv and every Python it built (the whole `~/.pyenv` folder) and removes its lines from your shell startup file. If the template installed pipx, your editor or the AI agent, it removes those too. Your projects and their `.venv` folders stay, but a `.venv` built with pyenv's Python stops working once that Python is gone: delete it and run `poetry install` again after installing Python another way.
