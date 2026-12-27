@@ -1,6 +1,6 @@
 # lazygit
 
-Git is the program that tracks changes to your code. Its commands are powerful but hard to remember: staging part of a file, rewording an old commit or untangling a merge conflict each take a different incantation. [lazygit](https://github.com/jesseduffield/lazygit) puts Git in a full screen view inside your terminal. Your changed files, branches, commits and stashes sit in panels next to each other, and single keys do the work: space stages a file or a single line, `c` commits, `P` pushes, `i` starts an interactive rebase. It's one of the most popular Git tools on GitHub, and people who never got comfortable with Git on the command line often find it the easiest way in.
+Git is the program that tracks changes to your code. It's powerful, but its commands are hard to remember: staging part of a file, rewording an old commit or untangling a merge conflict each require a different incantation. [lazygit](https://github.com/jesseduffield/lazygit) gives you a full screen view of Git inside your terminal, with your changed files, branches, commits and stashes in panels next to each other. Single keys let you do the work: space stages a file or a single line, `c` commits, `P` pushes, `i` starts an interactive rebase. It's one of the most popular Git tools on GitHub, and for people who never got comfortable with Git on the command line it's often the easiest way in.
 
 This resource installs lazygit and merges your settings into its `config.yml`.
 
@@ -17,7 +17,7 @@ This resource installs lazygit and merges your settings into its `config.yml`.
 }
 ```
 
-How lazygit is installed depends on the system:
+Installation depends on your system:
 
 | System | Command |
 |---|---|
@@ -25,7 +25,7 @@ How lazygit is installed depends on the system:
 | Arch, Manjaro, EndeavourOS | `sudo pacman -S lazygit` |
 | Debian, Ubuntu, Fedora and the rest | The newest release archive from [GitHub](https://github.com/jesseduffield/lazygit/releases), unpacked into `/usr/local/bin/lazygit` |
 
-Most Debian, Ubuntu and Fedora releases don't package lazygit yet, which is why lazygit's own README tells you to download the release there. By hand that is:
+For most Debian, Ubuntu and Fedora releases lazygit is not packaged, so the lazygit README tells you to download the release there. By hand that is:
 
 ```bash
 curl -Lo lazygit.tar.gz https://github.com/jesseduffield/lazygit/releases/download/v0.57.0/lazygit_0.57.0_linux_x86_64.tar.gz
@@ -33,9 +33,9 @@ tar -xzf lazygit.tar.gz lazygit
 sudo install -m 755 lazygit /usr/local/bin/lazygit
 ```
 
-Codify finds the version number from the latest release page. If `lazygit` already runs in your terminal, Codify doesn't install it again and only writes the settings.
+Codify reads the latest release page to get the version number. If `lazygit` already runs in your terminal, it does not reinstall it, and just writes the settings.
 
-`config` is written in the same shape as lazygit's [config file](https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md). Codify asks `lazygit --print-config-dir` where that file lives: `~/.config/lazygit/config.yml` on Linux, `~/Library/Application Support/lazygit/config.yml` on a Mac, or under `$XDG_CONFIG_HOME` when you set it. The settings are merged in, so your comments and the settings you didn't list stay as they are. The config above writes:
+`config` is shaped like lazygit's [config file](https://github.com/jesseduffield/lazygit/blob/master/docs/Config.md). Codify finds that file by running `lazygit --print-config-dir`, which resolves to `~/.config/lazygit/config.yml` on Linux, `~/Library/Application Support/lazygit/config.yml` on a Mac, or under `$XDG_CONFIG_HOME` if you set it. It merges in the settings, leaving your comments and the settings you didn't list alone. The config above writes:
 
 ```yaml
 gui:
@@ -47,7 +47,7 @@ git:
   autoFetch: false
 ```
 
-Only the settings in your config are compared on the next plan. A setting you take out of the config stops being managed and stays in the file as it is. Lists (like `customCommands`) are written as a whole.
+The next plan only compares the settings in your config. If you take a setting out of your config, it's no longer managed and is left in the file as it is. Lists (like `customCommands`) are written as a whole.
 
 A few settings worth knowing:
 
@@ -57,7 +57,7 @@ A few settings worth knowing:
 
 ## Destroying
 
-Codify removes the settings in your config from `config.yml` (and the file itself if nothing else is left in it), then uninstalls lazygit with Homebrew on a Mac and pacman on Arch, or deletes `/usr/local/bin/lazygit`. A lazygit that your package manager or `go install` put somewhere else is left alone, and Codify tells you where it is.
+Codify removes the settings in your config from `config.yml` (and the file itself if nothing else is left in it), then uninstalls lazygit with Homebrew on a Mac and pacman on Arch, or deletes `/usr/local/bin/lazygit`. If lazygit was installed somewhere else by your package manager or `go install`, it is left alone and Codify tells you where it is.
 
 ## Notes
 
