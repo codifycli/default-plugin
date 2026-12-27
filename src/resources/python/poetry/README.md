@@ -34,13 +34,13 @@ poetry config virtualenvs.in-project true
 poetry config installer.max-workers 4
 ```
 
-The names are the ones `poetry config --list` shows. Only the settings you list are read back and compared, and taking one out of the list runs `poetry config <name> --unset`, which puts Poetry's default back. The most popular one is `virtualenvs.in-project`: Poetry then keeps each project's environment in a `.venv` folder next to `pyproject.toml`, where VS Code, PyCharm and Cursor pick it up without any setup. Passwords and tokens for package indexes (`http-basic.*`, `pypi-token.*`) can't go here: set them with `poetry config` yourself so they end up in your keyring.
+The names are the ones `poetry config --list` shows. Only the settings you list are read back and compared. A setting you take out of the list stops being managed and keeps its value; destroying the resource runs `poetry config <name> --unset` for the ones still in your config, which puts Poetry's defaults back. The most popular one is `virtualenvs.in-project`: Poetry then keeps each project's environment in a `.venv` folder next to `pyproject.toml`, where VS Code, PyCharm and Cursor pick it up without any setup. Passwords and tokens for package indexes (`http-basic.*`, `pypi-token.*`) can't go here: set them with `poetry config` yourself so they end up in your keyring.
 
 Plugins go into Poetry's environment with `pipx inject poetry <plugin>` (or `poetry self add <plugin>` for a Poetry that pipx didn't install), and Codify reads them back from `poetry self show plugins`. Poetry 2 took two commands people used a lot out of Poetry itself and into plugins: `poetry shell` is now `poetry-plugin-shell` and `poetry export` (for a `requirements.txt`) is `poetry-plugin-export`.
 
 ## Destroying
 
-Codify unsets the settings it manages, removes the plugins in your config and runs `pipx uninstall poetry`. Your projects, their `pyproject.toml` and `poetry.lock` files and their `.venv` folders aren't touched. A Poetry that pipx didn't install is left where it is, and Codify tells you so.
+Codify unsets the settings in your config, removes the plugins in your config and runs `pipx uninstall poetry`. Your projects, their `pyproject.toml` and `poetry.lock` files and their `.venv` folders aren't touched. A Poetry that pipx didn't install is left where it is, and Codify tells you so.
 
 ## Notes
 

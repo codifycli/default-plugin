@@ -47,7 +47,8 @@ describe('lazygit resource integration tests', () => {
 
           const contents = await fs.readFile(file, 'utf8');
           expect(contents).toContain('showFileTree: false');
-          expect(contents).not.toContain('editPreset');
+          // Taken out of the config: no longer managed, so it stays
+          expect(contents).toContain('editPreset: vscode');
           expect(contents).toContain('# my own settings');
           expect(contents).toContain('autoFetch: false');
         },

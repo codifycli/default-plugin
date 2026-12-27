@@ -47,7 +47,7 @@ git:
   autoFetch: false
 ```
 
-Only the settings in your config are compared on the next plan, and a setting you take out of the config is removed from the file. Lists (like `customCommands`) are written as a whole.
+Only the settings in your config are compared on the next plan. A setting you take out of the config stops being managed and stays in the file as it is. Lists (like `customCommands`) are written as a whole.
 
 A few settings worth knowing:
 
@@ -57,7 +57,7 @@ A few settings worth knowing:
 
 ## Destroying
 
-Codify removes the settings it wrote (and `config.yml` itself if nothing else is left in it), then uninstalls lazygit with Homebrew on a Mac and pacman on Arch, or deletes `/usr/local/bin/lazygit`. A lazygit that your package manager or `go install` put somewhere else is left alone, and Codify tells you where it is.
+Codify removes the settings in your config from `config.yml` (and the file itself if nothing else is left in it), then uninstalls lazygit with Homebrew on a Mac and pacman on Arch, or deletes `/usr/local/bin/lazygit`. A lazygit that your package manager or `go install` put somewhere else is left alone, and Codify tells you where it is.
 
 ## Notes
 

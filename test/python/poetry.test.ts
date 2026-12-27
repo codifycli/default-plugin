@@ -1,6 +1,8 @@
 import { SpawnStatus } from '@codifycli/plugin-core';
 import { PluginTester, testSpawn } from '@codifycli/plugin-test';
 import { ResourceOperation } from '@codifycli/schemas';
+import fs from 'node:fs/promises';
+import os from 'node:os';
 import * as path from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -8,8 +10,8 @@ describe('poetry resource integration tests', () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Installs Poetry with pipx, sets its config and adds plugins', { timeout: 600_000 }, async () => {
+    // GitHub's runners come with pipx (the CLI adds it from poetry's requires everywhere else)
     await PluginTester.fullTest(pluginPath, [
-      { type: 'pipx' },
       {
         type: 'poetry',
         config: {
@@ -30,7 +32,6 @@ describe('poetry resource integration tests', () => {
       },
       testModify: {
         modifiedConfigs: [
-          { type: 'pipx' },
           {
             type: 'poetry',
             config: {
@@ -40,10 +41,10 @@ describe('poetry resource integration tests', () => {
           },
         ],
         validateModify: async (plans) => {
-          expect(plans.find((p) => p.resourceType === 'poetry')).toMatchObject({ operation: ResourceOperation.MODIFY });
+          expect(plans[0]).toMatchObject({ operation: ResourceOperation.MODIFY });
 
-          // Taken out of the config: back to Poetry's default
-          expect((await testSpawn('poetry config installer.max-workers')).data.trim()).toBe('null');
+          // Taken out of the config: no longer managed, so it keeps its value
+          expect((await testSpawn('poetry config installer.max-workers')).data.trim()).toBe('4');
           expect((await testSpawn('poetry config virtualenvs.in-project')).data.trim()).toBe('true');
           expect((await testSpawn('poetry self show plugins')).data).toContain('poetry-plugin-shell');
         },
@@ -52,6 +53,10 @@ describe('poetry resource integration tests', () => {
         expect(await testSpawn('poetry --version')).toMatchObject({ status: SpawnStatus.ERROR });
       },
     });
+
+    // installer.max-workers wasn't managed any more, so destroy left it: clean up for the next run
+    await fs.rm(path.join(os.homedir(), 'Library', 'Application Support', 'pypoetry', 'config.toml'), { force: true });
+    await fs.rm(path.join(os.homedir(), '.config', 'pypoetry', 'config.toml'), { force: true });
   });
 
   afterAll(async () => {
