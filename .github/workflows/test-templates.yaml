@@ -48,8 +48,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     outputs:
-      matrix: ${{ steps.select.outputs.matrix }}
-      any: ${{ steps.select.outputs.any }}
+      linux: ${{ steps.select.outputs.linux }}
+      macos: ${{ steps.select.outputs.macos }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -78,20 +78,21 @@ jobs:
           if [ -n "$OS" ] && [ "$OS" != "both" ]; then args+=(--os "$OS"); fi
           matrix=$(npx tsx scripts/select-template-tests.ts "${args[@]}" "$TEMPLATES")
           echo "$matrix"
-          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
-          echo "any=$([ "$matrix" = "[]" ] && echo false || echo true)" >> "$GITHUB_OUTPUT"
+          # One list per system: the macOS jobs get their own max-parallel (see test-macos)
+          echo "linux=$(jq -c 'map(select(.os == "linux"))' <<< "$matrix")" >> "$GITHUB_OUTPUT"
+          echo "macos=$(jq -c 'map(select(.os == "macOS"))' <<< "$matrix")" >> "$GITHUB_OUTPUT"
 
-  test:
+  test-linux:
     needs: select
-    if: needs.select.outputs.any == 'true'
+    if: needs.select.outputs.linux != '[]'
     name: ${{ matrix.template }} (${{ matrix.os }})
     runs-on: ${{ matrix.runner }}
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(needs.select.outputs.matrix) }}
-    steps:
+        include: ${{ fromJSON(needs.select.outputs.linux) }}
+    steps: &test-steps
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -144,3 +145,19 @@ jobs:
           unset JAVA_HOME
           export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname $(command -v node))
           npx tsx scripts/test-template.ts "$TEMPLATE"
+
+  # The same steps on macOS, a few at a time. Hosted macOS runners are scarce: a macOS job that waits in the queue for
+  # about half an hour fails with "The job was not acquired by Runner", and 14 at once (with the other workflows' macOS
+  # jobs) waited that long most nights. Jobs held back by max-parallel aren't queued, so they don't time out.
+  test-macos:
+    needs: select
+    if: needs.select.outputs.macos != '[]'
+    name: ${{ matrix.template }} (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.macos) }}
+    steps: *test-steps
