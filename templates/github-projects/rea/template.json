@@ -3,7 +3,8 @@
   "name": "rea",
   "displayName": "REA – reverse engineering for coding agents",
   "description": "Install REA, the reverse-engineering agent toolkit: the `rea` CLI from npm, or a source checkout built on the Node version it pins.",
-  "version": "1.3.0",
+  "version": "1.3.1",
+  "changelog": "Clearer long description.",
   "category": "github-repos",
   "tags": [
     "reverse-engineering",

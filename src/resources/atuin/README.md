@@ -16,7 +16,7 @@ eval "$(atuin init zsh)"
 
 Immediately after install, `atuin import auto` imports your existing `~/.zsh_history` or `~/.bash_history` file into Atuin, so older commands are available for search from day one. If you want to start with an empty history, set `importHistory` to `false`. If there is no history file to import (for example on a fresh install), the import fails and only prints a message.
 
-Codify writes settings one by one with `atuin config set`, preserving comments in `config.toml` and validating each value. For settings in a table, use `table.name`:
+Codify writes `settings` one by one with `atuin config set`, preserving comments in `config.toml` and validating each value. For settings in a table, use `table.name`:
 
 ```json
 {

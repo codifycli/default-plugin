@@ -39,7 +39,7 @@ Extensions are commands not included with the CLI itself, for example `azure-dev
 
 If you're not signed in, `interactiveLogin` runs `az login`, which opens your browser. On a Linux machine without a desktop (e.g. a server or a VM accessed over SSH), Codify runs `az login --use-device-code` instead, which prints a code you can enter at `https://microsoft.com/devicelogin` from your phone or laptop. Newer versions of the CLI will prompt you to select a subscription, so watch the terminal. If `interactiveLogin` is set to `false`, you will not be signed out.
 
-`subscription` sets the subscription context with `az account set --subscription <name or id>` for any command that doesn't set `--subscription`. The subscription must be for a signed in account. If `interactiveLogin` is set, Codify will sign you in before running `az account set`, otherwise it will fail the apply with a message to run `az login`. You can list the subscriptions available to your account with `az account list --output table`.
+`subscription` sets the default subscription with `az account set --subscription <name or id>`, so every command without `--subscription` uses it. It needs a signed in account. With `interactiveLogin`, Codify signs you in first; without it, the apply stops and tells you to run `az login`. `az account list --output table` lists the subscriptions your account can use.
 
 ## Destroying
 

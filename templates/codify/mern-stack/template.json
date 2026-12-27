@@ -3,7 +3,7 @@
   "name": "mern-stack",
   "displayName": "MERN stack developer setup",
   "description": "Build apps with MongoDB, Express, React and Node.js: a real MongoDB server running on your computer, Node.js and an editor set up for it.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "web-development",
   "tags": [
     "mongodb",
@@ -12,6 +12,6 @@
     "express",
     "mern"
   ],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "59929bea-16de-4b6c-9f85-5f6986551816"
 }

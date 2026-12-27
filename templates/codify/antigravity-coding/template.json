@@ -3,9 +3,9 @@
   "name": "antigravity-coding",
   "displayName": "Google Antigravity CLI - Coding",
   "description": "Start coding with Google's Antigravity CLI, the agent that replaced the Gemini CLI, with current library docs and Chrome testing tools if you want them.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "ai-agents",
   "tags": ["antigravity", "gemini", "ai-agent", "mcp", "chrome-devtools"],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "988455cd-c013-4da0-9e96-b8af43813521"
 }
