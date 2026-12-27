@@ -1,10 +1,10 @@
-Deno is a program that runs JavaScript and TypeScript on your computer, outside the browser, the same job Node.js does. It was started by Node's original author, and it comes with the tools you'd otherwise install one by one: a formatter (`deno fmt`), a linter (`deno lint`) and a test runner (`deno test`). It runs `.ts` files without a build step, and a script can't read your files or reach the internet unless you allow it. Most npm packages work too.
+Deno is a program for running JavaScript and TypeScript on your computer, outside the browser (same job as Node.js). It's made by the original author of Node and includes a formatter (`deno fmt`), a linter (`deno lint`) and a test runner (`deno test`) so you don't have to install them separately. It can run `.ts` files without a build step, and scripts can't read your files or access the internet unless you give them permission. It also works with most npm packages.
 
-This template installs Deno and keeps it up to date. It asks whether you want Git and GitHub set up, a code editor that understands Deno, an AI coding agent and a few short shell aliases.
+This template installs and keeps Deno up to date and asks if you want to set up Git and GitHub, a Deno-aware code editor, an AI coding agent and a few short shell aliases.
 
 ### What it does
 
-1. **Sets up Git and GitHub**, if you asked for it, with the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template: your name and email on commits, the GitHub CLI and an SSH key on your GitHub account.
+1. **Sets up Git and GitHub**, if you asked for it, using the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template. This puts your name and email on commits and adds the GitHub CLI and an SSH key on your GitHub account.
 
 2. **Installs Deno** into `~/.deno/bin` (`~` is your home folder). Codify downloads the newest release for your computer from Deno's GitHub releases and unzips it there, which is what Deno's own install script does. Later applies upgrade it when a new release is out. By hand:
    ```bash
@@ -27,8 +27,8 @@ This template installs Deno and keeps it up to date. It asks whether you want Gi
 
 6. **Adds shell aliases**, if you wanted them: `dr` for `deno run`, `dw` for `deno run --watch`, `dt` for `deno task` and `dtest` for `deno test`.
 
-When it's done, start a project with `deno init my-app`, then `cd my-app` and `deno task dev`.
+Once it's done, you can create a project with `deno init my-app`, then `cd my-app` and `deno task dev`.
 
 ### Uninstalling
 
-`codify uninstall @codify/deno` deletes `~/.deno`, along with any commands you installed with `deno install -g`, and takes the Deno lines out of your shell startup file. Deno's cache of downloaded packages stays behind (`deno info` shows where it is). Your projects stay where they are.
+`codify uninstall @codify/deno` removes `~/.deno`, all commands installed with `deno install -g`, and the Deno lines from your shell startup file. The Deno package cache remains (see `deno info` for its location). Projects are untouched.

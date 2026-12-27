@@ -1,8 +1,8 @@
 # modifier-keys
 
-Modifier keys are the keys you hold down with another key: Control, Command, Option (Alt on a PC keyboard) and Shift. People who switch between a Mac and a Linux or Windows machine often swap Command and Control so that copy, paste and the rest of their shortcuts stay under the same finger. Others turn the rarely used Caps Lock into a second Control or Escape key, which is easier to reach from the home row, especially for Vim and Emacs users.
+Modifier keys are Control, Command, Option (Alt on a PC keyboard) and Shift, which you hold down with another key. People who use a Mac with a Linux or Windows machine often swap Control and Command, so copy, paste and other shortcuts use the same finger. Others map the rarely used Caps Lock to a second Control or Escape key, easier to reach from the home row, especially for Vim and Emacs users.
 
-This resource sets up those remaps on macOS and on Linux (GNOME and KDE Plasma) from the same config.
+This resource remaps those keys on Linux (GNOME and KDE Plasma) and macOS using the same config.
 
 ## How it works
 
@@ -16,7 +16,7 @@ This resource sets up those remaps on macOS and on Linux (GNOME and KDE Plasma) 
 ]
 ```
 
-On a Linux machine with a PC keyboard, write the keys the way they are printed on it:
+On a Linux machine with a PC keyboard, write keys as printed on the keyboard:
 
 ```json
 [
@@ -29,9 +29,9 @@ On a Linux machine with a PC keyboard, write the keys the way they are printed o
 ]
 ```
 
-`capsLock` decides what Caps Lock does instead: `control`, `escape`, `super` (`command` on a Mac) or `backspace`. The key it turns into keeps working as before, so you end up with two of them.
+`capsLock` specifies what Caps Lock should do instead: `control`, `escape`, `super` (`command` on a Mac) or `backspace`. The key it turns into keeps working as before, so you get two of them.
 
-`swap` lists pairs of keys that trade places. Every modifier swap has a PC name and a Mac name, and the two mean the same thing on either system: the Super key (the one with the Windows logo) is where a Mac has Command, and Alt is where it has Option.
+`swap` defines pairs of keys to swap. Each modifier swap has a PC name and a Mac name that mean the same thing in either system: what a Mac calls Command is the Super key (the one with the Windows logo), and what a Mac calls Option is Alt.
 
 | PC keyboard | Mac keyboard | Keys that trade places |
 |-------------|--------------|------------------------|
@@ -41,17 +41,17 @@ On a Linux machine with a PC keyboard, write the keys the way they are printed o
 | `capsLock-control` | `capsLock-control` | Caps Lock and left Ctrl |
 | `capsLock-escape` | `capsLock-escape` | Caps Lock and Escape |
 
-Use whichever names match the keyboard in front of you. Modifier swaps cover the keys on both sides of the space bar. A key can only be remapped once, so `["super-control", "alt-super"]` is rejected (both move Super), and so is a Caps Lock swap when `capsLock` is set. `super-control` and `command-control` together are rejected too, since they are the same swap.
+Use the names that match your keyboard. Modifier swaps apply to both sides of the space bar. Each key can be remapped only once, so `["super-control", "alt-super"]` is rejected (both move Super), and a Caps Lock swap is rejected if `capsLock` is set. `super-control` and `command-control` together are rejected as they are the same swap.
 
-The `swap` list is the complete list: a swap you remove from it is undone on the next apply. When you leave `capsLock` or `swap` out of the config, the remaps you already have for it stay as they are.
+`swap` is the complete list. Removing a swap from the list will undo the swap on the next apply. Omitting `swap` or `capsLock` from the config will leave existing remaps for it alone.
 
-On macOS Codify uses `hidutil`, the tool Apple documents for remapping keys. The change works right away, but `hidutil` forgets it on restart, so Codify also writes a LaunchAgent (`~/Library/LaunchAgents/com.codifycli.modifier-keys.plist`) that sets it again at every login. The remaps apply to every keyboard, built in or external.
+On macOS, Codify uses Apple's documented `hidutil` tool to remap keys. This takes effect immediately, but `hidutil` forgets the change on restart, so Codify also writes a LaunchAgent (`~/Library/LaunchAgents/com.codifycli.modifier-keys.plist`) to set the remap at each login. This remaps every keyboard, built in or external.
 
-On Linux Codify sets XKB options, the same ones the GNOME Tweaks and Plasma keyboard settings use (`ctrl:nocaps`, `altwin:swap_alt_win` and so on). On GNOME they go in `org.gnome.desktop.input-sources xkb-options` with `gsettings`, and on KDE Plasma in `~/.config/kxkbrc`. Options you set yourself, like a Compose key or a layout switching shortcut, are kept.
+Codify sets XKB options on Linux, the same ones you can set in the GNOME Tweaks and Plasma keyboard settings (`ctrl:nocaps`, `altwin:swap_alt_win` and so on). They’re set in `org.gnome.desktop.input-sources xkb-options` using `gsettings` on GNOME, and in `~/.config/kxkbrc` on KDE Plasma. Any options you’ve set yourself, like a Compose key or a layout switching shortcut, are preserved.
 
 ## Destroying
 
-Destroying the resource puts the keys back: on macOS it clears the `hidutil` mapping and deletes the LaunchAgent, and on Linux it removes the options listed above and leaves your other XKB options in place.
+Destroying the resource undoes the key mappings: on macOS it removes the `hidutil` mapping and the LaunchAgent, and on Linux it removes the options listed above, leaving your other XKB options in place.
 
 ## Notes
 

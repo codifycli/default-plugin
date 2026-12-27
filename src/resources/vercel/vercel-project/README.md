@@ -1,18 +1,18 @@
 # vercel-project
 
-[Vercel](https://vercel.com) builds and hosts websites and web apps. Every site lives in a Vercel project, and a project on the free plan is served at `https://<name>.vercel.app`.
+[Vercel](https://vercel.com) is a platform that hosts and builds web apps and websites. Each site is a Vercel project, and projects on the free plan are served at `https://<name>.vercel.app`.
 
-This resource creates a Vercel project and deploys a folder to it, so a site you clone during setup is online by the time the apply finishes. Part of the [Vercel group](https://codifycli.com/resources/groups/vercel).
+Creates a Vercel project and deploys a folder to it. When you clone a site during setup, it's live when the apply finishes. Part of the [Vercel group](https://codifycli.com/resources/groups/vercel).
 
 ## How it works
 
-Codify checks for the project with `vercel project inspect`. When it doesn't exist, Codify runs these in `directory`:
+Codify checks for the project with `vercel project inspect`. If it doesn't exist, Codify runs these in `directory`:
 
 1. `vercel project create <projectName>`
 2. `vercel link --yes --project <projectName>`, which writes a `.vercel` folder that ties the folder to the project
 3. `vercel deploy --prod --yes`
 
-Vercel detects the framework and builds the site on its servers, so nothing is built on your machine. Next.js, Astro, Vite, SvelteKit and most others need no settings.
+No build settings are needed for Next.js, Astro, Vite, SvelteKit, and most other frameworks. Vercel detects the framework and builds the site on its servers, so nothing is built on your machine.
 
 ```json
 [
@@ -32,15 +32,15 @@ Vercel detects the framework and builds the site on its servers, so nothing is b
 ]
 ```
 
-The deploy happens once. After that, the project exists and the resource is applied, so run `vercel deploy --prod` in the folder to ship changes. Set `redeploy` to `true` to deploy again on every apply, or connect the GitHub repository in the Vercel dashboard to deploy every push.
+You only deploy once. Then, since the project exists and the resource is applied, use `vercel deploy --prod` in the folder to ship changes. To deploy again on every apply, set `redeploy` to `true`. Or, to deploy every push, connect the GitHub repository in the Vercel dashboard.
 
-After a deploy, the summary at the end of the apply lists the project's address, the one Vercel aliased the deploy to (`https://<projectName>.vercel.app` unless Vercel had to change the name).
+The summary at the end of the apply after a deploy shows the project's address, which is the address Vercel aliased the deploy to (`https://<projectName>.vercel.app` unless Vercel had to change the name).
 
-Set `team` to a team slug to deploy to a team instead of your personal account.
+To deploy to a team instead of your personal account, set `team` to a team slug.
 
 ## Destroying
 
-Destroying the resource runs `vercel project delete`, which deletes the project and all of its deployments on Vercel. The site goes offline. Your local folder and the `.vercel` link in it stay.
+Destroying the resource runs `vercel project delete` on the project. This deletes the project and all of its deployments on Vercel, taking the site offline. Your local folder and the `.vercel` link remain.
 
 ## Notes
 

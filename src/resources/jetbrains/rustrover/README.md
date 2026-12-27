@@ -1,12 +1,12 @@
 # rustrover
 
-[RustRover](https://www.jetbrains.com/rust/) is JetBrains' IDE for Rust. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+[RustRover](https://www.jetbrains.com/rust/) is a Rust IDE by JetBrains. It includes code navigation, refactoring, a debugger and test runners, like the other JetBrains IDEs.
 
-This resource installs RustRover with the plugins and memory settings you choose.
+This resource installs RustRover with the specified plugins and memory settings.
 
 ## How it works
 
-On macOS, RustRover is installed with the `rustrover` Homebrew cask. On Linux, it's installed with `snap install rustrover --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/rustrover`, links `rustrover` into `/usr/local/bin` and adds a launcher entry.
+Codify installs RustRover on macOS with the `rustrover` Homebrew cask, and on Linux with `snap install rustrover --classic` (installing `snapd` first if needed). On Arch, which doesn't have snapd in the official repositories, Codify downloads JetBrains' Linux tarball, verifies its SHA-256, unpacks it into `/opt/jetbrains/rustrover`, symlinks `rustrover` into `/usr/local/bin` and adds a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, RustRover is installed with the `rustrover` Homebrew cask. On Linux, i
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+Destroying the resource uninstalls the IDE and removes the memory settings written by Codify.
 
 ## Notes
 

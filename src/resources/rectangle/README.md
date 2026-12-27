@@ -1,8 +1,8 @@
 # rectangle
 
-[Rectangle](https://rectangleapp.com) is a free app for macOS that moves and resizes windows with keyboard shortcuts. Windows has had this for years: drag a window to the side of the screen and it fills that half. macOS has no good version of it, so people coming from Windows (or anyone with a big monitor) install Rectangle to put two apps side by side, snap a window into a corner or a third of the screen, or send it to another display.
+[Rectangle](https://rectangleapp.com) is a free macOS app that lets you move and resize windows using keyboard shortcuts. Windows has supported this for years: you can drag a window to the side of the screen and it fills that half of the screen. macOS has no good equivalent, so people coming from Windows (or anyone using a big monitor) install Rectangle to arrange two apps side by side, snap a window to a corner or a third of the screen, or move a window to another display.
 
-This resource installs Rectangle and sets its preferences: which shortcuts it uses, drag to snap, the gap between windows, whether it starts at login, and the hidden preferences that only exist as Terminal commands.
+Installs Rectangle and sets its preferences: shortcuts, drag to snap, window gap, launch at login, and hidden preferences that are only available as Terminal commands.
 
 ## How it works
 
@@ -20,9 +20,9 @@ This resource installs Rectangle and sets its preferences: which shortcuts it us
 }
 ```
 
-Rectangle is installed with Homebrew (`brew install --cask rectangle`) into `/Applications/Rectangle.app`. A copy you downloaded from the website is used as it is.
+Homebrew (`brew install --cask rectangle`) installs Rectangle into `/Applications/Rectangle.app`. If you downloaded a copy from the website, it is used as it is.
 
-Its preferences live in `~/Library/Preferences/com.knollsoft.Rectangle.plist`, and Codify writes them with `defaults`. The config above runs:
+Rectangle stores its preferences in `~/Library/Preferences/com.knollsoft.Rectangle.plist`. Codify uses `defaults` to write them. This config will run:
 
 ```bash
 defaults write com.knollsoft.Rectangle launchOnLogin -bool true
@@ -33,13 +33,13 @@ defaults write com.knollsoft.Rectangle subsequentExecutionMode -int 2
 defaults write com.knollsoft.Rectangle repeatedMaximizeRestoresPrevious -bool true
 ```
 
-`shortcuts` picks between Rectangle's recommended shortcuts (Control+Option plus an arrow key for halves, Control+Option+Return to maximize) and the ones Spectacle used (Option+Command plus an arrow). `settings` takes any preference from Rectangle's [Terminal commands page](https://github.com/rxhanson/Rectangle/blob/main/TerminalCommands.md): true or false is written as a bool, a whole number as an integer and anything else as a float or text. Preferences you don't list keep whatever they are.
+`shortcuts` chooses between Rectangle's recommended shortcuts (Control+Option plus an arrow key for halves, Control+Option+Return to maximize) and Spectacle's shortcuts (Option+Command plus an arrow). `settings` accepts any preference listed on Rectangle's [Terminal commands page](https://github.com/rxhanson/Rectangle/blob/main/TerminalCommands.md). Use a bool for true or false, an integer for a whole number and a float or text for anything else. Any preference you don't specify will retain its current value.
 
-Rectangle reads its preferences when it starts. If it's running, Codify quits it, writes them and opens it again. If it isn't, they're used the first time you open it.
+Rectangle reads its preferences when it starts. If Rectangle is running when Codify writes its preferences, Codify quits it and opens it again. Otherwise, the preferences will be read the next time you open Rectangle.
 
 ## Destroying
 
-Destroying quits Rectangle, deletes the preferences Codify set and uninstalls the Homebrew cask. Your other Rectangle preferences and custom shortcuts stay in the plist. A Rectangle that wasn't installed with Homebrew is left in Applications.
+Destroying quits Rectangle, removes the preferences that Codify set, and uninstalls the Homebrew cask. It leaves the custom shortcuts and other Rectangle preferences in the plist. It also leaves a Rectangle that was not installed with Homebrew in Applications.
 
 ## Notes
 

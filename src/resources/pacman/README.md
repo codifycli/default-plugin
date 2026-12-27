@@ -1,14 +1,14 @@
 # pacman
 
-pacman is the package manager of Arch Linux and the distributions built on it, like Manjaro, EndeavourOS and CachyOS. It installs software from the official repositories and upgrades the whole system with one command.
+pacman is the package manager for Arch Linux and its derivatives, such as CachyOS, EndeavourOS and Manjaro. It can install packages from the official repositories and update the entire system with one command.
 
-This resource installs the packages you list with pacman.
+This resource installs packages using pacman.
 
 ## How it works
 
-Codify runs `pacman -Syu --needed --noconfirm` with the packages that are missing. That syncs the package databases, upgrades the system and installs them in one go, which is the way Arch expects packages to be installed: syncing without upgrading and then installing (a partial upgrade) can leave a package linked against libraries the system doesn't have yet. Set `update` to `false` to install with `pacman -S` against the databases already on disk, if you'd rather choose when the system is upgraded.
+To install packages, Codify runs `pacman -Syu --needed --noconfirm` with the missing packages. This syncs the package databases, upgrades the system and installs the packages in one go, which is the way Arch expects packages to be installed. Syncing without upgrading and then installing (a partial upgrade) can leave a package linked against libraries the system doesn't yet have. If you'd prefer to choose when the system is upgraded, set `update` to `false` to install with `pacman -S` against the databases on disk.
 
-Removing a package from the list uninstalls it on the next apply with `pacman -Rs`, along with the dependencies nothing else needs. If you changed one of its config files, pacman keeps your copy as a `.pacsave` file. Packages that were never in the list stay as they are.
+When a package is removed from the list, `pacman -Rs` is used on the next apply to remove the package and the dependencies that are no longer required. If the package's config file was modified, pacman will keep a `.pacsave` copy. Packages that were never in the list are not touched.
 
 ```json
 [
@@ -19,11 +19,11 @@ Removing a package from the list uninstalls it on the next apply with `pacman -R
 ]
 ```
 
-pacman always installs the version that's in the repositories, so there's no way to pin one. Package groups and meta packages like `base-devel` work like any other name.
+There is no way to pin a version with pacman as it always installs the version from the repositories. Package groups and meta packages like `base-devel` are treated like any other name.
 
 ## Destroying
 
-pacman is part of the system and is never removed. `codify destroy pacman` asks which of the listed packages to uninstall instead.
+pacman is a part of the system and is not removed. `codify destroy pacman` prompts for which of the listed packages to uninstall.
 
 ## Notes
 

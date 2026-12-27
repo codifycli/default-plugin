@@ -1,12 +1,12 @@
 # bun
 
-[Bun](https://bun.sh) runs JavaScript and TypeScript, like Node.js, and comes with its own package manager, bundler and test runner in one program. People use it because it starts fast, runs `.ts` files without a build step, and `bun install` is much quicker than npm. Most Node.js projects run on it unchanged.
+[Bun](https://bun.sh) is a JavaScript and TypeScript runtime like Node.js, with a built-in package manager, bundler and test runner in a single program. It's popular for fast startup, running `.ts` files without a build step, and a `bun install` that is much faster than npm. Most Node.js projects work without modification.
 
-This resource installs Bun, puts it on your PATH and installs packages globally with `bun add -g`, so their commands (`tsc`, `biome`, `vercel`) work in any folder.
+This resource installs Bun, puts it on your PATH and installs packages globally with `bun add -g`, so you can use their commands (`tsc`, `biome`, `vercel`) in any folder.
 
 ## How it works
 
-Codify does what Bun's install script does, without needing curl:
+Codify does what Bun's install script does, but without curl:
 
 1. Downloads the release zip for your computer from [GitHub](https://github.com/oven-sh/bun/releases) (`bun-darwin-aarch64.zip`, `bun-linux-x64.zip`...). On Intel CPUs without AVX2 it picks the `-baseline` build, and on a Mac running under Rosetta the Apple Silicon one.
 2. Unzips it into `~/.bun/bin` (or `$BUN_INSTALL/bin` when you set `BUN_INSTALL`) and links `bunx` to it.
@@ -17,9 +17,9 @@ Codify does what Bun's install script does, without needing curl:
    export PATH="$BUN_INSTALL/bin:$PATH"
    ```
 
-`version` takes a release (`1.2.21`), `latest`, which upgrades Bun when a new release comes out, or `current`, which keeps whatever is installed. Leave it out and Codify installs the newest release once and then leaves it alone. Bun releases every few weeks, so `latest` is usually what you want.
+`version` can be set to a release (`1.2.21`), `latest` (upgrades Bun when a new release is out), or `current` (keeps whatever is installed). If you omit it, Codify installs the newest release once and then leaves it alone. Bun releases every few weeks, so you usually want `latest`.
 
-`globalPackages` installs with `bun add -g` and checks what's there with `bun pm ls -g`. A package with an exact version (`typescript@5.7.2`) is installed again when a different version is there.
+`globalPackages` are installed with `bun add -g` and checked with `bun pm ls -g`. If a package is installed with an exact version (`typescript@5.7.2`), it is installed again when the version differs.
 
 ```json
 [
@@ -31,11 +31,11 @@ Codify does what Bun's install script does, without needing curl:
 ]
 ```
 
-If Bun is already installed some other way (Homebrew, `npm install -g bun`), Codify uses it as it is and only installs the global packages. It can't change the version of a Bun it didn't install.
+If Bun is already installed by other means (Homebrew, `npm install -g bun`), Codify uses the existing installation and only installs the global packages. It cannot change the version of a Bun that it did not install.
 
 ## Destroying
 
-`codify destroy bun` asks whether to remove some global packages or Bun itself. Removing Bun deletes `~/.bun`, which holds the global packages and Bun's package cache, and takes the Bun lines out of your shell startup files. A Bun installed with Homebrew or npm is left in place, with a message.
+`codify destroy bun` asks whether to remove Bun or some global packages. Removing Bun deletes `~/.bun` (which contains the global packages and Bun's package cache) and removes the Bun lines from your shell startup files. If Bun was installed with npm or Homebrew, it is left in place and you'll see a message.
 
 ## Notes
 

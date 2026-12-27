@@ -1,18 +1,18 @@
-Amazon EC2 rents you a Linux server in Amazon's data centers, billed by the second while it runs. It's handy when a job is too big or too slow for your laptop, or when you want to try something on a machine you can throw away afterwards.
+Amazon EC2 lets you rent a Linux server in Amazon's data centers. You pay by the second while the server is running. This is useful when you have a job that's too big or slow for your laptop, or when you want to try something on a machine you can throw away afterwards.
 
-You connect to the server with SSH, which logs you in to its terminal from yours. SSH uses a key in two halves: the public half goes on the server, and the private half stays on your computer and proves it's you.
+SSH connects you to the server, logging you in to the server's terminal from your terminal. SSH uses a key that's split into two halves: a public half that you put on the server, and a private half that you keep on your computer and use to prove you are who you say you are.
 
-This template installs the AWS CLI (Amazon's command line tool), makes sure you have an SSH key and launches one EC2 server you can log in to. It asks which AWS profile and region to use, a name for the server, its size, its operating system and a script to run the first time it boots.
+This template installs the AWS CLI (Amazon's command line tool), ensures you have an SSH key and launches one EC2 server you can log in to. It prompts for the AWS profile and region to use, a name for the server, its size, its operating system and a script to run the first time it boots.
 
 ### Before you apply
 
-The AWS CLI needs credentials for your AWS account. Run `aws configure` (with an access key) or `aws sso login` (if your company uses the AWS access portal) first. The profile needs permission to manage EC2 and to read SSM parameters, which `AmazonEC2FullAccess` covers.
+First, run `aws configure` (with an access key) or `aws sso login` (if your company uses the AWS access portal) to set up credentials for your AWS account. The profile must have permission to manage EC2 and read SSM parameters, which `AmazonEC2FullAccess` covers.
 
-The server costs money while it runs, about $0.02 an hour for the default `t3.small`. `t3.micro` is in the free tier for new accounts.
+The server costs about $0.02 an hour for the default `t3.small` while it runs. `t3.micro` is in the free tier for new accounts.
 
 ### What it does
 
-1. **Installs the AWS CLI.** On Linux, Codify downloads Amazon's installer for your CPU and runs it. On a Mac with Apple silicon and Homebrew it's `brew install awscli`, and other Macs get Amazon's `.pkg` from https://awscli.amazonaws.com/AWSCLIV2.pkg.
+1. **Installs the AWS CLI.** On Linux, Codify downloads Amazon's installer for your CPU and runs it. On a Mac with Apple silicon and Homebrew it runs `brew install awscli`, and other Macs get Amazon's `.pkg` from https://awscli.amazonaws.com/AWSCLIV2.pkg.
    ```bash
    curl -o awscliv2.zip https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip   # aarch64 on ARM
    unzip -q awscliv2.zip
@@ -24,7 +24,7 @@ The server costs money while it runs, about $0.02 an hour for the default `t3.sm
    ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519 -N ""
    ```
 
-3. **Finds the newest system image.** An image (AMI) is the operating system the server starts from. Codify looks up the latest Ubuntu 24.04 for the server's CPU in the list Amazon and Canonical publish. A `t4g` server is ARM, the others are x86.
+3. **Finds the newest system image.** An image (AMI) is the operating system the server starts from. Codify looks up the latest Ubuntu 24.04 for the server's CPU in the list Amazon and Canonical publish. A `t4g` server is ARM, and the others are x86.
    ```bash
    aws ssm get-parameter --region us-east-1 \
      --name /aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp3/ami-id
@@ -51,8 +51,8 @@ The server costs money while it runs, about $0.02 an hour for the default `t3.sm
      --key-name codify-codify-box --security-group-ids sg-0123 \
      --user-data file://script.sh --tag-specifications 'ResourceType=instance,Tags=[{Key=Name,Value=codify-box}]'
    ```
-   At the end Codify prints the `ssh` command to log in. The user is `ubuntu` on Ubuntu, `ec2-user` on Amazon Linux and `admin` on Debian. Your script may still be running at that point: `tail -f /var/log/cloud-init-output.log` on the server shows its progress.
+   At the end Codify prints the `ssh` command to log in. The user is `ubuntu` on Ubuntu, `ec2-user` on Amazon Linux and `admin` on Debian. Your script may still be running at that point, and `tail -f /var/log/cloud-init-output.log` on the server shows its progress.
 
 ### Uninstalling
 
-When you're done with the server, `codify uninstall @codify/ec2-box` terminates it, and its disk with everything on it goes too. It then deletes the `codify-codify-box` security group and key pair and uninstalls the AWS CLI. It also deletes `~/.ssh/id_ed25519` and `id_ed25519.pub`, even if you had that key before, so back it up first if you use it anywhere else. Your AWS profiles in `~/.aws` stay.
+`codify uninstall @codify/ec2-box` terminates the server and its disk, deleting everything on it. It deletes the `codify-codify-box` security group and key pair and uninstalls the AWS CLI. It deletes `~/.ssh/id_ed25519` and `id_ed25519.pub`, even if you had that key before, so if you use that key elsewhere, back it up first. It doesn't delete your AWS profiles in `~/.aws`.

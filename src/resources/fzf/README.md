@@ -1,8 +1,8 @@
 # fzf
 
-[fzf](https://junegunn.github.io/fzf/) is a fuzzy finder for the terminal. You give it a list (files, past commands, git branches), start typing a few letters in any order, and it narrows the list down as you type. Most people use it through its key bindings: Ctrl-R to find a command you ran last week, Ctrl-T to paste a file path without typing it out, and Alt-C to jump into a folder.
+[fzf](https://junegunn.github.io/fzf/) is a fuzzy finder for the terminal. You feed it a list (files, past commands, git branches), and you can type a few letters in any order to narrow the list down as you type. It's usually used via its key bindings: Ctrl-R to find a command you ran last week, Ctrl-T to paste a file path without typing it out, and Alt-C to jump into a folder.
 
-This resource installs fzf, adds those key bindings to your shell, and can set the variables that change which files fzf lists and how its window looks.
+This resource installs fzf, adds those key bindings to your shell, and can set the variables that change how fzf's window looks and what files it lists.
 
 ## How it works
 
@@ -16,18 +16,18 @@ This resource installs fzf, adds those key bindings to your shell, and can set t
 }
 ```
 
-On macOS Codify installs fzf with Homebrew, and on Arch Linux with pacman. Debian and Ubuntu package an older fzf (Ubuntu 24.04 has 0.44) that can't print its own key bindings, so on other Linux distributions Codify downloads the newest release from fzf's GitHub page and puts the binary in `/usr/local/bin/fzf`. That step asks for your password.
+Codify installs fzf with Homebrew on macOS and pacman on Arch Linux. The fzf packaged by Debian and Ubuntu is older (0.44 on Ubuntu 24.04) and cannot print its own key bindings, so on other Linux distributions Codify downloads the newest release from fzf's GitHub page and installs the binary in `/usr/local/bin/fzf`. This requires your password.
 
-The key bindings come from one line at the end of your `.zshrc` or `.bashrc`:
+A single line at the end of your `.zshrc` or `.bashrc` configures the key bindings:
 
 ```bash
 source <(fzf --zsh)     # zsh
 eval "$(fzf --bash)"    # bash
 ```
 
-That line needs fzf 0.48 or newer. If an older fzf from your package manager is already on your PATH, the apply stops and tells you to remove it first, so the line doesn't break your shell. A line you added yourself, or the `~/.fzf.zsh` line from fzf's old install script, counts as already set up. Set `shellHook` to `false` to leave your startup file alone. Codify applies [oh-my-zsh](https://codifycli.com/resources/oh-my-zsh) first when both are in your config, because its plugins bind keys too and the last one loaded wins.
+This line requires fzf 0.48 or newer. If you have an older fzf already on your PATH from your package manager, the apply stops and tells you to remove it first to avoid breaking your shell. A line you added yourself, or the `~/.fzf.zsh` line from fzf's old install script, counts as already set up. To skip updating your startup file, set `shellHook` to `false`. If you have both [oh-my-zsh](https://codifycli.com/resources/oh-my-zsh) and fzf in your config, oh-my-zsh is applied first, because its plugins also bind keys and the last one loaded wins.
 
-The other settings are environment variables fzf reads, written as `export` lines in the same file:
+The other settings are environment variables read by fzf, written as `export` lines in the same file:
 
 | Setting | Variable | Used by |
 |---|---|---|
@@ -36,13 +36,13 @@ The other settings are environment variables fzf reads, written as `export` line
 | `ctrlTCommand` | `FZF_CTRL_T_COMMAND` | Ctrl-T |
 | `ctrlTOptions` | `FZF_CTRL_T_OPTS` | Ctrl-T |
 
-Ctrl-T doesn't use `FZF_DEFAULT_COMMAND`, which surprises a lot of people, so set both commands if you want both to list files the same way. [fd](https://github.com/sharkdp/fd) is a popular choice because it skips whatever your `.gitignore` ignores. On Debian and Ubuntu its command is `fdfind` and bat's is `batcat`.
+Ctrl-T doesn't use `FZF_DEFAULT_COMMAND`, which surprises a lot of people, so if you want both to list files the same way, set both commands. [fd](https://github.com/sharkdp/fd) is popular because it skips anything ignored by your `.gitignore`. On Debian and Ubuntu fd's command is `fdfind` and bat's is `batcat`.
 
 Open a new terminal after the apply for the key bindings to work.
 
 ## Destroying
 
-Destroying removes the key bindings line and the `FZF_*` lines Codify manages, then uninstalls fzf the way Codify installed it: `brew uninstall`, `pacman -R`, or deleting `/usr/local/bin/fzf`. An fzf you installed another way (with git into `~/.fzf`, say) stays, along with its own line in your startup file.
+Destroying removes the key bindings line and the `FZF_*` lines Codify manages, and uninstalls fzf the way Codify installed it: `brew uninstall`, `pacman -R`, or deleting `/usr/local/bin/fzf`. If you installed fzf another way (with git into `~/.fzf`, say), that installation and its own line in your startup file will remain.
 
 ## Notes
 

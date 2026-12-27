@@ -1,10 +1,10 @@
-Langfuse is an open source platform for watching what your AI app does: every call to a language model, what went in, what came out, how long it took and what it cost. Teams use it to debug agents, track prompts and run evaluations, and all of it is on GitHub, so anyone can fix a bug or add a feature.
+Langfuse is an open source platform for monitoring and debugging AI applications. It captures language model calls, inputs, outputs, latencies and costs, and helps teams debug agents, track prompts and run evaluations. It's open source, so anyone can contribute to the codebase on GitHub.
 
-Running it from source takes more than most projects. Langfuse is a pnpm workspace with a web app, a background worker and parts written in Rust, and it needs four databases running next to it: Postgres, ClickHouse, Redis and MinIO. This template follows the setup in Langfuse's CONTRIBUTING.md, so `pnpm run dev` gives you Langfuse at http://localhost:3000 with a demo account to sign in with. It asks where to put the code and whether to load example data, and offers Git, an editor and an AI coding agent.
+Running Langfuse from source takes more setup than most projects. It's a pnpm workspace with a web app, a background worker, parts written in Rust, and four databases running alongside it (Postgres, ClickHouse, Redis and MinIO). The template reproduces the setup from Langfuse's CONTRIBUTING.md, so that `pnpm run dev` starts Langfuse at http://localhost:3000, with a demo account to sign in with. It asks where to put the code and whether to load example data, and offers Git, an editor and an AI coding agent.
 
 ### Before you apply
 
-Make sure you have about 15 GB of free disk space. The Docker images, the Rust toolchain and the ClickHouse binary add up. On a Mac, Docker Desktop also needs a few GB of memory for the four databases.
+You'll need about 15 GB of free disk space to hold the Docker images, the Rust toolchain and the ClickHouse binary. On a Mac, Docker Desktop also needs a few GB of memory for the four databases.
 
 ### What it does
 
@@ -60,10 +60,10 @@ Make sure you have about 15 GB of free disk space. The Docker images, the Rust t
    ```
 
 10. **Creates the databases.** These are the steps of Langfuse's `pnpm run dx-f` script, minus starting the dev server. Prisma runs the Postgres migrations and adds the demo user and project, then the ClickHouse migrations run. Both databases are wiped first, so Codify leaves a marker file in `.git` and never runs this again on the same clone.
-   ```bash
-   pnpm --filter=shared run db:reset -f
-   SKIP_CONFIRM=1 pnpm --filter=shared run ch:reset
-   ```
+    ```bash
+    pnpm --filter=shared run db:reset -f
+    SKIP_CONFIRM=1 pnpm --filter=shared run ch:reset
+    ```
 
 11. **Loads example data**, if you said yes, so the demo project opens with traces, prompts and scores in it. This also only runs once.
     ```bash
@@ -72,8 +72,8 @@ Make sure you have about 15 GB of free disk space. The Docker images, the Rust t
 
 12. **Installs extras** if you picked them: VS Code, Cursor or WebStorm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
-Then run `pnpm run dev` in the project folder, open http://localhost:3000 and sign in as `demo@langfuse.com` with the password `password`. The first start compiles the Rust parts, so it takes a few minutes. After a reboot, start the databases again with `pnpm run infra:dev:up`.
+Run `pnpm run dev` in the project folder, open http://localhost:3000 and sign in with `demo@langfuse.com` and password `password`. On the first start, the Rust parts are compiled, so it takes a few minutes. After a reboot, run `pnpm run infra:dev:up` to start the databases again.
 
 ### Uninstalling
 
-`codify uninstall @github-projects/langfuse` uninstalls Docker, and the Langfuse databases go with it. It also removes nvm with every Node.js version it installed, pnpm, Rust with all its toolchains, and the golang-migrate and ClickHouse programs, and on Linux offers to remove the apt packages. The steps that ran commands can't be undone, and the `~/projects/langfuse` folder is never deleted, so remove it yourself when you're done with it.
+`codify uninstall @github-projects/langfuse` uninstalls Docker, which also removes the Langfuse databases. It also uninstalls the golang-migrate and ClickHouse programs, Rust and all its toolchains, pnpm, nvm and all Node.js versions it installed, and offers to remove the apt packages on Linux. The steps that ran commands can't be undone, and the `~/projects/langfuse` folder is never deleted, so remove it yourself when you're done with it.

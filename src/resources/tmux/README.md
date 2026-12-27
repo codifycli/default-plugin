@@ -1,8 +1,8 @@
 # tmux
 
-[tmux](https://github.com/tmux/tmux/wiki) is a terminal multiplexer: it splits one terminal window into panes and tabs (tmux calls them windows), and keeps them running in a session you can detach from and come back to later. People use it to keep a server log, an editor and a shell side by side, and on remote machines, where a dropped SSH connection would otherwise kill whatever was running.
+[tmux](https://github.com/tmux/tmux/wiki) is a terminal multiplexer: it lets you create several panes and tabs (tmux calls them windows) in a single terminal window and keep them running in a session that you can detach and reattach to later. It lets you keep an editor, a shell and a server log running side by side, and it's very useful on remote machines, where you want to keep things running even when you're disconnected.
 
-Out of the box tmux is famously awkward: the prefix key is Ctrl-B, the mouse does nothing, windows are numbered from 0 and the scrollback is short. This resource installs tmux, fixes those with a few settings, and installs plugins with TPM, the tmux plugin manager.
+tmux is famously awkward out of the box: the prefix key is Ctrl-B, the mouse does nothing, windows are numbered from 0 and the scrollback is short. This resource installs tmux, fixes those with a few settings, and installs plugins with TPM, the tmux plugin manager.
 
 ## How it works
 
@@ -18,7 +18,7 @@ Out of the box tmux is famously awkward: the prefix key is Ctrl-B, the mouse doe
 }
 ```
 
-tmux is installed with your package manager (Homebrew on macOS, apt, dnf or pacman on Linux). The settings are written to a marked block at the end of `~/.tmux.conf`, or `~/.config/tmux/tmux.conf` if that's the only one you have. Lines outside the block are yours and Codify doesn't touch them. The config above writes:
+tmux is installed with your package manager (Homebrew on macOS, apt, dnf or pacman on Linux). Codify writes the settings into a marked block at the end of `~/.tmux.conf`, or `~/.config/tmux/tmux.conf` if that's the only one you have. Any lines outside the block are yours and untouched by Codify. The config above writes:
 
 ```tmux
 # >>> codify tmux >>>
@@ -38,16 +38,16 @@ run '~/.tmux/plugins/tpm/tpm'
 # <<< codify tmux <<<
 ```
 
-Anything else you want in there goes in `extraConfig`, which is written into the block as is. When tmux is already running, Codify reloads the file with `tmux source-file` so the change shows up straight away.
+Any additional settings go in `extraConfig`, which is written as is into the block. If tmux is running, Codify reloads the file with `tmux source-file` to make the change take effect immediately.
 
-When `plugins` isn't empty, Codify clones [TPM](https://github.com/tmux-plugins/tpm) into `~/.tmux/plugins/tpm` with git and runs its installer, which clones each plugin next to it. By hand:
+If `plugins` is not empty, Codify will clone [TPM](https://github.com/tmux-plugins/tpm) into `~/.tmux/plugins/tpm` using git and run its installer, which will clone each plugin beside it. Manually:
 
 ```bash
 git clone --depth 1 https://github.com/tmux-plugins/tpm ~/.tmux/plugins/tpm
 ~/.tmux/plugins/tpm/bin/install_plugins
 ```
 
-TPM wants its `run` line to be the last line tmux reads, so if you add your own lines after Codify's block, keep them above it or move the block down. Taking a plugin out of the list deletes its folder.
+TPM expects the `run` line to be the last line tmux reads. If you add lines after Codify's block, put them above the block or move the block down. Removing a plugin from the list deletes its folder.
 
 ## Destroying
 

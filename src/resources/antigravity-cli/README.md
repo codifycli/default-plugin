@@ -1,18 +1,18 @@
 # antigravity-cli
 
-The [Antigravity CLI](https://antigravity.google) is Google's AI coding agent for the terminal. You run `agy` in a project folder and describe what you want in plain language, and it reads your code, edits files and runs commands to get it done, using Google's Gemini models. It replaced the Gemini CLI in June 2026 for people signing in with a personal Google account, and it shares its MCP servers and skills with the Antigravity desktop app.
+The [Antigravity CLI](https://antigravity.google) is Google's AI coding agent for the terminal. You run `agy` in a project folder, describe what you want in plain language, and it reads your code, edits files and runs commands to get it done, using Google's Gemini models. In June 2026 it replaced the Gemini CLI for people signing in with a personal Google account, and it shares its skills and MCP servers with the Antigravity desktop app.
 
 This resource installs the CLI and manages two of its files: the CLI's settings and the list of MCP servers (extra tools the agent can use, like a browser or your issue tracker).
 
 ## How it works
 
-Codify runs Google's install script on macOS and Linux and tells it to put the `agy` binary in `~/.local/bin`. Codify also adds `~/.local/bin` to your PATH in your shell's startup file, so `agy` is found in new terminals. By hand:
+On Linux and macOS, Codify runs Google's install script, passing it a flag to install the `agy` binary into `~/.local/bin`. Codify also adds `~/.local/bin` to your PATH in your shell's startup file, so that `agy` is found in new terminals. Manually:
 
 ```bash
 curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir ~/.local/bin
 ```
 
-`mcpServers` is merged into `~/.gemini/config/mcp_config.json`, the file the CLI and the desktop app both read. A server that runs on your computer has a `command` (with `args`, `env` and `cwd`), a remote one a `serverUrl` (with `headers`). Remote servers have to speak MCP's Streamable HTTP transport. Servers you added yourself, with `agy mcp add` or by editing the file, stay. If you still have the older `~/.gemini/antigravity-cli/mcp_config.json` and no new one, Codify writes to the old file.
+Codify merges `mcpServers` into `~/.gemini/config/mcp_config.json`, which the desktop app and the CLI both read. Local servers use `command` (plus `args`, `env` and `cwd`), remote servers use `serverUrl` (plus `headers`). Remote servers must use the MCP Streamable HTTP transport. Any servers you added yourself (via `agy mcp add` or manual edits) are preserved. If `~/.gemini/antigravity-cli/mcp_config.json` exists but the new `~/.gemini/config/mcp_config.json` does not, Codify writes to the old file.
 
 ```json
 {
@@ -30,13 +30,13 @@ curl -fsSL https://antigravity.google/cli/install.sh | bash -s -- --dir ~/.local
 }
 ```
 
-`settings` is merged into `~/.gemini/antigravity-cli/settings.json`. Each key you declare replaces that key as a whole, and keys you didn't declare stay. `env` and `headers` values are treated as secrets and hidden in plans.
+`settings` is merged into `~/.gemini/antigravity-cli/settings.json`. Declared keys replace the whole key, undeclared keys are preserved. `env` and `headers` values are treated as secrets and hidden in plans.
 
-The first time you run `agy`, it asks you to sign in with your Google account in the browser. Signing in isn't part of this resource.
+When you first run `agy`, it will ask you to sign in with your Google account in the browser. This resource doesn't include signing in.
 
 ## Destroying
 
-Destroying deletes `~/.local/bin/agy` and takes the declared settings and MCP servers back out of their files. The rest of `~/.gemini` stays: your sign in, skills, your own MCP servers and anything the Gemini CLI left there. The PATH line for `~/.local/bin` also stays, since other tools install there too.
+Destroying removes `~/.local/bin/agy` and removes the declared MCP servers and settings from their files. It leaves the rest of `~/.gemini` alone, including your sign in, skills, your own MCP servers and anything else the Gemini CLI put there. It also leaves the PATH line for `~/.local/bin` alone, because other tools install there too.
 
 ## Notes
 

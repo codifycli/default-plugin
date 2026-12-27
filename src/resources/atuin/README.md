@@ -1,22 +1,22 @@
 # atuin
 
-Your shell keeps a list of the commands you ran, and Ctrl-R searches it one match at a time. [Atuin](https://atuin.sh) replaces that list with a small database. Press Ctrl-R or the up arrow and you get a full screen search of every command you ever ran, with the folder it ran in, when, how long it took and whether it failed. You can narrow it to this terminal, this folder or this Git repository, and if you make a free account it syncs your history, end to end encrypted, to your other computers.
+[Atuin](https://atuin.sh) replaces your shell's existing history with a small database. Instead of Ctrl-R searching one match at a time, pressing Ctrl-R or the up arrow brings up a full screen search of your entire history, showing the command, the folder it ran in, when it was run, how long it took and whether it failed. You can filter down to this terminal, this folder or this Git repository, and with a free account your history syncs, end to end encrypted, to your other computers.
 
-This resource installs Atuin, adds its init line to `~/.zshrc` or `~/.bashrc`, imports the history your shell already saved, and writes the settings you list into Atuin's `config.toml`.
+This resource installs Atuin, adds an init line to your `~/.zshrc` or `~/.bashrc`, imports existing history from your shell, and writes any settings you list to Atuin's `config.toml`.
 
 ## How it works
 
-On macOS Atuin is installed with Homebrew, and on Arch based systems with pacman. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`: Debian, Ubuntu and Fedora only package Atuin in their newest releases.
+Atuin is installed with Homebrew on macOS and with pacman on Arch based systems. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`, because Debian, Ubuntu and Fedora only package Atuin in their newest releases.
 
-Codify then appends Atuin's init line to the end of your shell startup file, where Atuin's docs want it (after Oh My Zsh and other key bindings). Bash needs nothing else, because `atuin init bash` brings its own copy of bash-preexec.
+Codify appends Atuin's init line to the end of your shell startup file, as Atuin's docs want it (after Oh My Zsh and other key bindings). For bash, that's all that's needed, because `atuin init bash` includes its own copy of bash-preexec.
 
 ```bash
 eval "$(atuin init zsh)"
 ```
 
-Right after installing, `atuin import auto` copies your existing `~/.zsh_history` or `~/.bash_history` into Atuin, so older commands show up in the search from the first day. Set `importHistory` to `false` to start empty. A failed import (no history file yet) only prints a message.
+Immediately after install, `atuin import auto` imports your existing `~/.zsh_history` or `~/.bash_history` file into Atuin, so older commands are available for search from day one. If you want to start with an empty history, set `importHistory` to `false`. If there is no history file to import (for example on a fresh install), the import fails and only prints a message.
 
-`settings` are written one by one with `atuin config set`, so the comments in `config.toml` stay and Atuin checks each value. Settings in a table use `table.name`:
+Codify writes settings one by one with `atuin config set`, preserving comments in `config.toml` and validating each value. For settings in a table, use `table.name`:
 
 ```json
 {
@@ -31,11 +31,11 @@ Right after installing, `atuin import auto` copies your existing `~/.zsh_history
 }
 ```
 
-Only the settings you list are managed. Lists such as `history_filter` can't be set this way; add those to `config.toml` yourself (`atuin info` prints where it is: `~/.atuin/config.toml`, or `~/.config/atuin/config.toml` on older installs).
+Only the settings you list are managed. You cannot set lists such as `history_filter` this way, and must add them to `config.toml` yourself (you can see where that is with `atuin info`: `~/.atuin/config.toml`, or `~/.config/atuin/config.toml` on older installs).
 
 ## Destroying
 
-`codify destroy atuin` takes the settings you listed out of `config.toml`, removes the init line and uninstalls Atuin if Homebrew, pacman or Codify's download put it there. An Atuin installed with its own install script (`~/.atuin/bin`) or cargo stays, with a message. Your history database stays too, so installing Atuin again brings it all back.
+`codify destroy atuin` removes the settings you listed from `config.toml`, removes the init line and uninstalls Atuin if it was installed with Homebrew, pacman or Codify's download. If Atuin was installed with its own install script (`~/.atuin/bin`) or cargo, it stays installed and you get a message. Your history database stays, so if you install Atuin again, you get your history back.
 
 ## Notes
 

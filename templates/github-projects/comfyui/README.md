@@ -1,6 +1,6 @@
-ComfyUI makes images, video and sound with AI models that run on your own computer, so there's no subscription and your prompts stay private. You build a picture by connecting boxes on a page in your browser: one loads the model, one holds your prompt, one saves the result. It's free and open source.
+ComfyUI is a free and open source application for creating images, video and sound with AI models on your computer. Unlike a subscription-based service, you use your own computer to run the models and all your prompts stay private. You create images by connecting boxes on a page in your browser: one box loads the model, one contains your prompt, another saves the image.
 
-This template installs ComfyUI from its source code, with a Python of its own and the PyTorch build your computer needs, and downloads a first model so you can make an image right away. It asks where to put it and whether you have an NVIDIA graphics card. If you want to write your own nodes (the boxes), it can also set up Git and GitHub, a code editor and an AI coding agent.
+This template installs ComfyUI from source code, with its own Python and the PyTorch build your computer needs, and downloads a first model so you can start making an image right away. It asks you where to install it, and whether you have an NVIDIA graphics card. It can also install Git and GitHub, a code editor and an AI coding agent, if you want to write your own nodes (the boxes).
 
 ### Before you apply
 
@@ -39,16 +39,16 @@ This template installs ComfyUI from its source code, with a Python of its own an
 
 5. **Installs extras** if you picked them: VS Code, Cursor or PyCharm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
-To start ComfyUI, run this and open http://127.0.0.1:8188 in your browser. Add `--cpu` on a Linux computer without an NVIDIA card.
+Run this to start ComfyUI and open http://127.0.0.1:8188 in your browser. If you have a Linux computer without an NVIDIA card, add `--cpu`.
 
 ```bash
 cd ~/projects/ComfyUI
 .venv/bin/python main.py
 ```
 
-For a first picture, download [this example image](https://raw.githubusercontent.com/Comfy-Org/example_workflows/refs/heads/main/text-to-image-workflow.png) and drag it onto the page. ComfyUI images remember the steps that made them, so all the boxes appear, already connected. Change the prompt and press **Run**.
+Download [this example image](https://raw.githubusercontent.com/Comfy-Org/example_workflows/refs/heads/main/text-to-image-workflow.png) and drag it onto the page for a first picture. ComfyUI images remember how they were made, so all the boxes are already there and connected. Just change the prompt and press **Run**.
 
-Custom nodes are Python code from other people that runs with your user account, so install only the ones you trust.
+Custom nodes are Python code from other people that runs with your user account. Only install custom nodes you trust.
 
 ### Updating
 
@@ -60,4 +60,4 @@ git pull
 
 ### Uninstalling
 
-`codify uninstall @github-projects/comfyui` asks which Python versions to remove, or whether to remove uv itself, and removes the extras you picked. On a Mac it also offers to remove the Xcode Command Line Tools: keep them if you use Homebrew or `git`. The `~/projects/ComfyUI` folder is never deleted, so your models and images are safe. Delete it yourself to get the disk space back.
+`codify uninstall @github-projects/comfyui` asks which Python versions to remove, or whether to remove uv itself, and removes the extras you picked. On a Mac it also offers to remove the Xcode Command Line Tools, so keep them if you use Homebrew or `git`. The `~/projects/ComfyUI` folder is never deleted, so your models and images are safe. Delete it yourself to get the disk space back.

@@ -1,8 +1,8 @@
-The prompt is the bit of text your terminal shows before you type a command. Out of the box it says little more than your user name. Starship replaces it with one that shows the folder you're in, the git branch and whether it has changes, the version of the language your project uses, and how long the last command took. It works in zsh and bash, on macOS and Linux.
+A prompt is the little bit of text in your terminal that appears before you type a command. By default it just shows your user name. Starship is a prompt that shows the folder you're in, the git branch and whether it has changes, the version of the language your project uses, and how long the last command took. It works on macOS and Linux with zsh and bash.
 
-Most Starship looks use small icons, and those only show up with a Nerd Font: a programming font with thousands of icons added. Without one you get empty boxes, which is where most people get stuck.
+Most Starship looks use small icons, and you need a Nerd Font (a programming font with thousands of icons added) for those to show up. Otherwise you'll see empty boxes, which is where most people get stuck.
 
-This template installs Starship with a ready made look and the Nerd Font to go with it. It asks which look and which font you want, and whether to add command suggestions and syntax highlighting in zsh.
+This template installs Starship with a pre-made look and the matching Nerd Font. It asks which look and font you want to use, and whether to install command suggestions and syntax highlighting in zsh.
 
 ### What it does
 
@@ -27,8 +27,8 @@ This template installs Starship with a ready made look and the Nerd Font to go w
 
 ### After you apply
 
-Installing a font doesn't switch your terminal to it. Pick the font ending in "Nerd Font Mono" (for example JetBrainsMono Nerd Font Mono) in your terminal's settings: Settings › Profiles › Text in Terminal or iTerm2, Preferences › your profile › Custom font in GNOME Terminal. Then open a new window.
+Installing a font will not switch your terminal to it. Select the font ending in "Nerd Font Mono" (for example JetBrainsMono Nerd Font Mono) in your terminal settings: Settings › Profiles › Text in Terminal or iTerm2, Preferences › your profile › Custom font in GNOME Terminal. Open a new window.
 
 ### Uninstalling
 
-`codify uninstall @codify/starship-prompt` removes the Starship line from your startup file and uninstalls Starship, deletes the fonts Codify installed, and removes Oh My Zsh with its plugins if you added them (anything you put in its `custom` folder by hand goes too). `~/.config/starship.toml` stays, in case you come back.
+`codify uninstall @codify/starship-prompt` removes the Starship line from your startup file, uninstalls Starship, deletes the fonts Codify installed, and removes Oh My Zsh and its plugins if you added them (including anything you put in its `custom` folder by hand). `~/.config/starship.toml` is left in place, in case you come back.

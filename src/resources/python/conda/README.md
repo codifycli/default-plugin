@@ -1,14 +1,14 @@
 # conda
 
-conda installs packages and keeps them in separate environments, so two projects can use different versions of Python, NumPy or PyTorch on the same computer. It's popular in data science and machine learning because its packages come prebuilt and aren't limited to Python: CUDA libraries, compilers, R and command line tools like `samtools` install the same way.
+conda is a package manager that installs packages into separate environments, allowing different projects to use different versions of Python, NumPy or PyTorch on the same computer. It is popular in data science and machine learning, as it provides prebuilt packages and supports installing CUDA libraries, compilers, R and command line tools like `samtools` as well as Python packages.
 
-This resource installs conda with [Miniforge](https://github.com/conda-forge/miniforge), the small installer from the conda-forge community, sets up your shell so `conda activate` works, and creates the environments you list.
+This resource installs conda from the conda-forge community's [Miniforge](https://github.com/conda-forge/miniforge) installer, configures your shell to use `conda activate`, and creates your listed environments.
 
 ## How it works
 
-On macOS and Linux, Codify downloads the newest Miniforge installer, runs it without questions and installs conda into `~/miniforge3`. It then runs `conda init` for your shell (zsh, bash or fish), which adds a marked block to your startup file. If you already have conda from Miniforge, Miniconda, Anaconda or Homebrew, Codify uses that one.
+On Linux and macOS, Codify downloads the latest Miniforge installer, runs it without questions and installs conda into `~/miniforge3`. Then it runs `conda init` for your shell (bash, zsh or fish), which adds a marked block to your startup file. If conda is already installed (from Miniconda, Anaconda, Miniforge or Homebrew), Codify will use that.
 
-Miniforge gets its packages from conda-forge, a free community channel. Anaconda's own `defaults` channel, which larger companies need a paid license for, isn't used.
+Miniforge uses the free community channel conda-forge for packages. It doesn't use the `defaults` channel from Anaconda that requires a paid license for larger companies.
 
 ```json
 [
@@ -23,19 +23,19 @@ Miniforge gets its packages from conda-forge, a free community channel. Anaconda
 ]
 ```
 
-Each environment is created with `conda create`. Run `conda activate ml` to switch to it and `conda deactivate` to leave.
+The environments are created with `conda create`. Use `conda activate ml` to enter the environment and `conda deactivate` to leave it.
 
-Packages can have a version, written the way conda does: `python=3.13` is any 3.13 release, `numpy==2.1.0` is that exact one, and `numpy>=2` is 2.0 or newer. When you add a package or ask for a version that isn't installed, Codify runs `conda install` in the environment. A package you take off the list stays installed, and so does anything you added yourself. Use `conda remove` for those.
+Packages can specify versions in conda's format: `python=3.13` means any 3.13 release, `numpy==2.1.0` means that exact release, and `numpy>=2` means 2.0 or newer. If you add a package or request a version that isn't installed, Codify will run `conda install` in the environment. Removing a package from the list will not remove it from the environment, and neither will packages you've added yourself. Remove those with `conda remove`.
 
-`channels` are searched before conda-forge while Codify installs. They aren't saved, so add `--channel bioconda` when you install something from there by hand.
+When Codify installs something, `channels` are searched before conda-forge. These are not saved, so if you want to install something from bioconda by hand, you'll need to add `--channel bioconda`.
 
-conda normally starts every terminal in its `base` environment and shows `(base)` in the prompt. Set `autoActivateBase` to `false` to keep your normal terminal until you activate an environment.
+By default, conda will start every terminal in its `base` environment, displaying `(base)` in the prompt. Setting `autoActivateBase` to `false` will keep your normal terminal until you activate an environment.
 
 ## Destroying
 
-`codify destroy conda` asks which environments to remove. Removing conda itself deletes `~/miniforge3` with every environment in it, including the ones you made by hand, and takes the `conda init` block out of your startup file. Notebooks and code are safe unless you saved them inside that folder. `~/.condarc`, your conda settings, is kept.
+Use `codify destroy conda` to choose which environments to remove. Removing conda itself removes `~/miniforge3` and all environments inside it, including any you created by hand, and removes the `conda init` block from your startup file. Code and notebooks are safe unless you saved them inside that folder. Conda settings are kept in `~/.condarc`.
 
-If conda came from somewhere else (Anaconda, Miniconda, Homebrew), it's left in place.
+Conda installed via Anaconda, Miniconda, or Homebrew is left in place.
 
 ## Notes
 

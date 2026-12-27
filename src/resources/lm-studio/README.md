@@ -1,14 +1,14 @@
 # lm-studio
 
-[LM Studio](https://lmstudio.ai) runs AI language models on your own computer, like Qwen, Llama, Gemma and gpt-oss. On a Mac it comes as an app where you browse models, download them and chat with them, and on Apple Silicon it can run models in Apple's MLX format, which are often faster there. Its `lms` command does the same from the terminal, and it serves the loaded models on `http://localhost:1234/v1` with the same API as OpenAI, so editors, agents and your own code can use them.
+[LM Studio](https://lmstudio.ai) is an app for running AI language models like gpt-oss, Gemma, Llama and Qwen on your own computer. On a Mac it's an app that lets you browse, download and chat with models, and on Apple Silicon it can run models in Apple's MLX format, which are often faster there. The `lms` command does the same from the terminal and serves the loaded models on `http://localhost:1234/v1` using the same API as OpenAI so they can be used in editors, agents and your own code.
 
-This resource installs LM Studio and its `lms` command, downloads the models you list, and on macOS can add the desktop app.
+Installs LM Studio and its `lms` command, downloads models you list, and can install the desktop app on macOS.
 
 ## How it works
 
-Codify runs LM Studio's installer, which puts llmster (LM Studio without the window) and `lms` in `~/.lmstudio`, and adds `~/.lmstudio/bin` to your PATH. With `app: true` on a Mac, it also installs the desktop app with Homebrew (`lm-studio` cask). The app and `lms` share the same models.
+Codify runs LM Studio's installer, which installs llmster (LM Studio without the window) and `lms` to `~/.lmstudio`, and adds `~/.lmstudio/bin` to your PATH. On a Mac, with `app: true`, it also installs the desktop app using Homebrew (`lm-studio` cask). The desktop app and `lms` share the same models.
 
-Each model in `models` is downloaded with `lms get <model> --yes`, which picks the variant LM Studio recommends for your computer. Name a model the way LM Studio does (`qwen/qwen3-8b`), and add `@` and a quantization to pick a file (`qwen/qwen3-8b@q8_0`).
+`lms get <model> --yes` downloads each model in `models` using the variant LM Studio recommends for your computer. Models are referenced using LM Studio's model naming convention (`qwen/qwen3-8b`), optionally followed by `@` and a quantization (`qwen/qwen3-8b@q8_0`).
 
 ```json
 [
@@ -19,23 +19,23 @@ Each model in `models` is downloaded with `lms get <model> --yes`, which picks t
 ]
 ```
 
-To use a model from other apps, start the server and load the model:
+Start the server and load the model to use it from other apps:
 
 ```bash
 lms server start
 lms load qwen/qwen3-8b --context-length 32768
 ```
 
-`lms` starts LM Studio in the background by itself when it isn't running.
+If LM Studio isn't running, `lms` will start it in the background.
 
 ## Destroying
 
-Destroying stops LM Studio, removes llmster, `~/.lmstudio/bin` and its PATH line, and the app when Codify installed it. Your models and settings stay in `~/.lmstudio`.
+Destroying stops LM Studio, removes llmster, `~/.lmstudio/bin` and its PATH line, and the app if it was installed by Codify. It leaves your models and settings in `~/.lmstudio`.
 
-Removing a model from `models` doesn't delete it, because `lms` has no command for that. Delete it in the app's My Models tab, or from `~/.lmstudio/models`.
+Deleting a model isn't possible with `lms`, so removing it from `models` won't delete it. To delete a model, do it in the app's My Models tab, or from `~/.lmstudio/models`.
 
 ## Notes
 
-- The desktop app needs a Mac with Apple Silicon and macOS 14 or newer. On Linux, LM Studio runs without a window; the app for Linux is an AppImage you download from [lmstudio.ai](https://lmstudio.ai).
+- The desktop app needs a Mac with Apple Silicon and macOS 14 or newer. On Linux, LM Studio runs without a window, and the app for Linux is an AppImage you download from [lmstudio.ai](https://lmstudio.ai).
 - Coding agents need a long context to fit their tools. Load models with `--context-length 32768` or more for [opencode](https://codifycli.com/resources/opencode) and similar agents.
 - [ollama](https://codifycli.com/resources/ollama) does the same job from the terminal only, with its own library of models.

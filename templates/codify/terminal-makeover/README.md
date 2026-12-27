@@ -1,6 +1,6 @@
-A new terminal is plain on purpose: a bare prompt, a short history that each window keeps to itself, and tab completion that gives up when you get the case wrong. Fixing that by hand means copying snippets into `~/.zshrc` (`~` is your home folder), cloning a few plugins and hoping they load in the right order.
+A new terminal starts out plain: a bare prompt, a short history that each window keeps to itself, and tab completion that stops working when you get the case wrong. Fixing that by hand means copying snippets into `~/.zshrc` (`~` is your home folder), cloning a few plugins and hoping they load in the right order.
 
-This template does it in one go. It asks how your prompt should look: Oh My Zsh, the popular framework for zsh, with suggestions from your history and syntax highlighting, or a light prompt that shows the folder and git branch without installing anything. It can also improve history and completion, load each project's `.env` file when you `cd` into it, and add a few aliases. Your own lines in `~/.zshrc` and `~/.bashrc` stay.
+This template does it in one go. It asks how you want your prompt to look: Oh My Zsh (the popular zsh framework) with syntax highlighting and suggestions from your history, or a light prompt that shows the git branch and folder without installing anything. It can also add a few aliases, load the `.env` file in each project when you `cd` into it, and improve history and completion. Your own lines in `~/.zshrc` and `~/.bashrc` stay.
 
 ### What it does
 
@@ -13,7 +13,7 @@ This template does it in one go. It asks how your prompt should look: Oh My Zsh,
    source $ZSH/oh-my-zsh.sh
    # End of Oh My Zsh
    ```
-   Oh My Zsh needs zsh, the default shell on macOS. Most Linux systems start bash: switch with `chsh -s $(which zsh)` and log in again.
+   Oh My Zsh needs zsh, the default shell on macOS. Most Linux systems start bash. Switch with `chsh -s $(which zsh)` and log in again.
 
 2. **Adds the simple prompt and the history and completion settings** you asked for, in one block at the end of your startup file between `# >>> codify shell-tweaks >>>` and `# <<< codify shell-tweaks <<<`. The simple prompt looks like `~/code/app (main*) ❯`, with the arrow turning red after a command fails. Better history keeps 100,000 commands shared between open windows, the up and down arrows search history for what you've already typed, and tab completion ignores upper and lower case.
 
@@ -21,8 +21,8 @@ This template does it in one go. It asks how your prompt should look: Oh My Zsh,
 
 4. **Adds shell aliases**, if you asked: `ll` and `la` for detailed file lists, `..` and `...` to go up one or two folders, `c` to clear the screen and `reload` to start your shell again after editing its settings.
 
-Open a new terminal to see the changes.
+To see the changes, open a new terminal.
 
 ### Uninstalling
 
-`codify uninstall @codify/terminal-makeover` removes the Oh My Zsh block and `~/.oh-my-zsh` (anything you put in its `custom` folder by hand goes too), the shell-tweaks block, the aliases, and direnv with its hook. History you already have in `~/.zsh_history` or `~/.bash_history` stays, and so does `~/.config/direnv/direnv.toml`.
+`codify uninstall @codify/terminal-makeover` removes the Oh My Zsh block and `~/.oh-my-zsh` (including anything you put in its `custom` folder by hand), the shell-tweaks block, the aliases, and direnv and its hook. It keeps `~/.config/direnv/direnv.toml` and any history already in `~/.zsh_history` or `~/.bash_history`.

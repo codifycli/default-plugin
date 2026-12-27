@@ -1,6 +1,6 @@
-Get HTTPS working on your own computer with no "Your connection is not private" warning. This template sets up a small certificate authority that your computer trusts and makes a certificate for `localhost` and a local address for your app. That's what you need for secure cookies, sign-in callbacks, service workers and anything else that only works over HTTPS.
+Want HTTPS on your own computer, without the "Your connection is not private" warning? This template creates a small certificate authority trusted by your computer and generates a certificate for `localhost` and a local address for your app. Use it for secure cookies, sign-in callbacks, service workers and anything else that only works over HTTPS.
 
-It asks where to put the certificate, what to call your app's local address, and whether Node.js should trust it too.
+It asks you where to put the certificate, how to name the local address for your app, and whether to also trust the certificate in Node.js.
 
 ### What it does
 
@@ -25,10 +25,10 @@ It asks where to put the certificate, what to call your app's local address, and
    ```
    On Linux the path is `$HOME/.local/share/mkcert/rootCA.pem`.
 
-Point your dev server at `localhost.pem` and `localhost-key.pem`, and restart your browser once: Firefox only reads its certificates at startup.
+Set your dev server to use `localhost.pem` and `localhost-key.pem`, then restart your browser. Firefox only reads its certificate store at startup.
 
-**Keep `rootCA-key.pem` in mkcert's folder to yourself.** Anyone with that file can make certificates your computer trusts for any website.
+**Do not share `rootCA-key.pem` in mkcert's folder.** Whoever holds that file can create certificates that your computer will trust for any website.
 
 ### Uninstalling
 
-`codify uninstall @codify/local-https` deletes the certificate and key, removes the CA from the browsers and the system, deletes mkcert's folder with the CA, uninstalls mkcert and removes the `NODE_EXTRA_CA_CERTS` line. Any other certificate the CA signed stops being trusted. `certutil` stays installed.
+Run `codify uninstall @codify/local-https` to delete the certificate and key, remove the CA from the browsers and the system, delete mkcert's folder with the CA, uninstall mkcert and remove the `NODE_EXTRA_CA_CERTS` line. Any other certificate the CA signed stops being trusted. `certutil` stays installed.
