@@ -4,13 +4,17 @@ import { ResourceOperation } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import * as path from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 describe('poetry resource integration tests', () => {
   const pluginPath = path.resolve('./src/index.ts');
 
+  // The CLI adds pipx from poetry's requires. The test installs it first, so the modify plan only holds poetry
+  beforeAll(async () => {
+    await PluginTester.install(pluginPath, [{ type: 'pipx' }]);
+  }, 300_000);
+
   it('Installs Poetry with pipx, sets its config and adds plugins', { timeout: 600_000 }, async () => {
-    // GitHub's runners come with pipx (the CLI adds it from poetry's requires everywhere else)
     await PluginTester.fullTest(pluginPath, [
       {
         type: 'poetry',
