@@ -1,8 +1,8 @@
 # kitty
 
-[kitty](https://sw.kovidgoyal.net/kitty/) is a terminal app for macOS and Linux. It draws text with your graphics card, so scrolling through long logs stays smooth, and it has tabs, split windows, font ligatures and inline images built in. Everything about it is set in one text file, `kitty.conf`, which makes it easy to keep the same terminal on every computer.
+[kitty](https://sw.kovidgoyal.net/kitty/) is a terminal app for macOS and Linux that renders text with your graphics card, so it stays fast even when you scroll through long logs. It comes with tabs, split windows, font ligatures and inline images built in, and you can configure everything in a single text file, `kitty.conf`, which makes it easy to use the same terminal on all your computers.
 
-This resource installs kitty and writes its color theme, font and other options into that file.
+This resource installs kitty and writes its color theme, font and other options to that file.
 
 ## How it works
 
@@ -20,9 +20,9 @@ This resource installs kitty and writes its color theme, font and other options 
 }
 ```
 
-On macOS kitty is installed with Homebrew (`brew install --cask kitty`), which puts the app in `/Applications/kitty.app` and the `kitty` and `kitten` commands on your PATH.
+On macOS, install kitty with Homebrew (`brew install --cask kitty`). This installs the app in `/Applications/kitty.app` and adds the `kitty` and `kitten` commands to your PATH.
 
-Linux distributions often ship an old kitty, so on Linux Codify runs kitty's own installer, which downloads the newest release into `~/.local/kitty.app`. Then it does the steps from kitty's install guide that the installer leaves to you: it links `kitty` and `kitten` into `/usr/local/bin` (this asks for your password) and copies kitty's two `.desktop` files into `~/.local/share/applications` so kitty shows up in your app launcher. By hand:
+On Linux, Codify runs kitty's own installer, since Linux distributions often ship an old kitty. It downloads the newest kitty release into `~/.local/kitty.app`, then does the steps from kitty's install guide that the installer leaves to you: linking `kitty` and `kitten` into `/usr/local/bin` (which asks for your password) and copying kitty's two `.desktop` files into `~/.local/share/applications` so kitty shows up in your app launcher. By hand:
 
 ```bash
 curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
@@ -30,9 +30,9 @@ sudo ln -sf ~/.local/kitty.app/bin/kitty ~/.local/kitty.app/bin/kitten /usr/loca
 cp ~/.local/kitty.app/share/applications/kitty*.desktop ~/.local/share/applications/
 ```
 
-The copied `.desktop` files point at the full path of kitty and its icon. If kitty is already installed (from your package manager, say), Codify uses that one.
+The `.desktop` files that Codify copies use the full path to the kitty binary and icon. If kitty is already installed (e.g. from your package manager), Codify will use that.
 
-The settings go in a marked block at the end of `kitty.conf`, in `~/.config/kitty` (or `$XDG_CONFIG_HOME/kitty`, `$KITTY_CONFIG_DIRECTORY`, or on a Mac `~/Library/Preferences/kitty` when that's where yours already is). kitty uses the last value it reads for an option, so the block wins over your own lines above it. The config above writes:
+Add the settings to a marked block at the end of `kitty.conf` in `~/.config/kitty` (or `$XDG_CONFIG_HOME/kitty`, `$KITTY_CONFIG_DIRECTORY`, or on a Mac `~/Library/Preferences/kitty` if you already have one there). Since kitty reads the last value for an option, the block overrides your own lines above it. The config above writes:
 
 ```conf
 # >>> codify kitty >>>
@@ -47,13 +47,13 @@ map ctrl+shift+t new_tab_with_cwd
 # <<< codify kitty <<<
 ```
 
-For the theme, Codify runs `kitten themes --dump-theme "Tokyo Night"`, which downloads kitty's theme collection, and saves the colors to `codify-theme.conf` next to `kitty.conf`. `kitten themes` with no arguments lets you browse them all. Options kitty reads more than once, like `map` for shortcuts or `symbol_map`, go in `extraConfig`, which is written as is. Taking an option out of `settings` removes it from the block.
+Codify calls `kitten themes --dump-theme "Tokyo Night"` to download kitty's theme collection and save the colors to `codify-theme.conf` next to `kitty.conf`. You can browse the whole collection with `kitten themes`. Options that kitty reads more than once, like `map` for shortcuts or `symbol_map`, go in `extraConfig`, which is written as is. Removing an option from `settings` removes it from the block.
 
-Open kitty windows reload `kitty.conf` after every change (Codify sends them `SIGUSR1`, the same as pressing Ctrl+Shift+F5).
+Open kitty windows reload `kitty.conf` after every change (Codify sends them `SIGUSR1`, just as if you pressed Ctrl+Shift+F5).
 
 ## Destroying
 
-Destroying removes Codify's block from `kitty.conf` (and the file, when nothing else was in it) and `codify-theme.conf`. On macOS it uninstalls the Homebrew cask. On Linux it deletes `~/.local/kitty.app`, the two links in `/usr/local/bin` and the `.desktop` files. A kitty from your package manager stays.
+Destroying removes Codify's block from `kitty.conf` (and the file, if nothing else was in it), and `codify-theme.conf`. On macOS, it uninstalls the Homebrew cask. On Linux, it deletes `~/.local/kitty.app`, the two links in `/usr/local/bin`, and the `.desktop` files. Any kitty installed by your package manager will remain.
 
 ## Notes
 

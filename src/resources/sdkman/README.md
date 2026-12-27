@@ -1,19 +1,19 @@
 # sdkman
 
-Java code runs on the JVM, and a Java project usually needs more than Java itself: a JDK of the right version, a build tool like Gradle or Maven, sometimes Kotlin, Scala or the Spring Boot CLI. Each of these has its own downloads and releases, and different projects want different versions. [SDKMAN](https://sdkman.io) is a version manager for all of them. `sdk install gradle` downloads Gradle into your home folder, and `sdk use java 21.0.5-tem` switches the JDK in the current terminal.
+Java code runs on the JVM. A Java project usually needs more than Java: a JDK of the right version, a build tool like Maven or Gradle, sometimes Kotlin, Scala or the Spring Boot CLI. These have their own releases and downloads, and different projects want different versions. [SDKMAN](https://sdkman.io) is a version manager for all of them. `sdk install gradle` downloads Gradle to your home folder and `sdk use java 21.0.5-tem` switches the JDK in the current terminal.
 
-This resource installs SDKMAN and the SDKs (SDKMAN calls them candidates) you list.
+This resource installs SDKMAN and the SDKs (candidates) you list.
 
 ## How it works
 
-Codify runs SDKMAN's official installer (`curl -s "https://get.sdkman.io?rcupdate=false" | bash`), which puts everything in `~/.sdkman`, or in `SDKMAN_DIR` when you set it. On Linux it first installs `zip`, `unzip` and `tar` when they're missing, because the installer won't start without them. SDKMAN needs Bash 4 or newer and macOS comes with Bash 3.2, so on a Mac Codify installs `bash` from Homebrew and runs SDKMAN's commands with it. Your login shell and `/bin/bash` aren't changed, and zsh loads SDKMAN fine. Codify then adds the two lines that load SDKMAN to your shell startup file (`.zshrc` or `.bashrc`):
+Codify runs SDKMAN's official installer (`curl -s "https://get.sdkman.io?rcupdate=false" | bash`) which installs everything in `~/.sdkman` or in `SDKMAN_DIR` if you set it. If you're on Linux and `zip`, `unzip` and `tar` aren't installed yet, Codify installs them first, because the installer won't start without them. Because SDKMAN requires Bash 4 or newer and macOS ships with Bash 3.2, Codify installs `bash` from Homebrew on a Mac and runs SDKMAN's commands with that Bash. It doesn't change your login shell or `/bin/bash`, and zsh loads SDKMAN just fine. Then Codify adds the two lines to load SDKMAN to your shell startup file (`.zshrc` or `.bashrc`):
 
 ```bash
 export SDKMAN_DIR="$HOME/.sdkman"
 [[ -s "$SDKMAN_DIR/bin/sdkman-init.sh" ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
 ```
 
-Each entry in `candidates` is installed with `sdk install`. A name on its own (`"java"`) installs the version SDKMAN recommends, which for Java is the newest Eclipse Temurin LTS, and any version you already have counts. An object pins an exact version, written the way `sdk list <name>` prints it:
+`sdk install` installs each entry in `candidates`. A string (`"java"`) installs the SDKMAN-recommended version (for Java, the newest Eclipse Temurin LTS), including any version you already have. An object pins an exact version, in the format `sdk list <name>` prints:
 
 ```json
 [
@@ -29,9 +29,9 @@ Each entry in `candidates` is installed with `sdk install`. A name on its own (`
 ]
 ```
 
-Codify answers SDKMAN's "make this the default?" question with yes, so the version installed last becomes the default in new terminals. Your `~/.sdkman/etc/config` isn't changed. Installed versions live in `~/.sdkman/candidates/<name>/<version>`, which is what Codify reads to see what's there.
+Codify answers SDKMAN's "make this the default?" question with yes. This means the last version installed is the default version for new terminals. Codify doesn't modify your `~/.sdkman/etc/config`. Codify looks in `~/.sdkman/candidates/<name>/<version>` to see what versions are installed.
 
-Taking an entry out of the list uninstalls it on the next apply. SDKs you installed yourself with `sdk install` stay.
+Removing an entry from the list will cause the SDK to be uninstalled on the next apply. SDKs installed manually with `sdk install` are not affected.
 
 ## Destroying
 

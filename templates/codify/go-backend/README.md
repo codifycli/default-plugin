@@ -1,8 +1,8 @@
-Go is a programming language from Google that's popular for backends: web servers, APIs and the tools around them. A Go program compiles into a single file that runs on its own, and Go comes with its own commands to build, test and format code.
+Go is a Google programming language that is popular for backends: web servers, APIs and the tools around them. Go programs compile into a single file that runs on its own, and Go has its own commands to build, test and format code.
 
-A Go backend usually needs a few tools on top of Go itself, like a linter that catches mistakes and something to manage the database. This template installs Go with goenv, a version manager that keeps several Go versions side by side, and installs those tools with `go install`, Go's own way of installing programs.
+Most Go backends need a few tools beyond Go itself, such as a linter to catch mistakes and a database manager. This template uses goenv, a version manager, to install Go so that you can have multiple versions side by side. It also uses Go's own `go install` command to install the tools.
 
-This template installs Go and its tools. It also asks about a few extras, all optional: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases, local databases and downloading a project you already have.
+This template installs Go and its tools, and asks about installing a few optional extras: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases, local databases and downloading an existing project.
 
 ### What it does
 
@@ -80,4 +80,4 @@ This template installs Go and its tools. It also asks about a few extras, all op
 
 ### Uninstalling
 
-`codify uninstall @codify/go-backend` asks whether to remove only some Go versions and tools or goenv itself. Removing goenv deletes `~/.goenv` with every Go version in it and takes its lines out of your shell startup file. It also removes what you said yes to: the editor, AI agent, browser, aliases and the Git and GitHub setup. On Linux it offers to remove `curl` and `build-essential`. If you ran local databases, Docker is uninstalled and every container's data goes with it, so back up first. A downloaded project is never deleted. Codify reports it as an error and leaves the folder for you to delete if you want.
+When you run `codify uninstall @codify/go-backend`, it asks whether you want to remove goenv or just some Go versions and tools. If you choose to remove goenv, it deletes `~/.goenv`, including all the Go versions in it, and removes its lines from your shell startup file. The Git and GitHub setup, aliases, browser, AI agent, and editor are also removed if you said yes to them. On Linux, it offers to remove `build-essential` and `curl`. If you used local databases, Docker is uninstalled, and the data from every container is deleted, so back up before uninstalling. If you downloaded a project, it's never deleted. Instead, Codify reports an error and leaves the folder for you to delete if you want.

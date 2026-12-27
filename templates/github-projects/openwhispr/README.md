@@ -1,6 +1,6 @@
-OpenWhispr is an open source dictation app for macOS, Windows and Linux. You hold a shortcut, speak, and it types what you said into whatever app you're in. It can transcribe on your own computer with Whisper or NVIDIA Parakeet, so your voice never leaves it, or use a cloud service. It's built with Electron, so the app is a React interface on top of Node.js, plus a few small native helpers for pasting and reading the keyboard.
+OpenWhispr is an open source dictation app for macOS, Windows and Linux. Hold a shortcut, speak, and it types what you said into whatever app you're in. It can transcribe on your own computer with Whisper or NVIDIA Parakeet, so your voice never leaves it, or use a cloud service. It's built with Electron, so the app is a React interface on top of Node.js, plus a few small native helpers for pasting and reading the keyboard.
 
-This template gets your computer ready to work on OpenWhispr itself: it downloads the code, installs Node.js 24, the compilers and libraries its native helpers need, and the app's dependencies, so `npm run dev` opens it. It asks where to put the code, and can also set up Git and GitHub, a code editor and an AI coding agent.
+This template prepares your computer to work on OpenWhispr itself. It downloads the code, installs Node.js 24, the compilers and libraries needed to build OpenWhispr's native helpers, and the app's dependencies, so that you can open the app with `npm run dev`. It asks you where to put the code, and can also set up Git and GitHub, a code editor and an AI coding agent.
 
 ### What it does
 
@@ -31,8 +31,8 @@ This template gets your computer ready to work on OpenWhispr itself: it download
 
 5. **Installs extras** if you picked them: VS Code, Cursor or WebStorm, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
-Then run `npm run dev` in `~/projects/openwhispr`. Before the app opens, it compiles the native helpers and downloads what OpenWhispr runs locally (sherpa-onnx for Parakeet, the Qdrant search database, a small embedding model, a voice activity model and yt-dlp), so the first start takes a few minutes. Speech models themselves are downloaded later from the app's settings. On a Mac, the app asks for the microphone and for Accessibility, which it needs to paste for you; while you develop, macOS shows the request for your terminal or Electron.
+Run `npm run dev` in `~/projects/openwhispr`. The first start compiles the native helpers and downloads what OpenWhispr runs locally (sherpa-onnx for Parakeet, the Qdrant search database, a small embedding model, a voice activity model and yt-dlp), so it takes a few minutes. Speech models themselves are downloaded later from the app's settings. On a Mac, the app asks for the microphone and for Accessibility, which it needs to paste for you. While you develop, macOS shows the request for your terminal or Electron.
 
 ### Uninstalling
 
-`codify uninstall @github-projects/openwhispr` removes nvm with every Node.js version it installed and the Xcode Command Line Tools, and asks before removing the apt packages. Other tools on your Mac may need the Command Line Tools (Homebrew and `git` do), so skip that one if you use them. The `~/projects/openwhispr` folder is never deleted, so remove it yourself when you're done with it.
+`codify uninstall @github-projects/openwhispr` removes the Xcode Command Line Tools and nvm with every Node.js version it installed, and asks before removing the apt packages. If you use the Command Line Tools for other tools on your Mac (as `git` and Homebrew do), skip that one. It never deletes the `~/projects/openwhispr` folder, so remove it yourself if you no longer want it.

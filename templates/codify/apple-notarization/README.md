@@ -1,8 +1,8 @@
-When you download a Mac app from a website, macOS checks two things before it opens it without a warning. The app has to be signed with a Developer ID certificate, which proves who made it, and it has to be notarized: uploaded to Apple, scanned for malware and given a ticket. Apps that skip either step get the "can't be opened" dialog. This only matters for software you hand out yourself. The Mac App Store signs apps for you.
+macOS checks that a Mac app you downloaded from a website is both signed with a Developer ID certificate (which proves who made it) and notarized (uploaded to Apple and scanned for malware and given a ticket) before it will open it without a warning. Without both, it shows the "can't be opened" dialog. This applies only to software you hand out yourself. The Mac App Store signs apps for you.
 
-Getting set up by hand means creating a signing request in Keychain Access, uploading it on the Apple Developer site, importing the certificate along with an Apple intermediate certificate, and saving credentials for `notarytool`, Apple's upload tool.
+Manual setup involves creating a signing request in Keychain Access, uploading it on the Apple Developer site, importing the certificate and an Apple intermediate certificate, and storing credentials for Apple's upload tool, `notarytool`.
 
-This template does the parts that can be scripted and tells you what to click for the rest. It asks for your Team ID, whether you want the signing certificates, and how `notarytool` should sign in to Apple (your Apple Account, an App Store Connect API key, or neither). It only runs on a Mac.
+This template does the scriptable parts and tells you what to click for the rest. It asks for your Team ID, whether you want the signing certificates, and how `notarytool` should sign in to Apple (your Apple Account, an App Store Connect API key, or neither). It only runs on a Mac.
 
 ### Before you apply
 
@@ -42,8 +42,8 @@ This template does the parts that can be scripted and tells you what to click fo
    ```
    Apple checks the credentials before they're saved, so a typo stops the apply right away. Afterwards you notarize with `xcrun notarytool submit MyApp.zip --keychain-profile notarytool --wait`.
 
-Back up your certificate once it's in. In Keychain Access, open **My Certificates**, right click it and export a `.p12` file. That file is also how you move the certificate to another Mac, and if you lose the key you have to make a new certificate.
+Once the certificate is installed, back it up. In Keychain Access, go to **My Certificates**. Right click on the certificate and export a `.p12` file. You will need this file to transfer your certificate to other Macs, and you will need to create a new certificate if you lose the key.
 
 ### Uninstalling
 
-`codify uninstall @codify/apple-notarization` deletes the `notarytool` profile from your keychain. The certificates stay, since deleting one would throw away a private key that can't be recovered. Remove them in Keychain Access, and revoke them on the Apple Developer site if you no longer want them valid.
+`codify uninstall @codify/apple-notarization` will remove the `notarytool` profile from your keychain. The certificates will not be removed, because deleting one from the keychain would throw away a private key that cannot be recovered. You can remove them using Keychain Access, and revoke them on the Apple Developer site if you no longer want them to be valid.

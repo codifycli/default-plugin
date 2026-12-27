@@ -3,7 +3,8 @@
   "name": "java-backend",
   "displayName": "Java backend setup",
   "description": "Go from a new machine to a running Spring Boot API without fighting JDK versions or build tools.",
-  "version": "1.2.0",
+  "version": "1.2.1",
+  "changelog": "Clearer long description.",
   "category": "backend",
   "tags": [
     "java",

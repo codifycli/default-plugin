@@ -1,14 +1,14 @@
 # conan
 
-[Conan](https://conan.io) is a package manager for C and C++ libraries. Projects list the libraries they need in a `conanfile.txt` or `conanfile.py`, and Conan downloads prebuilt binaries from [ConanCenter](https://conan.io/center) (or builds them when there are none) and generates the files CMake needs to find them. Companies often run their own Conan server for internal libraries.
+[Conan](https://conan.io) is a package manager for C and C++ libraries. Projects declare their dependencies in a `conanfile.txt` or `conanfile.py`, and Conan downloads prebuilt binaries from [ConanCenter](https://conan.io/center) (or builds them if there are none) and generates the files that CMake needs to find them. Companies often have their own Conan server for internal libraries.
 
 This resource installs Conan 2, creates a default build profile and adds the remotes you list. Part of the [C and C++ group](https://codifycli.com/resources/groups/cpp).
 
 ## How it works
 
-On macOS, Codify installs Conan with Homebrew. On Linux it installs it with `uv tool install conan` when [uv](https://codifycli.com/resources/uv) is installed, and with `pipx install conan` otherwise (installing pipx first if needed). Both keep Conan in its own Python environment. If `~/.local/bin` isn't on your PATH yet, Codify adds it to your shell startup file.
+Codify uses Homebrew to install Conan on macOS. On Linux, it uses `uv tool install conan` if [uv](https://codifycli.com/resources/uv) is installed, otherwise `pipx install conan` (installing pipx first if needed). Both install Conan in its own Python environment. Codify also adds `~/.local/bin` to your shell startup file if it's not on your PATH.
 
-After installing, Codify runs `conan profile detect --exist-ok`, which writes `~/.conan2/profiles/default` from the compiler it finds. A profile you already have is kept.
+When installed, Codify runs `conan profile detect --exist-ok` and writes `~/.conan2/profiles/default` based on the detected compiler. This won't overwrite an existing profile.
 
 `remotes` adds servers to download packages from:
 
@@ -25,13 +25,13 @@ After installing, Codify runs `conan profile detect --exist-ok`, which writes `~
 ]
 ```
 
-Remotes are matched by name, so changing a URL updates the remote. Remotes you didn't list, including ConanCenter, are left alone. To log in to a private remote, run `conan remote login company` once, or add an [action](https://codifycli.com/resources/action) that does it.
+A remote is matched by name, so a URL change updates the remote. Remotes not listed, including ConanCenter, are left alone. You can add an [action](https://codifycli.com/resources/action) to log in to a private remote, or run `conan remote login company` once.
 
-To install a cloned project's libraries, add a [project-install](https://codifycli.com/resources/project-install) resource. It runs `conan install . --build=missing` in the project.
+Use a [project-install](https://codifycli.com/resources/project-install) resource to install the libraries of a cloned project. This runs `conan install . --build=missing` in the project.
 
 ## Destroying
 
-Removing Conan uninstalls it with the tool that installed it (Homebrew, uv or pipx). If you installed Conan another way, such as `pip install conan`, Codify can't tell how to remove it and stops with an error. `~/.conan2`, with your profiles, remotes and the package cache, stays.
+Conan is uninstalled using the tool it was installed with (Homebrew, uv or pipx). If Conan was installed another way, for example with `pip install conan`, Codify does not know how to uninstall it and stops with an error. Your profiles, remotes and package cache in `~/.conan2` are preserved.
 
 ## Notes
 

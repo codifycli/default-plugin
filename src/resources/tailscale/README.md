@@ -24,29 +24,29 @@ This resource installs Tailscale, starts it, signs the computer in and sets the 
 ]
 ```
 
-**macOS.** Codify installs Tailscale's standalone app, the variant Tailscale recommends. It downloads the newest `Tailscale-<version>-macos.zip` listed on https://pkgs.tailscale.com/stable/ and copies `Tailscale.app` into `/Applications` (the same app as the `.pkg` there, without the installer scripts). The first time the app opens, macOS asks you to allow its VPN configuration and network extension. Codify opens the app and waits for you while you click Allow. The CLI is inside the app, at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`. Codify runs it with `TAILSCALE_BE_CLI=1` so it acts as the CLI.
+**macOS.** Codify installs the standalone Tailscale app, which is the variant Tailscale recommends. It downloads the newest `Tailscale-<version>-macos.zip` from https://pkgs.tailscale.com/stable/ and copies `Tailscale.app` into `/Applications`. This is the same app as the `.pkg` on that page, but without the installer scripts. When the app is opened for the first time, macOS asks you to allow its VPN configuration and network extension. Codify opens the app and waits for you to click Allow. The CLI is bundled in the app, at `/Applications/Tailscale.app/Contents/MacOS/Tailscale`. Codify runs it with `TAILSCALE_BE_CLI=1` so that it acts as the CLI.
 
-**Linux.** Codify runs Tailscale's install script (`curl -fsSL https://tailscale.com/install.sh | sh`), which adds Tailscale's apt or dnf repository and installs the `tailscale` package from it, so updates come with your normal system updates. On Arch it installs `tailscale` from the official repositories. Then it starts the daemon and turns it on at boot:
+**Linux.** Codify uses Tailscale's install script (`curl -fsSL https://tailscale.com/install.sh | sh`) to add Tailscale's apt or dnf repository and install the `tailscale` package, so updates come with your normal system updates. On Arch, it installs `tailscale` from the official repositories. It then starts the daemon and enables it at boot:
 
 ```bash
 sudo systemctl enable --now tailscaled
 ```
 
-**Settings** are applied with `tailscale set`, which changes only the options you list:
+Use `tailscale set` to apply **settings**. Only the options you list are changed:
 
 ```bash
 sudo tailscale set --hostname='home-server' --accept-routes=true --ssh=true --operator='ada'
 ```
 
-They're read back with `tailscale debug prefs` on every run, so a change made in the app or by hand shows up in the plan.
+Every run reads them back with `tailscale debug prefs`, so the plan reflects changes made by hand or in the app.
 
-**Signing in** (`connect`, on unless you set it to `false`) runs `tailscale up`. Without an `authKey`, it prints a link: open it in any browser, sign in and the apply carries on. With an `authKey` (made in the admin console under Settings, Keys) the computer joins without a browser, which is how you set up servers and VMs. The key is only used for signing in and isn't stored in Codify's state. `connect: false` doesn't sign anyone out: it only skips the sign-in.
+**Signing in** (`connect`, on unless set to `false`) runs `tailscale up`. If you don't provide an `authKey`, it prints a link that you can open in any browser. Sign in and the apply carries on. If you provide an `authKey` (generated in the admin console under Settings, Keys), the computer joins without a browser, which is how you set up servers and VMs. The key is only used for signing in and isn't stored in Codify's state. Setting `connect: false` doesn't sign anyone out. It only skips the sign-in step.
 
 ## Destroying
 
-Destroying signs the computer out (`tailscale logout`), which expires its key, then removes Tailscale. On macOS the app is quit and deleted, and the network extension is unloaded at the next restart. On Linux the daemon is stopped and disabled, the package is uninstalled and Tailscale's apt or dnf repository file is removed. `/var/lib/tailscale` stays. The device stays listed in the [admin console](https://login.tailscale.com/admin/machines) until you remove it there.
+Destroying signs the computer out of Tailscale (`tailscale logout`), which expires its key, then removes Tailscale. On macOS, the app is quit and deleted, and the network extension is unloaded at the next restart. On Linux, the daemon is stopped and disabled, the package is uninstalled, and the Tailscale apt or dnf repository file is removed. The `/var/lib/tailscale` directory is left intact. The device remains listed in the [admin console](https://login.tailscale.com/admin/machines) until removed there.
 
-If you're connected to the machine over Tailscale (Tailscale SSH or an SSH session to its tailnet address), destroying cuts that connection.
+If you are connected to the machine via Tailscale (an SSH session to its tailnet address, or Tailscale SSH), you will lose that connection when you destroy.
 
 ## Notes
 

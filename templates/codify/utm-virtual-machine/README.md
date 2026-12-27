@@ -1,16 +1,16 @@
-A virtual machine (VM) is a second computer that runs in a window on your Mac, with its own operating system, memory and disk. Whatever you do inside it stays inside it, so it's a good place to keep a Linux desktop next to macOS, test something on Windows, or try software you don't want on your own Mac.
+A virtual machine (VM) is a second computer in a window on your Mac. It runs an operating system of its own, with its own memory and disk. Anything you do inside the VM stays in the VM, so you can run a Linux desktop next to macOS, test something on Windows, or try software you don’t want to put on your own Mac.
 
-UTM is a free Mac app for running VMs. On Apple silicon Macs it uses Apple's own virtualization framework, so Linux and macOS run at close to full speed. For Windows, and for systems built for another processor, it uses QEMU.
+UTM is a free Mac app that runs VMs. On Apple silicon Macs, it uses Apple's virtualization framework to run macOS and Linux at close to full speed. It uses QEMU to run Windows and systems built for a different processor.
 
 This template installs UTM, creates one VM and starts it. It asks what to run in it (Ubuntu Desktop, Ubuntu Server, Arch Linux, macOS, Windows 11 or another Linux ISO), what to call it, how much memory, how many CPU cores and how big a disk it gets, and optionally a folder to keep it in, for example on an external drive.
 
 ### Before you apply
 
-The Ubuntu choices are built for Apple silicon. On an Intel Mac, pick "Another Linux ISO" and give the link to an amd64 ISO. A macOS VM needs Apple silicon. A VM takes 30 to 130 GB of disk once a system is installed in it, so check you have the room, or give a folder on another drive.
+The Ubuntu options are for Apple silicon. If you have an Intel Mac, choose "Another Linux ISO" and enter the link to an amd64 ISO. You need Apple silicon to create a macOS VM. Once you install a system in a VM, it can take 30 to 130 GB of disk space, so make sure you have enough space, or specify a folder on another drive.
 
-Arch Linux's official installer only exists for Intel and AMD processors. It runs at full speed on an Intel Mac, and on Apple silicon UTM emulates the processor, which works but is several times slower. For a fast Arch on Apple silicon, download the aarch64 ISO from [archboot](https://archboot.com) (an unofficial installer) and pick "Another Linux ISO" with its path.
+The official Arch Linux installer is only for Intel and AMD processors. It runs full speed on an Intel Mac, but on Apple silicon UTM emulates the processor, which works but is several times slower. To run Arch fast on Apple silicon, use the aarch64 ISO from [archboot](https://archboot.com) (an unofficial installer). Choose "Another Linux ISO" and select the path to the ISO.
 
-For Windows 11, download the ISO from Microsoft before you apply: [Windows 11 for Arm](https://www.microsoft.com/software-download/windows11arm64) on Apple silicon, or the [regular one](https://www.microsoft.com/software-download/windows11) on an Intel Mac. Microsoft's download links expire after a day, so the template asks for the path of the file. Windows runs without a license key, but you need one to activate it.
+Download the Windows 11 ISO from Microsoft before applying the template: the [regular one](https://www.microsoft.com/software-download/windows11) on an Intel Mac or [Windows 11 for Arm](https://www.microsoft.com/software-download/windows11arm64) on Apple silicon. The template asks for the path of the file since Microsoft's download links expire after a day. Windows runs without a license key but needs one to activate.
 
 ### What it does
 
@@ -35,7 +35,7 @@ For Windows 11, download the ISO from Microsoft before you apply: [Windows 11 fo
    ```
    Arch and Windows VMs use the `qemu` backend instead. For Windows, Codify sets the VM up the way UTM's Windows wizard does: a TPM with Secure Boot keys (Windows 11 checks for them), the clock in local time, an NVMe disk on Apple silicon, and UTM's guest tools (the network, display and clipboard drivers) in a second CD drive.
 
-   If you gave a folder, Codify then has UTM export the new, still empty VM to `<folder>/Sandbox.utm`, deletes the original and opens the copy in UTM. The drive has to be plugged in whenever you use the VM.
+   If you gave a folder, Codify has UTM export the new, still empty VM to `<folder>/Sandbox.utm`, delete the original and open the copy in UTM. The drive needs to be plugged in whenever you use the VM.
 
 5. **Installs macOS** instead, if you picked it. UTM downloads the latest macOS your Mac supports (about 15 GB, always to your Mac's own disk) and installs it in the VM, with a 128 GB disk by default. This takes 20 to 60 minutes, so keep your Mac plugged in.
 
@@ -50,4 +50,4 @@ For Windows 11, download the ISO from Microsoft before you apply: [Windows 11 fo
 
 ### Uninstalling
 
-`codify uninstall @codify/utm-virtual-machine` turns the VM off and deletes it with everything inside it, also when it's on another drive. There's no undo, so copy out anything you want to keep first. It then uninstalls UTM. Downloaded ISOs stay in `~/Downloads` (or your folder).
+`codify uninstall @codify/utm-virtual-machine` shuts down the VM and deletes it with everything inside it, including when it's on another drive. This is irreversible, so make sure to copy out anything you want to keep. It also uninstalls UTM. It leaves downloaded ISOs in `~/Downloads` (or your folder).

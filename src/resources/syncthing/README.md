@@ -1,12 +1,12 @@
 # syncthing
 
-[Syncthing](https://syncthing.net) keeps folders in sync between your own devices, directly and without a cloud service in between. It's open source, runs in the background and encrypts everything it sends.
+[Syncthing](https://syncthing.net) is an open source tool that syncs folders between your own devices directly, without going through a cloud service. It runs in the background and encrypts everything it sends.
 
 This resource installs Syncthing, configures its background service and sets its options. Part of the [Syncthing group](https://codifycli.com/resources/groups/syncthing).
 
 ## How it works
 
-On macOS, Syncthing is installed with Homebrew. On Linux it depends on the distribution:
+Syncthing is installed with Homebrew on macOS, and on Linux it depends on the distribution:
 
 - Debian and Ubuntu: Codify adds Syncthing's apt repository and installs it from there.
 - Fedora: the `syncthing` package from Fedora's own repositories, with dnf.
@@ -14,9 +14,9 @@ On macOS, Syncthing is installed with Homebrew. On Linux it depends on the distr
 - RHEL, Rocky Linux, AlmaLinux and CentOS Stream 10: Codify enables [EPEL](https://docs.fedoraproject.org/en-US/epel/) and installs the package from there. EPEL stays enabled afterwards.
 - Versions 8 and 9 of those, where EPEL has no Syncthing package: Codify downloads the latest stable release from syncthing.net, checks its SHA-256 checksum and installs it to `/usr/local/bin/syncthing`, with the systemd user unit from the release in `/etc/systemd/user/`. If `syncthing` is already available from dnf (another repository you set up), Codify uses that instead.
 
-With `launchAtStartup` (on by default), Syncthing runs at login as a background service: `brew services` on macOS, a systemd user service on Linux.
+By default, Syncthing runs at login as a background service (`launchAtStartup`): a systemd user service on Linux, `brew services` on macOS.
 
-The other options change Syncthing's own settings through its REST API:
+The other options use Syncthing's REST API to change Syncthing's settings:
 
 - `guiAddress`: where the web GUI and API listen (`127.0.0.1:8384` by default).
 - `globalAnnounceEnabled`, `localAnnounceEnabled`, `relaysEnabled` and `natEnabled`: how devices find and reach each other. Turn them off for a LAN-only setup.
@@ -24,7 +24,7 @@ The other options change Syncthing's own settings through its REST API:
 - `startBrowser`: whether the GUI opens in the browser when Syncthing starts.
 - `urAccepted`: usage reporting consent. Set `-1` to opt out.
 
-A full setup with one device and one folder:
+Complete setup for one device and one folder:
 
 ```json
 [
@@ -43,7 +43,7 @@ A full setup with one device and one folder:
 ]
 ```
 
-Destroying the resource stops the service and uninstalls Syncthing. Synced folders stay on disk.
+Destroying the resource will stop the service and uninstall Syncthing. Your synced folders will remain on disk.
 
 ## Related resources
 

@@ -3,7 +3,8 @@
   "name": "syncthing",
   "displayName": "Sync folders between your devices (Syncthing)",
   "description": "Keep a folder the same on all your computers, sent directly between them with no cloud service or account.",
-  "version": "1.2.0",
+  "version": "1.2.1",
+  "changelog": "Clearer long description.",
   "tags": [
     "syncthing",
     "file-sync",

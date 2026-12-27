@@ -1,14 +1,14 @@
 # mise-install
 
-[mise](https://mise.jdx.dev) is a version manager for programming languages and developer tools. A project can pin the versions it needs in a `mise.toml` or `.tool-versions` file, and mise switches to them when you `cd` into the project. On a new machine, those versions still have to be installed once.
+[mise](https://mise.jdx.dev) is a version manager for developer tools and programming languages. Projects can pin the versions they need with a `.tool-versions` or `mise.toml` file and mise will switch to them when you `cd` into the project. The versions still need to be installed once on a new machine.
 
-This resource installs every tool a project pins, the way `mise install` does inside the project, and trusts the project's mise config. Part of the [mise group](https://codifycli.com/resources/groups/mise).
+Installs tools pinned by a project as `mise install` would inside the project. Trusts the project's mise config. Part of the [mise group](https://codifycli.com/resources/groups/mise).
 
 ## How it works
 
-Codify runs `mise trust` and then `mise install` in `directory`. It reads every config file mise does there: `mise.toml`, `.mise.toml`, `mise.local.toml`, `.tool-versions`, `.config/mise.toml` and `.mise/config.toml`.
+Codify runs `mise trust` and then `mise install` in `directory`, reading all config files mise reads in that directory: `mise.toml`, `.mise.toml`, `mise.local.toml`, `.tool-versions`, `.config/mise.toml` and `.mise/config.toml`.
 
-A plan checks two things: whether `mise ls --missing` lists a tool from the project's own config files, and whether `mise trust --show` says the project is trusted. Once both are fine, nothing runs. Pulling a commit that bumps a version makes the next apply install it.
+A plan checks if a tool from the project's own config files is listed in `mise ls --missing` and if the project is trusted according to `mise trust --show`. If both are fine, nothing is run. When a commit that bumps a version is pulled, the next apply installs it.
 
 A typical use is right after cloning:
 
@@ -21,15 +21,15 @@ A typical use is right after cloning:
 ]
 ```
 
-[project-install](https://codifycli.com/resources/project-install) runs after `mise-install`, so `npm install` or `uv sync` uses the Node.js or Python version the project asked for.
+[project-install](https://codifycli.com/resources/project-install) runs after `mise-install`, so that `npm install` or `uv sync` uses the Node.js or Python version requested by the project.
 
 ## Trust
 
-A mise config can do more than pin versions: it can set environment variables, source scripts and define hooks and tasks. mise only loads those parts for configs you trusted, and `mise install` trusts the project it runs in. Codify runs `mise trust` first as well, for older versions of mise. Only point `mise-install` at projects whose config you'd run yourself.
+In addition to pinning versions, a mise config can define tasks and hooks, source scripts, and set environment variables. mise only loads those parts for configs you trusted, and `mise install` trusts the project it runs in. Codify also runs `mise trust` first, for older versions of mise. Only point `mise-install` at projects whose config you'd run yourself.
 
 ## Destroying
 
-Destroying `mise-install` does nothing. The tool versions can be shared with your global config and with other projects. Run `mise prune` to delete versions that nothing uses anymore.
+`mise-install` doesn't do anything when destroyed. Tool versions can be shared with other projects and your global config. Use `mise prune` to delete unused versions.
 
 ## Notes
 

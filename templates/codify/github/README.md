@@ -1,8 +1,8 @@
-GitHub is a website where developers store their code and work on it together. Git is the program on your computer that tracks changes to your code and sends them to GitHub. Before your computer can download or upload code there, GitHub needs to know it's really you, and it no longer accepts your account password for that.
+GitHub is a website where people store their code and collaborate. Git is the program on your computer that tracks changes to your code and sends them to GitHub. To download or upload code from GitHub, your computer needs to prove to GitHub that you are you, and GitHub no longer accepts your account password for this.
 
-An SSH key solves this. It comes in two halves. The public key is like a lock: you give it to GitHub, and it's fine if others see it. The private key is the only key that opens that lock, so it stays on your computer and you never share it. When you connect, your computer proves it holds the private key and GitHub lets you in.
+An SSH key is a two-part solution. The public key is like a lock that you hand to GitHub. It's okay for other people to see it. The private key is the only key that can open that lock. It's kept on your computer and you never share it. When you connect to GitHub, your computer proves that it has the private key, and GitHub lets you in.
 
-This template sets up Git, creates an SSH key and adds it to your GitHub account for you. It asks for your name and email, and can also download one of your projects.
+This template installs Git, generates an SSH key and adds it to your GitHub account. It asks for your name and email and can download one of your projects.
 
 ### What it does
 
@@ -50,4 +50,4 @@ This template sets up Git, creates an SSH key and adds it to your GitHub account
 
 ### Uninstalling
 
-`codify uninstall @codify/github` removes the key from your GitHub account and your computer, logs out and removes the GitHub CLI, clears your Git name and email, and renames `~/.ssh/config` to `~/.ssh/config_deleted_by_codify`. A downloaded project is never deleted.
+`codify uninstall @codify/github` removes the key from your GitHub account and your computer, logs out and removes the GitHub CLI, clears your Git name and email, and renames `~/.ssh/config` to `~/.ssh/config_deleted_by_codify`. It never deletes a downloaded project.

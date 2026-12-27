@@ -1,20 +1,20 @@
 # zoxide
 
-Moving around in a terminal means typing `cd` with the full path to a folder, or a long chain of `cd ..` and tab presses. [zoxide](https://github.com/ajeetdsouza/zoxide) remembers every folder you `cd` into and how often you go there. After that, `z proj` takes you to `~/code/work/my-project` from anywhere, because it's the folder you use most whose path matches "proj". `zi` opens a list of matches to pick from. It is a rewrite of the older `z` and `autojump` tools and works in zsh and bash.
+Typically when moving around in a terminal you either type `cd` with the full path to a folder, or a long chain of `cd ..` and tab presses. [zoxide](https://github.com/ajeetdsouza/zoxide) keeps track of the folders you `cd` into and how often you go there. Then, from anywhere you can type `z proj` and it will take you to `~/code/work/my-project`, because that's the folder you use most whose path matches "proj". Use `zi` to get a list of matches to pick from. It's a rewrite of the older `z` and `autojump` tools, and works in zsh and bash.
 
-This resource installs zoxide and adds its init line to your shell startup file. It can also set zoxide up as `cd` itself.
+This resource installs zoxide and adds its init line to your shell startup file. Optionally, it can set zoxide as `cd`.
 
 ## How it works
 
-On macOS zoxide is installed with Homebrew, and on Arch based systems with pacman. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`. Ubuntu 22.04 packages a version too old for `--cmd`, and Red Hat based systems only have it in EPEL.
+On macOS zoxide is installed via Homebrew. On Arch based systems it is installed via pacman. On other Linux systems Codify downloads the latest release from GitHub to `/usr/local/bin`. The Ubuntu 22.04 package is too old to support `--cmd`, and on Red Hat based systems it's only available via EPEL.
 
-Codify then appends zoxide's init line to the end of `~/.zshrc` or `~/.bashrc`. This is where zoxide's docs want it, after Oh My Zsh and other plugins:
+Codify appends zoxide's init line to the end of `~/.zshrc` or `~/.bashrc`. That's where zoxide's docs want it, after Oh My Zsh and other plugins:
 
 ```bash
 eval "$(zoxide init zsh)"
 ```
 
-With `"command": "cd"` the line becomes `eval "$(zoxide init zsh --cmd cd)"`. `cd` then works as before for folders that exist. It jumps to the best match when the name isn't a folder where you are, and `cdi` opens the picker. Changing `command` replaces the line.
+If you use `"command": "cd"`, the line becomes `eval "$(zoxide init zsh --cmd cd)"`. `cd` behaves as before for existing folders, jumps to the best match if the name is not a folder in your current directory, and `cdi` opens the picker. If you change `command`, it changes the line.
 
 ```json
 [
@@ -23,11 +23,11 @@ With `"command": "cd"` the line becomes `eval "$(zoxide init zsh --cmd cd)"`. `c
 ]
 ```
 
-zoxide starts with an empty list and fills it as you `cd` around. To bring over history from `z` or autojump, run `zoxide import --from z ~/.z` (or `--from autojump` with its data file) once.
+zoxide will begin filling up its list as you `cd` around. If you already have a list from `z` or autojump, you can import it with `zoxide import --from z ~/.z` (or `--from autojump` with its data file).
 
 ## Destroying
 
-`codify destroy zoxide` removes the init line. It also uninstalls zoxide if Homebrew, pacman or Codify's download put it there. A zoxide installed another way (cargo, a distribution package) is left in place with a message. The list of folders zoxide learned stays in `~/.local/share/zoxide` (`~/Library/Application Support/zoxide` on macOS), so reinstalling picks up where you left off.
+`codify destroy zoxide` removes the init line, and uninstalls zoxide if it was installed by Homebrew, pacman or Codify's download. If zoxide was installed another way (cargo, a distribution package), it's left in place with a message. The list of folders zoxide learned remains in `~/.local/share/zoxide` (`~/Library/Application Support/zoxide` on macOS), so reinstalling picks up where you left off.
 
 ## Notes
 

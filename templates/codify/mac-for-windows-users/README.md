@@ -1,6 +1,6 @@
-Moving from Windows to a Mac is mostly pleasant, until your hands go looking for things that aren't there. Dragging a window to the side of the screen doesn't snap it to half the screen. Alt+Tab is Command+Tab, and it switches between apps, not windows. The mouse wheel scrolls the wrong way, F5 turns the keyboard light down instead of refreshing, and copy is Command+C instead of Ctrl+C.
+Switching from Windows to a Mac is a mostly pleasant experience, until your hands start looking for things that aren't there. Alt+Tab is now Command+Tab, and it switches between apps, not windows. The mouse wheel scrolls the wrong way. Copy is Command+C, not Ctrl+C. F5 turns the keyboard light down instead of refreshing, and dragging a window to the side of the screen doesn't snap it to half the screen.
 
-This template fixes the ones that bother people most. It installs two small free apps for window snapping and window switching, changes the scroll direction, and can move the function keys and copy and paste back to where Windows has them. Every change is a question, so you keep what you like about the Mac.
+This template installs two small free apps for window snapping and window switching, changes the scroll direction, and can move the function keys and copy and paste back to where Windows has them, fixing the things that bother people most. Every change is a question, so you can keep what you like about the Mac.
 
 ### What it does
 
@@ -31,8 +31,8 @@ This template fixes the ones that bother people most. It installs two small free
 
 ### Before you use it
 
-Rectangle and AltTab move and show other apps' windows, so macOS makes you allow them by hand. Open each one from Applications once, then turn it on under **System Settings › Privacy & Security › Accessibility** (AltTab also asks for **Screen Recording**, which it uses for the window previews). Codify can't flip those switches for you.
+Because Rectangle and AltTab move and show other apps' windows, macOS requires you to allow them by hand. Launch each from Applications once, then enable it under **System Settings › Privacy & Security › Accessibility** (AltTab additionally requires **Screen Recording** to show window previews). Codify cannot do this for you.
 
 ### Uninstalling
 
-`codify uninstall @codify/mac-for-windows-users` uninstalls Rectangle (and deletes the preferences Codify gave it) and AltTab, puts Command and Control back, and resets the scroll direction and function keys to the macOS defaults.
+Running `codify uninstall @codify/mac-for-windows-users` uninstalls Rectangle (and deletes the preferences that Codify set) and AltTab, restores the Command and Control keys, and resets the function keys and scroll direction to the macOS defaults.

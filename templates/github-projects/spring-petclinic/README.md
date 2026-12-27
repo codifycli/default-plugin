@@ -1,10 +1,10 @@
-Spring PetClinic is the sample app the Spring team keeps up to date to show how a Spring Boot application is put together: a small website for a vet clinic where you look up owners, add their pets and book visits. People clone it to learn Spring Boot, try out a new Java or Spring version, or have a realistic app to test tools against. It runs with an in-memory database, so there's nothing else to install or start.
+The Spring team maintains a sample app called Spring PetClinic to demonstrate how to build a Spring Boot application. It's a small website for a vet clinic where you can look up owners, add their pets and book visits. People use it to learn Spring Boot, to try out a new Java or Spring version, or to have a realistic app to test tools against. It runs with an in-memory database, so you don't need to install or start anything else.
 
-This template installs Java, clones PetClinic and downloads everything its build needs, so the app starts with one command. It asks where to put the code, and can also set up Git, a code editor and an AI coding agent.
+This template installs Java, clones PetClinic, and downloads everything the build needs to run the app with a single command. It will ask where to put the code, and optionally install Git, a code editor, and an AI coding agent.
 
 ### What it does
 
-1. **Sets up Git and GitHub** if you asked for it, with the [@codify/github](https://codifycli.com/templates/codify/github) template: your name and email on commits, the GitHub CLI signed in and an SSH key on your account.
+1. **Sets up Git and GitHub** if you asked for it, with the [@codify/github](https://codifycli.com/templates/codify/github) template. It sets your name and email on commits, signs in the GitHub CLI and adds an SSH key to your account.
 
 2. **Installs Java with SDKMAN.** [SDKMAN](https://sdkman.io) is a version manager for Java and the tools around it. Its installer puts everything in `~/.sdkman` (`~` is your home folder), and Codify adds the lines that load it to `~/.zshrc` or `~/.bashrc`. PetClinic needs Java 17 or newer, and the JDK SDKMAN recommends (the newest Eclipse Temurin LTS) is newer than that.
    ```bash
@@ -38,4 +38,4 @@ cd ~/projects/spring-petclinic
 
 ### Uninstalling
 
-`codify uninstall @github-projects/spring-petclinic` removes SDKMAN, which deletes `~/.sdkman` with every JDK and tool installed in it (also ones you added later with `sdk install`), and takes its lines out of your shell startup files. The editor and the AI agent are uninstalled if the template installed them. The cloned project and the libraries in `~/.m2` stay; delete them yourself if you're finished with them.
+`codify uninstall @github-projects/spring-petclinic` removes SDKMAN. This deletes `~/.sdkman`, including every JDK and tool installed in it (also ones you added later with `sdk install`), and removes the SDKMAN lines from your shell startup files. If the template installed the AI agent or editor, they are removed. The cloned project and libraries in `~/.m2` are left in place. Remove them yourself when you're done.

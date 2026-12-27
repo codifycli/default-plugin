@@ -1,12 +1,12 @@
 # goland
 
-[GoLand](https://www.jetbrains.com/go/) is JetBrains' IDE for Go. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+[GoLand](https://www.jetbrains.com/go/) is the JetBrains IDE for Go. It includes code navigation, refactoring, a debugger and test runners like the other JetBrains IDEs.
 
-This resource installs GoLand with the plugins and memory settings you choose.
+This resource installs GoLand with the plugins and memory settings of your choice.
 
 ## How it works
 
-On macOS, GoLand is installed with the `goland` Homebrew cask. On Linux, it's installed with `snap install goland --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/goland`, links `goland` into `/usr/local/bin` and adds a launcher entry.
+On macOS, GoLand is installed with the `goland` Homebrew cask. On Linux, it's installed with `snap install goland --classic` (Codify installs `snapd` first if needed). On Arch (where snapd isn't in the official repositories), Codify downloads the Linux tarball from JetBrains, checks its SHA-256, unpacks it into `/opt/jetbrains/goland`, links `goland` into `/usr/local/bin` and adds a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, GoLand is installed with the `goland` Homebrew cask. On Linux, it's in
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+Destroying the resource uninstalls the IDE and removes the memory settings that Codify wrote.
 
 ## Notes
 

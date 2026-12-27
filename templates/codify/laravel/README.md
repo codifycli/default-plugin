@@ -1,6 +1,6 @@
-PHP is the language behind WordPress and a large part of the web. Laravel is the most popular PHP framework: it gives you routing, a database layer, logins, queues and a command line tool called Artisan, so you can build a web app without wiring those pieces yourself. Composer is PHP's package manager. Every Laravel app uses it to download its libraries.
+PHP is the language of WordPress and a large part of the web. Laravel is the most popular PHP framework, with routing, a database layer, logins, queues and a command line tool called Artisan, so you can build a web app without wiring those pieces yourself. Composer is PHP's package manager, used by every Laravel app to download its libraries.
 
-This template installs PHP, Composer and the Laravel installer, then sets up a database for your apps. It asks which database you want, whether to install Node.js for Laravel's frontend, and about the usual extras: Git and GitHub, a code editor, an AI coding agent, a browser and shell aliases.
+This template installs PHP, Composer and the Laravel installer and sets up a database for your apps. It asks you which database you want, whether you want to install Node.js for Laravel's frontend, and the usual extras: Git and GitHub, a code editor, an AI coding agent, a browser and shell aliases.
 
 ### What it does
 
@@ -42,4 +42,4 @@ Then open http://localhost:8000.
 
 ### Uninstalling
 
-`codify uninstall @codify/laravel` removes the PATH line, Composer and PHP, and nvm with Node.js if you installed them. Composer's global folder (with the Laravel installer in it) stays, and so do the apps you made. The database containers are removed by the included databases template, so export anything you want to keep first.
+Run `codify uninstall @codify/laravel` to remove the PATH line, PHP and Composer, and Node.js and nvm if you installed them. Your Composer global folder (including the Laravel installer) remains, as do the apps you created. The included databases template removes the database containers, so export any data you want to keep first.

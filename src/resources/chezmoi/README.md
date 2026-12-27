@@ -1,22 +1,22 @@
 # chezmoi
 
-Dotfiles are the settings files in your home folder whose names start with a dot: `.zshrc` for your shell, `.gitconfig` for Git, `.config/nvim` for Neovim. After a few years they hold a lot of small choices, and setting up a new computer means copying them over by hand. [chezmoi](https://www.chezmoi.io) keeps them in a Git repository (usually one called `dotfiles` on GitHub) and writes them into place on any computer with one command. Files can be templates that change per machine, and secrets can come from a password manager instead of the repository.
+Dotfiles are the settings files in your home folder that start with a dot, like `.zshrc` for your shell, `.gitconfig` for Git, and `.config/nvim` for Neovim. Over a few years, they accumulate a lot of small choices, and setting up a new computer means copying them over by hand. [chezmoi](https://www.chezmoi.io) stores them in a Git repository (usually called `dotfiles` on GitHub) and writes them into place on any computer with one command. It can use templates to change files per machine, and it can get secrets from a password manager instead of the repository.
 
-This resource installs chezmoi and, when you give it your repository, clones it and applies your dotfiles.
+This resource installs chezmoi and, if you give it your repository, clones it and applies your dotfiles.
 
 ## How it works
 
-On macOS chezmoi is installed with Homebrew, and on Arch based systems with pacman. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`.
+Codify installs chezmoi via Homebrew on macOS, and via pacman on Arch based systems. On other Linux systems Codify downloads the newest release from GitHub into `/usr/local/bin`.
 
-With `repository` set, Codify runs `chezmoi init`, which clones the repository into chezmoi's source folder (`~/.local/share/chezmoi`) and, unless `apply` is `false`, writes your dotfiles into your home folder:
+If `repository` is set, Codify runs `chezmoi init`. This clones the repository into chezmoi's source folder (`~/.local/share/chezmoi`) and, unless `apply` is `false`, writes your dotfiles to your home folder:
 
 ```bash
 chezmoi init --apply octocat
 ```
 
-`octocat` is short for `https://github.com/octocat/dotfiles.git`. `octocat/my-dotfiles`, `gitlab.com/octocat/dotfiles` and full URLs work too, and Codify treats all the ways of writing the same repository as equal. `ssh` clones over SSH for a private repository, and `branch` picks a branch other than the default.
+`octocat` is shorthand for `https://github.com/octocat/dotfiles.git`. You can also use `octocat/my-dotfiles`, `gitlab.com/octocat/dotfiles`, or full URLs. Codify treats different ways of writing the same repository as equal. Use `ssh` to clone a private repository over SSH, and `branch` to use a branch other than the default.
 
-Many dotfiles ask a question or two the first time, like your email for `.gitconfig`. Answer them in the terminal, or ahead of time with `promptValues` (passed as `--promptString email=...`):
+Some dotfiles ask you a question or two the first time, like your email for `.gitconfig`. Answer them in the terminal, or in advance with `promptValues` (passed as `--promptString email=...`):
 
 ```json
 {
@@ -26,15 +26,15 @@ Many dotfiles ask a question or two the first time, like your email for `.gitcon
 }
 ```
 
-If a dotfile already exists and differs from the repository's version, chezmoi asks whether to overwrite it.
+If a dotfile already exists and differs from the version in the repository, chezmoi asks whether it should overwrite the file.
 
-Codify only sets up the clone. Day to day you use chezmoi itself: `chezmoi update` pulls and applies changes from the repository, `chezmoi add ~/.zshrc` starts tracking a file and `chezmoi cd` opens the source folder to commit and push.
+Codify only sets up the initial clone. For day-to-day use you work with chezmoi itself, for example `chezmoi update` to pull and apply the latest changes from the repository, `chezmoi add ~/.zshrc` to start tracking a file, and `chezmoi cd` to open the source folder, where you can commit and push changes.
 
-Changing `repository` runs `chezmoi purge` and clones the new one. Codify refuses if the source folder has changes that aren't committed and pushed.
+If you change `repository`, Codify runs `chezmoi purge` and clones the new repository. Codify refuses if the source folder has changes that are not committed and pushed.
 
 ## Destroying
 
-`codify destroy chezmoi` runs `chezmoi purge`, which deletes the source folder, chezmoi's config and its state, then uninstalls chezmoi if Homebrew, pacman or Codify's download put it there. The dotfiles it wrote into your home folder stay, and so does your repository. A source folder with changes that aren't pushed is kept, with a message.
+`codify destroy chezmoi` runs `chezmoi purge`, which removes the source folder, chezmoi's config and its state. It then uninstalls chezmoi if Homebrew, pacman or Codify's download installed it. The dotfiles written to your home folder stay, and so does your repository. If the source folder has unpushed changes, it is kept and a message is displayed.
 
 ## Notes
 

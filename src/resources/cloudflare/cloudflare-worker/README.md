@@ -1,18 +1,18 @@
 # cloudflare-worker
 
-[Cloudflare Workers](https://developers.cloudflare.com/workers/) host websites and apps on Cloudflare's network. The free plan gives every project a `workers.dev` address, so you can put something online without buying a domain or running a server.
+[Cloudflare Workers](https://developers.cloudflare.com/workers/) is a platform for hosting websites and apps on Cloudflare's network. Every project gets a free `workers.dev` address, so you can publish something without buying a domain or setting up a server.
 
-This resource deploys a project to Workers with [Wrangler](https://codifycli.com/resources/wrangler). Use it to put a site online as part of setting it up. Part of the [Cloudflare Workers group](https://codifycli.com/resources/groups/cloudflare).
+Deploy a project to Workers with [Wrangler](https://codifycli.com/resources/wrangler). Use this resource to get a site online as part of setting it up. Part of the [Cloudflare Workers group](https://codifycli.com/resources/groups/cloudflare).
 
 ## How it works
 
-The Worker is deployed when no Worker named `workerName` exists in your account. After that the resource counts as applied, and you ship changes with `wrangler deploy` as usual. Set `redeploy` to `true` to build and deploy again on every apply instead.
+If no Worker named `workerName` exists in your account, the Worker is deployed. After that, the resource is considered applied and you can continue to deploy changes to the Worker using `wrangler deploy`. If you want to build and deploy the Worker on every apply, set `redeploy` to `true`.
 
-After a deploy, the summary at the end of the apply lists the Worker's address (`https://<workerName>.<your-subdomain>.workers.dev`), taken from what wrangler printed.
+At the end of the apply, the summary includes the Worker's address (`https://<workerName>.<your-subdomain>.workers.dev`) based on what wrangler printed.
 
-Cloudflare won't deploy for an account whose email address isn't verified yet. When it refuses for that reason, Codify pauses the apply with a prompt saying it's waiting for you to click the link in the email Cloudflare sent when you signed up. Press a key once you have and it deploys again; if Cloudflare still refuses, the prompt comes back.
+If your Cloudflare account's email address has not yet been verified, Cloudflare will not deploy for the account. When Cloudflare refuses for this reason, Codify pauses the apply and prompts you saying it is waiting for you to click the link in the email Cloudflare sent you when you signed up. After you press a key, it will deploy again, and if Cloudflare still refuses, you will be prompted again.
 
-Before deploying, Codify builds the project in `directory`. By default it runs the `build` script from `package.json` with the package manager the lockfile points to. Set `buildCommand` to run something else, or `""` to skip the build. Projects with a Wrangler config file are deployed with it. A plain static site without one only needs `assets`, the folder to upload:
+Codify builds the project in `directory` before deploying. By default, it runs the `build` script in `package.json` with the package manager pointed to by the lockfile. Use `buildCommand` to run a different command, or `""` to skip the build. If the project has a Wrangler config file, it is deployed with it. For a plain static site without a Wrangler config file, just provide `assets`, the folder to upload:
 
 ```json
 [
@@ -32,7 +32,7 @@ Before deploying, Codify builds the project in `directory`. By default it runs t
 ]
 ```
 
-When `directory` doesn't exist yet, set `framework` to scaffold a new project there with `create-cloudflare` (Astro, Next.js, React, SvelteKit, Hono and others, or `static` for plain HTML) and deploy it:
+If `directory` does not exist yet, set `framework` to scaffold a new project in `directory` with `create-cloudflare` (Astro, Next.js, React, SvelteKit, Hono and others, or `static` for plain HTML) and deploy it:
 
 ```json
 [
@@ -49,19 +49,19 @@ When `directory` doesn't exist yet, set `framework` to scaffold a new project th
 
 ### Next.js apps
 
-Next.js apps run code on the server, so uploading the build output isn't enough. When `directory` holds a Next.js app without a Wrangler config, Codify sets it up with [OpenNext](https://opennext.js.org/cloudflare), the adapter that turns a Next.js build into a Worker, before deploying:
+Because Next.js apps run code on the server, uploading the build output is not enough. If `directory` contains a Next.js app without a Wrangler config, Codify configures it using [OpenNext](https://opennext.js.org/cloudflare), the adapter that turns a Next.js build into a Worker, and then deploys it:
 
 1. `npx @opennextjs/cloudflare migrate` installs `@opennextjs/cloudflare` and `wrangler`, and adds `wrangler.jsonc`, `open-next.config.ts` and deploy scripts to `package.json`. Codify then renames the Worker in `wrangler.jsonc` to `workerName`.
 2. `opennextjs-cloudflare build` builds the app (or your `buildCommand`).
 3. `opennextjs-cloudflare deploy` uploads it.
 
-In a pnpm project, Codify first installs `@opennextjs/cloudflare` with `--allow-build=esbuild --allow-build=workerd`. pnpm 10 and newer only run the install scripts of packages you approved, and pnpm 11 and newer fail the install otherwise. pnpm saves the approval in `pnpm-workspace.yaml`.
+For pnpm projects, Codify first installs `@opennextjs/cloudflare` with `--allow-build=esbuild --allow-build=workerd`. Since pnpm 10, the install scripts of packages are only run if you approved them, and since pnpm 11, the install fails if you don't approve them. pnpm stores the approval in `pnpm-workspace.yaml`.
 
-An app that's already set up for OpenNext (it has a Wrangler config and `@opennextjs/cloudflare` or `open-next.config.ts`, from an earlier apply or set up by hand) skips the migration and goes straight to steps 2 and 3. Codify sets the Worker's `name` in `wrangler.jsonc` to `workerName`, because `opennextjs-cloudflare deploy` takes the name from there.
+If an app is already set up for OpenNext (it has a Wrangler config and `@opennextjs/cloudflare` or `open-next.config.ts`, either set up by hand or from a previous apply), Codify skips the migration and goes to steps 2 and 3. Codify sets the Worker's `name` in `wrangler.jsonc` to `workerName` since `opennextjs-cloudflare deploy` uses the name from the Wrangler config.
 
-Before building, Codify turns off `cacheComponents` and `partialPrefetching` in `next.config` when they're on. New apps from create-next-app 16.5 have both on, and OpenNext can't run Cache Components on Workers yet: the build deploys fine, then every page answers 500 because the request hangs. Codify logs it when it changes the file.
+Codify disables `cacheComponents` and `partialPrefetching` in `next.config` before building if they are enabled. Both are enabled by default for new apps created with create-next-app 16.5, and OpenNext does not yet support Cache Components on Workers. The build deploys fine, but every page returns a 500 because the request hangs. Codify logs when it changes the file.
 
-The migration changes files in your project, so commit or review them afterwards. Later deploys run `npm run deploy`, the script OpenNext adds.
+The migration changes files in your project, so commit or review them afterwards. Later deploys will run `npm run deploy`, a script added by OpenNext.
 
 ```json
 [
@@ -81,7 +81,7 @@ The migration changes files in your project, so commit or review them afterwards
 ]
 ```
 
-Workers don't have to serve a website. For a backend, pick one of the TypeScript starters without a framework:
+Workers do not need to serve a website. Use one of the TypeScript starters without a framework for a backend:
 
 | `framework` | What you get |
 | --- | --- |

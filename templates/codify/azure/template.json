@@ -3,7 +3,8 @@
   "name": "azure",
   "displayName": "Azure developer setup",
   "description": "Get the Azure CLI installed and signed in, with the extensions you use and optional tools for AKS, containers and Terraform.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "devops",
   "tags": [
     "azure",

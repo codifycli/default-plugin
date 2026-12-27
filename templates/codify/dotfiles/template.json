@@ -3,7 +3,7 @@
   "name": "dotfiles",
   "displayName": "Bring your dotfiles to a new computer (chezmoi)",
   "description": "Set up a new computer with your own shell, Git and editor settings from your dotfiles repository, public or private, in one go.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "editors-terminal",
   "tags": [
     "dotfiles",
@@ -12,6 +12,6 @@
     "new-machine",
     "git"
   ],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "756ee11b-cb33-414b-9fe4-b3dbe0e594e0"
 }

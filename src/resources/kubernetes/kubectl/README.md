@@ -22,7 +22,7 @@ How kubectl gets installed depends on the system:
 - **Arch Linux**: the `kubectl` package from the official repositories.
 - **Other Linux** (Debian, Ubuntu, Fedora): Kubernetes only packages kubectl in a repository per minor version, so Codify does what the Kubernetes docs suggest instead. It reads the newest release from `https://dl.k8s.io/release/stable.txt`, downloads that kubectl for your CPU (amd64 or arm64), checks it against the published SHA-256 checksum and installs it as `/usr/local/bin/kubectl`. Running the apply later won't upgrade it.
 
-With `shellCompletion` (on by default) Codify adds one line to the end of your `.zshrc` or `.bashrc`, so pressing Tab completes commands, resource types and pod names. For zsh it is:
+With `shellCompletion` (on by default), Codify adds one line to the end of your `.zshrc` or `.bashrc`, so pressing Tab completes commands, resource types and pod names. For zsh it is:
 
 ```bash
 command -v kubectl >/dev/null 2>&1 && { (( $+functions[compdef] )) || { autoload -Uz compinit && compinit; }; source <(kubectl completion zsh); }

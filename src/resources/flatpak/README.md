@@ -1,12 +1,12 @@
 # flatpak
 
-[Flatpak](https://flatpak.org) is a way to install desktop apps on Linux. Each app ships with the libraries it needs and runs in a sandbox, so the same package works on Ubuntu, Fedora, Debian, Arch and the rest. Most apps come from [Flathub](https://flathub.org), the main Flatpak app store: Firefox, Spotify, Discord, GIMP, Steam, OBS and thousands more.
+[Flatpak](https://flatpak.org) is a way to install desktop apps on Linux. It packages apps with their libraries and sandboxes them, so a single package works across Ubuntu, Fedora, Debian, Arch and the rest. Most apps are distributed through [Flathub](https://flathub.org), the main Flatpak app store, which carries Firefox, Spotify, Discord, GIMP, Steam, OBS and thousands more.
 
-This resource installs the apps you list. If Flatpak isn't on the machine, Codify installs it with your distribution's package manager, and it adds the Flathub remote the first time an app needs it (Ubuntu and Debian don't add it for you).
+This resource installs the apps you list. If Flatpak is not installed on the machine, Codify installs it via your distribution's package manager and adds the Flathub remote the first time an app requires it (Ubuntu and Debian do not add it for you).
 
 ## How it works
 
-List apps by their application id. You'll find it on each app's Flathub page, or with `flatpak search <name>`:
+Apps are listed by their application id, which can be found on the app's Flathub page or by running `flatpak search <name>`:
 
 ```json
 [
@@ -24,15 +24,15 @@ List apps by their application id. You'll find it on each app's Flathub page, or
 ]
 ```
 
-Apps come from Flathub unless you give an object with a `remote`. Remotes other than Flathub go in `remotes`, with the `.flatpakrepo` file their project publishes. Codify matches remotes by name, so changing a remote's URL later doesn't re-add it.
+Apps come from Flathub unless you give an object with a `remote` key. Other remotes should be declared in `remotes` with the `.flatpakrepo` file their project publishes. Codify identifies remotes by name, so if you change the URL of a remote it won't be re-added.
 
-By default apps are installed system wide (`flatpak --system`), which needs your password. Set `"user": true` to install them into your home folder instead: no password, and only your account sees them. The two installations are separate, so Codify only looks at the one you picked.
+Apps are installed system wide (`flatpak --system`) by default, which requires your password. Set `"user": true` to install apps into your home folder instead, without a password and visible only to your account. These are two separate installations, and Codify only looks at the one you choose.
 
-Codify only looks at the apps on your list: apps you installed yourself with `flatpak install` are left alone, and so is an app you take off the list. To remove one, use `codify uninstall flatpak` or `flatpak uninstall <app id>`.
+Only the apps on your list are considered. Apps you installed yourself with `flatpak install` aren't touched, and neither is an app you remove from the list. To uninstall an app, use `codify uninstall flatpak` or `flatpak uninstall <app id>`.
 
 ## Destroying
 
-`codify destroy flatpak` asks which of the listed apps to uninstall. Flatpak itself stays installed: Fedora, Linux Mint, Pop!_OS and others ship it, and their software centers depend on it. Remotes stay too.
+`codify destroy flatpak` prompts which of the listed apps to uninstall. It does not uninstall Flatpak itself, since Fedora, Linux Mint, Pop!_OS and others ship with Flatpak and use it in their software centers. It also does not uninstall remotes.
 
 ## Notes
 

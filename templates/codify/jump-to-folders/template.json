@@ -3,7 +3,7 @@
   "name": "jump-to-folders",
   "displayName": "Jump to any folder (zoxide)",
   "description": "Type a few letters of a folder's name to go straight there from anywhere in your terminal, instead of long cd paths.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "editors-terminal",
   "tags": [
     "zoxide",
@@ -12,6 +12,6 @@
     "zsh",
     "bash"
   ],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "7da1e991-b218-4c20-b945-78e377c19f8d"
 }

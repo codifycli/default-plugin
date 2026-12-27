@@ -1,12 +1,12 @@
-Flutter is Google's toolkit for building apps. You write the app once in Dart, Flutter's programming language, and the same code runs on iPhone, Android, the web and desktop computers. The Flutter SDK holds the `flutter` command you use to create, run and build apps.
+Flutter is Google's app development toolkit. You write your app once, in Dart, Flutter's programming language, and the same code runs on iPhone, Android, the web and desktop computers. The `flutter` command for creating, running and building apps is part of the Flutter SDK.
 
-Each platform still needs its own tools. Android apps need the Android SDK and an emulator (a virtual phone on your screen), and iPhone apps need Xcode and CocoaPods on a Mac.
+You still need to have tools for each platform. To create Android apps, you need the Android SDK and an emulator (a virtual phone on your screen). For iPhone apps, you need Xcode and CocoaPods on a Mac.
 
-This template installs Flutter and, unless you say no, the Android tools. It can start you off with an app (Flutter's Compass sample, the counter app, an empty app or your own) and send it to your phones: Android builds with Firebase App Distribution, which emails you a link to install each build, and iPhone builds with TestFlight, Apple's app for test builds. It also asks about a few extras: Git and GitHub, a code editor (VS Code or Cursor), an AI coding agent (Claude Code is picked by default) and a web browser.
+This template installs Flutter and (unless you say no) the Android tools. It can create a starter app for you (your own, an empty app, the counter app or Flutter's Compass sample) and distribute it to your phones: iPhone builds via TestFlight, Apple's app for test builds, and Android builds via Firebase App Distribution, which emails you a link to install each build. It also asks about a web browser, an AI coding agent (defaults to Claude Code), a code editor (Cursor or VS Code) and GitHub and Git.
 
 ### Before you apply
 
-Sending Android builds needs a Google account (Gmail is fine). TestFlight needs a Mac, Xcode from the App Store and a paid [Apple Developer Program](https://developer.apple.com/programs/enroll/) membership ($99 a year), where you're the Account Holder or an Admin. Have your Team ID ready (Membership details on [developer.apple.com/account](https://developer.apple.com/account)).
+To send Android builds, you need a Google account (Gmail is fine). To use TestFlight, you need a Mac, Xcode from the App Store and a paid [Apple Developer Program](https://developer.apple.com/programs/enroll/) membership ($99 a year), as the Account Holder or an Admin. You'll also need your Team ID (Membership details on [developer.apple.com/account](https://developer.apple.com/account)).
 
 ### What it does
 
@@ -47,9 +47,9 @@ Sending Android builds needs a Google account (Gmail is fine). TestFlight needs 
    - `android firebase` builds the release APK with `flutter build apk --release` (new Flutter apps sign it with Android's debug key) and uploads it with your email as the tester.
    - `ios testflight` asks TestFlight for the next build number, runs `flutter build ios --config-only`, turns on automatic signing with your team and bundle ID, builds the app and uploads it.
 
-   Codify's part of each file sits between `# >>> codify fastlane-project >>>` lines, so lanes of your own stay.
+   Codify writes its part of each file between `# >>> codify fastlane-project >>>` lines, so your own lanes are preserved.
 
-7. **Sends a build** if you said yes to "Send a build now?". Firebase emails you an invite to open on your Android phone. Apple processes the iPhone build in 5 to 30 minutes; add yourself to an Internal Testing group under the app's TestFlight tab in App Store Connect and accept the invite in the TestFlight app. Answer yes again whenever you apply the template later to send your latest changes, or run the lanes yourself:
+7. **Sends a build** if you said yes to "Send a build now?". Firebase emails you an invite to open on your Android phone. Apple processes the iPhone build in 5 to 30 minutes. Add yourself to an Internal Testing group under the app's TestFlight tab in App Store Connect and accept the invite in the TestFlight app. Answer yes again whenever you apply the template later to send your latest changes, or run the lanes yourself:
    ```bash
    cd ~/projects/flutter-app/compass_app/app/android && bundle exec fastlane android firebase
    cd ~/projects/flutter-app/compass_app/app/ios && bundle exec fastlane ios testflight
@@ -80,8 +80,8 @@ Sending Android builds needs a Google account (Gmail is fine). TestFlight needs 
 
 11. **Installs Chrome, Firefox or Brave** if you picked a browser, using the [browser](https://codifycli.com/templates/codify/browser) template. `flutter run -d chrome` runs your app in Chrome.
 
-When it's done, open a new terminal and run `flutter doctor`. It lists anything still missing for each platform. iPhone apps need Xcode from the App Store, which this template doesn't install.
+Once it finishes, open a new terminal and run `flutter doctor` to list anything missing for each platform. For example, you'll need Xcode from the App Store to build iPhone apps, and this template doesn't install it.
 
 ### Uninstalling
 
-`codify uninstall @codify/flutter` asks which packages to remove, with the ones this template installed already ticked: Flutter and CocoaPods on a Mac, the Flutter snap and the apt packages on Linux. Untick `git` and `curl` if other things on your computer use them. It also removes the Android tools, the editor, the AI agent and the browser if you set them up. Codify's lines come out of your app's Gemfiles and fastlane files, the Firebase CLI is logged out and removed, and the saved App Store Connect key is deleted from your Mac (it works until you revoke it in App Store Connect). Your app, your Firebase project and your app in App Store Connect stay.
+`codify uninstall @codify/flutter` asks you which packages to remove and preselects the ones that this template installed: Flutter and CocoaPods on a Mac, or the Flutter snap and the apt packages on Linux. You should untick `git` and `curl` if you use them for other things on your computer. It also uninstalls the Android tools, editor, AI agent and browser if you set them up. It removes Codify's lines from your app's Gemfiles and fastlane files, logs out and removes the Firebase CLI, and deletes the saved App Store Connect key from your Mac (it remains valid until you revoke it in App Store Connect). It leaves your app, your Firebase project and your app in App Store Connect.

@@ -3,7 +3,7 @@
   "name": "spring-petclinic",
   "displayName": "Spring PetClinic – local development",
   "description": "Run Spring PetClinic, the classic Spring Boot sample app, on your computer, with Java installed for you and the code ready to explore.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "github-repos",
   "tags": [
     "spring-boot",
@@ -12,6 +12,6 @@
     "sdkman",
     "sample-app"
   ],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "e27c6a84-7c6e-41f0-889d-f7945c9c25bc"
 }

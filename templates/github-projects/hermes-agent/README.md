@@ -6,7 +6,7 @@ This template downloads Hermes Agent into a folder you pick and runs that setup 
 
 ### What it does
 
-1. **Installs the system packages** Hermes needs. On Debian and Ubuntu that's Git, Git LFS (for the large files in the repository), curl, build tools, xz and unzip. On a Mac it's Git LFS from Homebrew.
+1. **Installs the system packages** Hermes needs. On Debian and Ubuntu that means Git, Git LFS (for the large files in the repository), curl, build tools, xz and unzip. On a Mac it means Git LFS from Homebrew.
    ```bash
    sudo apt-get install -y git git-lfs curl build-essential xz-utils unzip   # Linux
    brew install git-lfs                                                       # macOS
@@ -23,7 +23,7 @@ This template downloads Hermes Agent into a folder you pick and runs that setup 
    bash ./setup-hermes.sh --runtime-only
    ```
 
-4. **Installs the JavaScript packages** for the terminal and web interfaces, with the pinned pnpm. Also a script, skipped once `node_modules` is there.
+4. **Installs the JavaScript packages** for the terminal and web interfaces, using the pinned pnpm. This is also a script, and it's skipped once `node_modules` is there.
    ```bash
    scripts/run-in-hermes-env pnpm install --frozen-lockfile
    ```

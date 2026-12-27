@@ -1,10 +1,10 @@
-Meetily is an open source AI meeting assistant: it records your meetings, transcribes them on your own computer with Whisper, and writes the notes and summary with a local or cloud language model, so the recordings never have to leave your machine. It's a desktop app built with Tauri, a Rust backend under a Next.js interface, and anyone can help build it on GitHub.
+Meetily is an open source AI meeting assistant that records meetings, transcribes them on your own computer with Whisper, and writes notes and summaries with a local or cloud language model, so recordings never have to leave your machine. It's a desktop app built with Tauri, with a Rust backend and a Next.js interface, and it's open to contributions on GitHub.
 
-Building it from source takes a Rust toolchain, Node.js with a specific pnpm, CMake for whisper.cpp and llama.cpp, a set of system libraries on Linux, and a sidecar program you build and copy into place before the first start. This template does all of that, following Meetily's build guide, so `pnpm run tauri:dev` opens the app. It asks where to put the code, and offers Git, an editor and an AI coding agent.
+Building it needs a Rust toolchain, Node.js with a specific pnpm, CMake for whisper.cpp and llama.cpp, some system libraries on Linux, and a sidecar program that you build and copy into place before the first start. The template does all of it, following Meetily's build guide, so that `pnpm run tauri:dev` launches the app. It asks where you want the code, and offers Git, an editor and an AI coding agent.
 
 ### Before you apply
 
-The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. Plan on 10 to 20 minutes and a few GB of disk space.
+The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. Expect 10 to 20 minutes and a few GB of disk space.
 
 ### What it does
 
@@ -16,19 +16,19 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    brew install cmake                                         # macOS
    ```
 
-2. **Installs Rust** with rustup, the official installer, into `~/.rustup` and `~/.cargo` (`~` is your home folder), and pins the Meetily folder to Rust 1.99.1, the version Meetily's own builds use. Rust 1.100 changed where build scripts put their files, and the versions of Tauri and llama.cpp's Rust bindings Meetily uses still expect the old layout, so the app doesn't build with the latest Rust yet. Only the Meetily folder uses 1.99.1; everywhere else you keep the latest stable.
+2. **Installs Rust** with rustup, the official installer, into `~/.rustup` and `~/.cargo` (`~` is your home folder), and pins the Meetily folder to Rust 1.99.1, the version Meetily's own builds use. Rust 1.100 changed where build scripts put their files, and the versions of Tauri and llama.cpp's Rust bindings Meetily uses still expect the old layout, so the app doesn't build with the latest Rust yet. Only the Meetily folder uses 1.99.1, and everywhere else you keep the latest stable.
    ```bash
    curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
    rustup toolchain install 1.99.1
    rustup override set 1.99.1 --path ~/projects/meetily
    ```
 
-3. **On Linux, tells whisper-rs to use its bundled bindings.** The Rust library Meetily uses for Whisper generates its connection to whisper.cpp at build time with a tool that predates clang 20. With the clang of current distributions, like Ubuntu 26.04's clang 21, that step silently produces an empty structure and the app doesn't compile. Codify adds one line to your shell startup file so it uses the bindings it ships for its own copy of whisper.cpp instead. Only projects built on whisper-rs read it.
+3. **Points whisper-rs at its bundled bindings** (Linux only). The Rust library Meetily uses for Whisper generates its connection to whisper.cpp at build time with a tool that predates clang 20. With the clang of current distributions, like Ubuntu 26.04's clang 21, that step silently produces an empty structure and the app doesn't compile. Codify adds one line to your shell startup file so the library uses the bindings it ships for its own copy of whisper.cpp instead. Only projects built on whisper-rs read it.
    ```bash
    echo 'export WHISPER_DONT_GENERATE_BINDINGS=1' >> ~/.bashrc
    ```
 
-4. **Installs Node.js and pnpm 9.15.9.** If nvm already has Node.js 20 or newer, Codify keeps it; otherwise it installs the newest LTS release. Meetily's build guide installs pnpm 9.15.9 exactly, and its lockfile is pnpm 9's, so that's the version Codify installs. If you already have pnpm, Codify switches it to 9.15.9, which changes the pnpm your other projects use too.
+4. **Installs Node.js and pnpm 9.15.9.** If nvm already has Node.js 20 or newer, Codify keeps it, and otherwise it installs the newest LTS release. Meetily's build guide installs pnpm 9.15.9 exactly, and its lockfile is pnpm 9's, so that's the version Codify installs. If you already have pnpm, Codify switches it to 9.15.9, which changes the pnpm your other projects use too.
    ```bash
    curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.39.7/install.sh | bash
    nvm install --lts            # only when no installed version is 20 or newer
@@ -46,7 +46,7 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
    pnpm install --frozen-lockfile
    ```
 
-7. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Like Meetily's own CI, it tells llama.cpp's build not to look for OpenSSL: on a Mac it would find Homebrew's and fail. Skipped once it's in place.
+7. **Builds the llama-helper sidecar.** The app runs this small program next to itself for local summaries, and looks for it in `frontend/src-tauri/binaries/` under a name that ends with your machine's target, like `llama-helper-aarch64-apple-darwin`. Codify builds it and copies it there, the step Meetily's build guide has you do by hand. Like Meetily's own CI, it tells llama.cpp's build not to look for OpenSSL, because on a Mac it would find Homebrew's and fail. Skipped once it's in place.
    ```bash
    cd ~/projects/meetily
    CMAKE_DISABLE_FIND_PACKAGE_OpenSSL=TRUE cargo build -p llama-helper
@@ -56,8 +56,8 @@ The first build compiles llama.cpp, whisper.cpp and a few hundred Rust crates. P
 
 8. **Installs extras** if you picked them: VS Code, Cursor or RustRover, Claude Code or Codex, and [Git with GitHub](https://codifycli.com/templates/codify/github) (your name and email on commits, the GitHub CLI and an SSH key).
 
-Then run `pnpm run tauri:dev` in `~/projects/meetily/frontend`. The first start downloads an ffmpeg binary next to llama-helper and compiles the app, so it takes a while; after that it starts quickly. On Linux, recording what your speakers play also needs PulseAudio, or PipeWire with its PulseAudio service, which most desktop distributions run already.
+In `~/projects/meetily/frontend`, run `pnpm run tauri:dev`. The first start downloads an ffmpeg binary next to llama-helper and compiles the app, so it takes a while, and after that it starts quickly. To record what your speakers play on Linux, you also need PulseAudio, or PipeWire with its PulseAudio service, which most desktop distributions already run.
 
 ### Uninstalling
 
-`codify uninstall @github-projects/meetily` removes Rust with all its toolchains (and the folder's 1.99.1 pin), the `WHISPER_DONT_GENERATE_BINDINGS` line, nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. The `~/projects/meetily` folder is never deleted, so remove it yourself when you're done with it.
+`codify uninstall @github-projects/meetily` removes Rust with all its toolchains (and the folder's 1.99.1 pin), the `WHISPER_DONT_GENERATE_BINDINGS` line, nvm with every Node.js version it installed, and pnpm, and asks before removing the Homebrew or apt packages. It never deletes the `~/projects/meetily` folder, so delete it yourself when you no longer want it.
