@@ -42,6 +42,8 @@ export const DEPENDENCIES = [
   'pnpm',
   'pyenv',
   'uv',
+  'pipx',
+  'poetry',
   'pip',
   'venv-project',
   'virtualenv-project',

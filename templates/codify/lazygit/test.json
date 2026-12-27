@@ -1,0 +1,6 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": { "setUpGit": false, "editor": "None", "shellAliases": true },
+  "check": { "all": "lazygit --version && grep -q 'promptToReturnFromSubprocess: false' \"$(lazygit --print-config-dir | tail -1)/config.yml\"" },
+  "timeoutMinutes": 30
+}
