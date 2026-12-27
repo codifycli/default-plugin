@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "python-poetry",
+  "displayName": "Python with Poetry",
+  "description": "Get a computer ready for Python projects managed with Poetry, with each project's packages kept in its own .venv folder.",
+  "version": "1.0.0",
+  "category": "languages",
+  "tags": ["python", "poetry", "pyenv", "virtualenv", "pyproject"],
+  "changelog": "First version.",
+  "documentId": "4c2e0f99-c2d3-45c0-ac52-cd90a0f98c64"
+}

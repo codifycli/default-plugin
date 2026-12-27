@@ -1,0 +1,6 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": { "setUpGit": false, "editor": "None", "aiAgent": "None", "shellAliases": true },
+  "check": { "all": "poetry --version && test \"$(poetry config virtualenvs.in-project)\" = true && poetry self show plugins | grep -q poetry-plugin-shell && cd \"$(mktemp -d)\" && poetry new demo && cd demo && poetry install && test -d .venv" },
+  "timeoutMinutes": 60
+}

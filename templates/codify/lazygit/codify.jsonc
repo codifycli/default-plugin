@@ -1,0 +1,105 @@
+// ### Git in the terminal with lazygit
+//
+// lazygit shows your changes, branches and commits side by side in the terminal and does the Git work with single
+// keys. This template installs it, opens files in the editor you pick, stops it from asking you to press Enter after
+// every command it runs, and can set up Git itself and an lg alias.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git?",
+    "description": "Sets the name and email saved on your commits, and can add short Git aliases. Pick it if you haven't used Git on this computer yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor should lazygit open files in?",
+    "description": "Pressing e on a file opens it there. VS Code is free; Cursor is VS Code with AI built in. Both get installed if you don't have them. With None, lazygit uses the editor in your EDITOR variable (vim if it's empty).",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add an lg alias?",
+    "description": "Type lg instead of lazygit to open it.",
+    "default": false
+  },
+
+  // ### Git (optional)
+  // The template asks for your name and email, and whether to add Git aliases.
+  {
+    "type": "template",
+    "source": "@codify/git",
+    "when": { "setUpGit": true }
+  },
+
+  // ### lazygit
+  // promptToReturnFromSubprocess: false goes straight back to lazygit after a command it runs (a push hook, a custom
+  // command) instead of waiting for Enter.
+  {
+    "type": "lazygit",
+    "config": {
+      "promptToReturnFromSubprocess": false,
+      "os": { "editPreset": "vscode" }
+    },
+    "when": { "editor": "VS Code" }
+  },
+  // Cursor has no preset, so lazygit is told how to call its command
+  {
+    "type": "lazygit",
+    "config": {
+      "promptToReturnFromSubprocess": false,
+      "os": {
+        "edit": "cursor -- {{filename}}",
+        "editAtLine": "cursor --goto -- {{filename}}:{{line}}",
+        "editAtLineAndWait": "cursor --wait --goto -- {{filename}}:{{line}}",
+        "openDirInEditor": "cursor -- {{dir}}"
+      }
+    },
+    "when": { "editor": "Cursor" }
+  },
+  {
+    "type": "lazygit",
+    "config": {
+      "promptToReturnFromSubprocess": false
+    },
+    "when": { "editor": "None" }
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+
+  // ### Alias (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "lg", "value": "lazygit" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "lazygit-ready",
+    "level": "success",
+    "title": "lazygit is ready",
+    "message": "Open a new terminal, go into any Git project and run `lazygit`.\n\nSpace stages a file, `c` commits, `P` pushes, `p` pulls and `?` lists the keys for the panel you're in. `q` quits.",
+    "when": { "shellAliases": false }
+  },
+  {
+    "type": "notice",
+    "name": "lazygit-ready-alias",
+    "level": "success",
+    "title": "lazygit is ready",
+    "message": "Open a new terminal, go into any Git project and type `lg`.\n\nSpace stages a file, `c` commits, `P` pushes, `p` pulls and `?` lists the keys for the panel you're in. `q` quits.",
+    "when": { "shellAliases": true }
+  }
+]

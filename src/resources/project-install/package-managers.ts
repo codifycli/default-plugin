@@ -88,7 +88,7 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     binary: 'poetry',
     ecosystem: 'python',
     hashedFiles: ['pyproject.toml', 'poetry.lock'],
-    installHint: 'Install poetry first, for example with a "uv" resource (tools: ["poetry"]) or a "pip" resource.',
+    installHint: 'Add a "poetry" resource to install Poetry.',
     isUsable: (f) => f.names.has('pyproject.toml'),
   },
   pipenv: {
