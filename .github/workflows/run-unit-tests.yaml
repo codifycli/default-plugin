@@ -5,6 +5,11 @@ name: Node.js CI
 
 on: ['push']
 
+# A newer push to the same branch replaces the run (each one starts a macOS job, and those are scarce)
+concurrency:
+  group: node-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-test:
     runs-on: ${{ matrix.os }}
