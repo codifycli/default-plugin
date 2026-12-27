@@ -78,6 +78,7 @@ import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
 import { UvResource } from './resources/python/uv/uv.js';
 import { PipxResource } from './resources/python/pipx/pipx.js';
+import { PoetryResource } from './resources/python/poetry/poetry.js';
 import { CondaResource } from './resources/python/conda/conda.js';
 import { MiseResource } from './resources/mise/mise.js';
 import { MiseInstallResource } from './resources/mise/mise-install/mise-install.js';
@@ -107,6 +108,7 @@ import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
 import { ZoxideResource } from './resources/zoxide/zoxide.js';
 import { AtuinResource } from './resources/atuin/atuin.js';
+import { LazygitResource } from './resources/lazygit/lazygit.js';
 import { ChezmoiResource } from './resources/chezmoi/chezmoi.js';
 import { OnePasswordCliResource } from './resources/onepassword-cli/onepassword-cli.js';
 import { SdkmanResource } from './resources/sdkman/sdkman.js';
@@ -220,6 +222,7 @@ export function createResources(): Resource<any>[] {
     new PyenvResource(),
     new UvResource(),
     new PipxResource(),
+    new PoetryResource(),
     new CondaResource(),
     new GitLfsResource(),
     new AwsCliResource(),
@@ -364,6 +367,7 @@ export function createResources(): Resource<any>[] {
     new FzfResource(),
     new ZoxideResource(),
     new AtuinResource(),
+    new LazygitResource(),
     new ChezmoiResource(),
     new OnePasswordCliResource(),
     new SdkmanResource(),
