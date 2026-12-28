@@ -1,34 +1,34 @@
 # yarn
 
-JavaScript projects list the packages they need in `package.json`, and a package manager downloads them into `node_modules`. [Yarn](https://yarnpkg.com) is one of the big three package managers next to npm and pnpm, and many projects require it: if a project has a `yarn.lock`, you're expected to run `yarn` there. Yarn comes in two lines that behave quite differently. Yarn 1 ("Classic") is frozen and only gets security fixes. Yarn 2 and newer ("Berry", now Yarn 4) is the maintained one.
+JavaScript projects declare the packages they need in `package.json`, and package managers download them into `node_modules`. [Yarn](https://yarnpkg.com) is one of the big three package managers (next to npm and pnpm). Many projects require you to use Yarn: if a project has a `yarn.lock`, you should use `yarn` in that project. There are two lines of Yarn that behave very differently: Yarn 1 ("Classic") is frozen and only receives security fixes, while Yarn 2 and newer ("Berry", now Yarn 4) is maintained.
 
-Installing it is confusing because of that split. `npm install -g yarn` only gives you Yarn 1. Yarn's docs now say to use Corepack, a small tool that comes with Node.js and runs the exact Yarn version each project asks for in the `packageManager` field of its `package.json`. This resource sets Yarn up that way and picks the version you get outside of projects.
+That split makes installing it confusing. `npm install -g yarn` only installs Yarn 1. Yarn's docs now recommend Corepack, a small tool that ships with Node.js and runs the exact Yarn version that each project asks for in the `packageManager` field of its `package.json`. This resource sets up Yarn that way and chooses the version you get outside of projects.
 
 ## How it works
 
-Codify runs, with the Node.js on your PATH:
+Codify runs these with the Node.js on your PATH:
 
 ```bash
 corepack enable yarn                 # puts a yarn command next to node
 corepack install -g yarn@stable      # the global version: yarn@4.12.0 or yarn@1.22.22 when you set one
 ```
 
-`corepack enable yarn` only adds `yarn` (and `yarnpkg`). Corepack can also shim pnpm, but Codify leaves pnpm to the [pnpm](https://codifycli.com/resources/pnpm) resource. Corepack asks before it downloads a Yarn release for the first time, so Codify sets `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` for its own commands.
+`corepack enable yarn` creates shims for `yarn` and `yarnpkg`. Corepack can also manage pnpm, but the [pnpm](https://codifycli.com/resources/pnpm) resource handles pnpm for Codify. Since Corepack prompts to confirm downloading a Yarn release the first time it is used, Codify sets `COREPACK_ENABLE_DOWNLOAD_PROMPT=0` when running Corepack commands.
 
-Node.js 25 and newer don't include Corepack any more. Then Codify installs it first with `npm install -g corepack`. When Node.js came from apt or dnf, the folder next to `node` belongs to root and the `corepack enable` step runs with sudo.
+For Node.js 25 and newer, Corepack is no longer included, so Codify first installs it with `npm install -g corepack`. If Node.js was installed via apt or dnf, the folder next to `node` is owned by root, so the `corepack enable` step runs with sudo.
 
-`version` takes a release (`4.12.0`, `4` for the newest 4.x, `1.22.22` for Yarn Classic), a range (`>=4`), `latest` or `current`. `latest` is the newest Yarn 4 release and is upgraded when a new one is out. Codify checks the version by running `yarn --version` outside any project, because inside a project the project's `packageManager` field decides. A change of version runs `corepack install -g` again.
+`version` can be a release (`4.12.0`, `4` for the newest 4.x, `1.22.22` for Yarn Classic), a range (`>=4`), `latest` or `current`. `latest` refers to the newest Yarn 4 release, and is updated whenever a new release is out. To check the version, Codify runs `yarn --version` outside any project (inside a project, the project's `packageManager` field determines the version). If the version changes, it runs `corepack install -g` again.
 
 ```json
 [
   { "type": "nvm", "global": "lts", "nodeVersions": ["lts"] },
   { "type": "yarn", "version": "latest" },
-  { "type": "git-repository", "repository": "https://github.com/excalidraw/excalidraw.git", "directory": "~/projects/excalidraw" },
-  { "type": "project-install", "directory": "~/projects/excalidraw" }
+  { "type": "git-repository", "repository": "https://github.com/backstage/backstage.git", "directory": "~/projects/backstage" },
+  { "type": "project-install", "directory": "~/projects/backstage" }
 ]
 ```
 
-[project-install](https://codifycli.com/resources/project-install) runs `yarn install` for projects with a `yarn.lock` and waits for this resource when both are in the config.
+[project-install](https://codifycli.com/resources/project-install) will run `yarn install` if there's a `yarn.lock` and will wait for this resource if both are in the config.
 
 ## Destroying
 

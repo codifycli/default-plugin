@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "fish-shell",
+  "displayName": "Switch to the fish shell",
+  "description": "Make fish your shell, with suggestions as you type, fuzzy history search and your other terminal tools working in it from the first terminal you open.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "fish",
+    "shell",
+    "terminal",
+    "fisher",
+    "productivity"
+  ],
+  "changelog": "First release.",
+  "documentId": "c1184d55-d9e9-4f1d-8952-fdbe535192a6"
+}

@@ -1,0 +1,16 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "makeDefault": true,
+    "plugins": ["PatrickF1/fzf.fish", "jorgebucaran/autopair.fish"],
+    "starshipPrompt": true,
+    "zoxide": true,
+    "gitAbbreviations": true
+  },
+  "check": {
+    "all": "fish -c 'fisher list' | grep -qi patrickf1/fzf.fish && fish -c 'abbr --query gco' && fish -i -c 'type -q z' && fzf --version && starship --version",
+    "linux": "getent passwd \"$USER\" | grep -q '/fish$'",
+    "macOS": "dscl . -read \"/Users/$USER\" UserShell | grep -q '/fish$' && fish -c 'type -q starship'"
+  },
+  "timeoutMinutes": 60
+}
