@@ -12,7 +12,11 @@ describe('Yarn tests', () => {
 
   beforeAll(async () => {
     // GitHub's runner images come with a Yarn 1 installed with npm. Remove it so the test starts without yarn
-    await testSpawn('for f in $(which -a yarn yarnpkg 2>/dev/null); do sudo rm -f "$f"; done');
+    const { data } = await testSpawn('which -a yarn yarnpkg 2>/dev/null || true');
+    const preinstalled = data.split('\n').map((line) => line.trim()).filter((line) => line.startsWith('/'));
+    for (const file of preinstalled) {
+      await testSpawn(`rm -f '${file}'`, { requiresRoot: true });
+    }
 
     await PluginTester.install(pluginPath, [
       {

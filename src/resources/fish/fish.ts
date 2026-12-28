@@ -99,6 +99,8 @@ export class FishResource extends Resource<FishConfig> {
         plugins: { stateful: new FishPluginsParameter(), order: 1, primary: true },
         abbreviations: { stateful: new FishAbbreviationsParameter(), order: 2 },
       },
+      // fisher and the abbreviations file need fish, so they go before the package
+      destroy: { removeStatefulParametersFirst: true },
       registry: {
         category: ResourceCategory.SHELL_FILES,
         keywords: ['shell', 'fisher', 'terminal', 'autosuggestions', 'abbr', 'chsh', 'login-shell', 'zsh', 'bash'],
