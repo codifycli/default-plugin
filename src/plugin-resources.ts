@@ -42,6 +42,8 @@ import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login
 import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-manager.js';
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
+import { YarnResource } from './resources/javascript/yarn/yarn.js';
+import { FishResource } from './resources/fish/fish.js';
 import { BunResource } from './resources/javascript/bun/bun.js';
 import { DenoResource } from './resources/javascript/deno/deno.js';
 import { MkcertResource } from './resources/mkcert/mkcert.js';
@@ -291,6 +293,7 @@ export function createResources(): Resource<any>[] {
     new Virtualenv(),
     new VirtualenvProject(),
     new Pnpm(),
+    new YarnResource(),
     new BunResource(),
     new DenoResource(),
     new MkcertResource(),
@@ -366,6 +369,7 @@ export function createResources(): Resource<any>[] {
     new StarshipResource(),
     new FzfResource(),
     new ZoxideResource(),
+    new FishResource(),
     new AtuinResource(),
     new LazygitResource(),
     new ChezmoiResource(),

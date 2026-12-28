@@ -40,6 +40,7 @@ export const DEPENDENCIES = [
   'npm',
   'npm-login',
   'pnpm',
+  'yarn',
   'pyenv',
   'uv',
   'pipx',

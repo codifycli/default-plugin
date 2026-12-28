@@ -68,7 +68,7 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     binary: 'yarn',
     ecosystem: 'node',
     hashedFiles: ['package.json', 'yarn.lock', '.yarnrc.yml'],
-    installHint: 'Install yarn first, for example with an "npm" resource (globalInstall: ["yarn"]) or by running "corepack enable".',
+    installHint: 'Add a "yarn" resource to install Yarn.',
     isUsable: (f) => f.names.has('package.json'),
   },
   bun: {
