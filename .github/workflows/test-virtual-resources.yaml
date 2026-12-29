@@ -1,0 +1,132 @@
+# End to end tests of the virtual resources (node, python, lua, ...): scripts/test-virtual-resource.ts applies each one
+# on a clean GitHub runner with the real CLI, plans again (nothing may change), runs the language in a new shell, then
+# destroys it and checks that it's gone. The integration test harness (@codifycli/plugin-test) plans resources
+# directly, so it can't test virtual resources: the CLI resolves them.
+#
+# - Pull requests that change the virtual resources or this test.
+# - By hand: Actions > Test virtual resources > Run workflow. `resources` takes types (space or comma separated);
+#   empty runs all of them. `cli_ref` is the codifycli/codify branch or tag to build the CLI from.
+
+name: Test virtual resources
+run-name: Test virtual resources${{ inputs.resources && format(' - {0}', inputs.resources) || '' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      resources:
+        description: 'Resource types to test (e.g. "lua elixir"). Empty: all of them'
+        type: string
+        default: ''
+      cli_ref:
+        description: 'codifycli/codify branch or tag to build the CLI from'
+        type: string
+        default: 'main'
+  pull_request:
+    paths:
+      - 'src/utils/mise-language.ts'
+      - 'src/utils/runtime-releases.ts'
+      - 'scripts/test-virtual-resource.ts'
+      - '.github/workflows/test-virtual-resources.yaml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-virtual-resources-${{ github.ref }}-${{ inputs.resources }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  select:
+    # Pull requests from forks would run their own code on our runners
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - name: Select resources
+        id: select
+        env:
+          RESOURCES: ${{ inputs.resources }}
+        run: |
+          # type:version. latest everywhere it exists, so the test doesn't go stale; java needs a release
+          all="node:lts python:latest ruby:latest go:latest java:21 cpp: lua:latest zig:latest erlang:latest elixir:latest gleam:latest kotlin:latest scala:latest clojure:latest groovy:latest dart:latest flutter:latest julia:latest haskell:latest perl:latest crystal:latest nim:latest"
+          wanted=$(echo "$RESOURCES" | tr ',' ' ')
+          entries=()
+          for entry in $all; do
+            name=${entry%%:*}
+            if [ -z "$wanted" ] || [[ " $wanted " == *" $name "* ]]; then entries+=("$entry"); fi
+          done
+          if [ ${#entries[@]} -eq 0 ]; then echo "::error::No virtual resource matches \"$RESOURCES\""; exit 1; fi
+          matrix=$(for entry in "${entries[@]}"; do
+            for os in linux macOS; do
+              runner=$([ "$os" = linux ] && echo ubuntu-latest || echo macos-latest)
+              printf '{"type":"%s","version":"%s","os":"%s","runner":"%s"}\n' "${entry%%:*}" "${entry#*:}" "$os" "$runner"
+            done
+          done | jq -sc .)
+          echo "$matrix"
+          echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: select
+    name: ${{ matrix.type }} (${{ matrix.os }})
+    runs-on: ${{ matrix.runner }}
+    # Erlang and Perl are built from source by mise
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.x'
+          cache: 'npm'
+
+      - run: npm ci
+      - name: Build the plugin
+        run: npm run build
+
+      - name: Build the Codify CLI
+        env:
+          CLI_REF: ${{ inputs.cli_ref || 'main' }}
+        run: |
+          git clone --depth 1 --branch "$CLI_REF" https://github.com/codifycli/codify.git "$RUNNER_TEMP/codify"
+          cd "$RUNNER_TEMP/codify"
+          npm ci
+          npm run build
+          echo "CODIFY_BIN=$RUNNER_TEMP/codify/bin/run.js" >> "$GITHUB_ENV"
+          node bin/run.js --version
+
+      # Like the other test workflows: start from a runner without the preinstalled tools that resources manage
+      - run: npx tsx scripts/cleanup-github-actions.ts
+
+      - name: Test (Linux)
+        if: runner.os == 'Linux'
+        env:
+          # mise and the release lookups call GitHub's API. Unauthenticated, a shared runner's IP has usually spent its
+          # 60 requests an hour. The token only reads public repositories (permissions: contents: read).
+          GITHUB_TOKEN: ${{ github.token }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+          TYPE: ${{ matrix.type }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          export SHELL=/bin/bash
+          touch ~/.bashrc
+          npx tsx scripts/test-virtual-resource.ts "$TYPE" $VERSION
+
+      - name: Test (macOS, zsh login shell)
+        if: runner.os == 'macOS'
+        shell: zsh {0}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MISE_GITHUB_TOKEN: ${{ github.token }}
+          TYPE: ${{ matrix.type }}
+          VERSION: ${{ matrix.version }}
+        run: |
+          sudo chsh -s $(which zsh) $USER
+          export SHELL=/bin/zsh
+          touch ~/.zshrc
+          unset JAVA_HOME
+          export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname $(command -v node))
+          npx tsx scripts/test-virtual-resource.ts "$TYPE" $VERSION
