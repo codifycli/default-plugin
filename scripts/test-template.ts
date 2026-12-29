@@ -138,6 +138,29 @@ for (const [index, check] of checkCommands(test, testOs).entries()) {
 if (serve) await serveAndWait(serve.command, serve.url, serve.timeoutMinutes ?? 15);
 
 console.log(`@${ref.profile}/${ref.name} passed on ${testOs}`);
+// A process the dev server started outside its group (a file watcher, a browser opener) mustn't keep the job running
+process.exit(0);
+
+/**
+ * Stops a process group: SIGTERM, then SIGKILL for what is still running 10 seconds later (dev servers whose
+ * watcher processes ignore SIGTERM, like Vite's type checker, otherwise keep the job running until it times out).
+ */
+async function stopGroup(pid: number, exited: () => boolean): Promise<void> {
+  const signal = (name: NodeJS.Signals) => {
+    try {
+      process.kill(-pid, name);
+    } catch {
+      // Already gone
+    }
+  };
+
+  signal('SIGTERM');
+  for (let waited = 0; waited < 10_000 && !exited(); waited += 500) {
+    await new Promise((resolve) => { setTimeout(resolve, 500); });
+  }
+
+  signal('SIGKILL');
+}
 
 /**
  * Starts the project like the user would in a new terminal and waits until the URL answers. Prints progress and the
@@ -179,11 +202,7 @@ async function serveAndWait(command: string, url: string, timeoutMinutes: number
   console.log('::endgroup::');
 
   if (exit === undefined) {
-    try {
-      process.kill(-child.pid!, 'SIGTERM');
-    } catch {
-      // Already gone
-    }
+    await stopGroup(child.pid!, () => exit !== undefined);
   }
 
   if (!answered) {
