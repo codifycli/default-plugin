@@ -21,7 +21,7 @@ describe('Symlink resource integration tests', async () => {
       {
         type: 'symlink',
         path: linkPath,
-        target,
+        source: target,
       }
     ], {
       validateApply: async () => {
@@ -34,7 +34,7 @@ describe('Symlink resource integration tests', async () => {
         modifiedConfigs: [{
           type: 'symlink',
           path: linkPath,
-          target: target2,
+          source: target2,
         }],
         validateModify: async (plans) => {
           expect(plans[0]).toMatchObject({
@@ -66,7 +66,7 @@ describe('Symlink resource integration tests', async () => {
       {
         type: 'symlink',
         path: linkPath,
-        target: targetDir,
+        source: targetDir,
       }
     ], {
       validateApply: async () => {
