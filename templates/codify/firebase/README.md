@@ -1,6 +1,6 @@
-Firebase is Google's ready made backend for web and mobile apps: a database (Firestore), sign-in (Authentication), file storage, hosting and Cloud Functions, all managed with the `firebase` command. The Firebase emulators run all of it on your own computer, so you can build and test without touching your real project or paying for usage.
+Firebase is Google's all-in-one backend for mobile and web apps. It offers a database (Firestore), sign-in (Authentication), file storage, hosting, and Cloud Functions, managed via the `firebase` command. You can run all of these on your own computer with the Firebase emulators, letting you develop and test without paying for usage or modifying your real project.
 
-Setting this up by hand trips people up in a few places. The CLI is an npm package, so Node.js has to be installed first. The emulators are Java programs, and recent versions of the CLI won't start them without Java 21 or newer. And scripts that use the Admin SDK need a separate Google Cloud sign-in.
+There are a few places where people stumble when setting this up by hand. The CLI is an npm package, so you have to install Node.js first. The emulators are Java programs, and recent versions of the CLI require Java 21 or newer to start them. Scripts that use the Admin SDK require a separate Google Cloud sign-in.
 
 This template installs Node.js and the Firebase CLI. It asks whether you want the emulators and the Google Cloud CLI, and offers Git and GitHub, an editor, an AI coding agent and a few aliases.
 
@@ -31,8 +31,8 @@ This template installs Node.js and the Firebase CLI. It asks whether you want th
 
 7. **Adds shell aliases**, if you asked: `fbe` starts the emulators, `fbd` runs `firebase deploy` and `fbu` switches projects with `firebase use`.
 
-Open a new terminal after the apply, run `firebase login`, then `firebase init` in a new folder.
+After the apply, open a new terminal, run `firebase login` and then `firebase init` in a new folder.
 
 ### Uninstalling
 
-`codify uninstall @codify/firebase` removes the Firebase CLI, Java 21, gcloud, the editor, the agent and the aliases it installed. Node.js from @codify/nodejs is removed too, with every Node.js version nvm installed. Your Firebase projects and their data online aren't touched, and gcloud's sign-ins in `~/.config/gcloud` stay.
+`codify uninstall @codify/firebase` uninstalls the aliases, agent, editor, gcloud, Java 21 and the Firebase CLI it installed. It also uninstalls Node.js from @codify/nodejs and all Node.js versions installed by nvm. It doesn't touch your Firebase projects and their data online, and it leaves gcloud's sign-ins in `~/.config/gcloud`.

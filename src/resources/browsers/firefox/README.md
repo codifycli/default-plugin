@@ -1,12 +1,12 @@
 # firefox
 
-[Firefox](https://www.mozilla.org/firefox) is the web browser made by Mozilla, a non-profit. It is the main browser that isn't built on Google's Chromium, so web developers use it to check their sites in a second engine (Gecko). It is the default browser on many Linux distributions.
+[Firefox](https://www.mozilla.org/firefox) is a web browser developed by the non-profit Mozilla. As the main non-Chromium browser, it is used by web developers to test their sites in a second engine (Gecko). Firefox is the default browser on many Linux distributions.
 
 This resource installs Firefox on macOS, Windows and Linux.
 
 ## How it works
 
-On macOS, Codify installs the `firefox` Homebrew cask. Firefox updates itself from then on.
+Codify installs the `firefox` Homebrew cask on macOS. From that point on, Firefox keeps itself updated.
 
 On Linux:
 
@@ -14,7 +14,7 @@ On Linux:
 - Fedora, RHEL and CentOS: the distribution's `firefox` package, with dnf.
 - Arch and its derivatives: Arch's `firefox` package, with pacman.
 
-Codify checks for the `firefox` command on Linux, and `Firefox.app` in `/Applications` or `~/Applications` on macOS. Ubuntu ships Firefox as a snap with a `firefox` command, so on a fresh Ubuntu desktop the resource finds it and installs nothing. Debian's `firefox-esr` doesn't count.
+Codify checks for `Firefox.app` in `/Applications` or `~/Applications` on macOS and for the `firefox` command on Linux. On a fresh Ubuntu desktop, Firefox is a snap with a `firefox` command, so the resource finds it and installs nothing. `firefox-esr` from Debian does not count.
 
 On Windows, Codify installs it with winget (`Mozilla.Firefox`) and looks for `Mozilla Firefox\firefox.exe` in `Program Files`, `Program Files (x86)` or `%LOCALAPPDATA%`.
 
@@ -24,9 +24,9 @@ On Windows, Codify installs it with winget (`Mozilla.Firefox`) and looks for `Mo
 
 ## Destroying
 
-On macOS, Codify uninstalls the cask, or deletes `Firefox.app` when you installed it from Mozilla's .dmg. Your profile in `~/Library/Application Support/Firefox` stays.
+Codify uninstalls the cask on macOS, or deletes `Firefox.app` if you installed from Mozilla's .dmg. Your profile at `~/Library/Application Support/Firefox` is kept.
 
-On Linux, Codify removes the `firefox` package, and on Debian and Ubuntu, Mozilla's repository, key and pinning file. A snap Firefox stays: remove it with `sudo snap remove firefox`. Your profile in `~/.mozilla/firefox` stays.
+On Linux, Codify removes the `firefox` package. On Debian and Ubuntu, it removes Mozilla's repository, key and pinning file. A snap Firefox is kept, so remove it with `sudo snap remove firefox`. Your profile in `~/.mozilla/firefox` remains.
 
 On Windows, Codify runs `winget uninstall Mozilla.Firefox`. Your profile in `%APPDATA%\Mozilla\Firefox` stays.
 

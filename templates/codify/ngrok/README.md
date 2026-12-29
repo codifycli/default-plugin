@@ -1,10 +1,10 @@
-Give the app you're building a public link anyone can open, in one go. While you develop, a website or API usually only answers at an address like `http://localhost:3000`, which works on your computer and nowhere else. ngrok runs a tunnel from its servers to that port and hands you an HTTPS address that forwards to it. That's how you show work in progress to someone, open your site on your phone, or let Stripe, GitHub or Slack send webhooks to code running on your laptop.
+Give the app you're building a public link that anyone can open. When you're developing a website or API, it usually only answers at an address like `http://localhost:3000`, which only works on your computer. ngrok creates a tunnel from its servers to that port and gives you an HTTPS address that forwards to it. Use it to show work in progress to someone, to open your site on your phone, or to let Stripe, GitHub or Slack send webhooks to code running on your laptop.
 
 ngrok needs a free account. This template installs ngrok, saves your account's authtoken so it's ready to use, and tells you the exact command for the port your app runs on.
 
 ### Before you apply
 
-Sign up at [ngrok.com](https://ngrok.com) and copy your authtoken from [the dashboard](https://dashboard.ngrok.com/get-started/your-authtoken). The authtoken is a long secret that proves the ngrok on your computer belongs to your account, so treat it like a password. The template asks for it and only stores it on this computer.
+Sign up at [ngrok.com](https://ngrok.com) and copy your authtoken from [the dashboard](https://dashboard.ngrok.com/get-started/your-authtoken). The authtoken is a long secret that ties the ngrok on your computer to your account, so treat it like a password. The template will ask you for it and will only store it on this computer.
 
 ### What it does
 
@@ -27,10 +27,10 @@ Sign up at [ngrok.com](https://ngrok.com) and copy your authtoken from [the dash
 
 3. **Adds a shell alias**, if you wanted one: `share 3000` runs `ngrok http 3000`.
 
-When it's done, start your app, then run `ngrok http 3000` (with your port) in a second terminal and open the `https://` address it prints. While the tunnel is up, `http://localhost:4040` lists every request that came through, which helps a lot when a webhook isn't doing what you expect. Ctrl-C closes it.
+When it's done, start your app, then in a second terminal run `ngrok http 3000` (or your port) and open the `https://` address it prints. While the tunnel is up, `http://localhost:4040` lists every request that came through, which helps a lot when debugging a webhook that isn't behaving as you expect. Ctrl-C shuts it down.
 
-Anyone who has the link can reach your app while the tunnel runs, so don't leave it open in front of anything with real data.
+While the tunnel is running, anyone with the link can access your app, so don't leave it open in front of anything with real data.
 
 ### Uninstalling
 
-`codify uninstall @codify/ngrok` takes the authtoken out of `ngrok.yml` and removes ngrok: the Homebrew cask on macOS (with `--zap`, which can delete ngrok's settings folder too) or `/usr/local/bin/ngrok` on Linux. Your ngrok account and its authtoken stay valid. Reset the token on the ngrok dashboard if you want it to stop working.
+Running `codify uninstall @codify/ngrok` takes the authtoken out of `ngrok.yml` and removes ngrok. On macOS it removes the Homebrew cask (with `--zap`, which can delete ngrok's settings folder too). On Linux it removes `/usr/local/bin/ngrok`. Your ngrok account and its authtoken stay valid. Reset the token on the ngrok dashboard if you want it to stop working.

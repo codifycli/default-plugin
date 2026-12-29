@@ -1,12 +1,12 @@
 # developer-id-certificate
 
-A Developer ID certificate is what Apple gives paying developers to sign Mac software they distribute themselves, outside the Mac App Store. macOS shows a scary "can't be opened" dialog for apps that aren't signed with one (and notarized). There are two kinds: "Developer ID Application" signs apps, command line tools and disk images, and "Developer ID Installer" signs `.pkg` installers.
+A Developer ID certificate is a certificate Apple gives to paying developers to sign Mac software distributed outside the Mac App Store. Apps that are not signed with a Developer ID certificate (and notarized) will show a scary "can't be opened" dialog in macOS. There are two types: "Developer ID Application" for signing apps, command line tools and disk images, and "Developer ID Installer" for signing `.pkg` installers.
 
-Getting one by hand takes a trip through Keychain Access, the Apple Developer site and back. This resource does the parts that can be scripted and tells you exactly what to click for the rest. Part of the [Apple notarization group](https://codifycli.com/resources/groups/apple-notarization).
+Creating one by hand means going through Keychain Access, the Apple Developer site and back. This resource scripts the parts that can be scripted and tells you exactly what to click for the rest. Part of the [Apple notarization group](https://codifycli.com/resources/groups/apple-notarization).
 
 ## How it works
 
-Codify first looks for a valid identity with `security find-identity -v`. If your keychain already has a Developer ID certificate of that type (and of `teamId`, when set), nothing happens.
+It runs `security find-identity -v` to find a valid identity. If there's a Developer ID certificate of that type (and `teamId`, if set) already in your keychain, it does nothing.
 
 Otherwise it:
 
@@ -17,7 +17,7 @@ Otherwise it:
 5. Downloads Apple's Developer ID intermediate certificate, which macOS needs to trust yours, and imports the key and both certificates into your login keychain. `codesign`, `productsign` and `productbuild` may use the key without asking.
 6. Deletes the private key file. The key now only lives in your keychain.
 
-If you stop the apply half way, the key and request stay in `~/.codify/developer-id/` and the next apply reuses them, so a certificate you already downloaded still matches.
+If you stop the apply half way, the key and request are stored in `~/.codify/developer-id/` and will be reused for the next apply, so that it will still match a previously downloaded certificate.
 
 ```json
 [
@@ -28,7 +28,7 @@ If you stop the apply half way, the key and request stay in `~/.codify/developer
 
 ## Destroying
 
-Destroying does nothing. Deleting the identity would throw away a private key that can't be recovered, and revoking a certificate is done on the Apple Developer site. Remove it in Keychain Access if you really want it gone.
+Destroying does nothing. Deleting the identity would throw away a private key that can't be recovered, and revoking a certificate is done on the Apple Developer site. If you really want it gone, remove it in Keychain Access.
 
 ## Notes
 

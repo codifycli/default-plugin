@@ -1,6 +1,6 @@
-Claude Code is Anthropic's AI assistant for the terminal. You describe what you want in plain language, and it reads files and runs commands to get it done. That suits video editing well, because the most capable editing tools are command line programs: ffmpeg cuts, joins and converts almost any video, and whisper.cpp turns speech into text with timestamps, which is how you find where to cut or make captions.
+Claude Code is Anthropic's AI assistant for the terminal. It reads files and runs commands so you can describe what you want in plain language. Video editing is a good fit because the most capable editing tools are command line programs: ffmpeg cuts, joins and converts almost any video, and whisper.cpp turns speech into text with timestamps, which is how you find where to cut or make captions.
 
-This template installs those tools and sets up Claude Code with instructions on how to use them, plus permission to run them without asking each time. It asks which desktop apps you want for watching the results (on a Mac), which speech model to download, and whether to set up a Remotion starter project and where.
+This template installs the tools, configures Claude Code with instructions on how to use them, and grants permission to run them without asking each time. It asks you which desktop apps to use to watch the results (on a Mac), which speech model to download, and whether and where to set up a Remotion starter project.
 
 ### What it does
 
@@ -51,8 +51,8 @@ This template installs those tools and sets up Claude Code with instructions on 
    }
    ```
 
-Run `claude` once to sign in, then start it in a folder of footage and ask for an edit.
+Run `claude` once to sign in, then run it in a folder of footage and ask it to make an edit.
 
 ### Uninstalling
 
-`codify uninstall @codify/agentic-video-editing` removes Claude Code, the `CLAUDE.md` it wrote and the permission rules above. It asks which Homebrew formulae and apps to remove (or Homebrew itself), which Python versions and tools to remove (or uv), which Node.js versions to remove (or nvm), and on Linux which apt packages. Your sign-in and past Claude Code sessions stay. So does the speech model in `~/.whisper`. Codify never deletes the Remotion project, and the uninstall reports an error for it while it's there, so delete `~/videos/remotion-studio` yourself.
+Run `codify uninstall @codify/agentic-video-editing` to remove Claude Code, the `CLAUDE.md` it wrote and the permission rules above. You'll be asked which Homebrew apps and formulae to remove (or Homebrew itself), which Python tools and versions to remove (or uv), which Node.js versions to remove (or nvm), and on Linux which apt packages. Your past Claude Code sessions and sign-in remain. The speech model in `~/.whisper` also remains. Codify never deletes the Remotion project, and it reports an error in the uninstall while it's there, so delete `~/videos/remotion-studio` yourself.

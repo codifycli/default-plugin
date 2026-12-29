@@ -1,16 +1,16 @@
 # asdf
 
-[asdf](https://asdf-vm.com) is a version manager for programming languages and developer tools. One command line installs and switches between versions of Node.js, Python, Ruby, Go, Terraform and hundreds of other tools, each through a plugin. Instead of running nvm, pyenv and rbenv side by side, you use one tool, and each project pins its versions in a `.tool-versions` file.
+[asdf](https://asdf-vm.com) is a version manager for programming languages and developer tools. It installs and switches between versions of Node.js, Python, Ruby, Go, Terraform and hundreds of other tools through one command line. Rather than using nvm, pyenv and rbenv side by side, you use one tool to manage them all, and each project can pin its versions in a `.tool-versions` file.
 
 This resource installs asdf and adds the plugins you list. Part of the [asdf group](https://codifycli.com/resources/groups/asdf).
 
 ## How it works
 
-On macOS, asdf is installed with Homebrew. On Linux, Codify downloads the latest release binary from GitHub into `~/.local/bin`. On both, it adds the asdf shims directory to `PATH` in your shell RC file so the tools asdf installs are found.
+Codify installs asdf via Homebrew on macOS and downloads the latest release binary from GitHub into `~/.local/bin` on Linux. On both it adds the asdf shims directory to `PATH` in your shell RC file so that tools installed via asdf are found.
 
-`plugins` adds asdf plugins by name. Removing a plugin from the list removes it on the next apply. Plugin names come from the [asdf plugin index](https://github.com/asdf-vm/asdf-plugins).
+`plugins` adds asdf plugins by name. Any plugin removed from the list will be removed on the next apply. Plugin names come from the [asdf plugin index](https://github.com/asdf-vm/asdf-plugins).
 
-Getting a tool through asdf takes three steps: install asdf, add the plugin for the tool, then install a version of it. Codify splits these across three resources:
+There are three steps to getting a tool via asdf: installing asdf itself, adding the plugin for the tool, and then installing a version of the tool. Codify splits these into three resources:
 
 - `asdf` installs asdf and, optionally, plugins.
 - [asdf-plugin](https://codifycli.com/resources/asdf-plugin) adds one plugin and installs versions of its tool.
@@ -28,7 +28,7 @@ A typical setup uses `asdf` with `asdf-plugin`:
 
 ## Destroying
 
-`codify destroy asdf` asks which plugins to remove, or whether to remove asdf itself. Removing asdf uninstalls it, deletes `~/.asdf` (every installed tool version goes with it) and removes the shims line from your shell RC file.
+`codify destroy asdf` will ask you whether you want to remove asdf itself, or one or more plugins. Removing asdf will uninstall asdf, delete `~/.asdf` (which includes every installed tool version) and remove the shims line from your shell RC file.
 
 ## Notes
 

@@ -1,0 +1,11 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "lazygit",
+  "displayName": "Git in the terminal with lazygit",
+  "description": "Stage, commit, rebase and push from a full screen Git view in your terminal, with files opening in your editor.",
+  "version": "1.0.1",
+  "category": "editors-terminal",
+  "tags": ["git", "lazygit", "terminal", "tui", "git-client"],
+  "changelog": "Clearer long description.",
+  "documentId": "b702f1c7-8a7b-48ed-b7a8-606fd698ac8e"
+}

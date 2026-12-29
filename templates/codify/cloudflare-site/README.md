@@ -1,8 +1,8 @@
-Cloudflare runs a large network of servers around the world, and its Workers service can host a website on it for free. Every site gets an address like `my-site.<your-subdomain>.workers.dev`, so you can put something online without buying a domain or renting a server.
+Cloudflare Workers is a service for hosting websites for free on a large network of servers around the world. You can use it to put something online without renting a server or buying a domain. You get a free address like `my-site.<your-subdomain>.workers.dev`.
 
-You upload (deploy) a site with Wrangler, Cloudflare's command line tool. It needs Node.js, the program that runs JavaScript outside the browser.
+Wrangler is Cloudflare's command line tool for uploading (deploying) a site. It requires Node.js, a program for running JavaScript outside of the browser.
 
-This template installs Node.js and Wrangler, logs you in to Cloudflare and deploys a site: a new one made from a starter for the framework you pick (Astro by default, or plain HTML with "static"), or your own site from a Git URL. It asks for the site's name and where the project should live. It can also set up Git and GitHub, and asks about a code editor, an AI coding agent and a web browser.
+This template installs Node.js and Wrangler, logs you in to Cloudflare and deploys a site. The site is either your own from a Git URL or a new one from a starter for the framework you pick (or "static" for plain HTML, with Astro as the default). It asks you for the site's name and where you want the project to live. It can also set up Git and GitHub. It asks you about a web browser, an AI coding agent and a code editor.
 
 ### What it does
 
@@ -68,8 +68,8 @@ This template installs Node.js and Wrangler, logs you in to Cloudflare and deplo
 
 10. **Installs Chrome, Firefox or Brave** if you picked a browser.
 
-After the first deploy, ship changes yourself with `npx wrangler deploy` from the project folder.
+To ship changes after the first deploy, run `npx wrangler deploy` from the project folder.
 
 ### Uninstalling
 
-`codify uninstall @codify/cloudflare-site` deletes the site from your Cloudflare account (`wrangler delete my-site`), logs Wrangler out and uninstalls it, and removes nvm with every Node.js version and global npm package it installed. The editor, AI agent, browser and Git and GitHub setup go too if you picked them. Your project folder stays on your computer. For a site you cloned, Codify stops with a message asking you to delete the folder yourself, since it may hold work you haven't pushed.
+Running `codify uninstall @codify/cloudflare-site` removes the site from your Cloudflare account (`wrangler delete my-site`), logs Wrangler out and uninstalls it, and removes nvm and all the Node.js versions and global npm packages it installed. If you chose to install them, it also removes the editor, AI agent, browser and Git and GitHub setup. Your project folder remains on your computer. If you cloned an existing site, Codify will stop and ask you to delete the folder yourself, in case it contains work you haven't pushed.

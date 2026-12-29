@@ -3,7 +3,8 @@
   "name": "helm",
   "displayName": "Install apps on Kubernetes with Helm",
   "description": "Set up Helm with the common chart repositories and an optional local Kubernetes cluster to try charts on.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "devops",
   "tags": [
     "kubernetes",

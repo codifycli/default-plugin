@@ -1,10 +1,10 @@
-Uptime Kuma checks that your websites, APIs and servers are up, and tells you when one goes down. You add a "monitor" for each thing to watch (a web address, a port, a ping, a DNS name), and it checks it every minute or so, keeps a history of response times and sends an alert to Slack, Discord, email, Telegram or one of many other services when a check fails. It can also publish a status page.
+Uptime Kuma monitors your websites, APIs and servers and alerts you when they go down. You create a "monitor" for each thing you want to watch (a web address, a port, a ping, a DNS name) and it checks it every minute or so, records response times, and sends an alert to email, Telegram, Discord, Slack or one of many other services if the check fails. You can also publish a status page.
 
-It runs in Docker, a tool that runs programs in sealed-off containers so they don't spread files around your system. This template installs Docker and starts Uptime Kuma 2 in a container on this computer. It doesn't ask any questions.
+This template installs Docker, which runs programs in sealed-off containers that don't spread files around your system. Then it starts Uptime Kuma 2 in a container on this computer, without asking any questions.
 
 ### What it does
 
-1. **Installs Docker.** On a Mac that's Docker Desktop, downloaded from Docker and installed with its license accepted for you (it's free for personal use, education and small businesses, larger companies need a paid plan).
+1. **Install Docker.** On a Mac, Codify downloads Docker Desktop from Docker and installs it with the license already accepted for you. Docker Desktop is free for personal use, education and small businesses, and larger companies need a paid plan.
    ```bash
    curl -o Docker.dmg https://desktop.docker.com/mac/main/arm64/Docker.dmg   # amd64 on Intel Macs
    hdiutil attach Docker.dmg
@@ -17,15 +17,15 @@ It runs in Docker, a tool that runs programs in sealed-off containers so they do
    sudo usermod -aG docker $USER
    ```
 
-2. **Starts Uptime Kuma** in a container named `uptime-kuma`. It listens on `127.0.0.1`, so only programs on this computer can open it, and it starts again after a reboot. Your monitors and their history are saved in a Docker volume, `uptime-kuma-data`, which is kept if the container is recreated.
+2. **Start Uptime Kuma** in a container named `uptime-kuma`. It listens on `127.0.0.1`, so only programs on this computer can open it, and it starts again after a reboot. Your monitors and their history are saved in a Docker volume, `uptime-kuma-data`, which is kept if the container is recreated.
    ```bash
    docker run --detach --name uptime-kuma --restart unless-stopped \
      -p 127.0.0.1:3001:3001 -v uptime-kuma-data:/app/data louislam/uptime-kuma:2
    ```
    Then open http://localhost:3001 and create the admin account.
 
-To share a status page or reach the dashboard from another device, put a reverse proxy with HTTPS (Caddy or Nginx) in front of port 3001.
+To share a status page or reach the dashboard from another device, put a reverse proxy with HTTPS (Nginx or Caddy) in front of port 3001.
 
 ### Uninstalling
 
-`codify uninstall @codify/uptime-kuma` removes the container and then Docker itself. Uninstalling Docker deletes every volume, so your monitors and their history are gone, along with any other containers and data you had in Docker. To keep the monitors, copy the data out first with `docker cp uptime-kuma:/app/data ./uptime-kuma-backup`. On Linux it also takes you back out of the `docker` group.
+The `codify uninstall @codify/uptime-kuma` command removes the container and then uninstalls Docker. Removing Docker removes all volumes, which deletes the monitors and their history, as well as any other containers and data you have in Docker. If you want to keep the monitors, copy out the data with `docker cp uptime-kuma:/app/data ./uptime-kuma-backup`. On Linux it also removes you from the `docker` group.

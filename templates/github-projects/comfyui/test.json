@@ -1,0 +1,27 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "projectDirectory": "~/projects/ComfyUI",
+    "nvidia": false,
+    "starterModel": true,
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "cd ~/projects/ComfyUI && [ $(wc -c < models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors) -gt 2000000000 ] && .venv/bin/python -c 'import torch, torchvision; print(torch.__version__)'"
+  },
+  "serve": {
+    "command": "cd ~/projects/ComfyUI && .venv/bin/python main.py --cpu",
+    "url": "http://127.0.0.1:8188/system_stats",
+    "os": [
+      "linux",
+      "macOS"
+    ],
+    "timeoutMinutes": 10
+  },
+  "timeoutMinutes": 60
+}

@@ -3,7 +3,8 @@
   "name": "laravel",
   "displayName": "PHP and Laravel developer setup",
   "description": "Get a computer ready to build Laravel apps: PHP, Composer and the laravel command, with SQLite, MySQL or PostgreSQL ready for your first app.",
-  "version": "1.1.0",
+  "version": "1.1.1",
+  "changelog": "Clearer long description.",
   "category": "web-development",
   "tags": [
     "php",

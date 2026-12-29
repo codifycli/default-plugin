@@ -3,7 +3,7 @@
   "name": "langfuse",
   "displayName": "Langfuse – local development",
   "description": "Run Langfuse from source on your computer, with its databases in Docker and a demo project you can sign in to right away.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "github-repos",
   "tags": [
     "langfuse",
@@ -12,6 +12,6 @@
     "docker",
     "pnpm"
   ],
-  "changelog": "First version.",
+  "changelog": "Clearer long description.",
   "documentId": "386092a8-43b7-4276-b999-db2a78b4abf6"
 }

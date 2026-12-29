@@ -16,15 +16,15 @@ import { createSymlink } from '../../../utils/symlink.js';
 
 export const schema = z.object({
   path: z.string().describe('Where to create the link.'),
-  target: z.string().describe('File or directory the link points to.'),
+  source: z.string().describe('File or directory the link points to (ln -s calls it the target). Called target before Codify supported Windows: the CLI still reads target here and asks you to rename it.'),
 })
-  .describe('Creates a symbolic link at path that points to target, the same as ln -s target path.');
+  .describe('Creates a symbolic link at path that points to source, the same as ln -s source path.');
 
 export type SymlinkConfig = z.infer<typeof schema>;
 
 const defaultConfig: Partial<SymlinkConfig> = {
   path: '<Replace me here!>',
-  target: '<Replace me here!>',
+  source: '<Replace me here!>',
 }
 
 const exampleDotfile: ExampleConfig = {
@@ -33,7 +33,7 @@ const exampleDotfile: ExampleConfig = {
   configs: [{
     type: 'symlink',
     path: '~/.vimrc',
-    target: '~/dotfiles/vimrc',
+    source: '~/dotfiles/vimrc',
   }]
 }
 
@@ -43,7 +43,7 @@ const exampleDirectory: ExampleConfig = {
   configs: [{
     type: 'symlink',
     path: '/Applications/MyApp.app',
-    target: '~/Applications/MyApp.app',
+    source: '~/Applications/MyApp.app',
   }]
 }
 
@@ -55,7 +55,7 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
       schema,
       parameterSettings: {
         path: { type: 'file' },
-        target: { type: 'file', canModify: true },
+        source: { type: 'file', canModify: true },
       },
       allowMultiple: {
         identifyingParameters: ['path'],
@@ -92,32 +92,32 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
       throw new Error(`A file or directory already exists at ${linkPath} and is not a symlink. Please remove it manually and re-run Codify.`);
     }
 
-    const target = await fs.readlink(linkPath);
+    const source = await fs.readlink(linkPath);
 
     return {
       path: linkPath,
-      target,
+      source,
     }
   }
 
   override async create(plan: CreatePlan<SymlinkConfig>): Promise<void> {
-    const { path: linkPath, target } = plan.desiredConfig;
+    const { path: linkPath, source } = plan.desiredConfig;
 
     const parentDir = path.dirname(linkPath);
     await fs.mkdir(parentDir, { recursive: true });
 
-    await createSymlink(target, linkPath);
+    await createSymlink(source, linkPath);
   }
 
   override async modify(pc: ParameterChange<SymlinkConfig>, plan: ModifyPlan<SymlinkConfig>): Promise<void> {
-    if (pc.name !== 'target') {
+    if (pc.name !== 'source') {
       return;
     }
 
     const { path: linkPath } = plan.currentConfig;
 
     await fs.unlink(linkPath);
-    await createSymlink(plan.desiredConfig.target, linkPath);
+    await createSymlink(plan.desiredConfig.source, linkPath);
   }
 
   override async destroy(plan: DestroyPlan<SymlinkConfig>): Promise<void> {

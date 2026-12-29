@@ -1,12 +1,12 @@
 # vscode
 
-[Visual Studio Code](https://code.visualstudio.com) is Microsoft's free code editor and one of the most used editors today. Most of what makes it good for a language, like syntax support, linting and debugging, comes from extensions.
+[Visual Studio Code](https://code.visualstudio.com) is a free code editor from Microsoft, and one of the most used editors today. Most of the things that make it good for a language, like syntax support, linting and debugging, come from extensions.
 
-This resource installs VS Code and manages its extensions and user settings. Part of the [Visual Studio Code group](https://codifycli.com/resources/groups/vscode).
+Installs VS Code and manages its extensions and user settings. Part of the [Visual Studio Code group](https://codifycli.com/resources/groups/vscode).
 
 ## How it works
 
-On macOS, Codify downloads VS Code into `directory` (`/Applications` by default) and adds the `code` command to your PATH. On Linux, it installs Microsoft's `.deb` package on Debian and Ubuntu, or the `code` package from Microsoft's repository on Fedora and RHEL. On Arch and Arch-based distributions it unpacks Microsoft's tarball into `/opt/visual-studio-code`, links `code` into `/usr/local/bin` and adds a launcher entry, the same layout as the `visual-studio-code-bin` AUR package. Arch's own `code` package is Code - OSS, which can't use Microsoft's extension marketplace.
+On macOS, Codify installs VS Code into `directory` (default `/Applications`) and adds the `code` command to your PATH. On Linux, Codify installs Microsoft's `.deb` package on Debian and Ubuntu, or the `code` package from Microsoft's repository on Fedora and RHEL. On Arch and Arch-based distributions, Codify unpacks Microsoft's tarball into `/opt/visual-studio-code`, links `code` into `/usr/local/bin` and adds a launcher entry. This is the same layout as the `visual-studio-code-bin` AUR package. The `code` package from Arch itself is Code - OSS, which cannot use Microsoft's extension marketplace.
 
 Codify installs VS Code on Windows using winget (`Microsoft.VisualStudioCode`, the user installer, which installs in `%LOCALAPPDATA%\Programs\Microsoft VS Code` and adds `code` to your Path). An installation for all users in `Program Files` also counts as installed. `directory` is only used on macOS.
 

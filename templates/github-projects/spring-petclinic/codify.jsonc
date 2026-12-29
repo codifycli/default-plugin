@@ -1,0 +1,108 @@
+// ### Spring PetClinic local development
+// Clones github.com/spring-projects/spring-petclinic, installs Java with SDKMAN and downloads the Maven dependencies,
+// so `./mvnw spring-boot:run` serves the app on localhost:8080 with its built-in database.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should PetClinic be cloned?",
+    "default": "~/projects/spring-petclinic"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor for Java yet. VS Code is free and gets Microsoft's Java extensions and the Spring Boot tools. Cursor is VS Code with AI built in. IntelliJ IDEA is JetBrains' IDE made for Java, a large download.",
+    "options": ["VS Code", "Cursor", "IntelliJ IDEA", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read the code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Java
+  // PetClinic needs Java 17 or newer. SDKMAN's recommended JDK (the newest Eclipse Temurin LTS) is newer than that.
+  {
+    "type": "sdkman",
+    "candidates": ["java"]
+  },
+
+  // ### Clone and download the dependencies
+  {
+    "type": "git-repository",
+    "name": "spring-petclinic",
+    "repository": "https://github.com/spring-projects/spring-petclinic.git",
+    "directory": "${{ projectDirectory }}"
+  },
+  // The project builds with Maven or Gradle. Maven's wrapper (mvnw) is the one its README starts with.
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["maven"],
+    "dependsOn": ["sdkman", "git-repository.spring-petclinic"]
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["vscjava.vscode-java-pack", "vmware.vscode-boot-dev-pack"],
+    "dependsOn": ["sdkman"],
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["vscjava.vscode-java-pack", "vmware.vscode-boot-dev-pack"],
+    "dependsOn": ["sdkman"],
+    "when": { "editor": "Cursor" }
+  },
+  { "type": "intellij-idea", "dependsOn": ["sdkman"], "when": { "editor": "IntelliJ IDEA" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "petclinic-ready",
+    "level": "success",
+    "title": "The vet will see you now",
+    "message": "PetClinic is cloned to `${{ projectDirectory }}` with its dependencies downloaded. Open a new terminal and start it:\n  `cd ${{ projectDirectory }} && ./mvnw spring-boot:run`\nThen open http://localhost:8080. It uses an in-memory H2 database filled with sample owners and pets, so every restart starts fresh.\n\nRun the tests with `./mvnw test`."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

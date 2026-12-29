@@ -3,7 +3,8 @@
   "name": "neovim",
   "displayName": "Neovim, ready to code (LazyVim)",
   "description": "Get Neovim working like a full code editor on the first start, with LazyVim or kickstart.nvim and the search tools and icons they expect.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "editors-terminal",
   "tags": [
     "neovim",

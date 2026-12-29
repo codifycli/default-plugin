@@ -3,7 +3,8 @@
   "name": "bun",
   "displayName": "Bun JavaScript and TypeScript setup",
   "description": "Get set up to write and run JavaScript and TypeScript with Bun, with an editor and AI agent if you want them.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "languages",
   "tags": [
     "bun",

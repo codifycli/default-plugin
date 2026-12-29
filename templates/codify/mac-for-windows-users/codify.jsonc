@@ -1,0 +1,120 @@
+// ### Make a Mac feel like Windows
+//
+// For people moving from Windows to a Mac: snap windows to the screen edges and with Ctrl+Option+arrow shortcuts,
+// switch between windows with Alt+Tab, scroll the way a Windows mouse does, and optionally move copy and paste to the
+// Ctrl key. macOS only.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "snapWindows",
+    "valueType": "boolean",
+    "label": "Snap windows to the screen edges like on Windows? (recommended)",
+    "description": "Installs Rectangle, a free app that fills half of the screen when you drag a window to the side, a quarter in a corner, and moves windows with Ctrl+Option and the arrow keys. Left Half then Top Half puts a window in the top left corner, like Windows key + arrows.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "gapSize",
+    "valueType": "number",
+    "label": "Space between snapped windows, in points",
+    "description": "0 puts windows edge to edge, like Windows. 8 leaves a small gap.",
+    "default": 0,
+    "when": { "snapWindows": true }
+  },
+  {
+    "type": "variable",
+    "name": "altTab",
+    "valueType": "boolean",
+    "label": "Switch between windows with Alt+Tab? (recommended)",
+    "description": "Installs AltTab, a free app that shows a preview of every open window when you hold Option (the Alt key) and press Tab. The Mac's own Command+Tab only switches between apps, not their windows.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "naturalScrolling",
+    "valueType": "boolean",
+    "label": "Keep the Mac's scroll direction?",
+    "description": "A Mac scrolls the page the way your fingers move (natural scrolling), which feels backwards with a Windows mouse wheel. Answer no to scroll like on Windows. It changes the mouse and the trackpad together.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "functionKeys",
+    "valueType": "boolean",
+    "label": "Make F1 to F12 work as function keys?",
+    "description": "On a Mac the top row changes the brightness and volume, and you hold Fn for F1 to F12. Answer yes if you use F2 to rename, F5 to refresh or function keys in games and IDEs. The brightness and volume move to Fn.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "ctrlShortcuts",
+    "valueType": "boolean",
+    "label": "Copy and paste with Ctrl like on Windows?",
+    "description": "Swaps the Command and Control keys, so Ctrl+C, Ctrl+V, Ctrl+Z and the other shortcuts are under the same fingers as on Windows. Handy with a PC keyboard. Rectangle's Ctrl+Option shortcuts then move to the Command key. Leave it off if you'd rather learn the Mac's Command key, which every Mac tutorial uses.",
+    "default": false
+  },
+  {
+    "type": "notice",
+    "name": "linux-unsupported",
+    "stage": "plan",
+    "level": "warning",
+    "title": "This template is for Macs",
+    "message": "Everything here changes macOS settings or installs Mac apps, so nothing happens on Linux.",
+    "os": ["linux"]
+  },
+
+  // ### Window snapping
+  // Rectangle's recommended shortcuts, drag to snap, and halves that keep the other axis (Left Half, then Top Half,
+  // makes a quarter), which is how Windows key + arrows behaves.
+  {
+    "type": "rectangle",
+    "launchOnLogin": true,
+    "shortcuts": "recommended",
+    "dragToSnap": true,
+    "gapSize": "${{ gapSize }}",
+    "settings": { "halvesPreserveOtherAxisSize": true },
+    "os": ["macOS"],
+    "when": { "snapWindows": true }
+  },
+
+  // ### Alt+Tab
+  { "type": "homebrew", "casks": ["alt-tab"], "os": ["macOS"], "when": { "altTab": true } },
+
+  // ### Mouse and keyboard
+  {
+    "type": "macos-settings",
+    "mouse": { "naturalScrolling": "${{ naturalScrolling }}" },
+    "keyboard": { "fnKeysAsStandardKeys": "${{ functionKeys }}" },
+    "os": ["macOS"]
+  },
+  { "type": "modifier-keys", "swap": ["command-control"], "os": ["macOS"], "when": { "ctrlShortcuts": true } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "rectangle-ready",
+    "level": "info",
+    "title": "Open Rectangle once",
+    "message": "Open Rectangle from Applications and allow it under System Settings > Privacy & Security > Accessibility, which it needs to move windows. Then drag a window to the edge of the screen, or press Ctrl+Option and an arrow key (Ctrl+Option+Return fills the screen).",
+    "os": ["macOS"],
+    "when": { "snapWindows": true }
+  },
+  {
+    "type": "notice",
+    "name": "alttab-ready",
+    "level": "info",
+    "title": "Open AltTab once",
+    "message": "Open AltTab from Applications and allow it under System Settings > Privacy & Security, in Accessibility and Screen Recording, which it needs to show your windows. Then hold Option and press Tab to pick a window.",
+    "os": ["macOS"],
+    "when": { "altTab": true }
+  },
+  {
+    "type": "notice",
+    "name": "mac-ready",
+    "level": "success",
+    "title": "Your Mac speaks a little Windows now",
+    "message": "A few Mac basics while you settle in: Finder is your File Explorer, Command+Space searches for any app or file, and Command+Q quits an app (the red button only closes its window).",
+    "os": ["macOS"]
+  }
+]

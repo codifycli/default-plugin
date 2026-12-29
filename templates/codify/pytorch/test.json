@@ -1,0 +1,29 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "environment": "ml",
+    "projectDirectory": "~/projects/machine-learning",
+    "huggingFace": true,
+    "shellAliases": false,
+    "setUpGit": false,
+    "editor": "Zed",
+    "aiAgent": "None",
+    "browser": "None"
+  },
+  "check": {
+    "all": "conda activate ml && cd ~/projects/machine-learning && python first_model.py && python -c 'import transformers, datasets, accelerate, torchvision'"
+  },
+  "serve": {
+    "command": "conda activate ml && cd ~/projects/machine-learning && jupyter lab --no-browser --port=8888",
+    "url": "http://localhost:8888/api",
+    "os": [
+      "linux",
+      "macOS"
+    ],
+    "timeoutMinutes": 5
+  },
+  "timeoutMinutes": 60
+}

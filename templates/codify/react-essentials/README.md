@@ -1,8 +1,8 @@
-React is a JavaScript library for building websites and apps out of components, small pieces of interface you write once and reuse. Vite is the tool most new React projects start from: it creates the project, runs a local preview that updates as you save, and builds the finished site.
+React is a JavaScript library for building websites and apps from components, small pieces of interface that you write once and reuse. Vite is a tool that most new React projects start with: it creates the project, runs a local preview that updates as you save, and builds the finished site.
 
-Both run on Node.js, which runs JavaScript outside the browser. This template installs Node.js with nvm (Node Version Manager), which keeps several versions side by side, and pnpm, a fast package manager for the packages a React project depends on.
+Both run on Node.js, a JavaScript runtime that can run JavaScript outside the browser. This template uses nvm (Node Version Manager) to install Node.js, which allows several versions to be installed side by side, and pnpm, a fast package manager, to install packages that a React project depends on.
 
-This template installs Node.js and pnpm and adds a command that starts a new React app. It also asks about a few extras, all optional: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases and downloading a project you already have.
+This template installs Node.js and pnpm, and adds a command for starting a new React app. It also asks about some optional extras: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases and downloading an existing project.
 
 ### What it does
 
@@ -11,7 +11,7 @@ This template installs Node.js and pnpm and adds a command that starts a new Rea
    sudo apt-get install -y curl build-essential
    ```
 
-2. **Sets up Git and GitHub** if you said yes, with the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template. It asks for your name and email and adds an SSH key to your GitHub account. Its own question about downloading a project is turned off here, since this template asks that itself.
+2. **Sets up Git and GitHub** if you said yes, with the [Git + GitHub setup](https://codifycli.com/templates/codify/github) template. It asks for your name and email and adds an SSH key to your GitHub account. This template asks about downloading a project itself, so the Git and GitHub template's own question about it is turned off here.
 
 3. **Installs nvm and Node.js.** If nvm already has a Node.js version, Codify keeps it and your default. Otherwise it installs the newest LTS release (the long-term support version most projects target) and makes it the default. nvm goes in `~/.nvm` (`~` is your home folder), and its script adds the lines that load it to `~/.zshrc` or `~/.bashrc`, the file your terminal runs when it opens. A later apply keeps the version you have, so run `nvm install --lts` yourself when you want a newer one.
    ```bash
@@ -60,4 +60,4 @@ This template installs Node.js and pnpm and adds a command that starts a new Rea
 
 ### Uninstalling
 
-`codify uninstall @codify/react-essentials` removes nvm, which deletes `~/.nvm` with every Node.js version and global npm package in it, pnpm and its folder, and the `create-react-project` alias. It also removes what you said yes to: the editor, AI agent, browser, aliases and the Git and GitHub setup. On Linux it offers to remove `curl` and `build-essential`. A downloaded project is never deleted. Codify reports it as an error and leaves the folder for you to delete if you want.
+Running `codify uninstall @codify/react-essentials` removes nvm, which deletes `~/.nvm` including every Node.js version and global npm package in it, pnpm and its folder, and the `create-react-project` alias. If you said yes to the editor, AI agent, browser, aliases and the Git and GitHub setup, it removes those too. On Linux it also offers to remove `curl` and `build-essential`. Codify never deletes a downloaded project. It reports it as an error and leaves the folder for you to delete if you want.

@@ -3,7 +3,8 @@
   "name": "ngrok",
   "displayName": "Share an app on your computer with a public link (ngrok)",
   "description": "Give the app running on your computer a public HTTPS link, to show it to someone, open it on your phone or receive webhooks.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "web-development",
   "tags": [
     "ngrok",

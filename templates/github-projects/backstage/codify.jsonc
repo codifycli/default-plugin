@@ -1,0 +1,129 @@
+// ### Backstage local development
+//
+// Clones github.com/backstage/backstage, installs Node.js 24 and Yarn (through Corepack, so the repository's own Yarn
+// 4 runs), the build tools for its native modules, and installs the dependencies, so `yarn start` runs the example
+// app on http://localhost:3000 and its backend on http://localhost:7007.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should Backstage be cloned?",
+    "default": "~/projects/backstage"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. WebStorm is JetBrains' IDE for TypeScript.",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Backstage keeps its agent instructions in AGENTS.md, which both of these read.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "backstage-install-time",
+    "level": "warning",
+    "stage": "plan",
+    "title": "The first install takes a while",
+    "message": "Backstage is a big monorepo: `yarn install` downloads a few thousand packages and builds some native modules. Expect 10 minutes or more the first time."
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### System packages
+  // node-gyp builds a few of Backstage's dependencies from source, which needs a compiler, make and Python. On a Mac
+  // they come with the Xcode Command Line Tools, which project-install brings in.
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "python3"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+
+  // ### Node.js and Yarn
+  // Backstage's package.json asks for Node.js ^24.15.0 or ^26.13.0. A Node.js you already have that fits is kept.
+  {
+    "type": "nvm",
+    "nodeVersions": ["current", "^24.15 || ^26.13"],
+    "global": "current",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // Corepack's yarn reads "packageManager": "yarn@4.x" from Backstage's package.json and runs that release.
+  {
+    "type": "yarn",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Clone and install
+  {
+    "type": "git-repository",
+    "name": "backstage",
+    "repository": "https://github.com/backstage/backstage.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["yarn"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "yarn", "git-repository.backstage"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "webstorm", "when": { "editor": "WebStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "backstage-ready",
+    "level": "success",
+    "title": "Backstage is ready to hack on",
+    "message": "Cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart the example app and its backend:\n  `cd ${{ projectDirectory }} && yarn start`\nThen open http://localhost:3000 and pick Guest to sign in. The backend runs on http://localhost:7007 with its own throwaway PostgreSQL, so every `yarn start` begins with an empty database.\n\nOpen a new terminal first if `node` or `yarn` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

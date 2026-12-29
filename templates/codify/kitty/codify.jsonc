@@ -1,0 +1,115 @@
+// ### kitty terminal, set up
+//
+// kitty, the fast terminal app for macOS and Linux, with a color theme, a Nerd Font at the size you pick and a few
+// settings that make it nicer to use, plus an optional Starship prompt that shows off the font's icons.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "theme",
+    "valueType": "enum",
+    "label": "Which color theme do you want?",
+    "description": "Catppuccin Mocha (the default) is soft pastels on a dark background. Tokyo Night is dark blue and purple. Gruvbox Dark is warm and earthy. Dracula is dark with bright pinks and greens. Run kitten themes later to browse the rest. Pick None to keep kitty's own black and white.",
+    "options": ["Catppuccin-Mocha", "Tokyo Night", "Gruvbox Dark", "Dracula", "None"],
+    "default": "Catppuccin-Mocha"
+  },
+  {
+    "type": "variable",
+    "name": "font",
+    "valueType": "enum",
+    "label": "Which font do you want in kitty?",
+    "description": "JetBrains Mono Nerd Font is an easy to read coding font with icons added, which prompts like Starship use. Pick None to keep the font kitty finds by itself.",
+    "options": ["JetBrains Mono (recommended)", "None"],
+    "default": "JetBrains Mono (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "fontSize",
+    "valueType": "number",
+    "label": "Font size",
+    "description": "kitty starts at 11 points. 14 is easier on the eyes on most screens.",
+    "default": 14
+  },
+  {
+    "type": "variable",
+    "name": "prompt",
+    "valueType": "enum",
+    "label": "Give your prompt a makeover with Starship?",
+    "description": "Starship shows the folder, git branch and language versions in your prompt. With the Nerd Font it uses the Tokyo Night look and its icons, without it a plain text look. Keep my prompt changes nothing in your shell.",
+    "options": ["Starship (recommended)", "Keep my prompt"],
+    "default": "Starship (recommended)"
+  },
+
+  // ### Font
+  { "type": "nerd-fonts", "fonts": ["JetBrainsMono"], "when": { "font": "JetBrains Mono (recommended)" } },
+
+  // ### kitty
+  // Padding around the text, a bar cursor, tabs drawn like tabs, and new tabs and windows that open in the folder you're in.
+  {
+    "type": "kitty",
+    "theme": "${{ theme }}",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "fontSize": "${{ fontSize }}",
+    "settings": {
+      "window_padding_width": "6",
+      "cursor_shape": "beam",
+      "tab_bar_style": "powerline",
+      "enable_audio_bell": "no"
+    },
+    "extraConfig": "map kitty_mod+enter new_window_with_cwd\nmap kitty_mod+t new_tab_with_cwd",
+    "dependsOn": ["nerd-fonts"],
+    "when": { "font": "JetBrains Mono (recommended)", "theme": { "not": "None" } }
+  },
+  {
+    "type": "kitty",
+    "fontFamily": "JetBrainsMono Nerd Font",
+    "fontSize": "${{ fontSize }}",
+    "settings": {
+      "window_padding_width": "6",
+      "cursor_shape": "beam",
+      "tab_bar_style": "powerline",
+      "enable_audio_bell": "no"
+    },
+    "extraConfig": "map kitty_mod+enter new_window_with_cwd\nmap kitty_mod+t new_tab_with_cwd",
+    "dependsOn": ["nerd-fonts"],
+    "when": { "font": "JetBrains Mono (recommended)", "theme": "None" }
+  },
+  {
+    "type": "kitty",
+    "theme": "${{ theme }}",
+    "fontSize": "${{ fontSize }}",
+    "settings": {
+      "window_padding_width": "6",
+      "cursor_shape": "beam",
+      "tab_bar_style": "powerline",
+      "enable_audio_bell": "no"
+    },
+    "extraConfig": "map kitty_mod+enter new_window_with_cwd\nmap kitty_mod+t new_tab_with_cwd",
+    "when": { "font": "None", "theme": { "not": "None" } }
+  },
+  {
+    "type": "kitty",
+    "fontSize": "${{ fontSize }}",
+    "settings": {
+      "window_padding_width": "6",
+      "cursor_shape": "beam",
+      "tab_bar_style": "powerline",
+      "enable_audio_bell": "no"
+    },
+    "extraConfig": "map kitty_mod+enter new_window_with_cwd\nmap kitty_mod+t new_tab_with_cwd",
+    "when": { "font": "None", "theme": "None" }
+  },
+
+  // ### Prompt (optional)
+  { "type": "starship", "preset": "tokyo-night", "when": { "prompt": "Starship (recommended)", "font": "JetBrains Mono (recommended)" } },
+  { "type": "starship", "preset": "plain-text-symbols", "when": { "prompt": "Starship (recommended)", "font": "None" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "kitty-ready",
+    "level": "success",
+    "title": "Meet your new terminal",
+    "message": "Open kitty from your apps (it's in Applications on a Mac). Ctrl+Shift+T opens a tab and Ctrl+Shift+Enter a new window next to it, both in the folder you're in. Your settings are in a marked block at the end of `~/.config/kitty/kitty.conf`, and `kitten themes` lets you try other colors."
+  }
+]

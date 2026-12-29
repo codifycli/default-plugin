@@ -1,0 +1,78 @@
+// ### Antigravity CLI for coding
+//
+// Google's Antigravity CLI (agy), the coding agent that took over from the Gemini CLI, with optional MCP servers: Context7
+// for up to date library docs, and Chrome DevTools so the agent can open, click through and debug the web pages it builds.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "docs",
+    "valueType": "boolean",
+    "label": "Give the agent up to date library docs with Context7? (recommended)",
+    "description": "Context7 is a free MCP server that looks up the current docs of a library (React, Django, Tailwind...) so the agent doesn't code against an old version from its training. It runs on Context7's servers: nothing extra is installed.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "browserTools",
+    "valueType": "boolean",
+    "label": "Let the agent test web pages in Chrome?",
+    "description": "Adds Google's Chrome DevTools MCP server, which lets the agent open a page, click through it, read the console and measure how fast it loads. It needs Node.js and Google Chrome, which are installed with it. Skip it if you don't build websites.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up on this computer yet.",
+    "default": false
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Node.js and Chrome, for the Chrome DevTools MCP server (optional)
+  // The server is an npm package started with npx, and it drives the Chrome you have installed.
+  { "type": "nvm", "nodeVersions": ["lts"], "global": "lts", "when": { "browserTools": true } },
+  { "type": "google-chrome", "when": { "browserTools": true } },
+
+  // ### Antigravity CLI
+  // One block per combination of MCP servers. Servers you add yourself with `agy mcp add` stay.
+  {
+    "type": "antigravity-cli",
+    "mcpServers": {
+      "context7": { "serverUrl": "https://mcp.context7.com/mcp" },
+      "chrome-devtools": { "command": "npx", "args": ["-y", "chrome-devtools-mcp@latest"] }
+    },
+    "dependsOn": ["nvm", "google-chrome"],
+    "when": { "docs": true, "browserTools": true }
+  },
+  {
+    "type": "antigravity-cli",
+    "mcpServers": {
+      "context7": { "serverUrl": "https://mcp.context7.com/mcp" }
+    },
+    "when": { "docs": true, "browserTools": false }
+  },
+  {
+    "type": "antigravity-cli",
+    "mcpServers": {
+      "chrome-devtools": { "command": "npx", "args": ["-y", "chrome-devtools-mcp@latest"] }
+    },
+    "dependsOn": ["nvm", "google-chrome"],
+    "when": { "docs": false, "browserTools": true }
+  },
+  {
+    "type": "antigravity-cli",
+    "when": { "docs": false, "browserTools": false }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "level": "success",
+    "title": "agy is ready for lift off",
+    "message": "Open a new terminal, `cd` into a project folder and run `agy`. The first time, it opens your browser to sign in with your Google account. Ask it to explain the code, fix a bug or build something new.\n\nMCP servers are listed in `~/.gemini/config/mcp_config.json`, and an `AGENTS.md` in a project tells the agent how that project works."
+  }
+]
