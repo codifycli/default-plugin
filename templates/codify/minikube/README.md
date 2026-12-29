@@ -1,6 +1,6 @@
-Kubernetes runs containers across many servers and keeps them running: it restarts what crashes, spreads the load and rolls out new versions. Most teams that use containers deploy to it. kubectl is the command you use to talk to a cluster, and minikube runs a small, single node cluster on your own computer, so you can learn Kubernetes or test your app without a cloud account.
+Kubernetes is a popular system for running containers across many servers. It handles the details of keeping containers running: restarting crashed containers, spreading load, and rolling out new versions. Most teams that use containers deploy to Kubernetes. You talk to a Kubernetes cluster using a command-line tool called kubectl. You can run a small single node Kubernetes cluster on your own computer using minikube, which is a great way to learn Kubernetes or to test your app without needing a cloud account.
 
-Getting minikube running is easy to get almost right. The first `minikube start` usually fails because Docker Desktop isn't open on a Mac, or, on Linux, because you were just added to the `docker` group and that only counts after you log in again. This template handles both. It asks how much of your computer the cluster may use, and whether to add a few short aliases.
+It's easy to get minikube almost right. The first `minikube start` usually fails because Docker Desktop isn't open on a Mac, or, on Linux, because you were just added to the `docker` group and that only counts after you log in again. This template takes care of both, and asks how much of your computer the cluster may use and whether to add a few short aliases.
 
 ### What it does
 
@@ -28,8 +28,8 @@ Getting minikube running is easy to get almost right. The first `minikube start`
 
 6. **Adds shell aliases**, if you asked: `k` for `kubectl`, `kgp` for `kubectl get pods`, `kl` for `kubectl logs`, `kx` for `kubectl exec -it` and `mk` for `minikube`.
 
-After a reboot, run `minikube start` (or apply the template again) to bring the cluster back. `minikube stop` frees the memory when you're done for the day.
+Run `minikube start` (or re-apply the template) after a reboot to bring the cluster back. Use `minikube stop` at the end of the day to free up memory.
 
 ### Uninstalling
 
-`codify uninstall @codify/minikube` runs `minikube delete --all --purge`, which deletes the cluster with everything you deployed to it and the `~/.minikube` folder, then uninstalls minikube and kubectl and removes the completion line and the aliases. Docker is uninstalled too, and every container and image on your computer goes with it, so save anything you need first. `~/.kube/config` stays, with the contexts of any other clusters you use.
+`codify uninstall @codify/minikube` runs `minikube delete --all --purge` to delete the cluster along with everything you deployed to it and the `~/.minikube` folder, then uninstalls minikube and kubectl and removes the completion line and the aliases. It also uninstalls Docker, and every image and container on your computer goes with it, so make sure you save anything you need first. Your `~/.kube/config` is left intact with the contexts of any other clusters you use.

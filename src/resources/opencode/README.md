@@ -1,14 +1,14 @@
 # opencode
 
-[OpenCode](https://opencode.ai) is an open source AI coding agent for the terminal. You describe a change in plain language, and it reads your project, edits files and runs commands to make it. It works with almost any model: Claude, GPT and Gemini with your own account, or a model running on your computer in [Ollama](https://codifycli.com/resources/ollama) or LM Studio.
+[OpenCode](https://opencode.ai) is an open source AI coding agent for the terminal. It reads your project, edits files and runs commands to make the change you describe in plain language. It supports almost any model: Claude, GPT and Gemini using your own account, or a model running on your computer in [Ollama](https://codifycli.com/resources/ollama) or LM Studio.
 
-This resource installs OpenCode and manages its global settings in `~/.config/opencode/opencode.json`.
+This resource installs OpenCode and manages global settings in `~/.config/opencode/opencode.json`.
 
 ## How it works
 
-On macOS, Codify installs the `opencode` formula with Homebrew. On Linux, it runs OpenCode's install script, which puts the binary in `~/.opencode/bin`, and adds that folder to your PATH.
+On macOS, Codify uses Homebrew to install the `opencode` formula. On Linux, it uses OpenCode's install script to place the binary in `~/.opencode/bin` and add it to your PATH.
 
-`config` is merged into `~/.config/opencode/opencode.json` (or `opencode.jsonc`, when that's the file you have). Each key you declare is replaced as a whole, and keys you didn't declare stay. Common keys are `model` (as `provider/model`), `default_agent` (`build` or `plan`), `instructions`, `providers` and `mcp`. Codify also adds the `$schema` line, so editors can check the file. Comments in an `opencode.jsonc` are lost when Codify writes it.
+Codify merges `config` into `~/.config/opencode/opencode.json` (or `opencode.jsonc`, if that's what you have). Any key you declare is replaced as a whole, and keys you don't declare are kept. Common keys are `model` (as `provider/model`), `default_agent` (`build` or `plan`), `instructions`, `providers` and `mcp`. Codify also adds the `$schema` line, so editors can validate the file. If you have an `opencode.jsonc`, its comments are lost when Codify writes it.
 
 ```json
 [
@@ -24,11 +24,11 @@ On macOS, Codify installs the `opencode` formula with Homebrew. On Linux, it run
 ]
 ```
 
-OpenCode finds the models of an Ollama running on the same computer by itself, so a local model needs no `providers` entry. It does need a long context: at Ollama's usual 4,096 tokens the agent can't fit its tools and answers with nonsense. Give the model 32,768 tokens or more, as `contextLength` does above.
+OpenCode automatically discovers models from Ollama running on the same computer. You don't need a `providers` entry for a local model. However, you do need to give the model a long context. At Ollama's default of 4,096 tokens, the agent will run out of room to fit its tools and answer with nonsense. You need to give the model at least 32,768 tokens of context, as in the `contextLength` above.
 
 ## Destroying
 
-Destroying runs `opencode uninstall`, which stops OpenCode's background server and clears its cache, then removes the formula (macOS) or `~/.opencode` and its PATH line (Linux). The declared keys are taken out of `opencode.json`. Your sessions, logins and the rest of your settings stay in `~/.config/opencode` and `~/.local/share/opencode`.
+Destroying runs `opencode uninstall`, which stops OpenCode's background server and clears its cache, then removes the formula (macOS) or `~/.opencode` and its PATH line (Linux). It also removes the declared keys from `opencode.json`. Your sessions, logins and the rest of your settings are kept in `~/.config/opencode` and `~/.local/share/opencode`.
 
 ## Notes
 

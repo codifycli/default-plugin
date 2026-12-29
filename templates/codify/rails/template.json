@@ -3,7 +3,8 @@
   "name": "rails",
   "displayName": "Ruby on Rails developer setup",
   "description": "Get a computer ready to build Rails apps: Ruby and Rails installed with rbenv, with SQLite or PostgreSQL ready for your first rails new.",
-  "version": "1.2.0",
+  "version": "1.2.1",
+  "changelog": "Clearer long description.",
   "category": "web-development",
   "tags": [
     "ruby",

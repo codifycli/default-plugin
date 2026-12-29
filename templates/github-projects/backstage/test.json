@@ -1,0 +1,18 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "projectDirectory": "~/projects/backstage",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "check": {
+    "all": "cd ~/projects/backstage && node --version && yarn --version | grep -q '^4\\.' && [ -d node_modules/@backstage/cli ]"
+  },
+  "serve": {
+    "command": "cd ~/projects/backstage && yarn start",
+    "url": "http://localhost:7007/.backstage/health/v1/readiness",
+    "timeoutMinutes": 25
+  },
+  "timeoutMinutes": 120
+}

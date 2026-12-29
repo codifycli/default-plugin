@@ -3,7 +3,8 @@
   "name": "tailscale",
   "displayName": "Reach your computers from anywhere (Tailscale)",
   "description": "Put this computer on your own private network, so your laptop, phone and servers can reach it from anywhere without opening ports.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "devops",
   "tags": [
     "tailscale",

@@ -1,12 +1,12 @@
 # macos-settings
 
-macOS keeps most of its preferences in the `defaults` system: tracking speed, key repeat, Dock size and position, and many more. Changing them by hand on every new Mac takes a while.
+Most macOS preferences are stored in the `defaults` system: key repeat, tracking speed, Dock size and position, and many others. Manually changing these on each new Mac takes a while.
 
-This resource sets light, dark or auto appearance and common preferences for the mouse, keyboard, trackpad, Dock and desktop, so a new Mac feels like your old one. macOS only.
+This resource sets light, dark or auto appearance and common preferences for the mouse, keyboard, trackpad, Dock and desktop, so your new Mac feels like your old one. macOS only.
 
 ## How it works
 
-Declare only the settings you care about. Everything else keeps its current value:
+Only declare settings you care about. Everything else keeps its current value:
 
 ```json
 [
@@ -39,11 +39,11 @@ The available settings are:
 - `dock`: `position`, `iconSize`, `autohide`, `hoverDelay`, `animationSpeed`, `showRecents`, `minimizeEffect`
 - `desktop`: `showIcons`, `clickToShowDesktop`
 
-Light and dark switch right away through System Events. The first time, macOS asks whether your terminal may control System Events. That dialog opens outside the terminal, so Codify shows a "waiting for you" panel pointing at it until you answer. If you say no, the setting is still saved and shows up after you log out and back in. `auto` always waits for the next switch or a new login.
+Light and dark switch immediately through System Events. On first use, macOS asks if your terminal may control System Events. This dialog appears outside the terminal, so Codify displays a "waiting for you" panel pointing to it until you respond. If you say no, the setting is still saved, but it appears after you log out and log back in. `auto` always waits for the next switch or a new login.
 
-Codify restarts the Dock after changing a Dock setting, and Finder after changing `showIcons`. Keyboard and mouse settings apply to apps opened afterwards, and some only take effect after you log out and back in.
+Codify restarts the Dock after changing a Dock setting and restarts Finder after changing `showIcons`. Keyboard and mouse settings apply to apps opened afterwards, and some take effect only after you log out and log back in.
 
-Destroying the resource deletes the declared keys (and switches `appearance` back to light), which puts those settings back to the macOS defaults.
+When you destroy the resource, it deletes the declared keys (and resets `appearance` to light), returning those settings to the macOS defaults.
 
 ## Notes
 

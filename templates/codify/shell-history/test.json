@@ -1,0 +1,12 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "upArrow": false,
+    "enterRuns": true,
+    "importHistory": true
+  },
+  "check": {
+    "all": "atuin --version && atuin config print | grep -q 'bind_up_arrow = false' && atuin config print | grep -q 'style = \"compact\"' && grep -q 'atuin init' ~/.zshrc ~/.bashrc 2>/dev/null"
+  },
+  "timeoutMinutes": 30
+}

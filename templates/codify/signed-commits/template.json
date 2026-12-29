@@ -3,7 +3,8 @@
   "name": "signed-commits",
   "displayName": "Signed Git commits (Verified on GitHub)",
   "description": "Sign every Git commit and tag with your SSH key so GitHub shows them as Verified, with the key added to your GitHub account for you.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "editors-terminal",
   "tags": [
     "git",

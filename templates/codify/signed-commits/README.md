@@ -1,6 +1,6 @@
-Git records a name and email with every commit, but it never checks them: anyone can make a commit that says it's from you. Signing fixes that. Your computer adds a signature made with a private key that only you have, and GitHub checks it against the matching public key on your account. Commits that pass get a green **Verified** badge, and some projects only accept signed commits.
+Git records a name and email with every commit, but it never checks them. Anyone could make a commit that looks like it's from you. With signing, your computer adds a signature using a private key that only you have, and GitHub checks that signature against the matching public key on your account. If it matches, the commit gets a green **Verified** badge, and some projects require signed commits.
 
-Git can sign with the same kind of SSH key you may already use to push to GitHub. This template sets that up: it makes sure you have a key, tells Git to sign every commit and tag with it, and adds the key to your GitHub account as a signing key. It asks for your name, your GitHub email and a name for the key on GitHub.
+Git can sign commits and tags with the same kind of SSH key you may already use for pushing to GitHub. This template makes sure you have an SSH key, configures Git to sign commits and tags with that key, and adds it to your GitHub account as a signing key. You'll be asked for your name, your GitHub email, and a name for the key on GitHub.
 
 ### What it does
 
@@ -34,12 +34,12 @@ Git can sign with the same kind of SSH key you may already use to push to GitHub
    gh ssh-key add ~/.ssh/id_ed25519.pub --type signing --title "Work laptop"
    ```
 
-After that, commit and push as usual and look for the badge on GitHub.
+Then commit and push as usual and look for the badge on GitHub.
 
 ### Before you apply
 
-If your `~/.ssh/id_ed25519` has a passphrase, Git asks for it on every commit unless the key is loaded in your SSH agent. A key this template creates has no passphrase.
+If your `~/.ssh/id_ed25519` has a passphrase, Git asks for it on every commit unless the key is loaded in your SSH agent. A key created by this template has no passphrase.
 
 ### Uninstalling
 
-`codify uninstall @codify/signed-commits` removes the signing key from your GitHub account, logs out and uninstalls the GitHub CLI, and unsets your Git name, email and signing settings (on Linux it also uninstalls Git). It also **deletes `~/.ssh/id_ed25519`**, even if you had that key before applying the template, so copy it somewhere safe first if you use it to push to GitHub or log in to servers. Commits you already signed stay signed.
+Running `codify uninstall @codify/signed-commits` removes the signing key from your GitHub account, logs out and uninstalls the GitHub CLI, and unsets your Git name, email and signing settings (on Linux it also uninstalls Git). It also **deletes `~/.ssh/id_ed25519`**, even if you had that key before applying the template, so if you use it to push to GitHub or log in to servers, copy it somewhere safe first. Commits you already signed stay signed.

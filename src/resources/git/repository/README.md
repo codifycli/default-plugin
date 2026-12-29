@@ -1,10 +1,10 @@
 # git-repository
 
-Cloning downloads a copy of a git repository, with its full history, so you can work on it. This resource clones a repository from GitHub, GitLab, Bitbucket or any other remote `git clone` accepts, so a new machine has your projects in place. Part of the [Git group](https://codifycli.com/resources/groups/git).
+`git clone` downloads a copy of a git repository, including its full history, so you can work on it. This resource clones a repository from GitHub, GitLab, Bitbucket or any other remote `git clone` accepts so your projects are in place on a new machine. Part of the [Git group](https://codifycli.com/resources/groups/git).
 
 ## How it works
 
-Set `repository` to the clone URL (SSH or HTTPS), then choose where it goes:
+Set `repository` to the clone URL (SSH or HTTPS) and choose where it goes:
 
 - `directory` is the exact folder to clone into, like `git clone <url> <directory>`.
 - `parentDirectory` is the folder to clone into, with the repository's name as the subfolder, like running `git clone <url>` from that folder.
@@ -24,13 +24,13 @@ Set `repository` to the clone URL (SSH or HTTPS), then choose where it goes:
 ]
 ```
 
-The resource counts as applied when the folder exists and is a clone of that repository. Codify doesn't pull, fetch or switch branches afterwards.
+The folder existing and being a clone of that repository counts as applied. Codify does not pull, fetch or switch branches afterwards.
 
-For SSH URLs, Codify adds the host's key to `~/.ssh/known_hosts` before the first clone so git doesn't stop to ask whether to trust it. Set `autoVerifySSH` to `false` to skip this.
+When cloning from SSH URLs, Codify adds the host's key to `~/.ssh/known_hosts` before the first clone so git doesn't ask if you trust the host. You can skip this by setting `autoVerifySSH` to `false`.
 
 ## Destroying
 
-Codify never deletes a cloned repository, because it may hold work that isn't pushed. `codify uninstall` and `codify destroy` leave it where it is and say so, and the rest of the uninstall goes ahead. Delete the folder yourself when you no longer need it.
+Codify never deletes a cloned repository, because it may contain work that hasn't been pushed. `codify uninstall` and `codify destroy` leave the cloned repository where it is, and tell you so. The rest of the uninstall proceeds normally. You can delete the cloned repository yourself whenever you no longer need it.
 
 ## Notes
 

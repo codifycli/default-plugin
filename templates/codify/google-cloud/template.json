@@ -3,7 +3,8 @@
   "name": "google-cloud",
   "displayName": "Google Cloud developer setup",
   "description": "Get signed in to Google Cloud from your terminal, with the tools for Cloud Run, GKE, local emulators and Terraform you pick.",
-  "version": "1.0.1",
+  "version": "1.0.2",
+  "changelog": "Clearer long description.",
   "category": "devops",
   "tags": [
     "gcloud",

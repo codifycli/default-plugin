@@ -1,17 +1,17 @@
 # ios-app
 
-iPhone and iPad apps are built in Xcode, Apple's editor, from an Xcode project. Making a new one by hand means clicking through Xcode's New Project window, then adding the things the App Store checks for later: an app icon, a launch screen, signing with your team, the export compliance setting.
+An Xcode project is what you use to build iPhone and iPad apps in Apple's editor Xcode. If you were to make a new one by hand, you'd click through Xcode's New Project window and then add the app icon, launch screen, signing with your team, and export compliance setting that the App Store checks for later.
 
-This resource creates a new SwiftUI app with all of that in place, so it runs in the simulator right away and can be uploaded to TestFlight without changes.
+This resource creates a new SwiftUI app with all of that in place. It already runs in the simulator and can be uploaded to TestFlight without changes.
 
 ## How it works
 
-Codify writes the app's files and an [XcodeGen](https://github.com/yonaskolb/XcodeGen) `project.yml`, then runs `xcodegen generate` to make the `.xcodeproj` (XcodeGen is installed with Homebrew when it's missing). There are two templates:
+Codify creates the app's files and an [XcodeGen](https://github.com/yonaskolb/XcodeGen) `project.yml`, and then runs `xcodegen generate` to create the `.xcodeproj` (XcodeGen is installed using Homebrew if it's missing). There are two templates:
 
 - **notes** (the default): a small notes app. A list of notes saved on the device with SwiftData, swipe to delete, and an editor. It's a few short files that show how lists, navigation and storage fit together in SwiftUI.
 - **empty**: one screen that says hello, to start from scratch.
 
-Both target iOS 17, use automatic signing (with `teamId` when you set it), and have a 1024px app icon: a placeholder gradient that's valid for the App Store until you draw your own. The generated Info.plist answers the export compliance question (only standard encryption), so TestFlight doesn't hold builds for it.
+Both target iOS 17, use automatic signing (with `teamId` if you set it), and include a 1024px app icon: a placeholder gradient that's valid for the App Store until you draw your own. The generated Info.plist answers the export compliance question (only standard encryption), so TestFlight doesn't hold builds for it.
 
 ```json
 [
@@ -29,11 +29,11 @@ Both target iOS 17, use automatic signing (with `teamId` when you set it), and h
 
 Open it with `open ~/projects/notes/Notes.xcodeproj` and press Run. The Xcode target is named after `appName` without spaces.
 
-The resource only creates the app: once the folder exists, nothing is changed again. To put it on TestFlight, add [fastlane-project](https://codifycli.com/resources/fastlane-project) and [fastlane-lane](https://codifycli.com/resources/fastlane-lane).
+This resource only creates the app. Once the folder exists, it won't be changed again. If you want to put it on TestFlight, add [fastlane-project](https://codifycli.com/resources/fastlane-project) and [fastlane-lane](https://codifycli.com/resources/fastlane-lane).
 
 ## Destroying
 
-Does nothing. The app is your work, so Codify never deletes it.
+Does nothing. Codify never deletes your app, as it's your work.
 
 ## Notes
 

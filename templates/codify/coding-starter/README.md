@@ -1,6 +1,6 @@
-To write code you need a few things on your computer: the language itself, a code editor to write in and usually Git, which keeps a history of your changes and sends them to GitHub. Most languages are best installed with a version manager, a small tool that installs the language in your home folder and lets each project use the version it needs.
+Writing code requires a few things on your computer: the language itself, a code editor to write in and usually Git to keep a history of your changes and send them to GitHub. For most languages, the best way to install them is with a version manager, a small tool that installs the language in your home folder and lets each project use the version it needs.
 
-This template sets up what a new developer needs, whatever language they pick. Every question can be skipped: which languages you want (JavaScript, Python, Ruby, Go, Rust or Java), Git and GitHub, a code editor, an AI coding agent, a web browser and shell aliases.
+This template sets up what a new developer needs, regardless of what language they pick. You can skip any of the questions: which languages you want (JavaScript, Python, Ruby, Go, Rust or Java), Git and GitHub, a code editor, an AI coding agent, a web browser and shell aliases.
 
 ### What it does
 
@@ -51,4 +51,4 @@ This template sets up what a new developer needs, whatever language they pick. E
 
 ### Uninstalling
 
-`codify uninstall @codify/coding-starter` removes what you picked. For each language it asks which versions to remove, or whether to remove the version manager itself, which deletes every version it installed (rustup removes every toolchain and cargo package). The editor, AI agent, browser, aliases and the Git and GitHub setup go too. Your projects are never touched.
+Run `codify uninstall @codify/coding-starter` to remove your selections. For each language, you'll be asked which versions to remove, or whether to remove the version manager itself, which removes all versions installed through it. For rustup, that includes all toolchains and cargo packages. It will also remove the editor, AI agent, browser, aliases, and the Git and GitHub setup. It never touches your projects.

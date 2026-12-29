@@ -1,12 +1,12 @@
 # clion
 
-[CLion](https://www.jetbrains.com/clion/) is JetBrains' IDE for C and C++. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+[CLion](https://www.jetbrains.com/clion/) is JetBrains' IDE for C and C++. It provides code navigation, refactoring, a debugger and test runners, like the other JetBrains IDEs.
 
-This resource installs CLion with the plugins and memory settings you choose.
+This resource installs CLion, with the plugins and memory settings you choose.
 
 ## How it works
 
-On macOS, CLion is installed with the `clion` Homebrew cask. On Linux, it's installed with `snap install clion --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/clion`, links `clion` into `/usr/local/bin` and adds a launcher entry.
+On macOS, Codify installs CLion via the `clion` Homebrew cask. On Linux, Codify uses `snap install clion --classic` (installing `snapd` first if needed). On Arch, since snapd isn't in the official repositories, Codify instead downloads the Linux tarball from JetBrains, verifies the SHA-256, unpacks it to `/opt/jetbrains/clion`, links `clion` into `/usr/local/bin` and adds a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, CLion is installed with the `clion` Homebrew cask. On Linux, it's inst
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+Destroying the resource will uninstall the IDE and remove the memory settings written by Codify.
 
 ## Notes
 

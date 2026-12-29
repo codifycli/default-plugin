@@ -1,6 +1,6 @@
-tmux lets one terminal window hold several. You can split it into panes side by side, open more windows inside it like tabs, and detach from the whole session to come back later with everything still running. That last part is why people use it on servers: when an SSH connection drops, the work inside tmux keeps going.
+tmux lets you run several terminal windows inside one terminal window. You can arrange them as panes inside the window, or as separate windows like tabs, and you can detach from a session and reattach to it later. This is handy on servers, where you want a long-running process to keep going if your SSH connection drops.
 
-tmux's defaults are famously awkward, though. Every shortcut starts with Ctrl-B, the mouse does nothing, windows are numbered from 0 and everything is lost when the computer restarts. This template installs tmux and fixes those. It asks which prefix key you want, which plugins to install and whether to add a few shell aliases.
+tmux's defaults are awkward: every shortcut starts with Ctrl-B, the mouse doesn't work, windows are numbered from 0 and everything is lost on restart. This template installs tmux and fixes those. It asks which prefix key you want, which plugins to install and whether to add a few shell aliases.
 
 ### What it does
 
@@ -42,8 +42,8 @@ tmux's defaults are famously awkward, though. Every shortcut starts with Ctrl-B,
 
 4. **Adds shell aliases** if you asked for them: `ta` for `tmux attach`, `tn work` to start a session called work, and `tl` to list your sessions.
 
-To try it, run `tmux new -s work`, press your prefix and then `%` to split the window. With the mouse turned on, tmux handles drags itself, so hold Shift to select text the usual way (Option in iTerm2, Fn in the Mac Terminal app).
+To try it, run `tmux new -s work`, then press your prefix and `%` to split the window. When the mouse is on, tmux handles drags itself, so to select text the usual way hold Shift (Option in iTerm2, Fn in the Mac Terminal app).
 
 ### Uninstalling
 
-`codify uninstall @codify/tmux` removes Codify's block from your tmux config (and deletes the file if nothing else was in it), deletes the plugins and TPM, removes the aliases and uninstalls tmux. Sessions that are still running stay open until you close them, and sessions saved by tmux-resurrect stay on disk (in `~/.local/share/tmux/resurrect` with recent versions). Some Linux servers come with tmux already installed: uninstalling removes it there too.
+`codify uninstall @codify/tmux` removes Codify's block from your tmux config (and deletes the file if nothing else was in it), deletes the plugins and TPM, removes the aliases and uninstalls tmux. Any tmux sessions that are still running stay open until you close them, and tmux-resurrect's saved sessions stay on disk (in `~/.local/share/tmux/resurrect` with recent versions). Some Linux servers come with tmux already installed: uninstalling removes it there too.

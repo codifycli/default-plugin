@@ -1,8 +1,8 @@
 # dotnet
 
-[.NET](https://dotnet.microsoft.com) is Microsoft's free, open source platform for building apps in C#, F# and Visual Basic: web APIs with ASP.NET Core, command line tools, desktop and mobile apps, games with Unity and Godot. The .NET SDK gives you the `dotnet` command, which creates projects, restores their NuGet packages, builds, runs and tests them.
+[.NET](https://dotnet.microsoft.com) is Microsoft's free, open source platform for building apps in C#, F# and Visual Basic. You can build web APIs with ASP.NET Core, command line tools, desktop and mobile apps, and games with Unity and Godot. The .NET SDK provides the `dotnet` command to create, restore, build, run and test projects with their NuGet packages.
 
-This resource installs one or more .NET SDKs in your home folder, puts `dotnet` on your PATH, and can install .NET global tools such as `dotnet-ef` (Entity Framework's migrations command).
+This resource installs one or more .NET SDKs into your home folder, adds `dotnet` to your PATH, and can install .NET global tools (such as `dotnet-ef`, the Entity Framework migrations command).
 
 ## How it works
 
@@ -15,14 +15,14 @@ This resource installs one or more .NET SDKs in your home folder, puts `dotnet` 
 }
 ```
 
-Codify installs the SDKs with [dotnet-install.sh](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script), the script Microsoft publishes for installs without admin rights, on both macOS and Linux. Everything goes into `~/.dotnet`, so no password is needed and several SDKs live side by side. By hand that is:
+On macOS and Linux, Codify installs the SDKs using [dotnet-install.sh](https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script), Microsoft's script for installing without admin rights. This installs everything to `~/.dotnet`, avoiding the need for a password, and allowing several SDKs to be installed side by side. Manually, this looks like:
 
 ```bash
 curl -fsSL https://dot.net/v1/dotnet-install.sh -o dotnet-install.sh
 bash dotnet-install.sh --channel LTS --install-dir ~/.dotnet --no-path
 ```
 
-Then these lines go at the end of your `.zshrc` or `.bashrc`, so `dotnet` and the global tools in `~/.dotnet/tools` are found:
+Then add these lines to the end of your `.zshrc` or `.bashrc` to make sure `dotnet` and the global tools in `~/.dotnet/tools` are found:
 
 ```bash
 export DOTNET_ROOT="$HOME/.dotnet"
@@ -36,19 +36,19 @@ Entries in `sdkVersions` can be:
 - `lts`: the newest SDK of the newest long term support release (even numbered releases, supported for three years)
 - `latest`: the newest released SDK, LTS or not. Previews are skipped
 
-Codify reads `lts` and `latest` from Microsoft's [release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json) on every plan. When a newer SDK comes out, the next apply installs it and keeps the older one. Without any `sdkVersions`, the newest LTS SDK is installed so `dotnet` works. If you already ran the install script by hand, the SDKs in `~/.dotnet` are kept and counted, and Codify only adds the lines above.
+Every plan, Codify reads `lts` and `latest` from Microsoft's [release index](https://builds.dotnet.microsoft.com/dotnet/release-metadata/releases-index.json). When Microsoft releases a newer SDK, the next apply installs the new SDK and keeps the old one. If you don't specify `sdkVersions`, then the newest LTS SDK is installed so you have a working `dotnet`. If you've previously run the install script by hand, Codify keeps and counts the SDKs in `~/.dotnet` and only adds the lines above.
 
-On Linux, .NET needs the ICU library for dates, numbers and text in other languages. Minimal server and container images often don't have it, so Codify installs it with your package manager when it's missing (`libicu-dev` on Debian and Ubuntu, `libicu` on Fedora, `icu` on Arch).
+.NET uses the ICU library on Linux to handle text, numbers and dates in other languages. Minimal server and container images frequently lack this library, so Codify uses your package manager to install it if it's missing (`libicu-dev` on Debian and Ubuntu, `libicu` on Fedora, `icu` on Arch).
 
-`globalTools` are NuGet packages installed with `dotnet tool install -g`. Only the tools you list are managed, so tools you installed by hand stay installed.
+`globalTools` are NuGet packages installed with `dotnet tool install -g`. Only the tools you list are managed, so if you install a tool by hand, it stays installed.
 
-The `dotnet` command sends anonymous usage data to Microsoft. `telemetryOptOut: true` adds `export DOTNET_CLI_TELEMETRY_OPTOUT=1` to your startup file to turn that off.
+By default, the `dotnet` command will send anonymous usage data to Microsoft. To opt out, set `telemetryOptOut: true` which adds `export DOTNET_CLI_TELEMETRY_OPTOUT=1` to your startup file.
 
-Open a new terminal after the apply so the PATH change takes effect.
+After the apply, open a new terminal for the PATH change to take effect.
 
 ## Destroying
 
-`codify destroy dotnet` asks which SDKs or global tools to remove, or whether to remove .NET itself. Removing an SDK deletes its folder in `~/.dotnet/sdk` (the install script has no uninstall command); the runtime it came with stays in `~/.dotnet/shared` for apps that use it. Removing .NET deletes all of `~/.dotnet` and the lines Codify added to your startup file. Your projects and the NuGet package cache in `~/.nuget` stay.
+Running `codify destroy dotnet` prompts you to select which SDKs or global tools to remove, or whether to remove .NET itself. Removing an SDK deletes its folder in `~/.dotnet/sdk` (the install script has no uninstall command), leaving the runtime that came with it in `~/.dotnet/shared` for any apps that use it. Removing .NET deletes the whole `~/.dotnet` folder and the lines Codify added to your startup file. Your projects and the NuGet package cache in `~/.nuget` remain.
 
 ## Notes
 

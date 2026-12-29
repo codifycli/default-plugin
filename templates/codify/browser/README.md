@@ -1,6 +1,6 @@
-A web browser is the app you use to open websites. Developers usually want one with good developer tools, the panel that shows a page's code, its network requests and the errors in it, and they test their work in the browser most of their users have.
+A web browser is the app you use to open websites. Developers usually test their work in the browser most of their users have, and usually want a browser with good developer tools (the panel that shows a page's code, its network requests and the errors in it).
 
-This template installs one browser. It asks which: Google Chrome (the default), Firefox, Brave, Microsoft Edge, Vivaldi or None. Other templates include it to offer a browser.
+This template installs a browser of your choice: Google Chrome (default), Firefox, Brave, Microsoft Edge, Vivaldi or None. Other templates include it as a way to provide a browser.
 
 ### What it does
 
@@ -26,10 +26,10 @@ This template installs one browser. It asks which: Google Chrome (the default), 
      ```
    - **On Arch**, Firefox and Vivaldi come from Arch's own repositories. Chrome, Edge and Brave are only in the AUR, a collection of build scripts that users share, so Codify downloads the official .deb instead, checks it against the maker's checksum and unpacks it into `/opt` (for Chrome, `/opt/google/chrome`). pacman doesn't track these files, so a system update doesn't update the browser.
 
-   Microsoft only makes Edge for Intel and AMD (x86_64) Linux computers. On an ARM computer the install stops with an error, and Codify warns you before the apply. The other browsers work on both.
+Microsoft only makes Edge for Intel and AMD (x86_64) Linux computers. If you run the install on an ARM computer it will error out, and Codify will warn you before the apply. The other browsers support both.
 
-Open the developer tools with Cmd+Option+I on a Mac or Ctrl+Shift+I on Linux.
+On Linux, open the developer tools with Ctrl+Shift+I. On Mac, use Cmd+Option+I.
 
 ### Uninstalling
 
-`codify uninstall @codify/browser` removes the browser, and on Linux the repository and key that came with it. A browser installed some other way, like Ubuntu's Firefox snap, stays, and Codify says where it is. Your bookmarks and history live in your home folder and stay behind.
+`codify uninstall @codify/browser` removes the browser, and on Linux also the repository and key that came with it. If you installed a browser another way, like Ubuntu's Firefox snap, it stays, and Codify tells you where it is. Your history and bookmarks are stored in your home folder and are not removed.

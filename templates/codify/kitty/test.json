@@ -1,0 +1,6 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": { "theme": "Tokyo Night", "font": "JetBrains Mono (recommended)", "fontSize": 14, "prompt": "Starship (recommended)" },
+  "check": { "all": "kitty --version && grep -q 'include codify-theme.conf' \"${KITTY_CONFIG_DIRECTORY:-${XDG_CONFIG_HOME:-$HOME/.config}/kitty}/kitty.conf\" && starship --version" },
+  "timeoutMinutes": 40
+}

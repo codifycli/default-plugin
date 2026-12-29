@@ -1,12 +1,12 @@
 # deno
 
-[Deno](https://deno.com) runs JavaScript and TypeScript outside the browser, like Node.js. It was started by Node's original author to fix what he regretted about Node: it runs `.ts` files directly, ships a formatter (`deno fmt`), linter (`deno lint`) and test runner (`deno test`) in the same program, and a script can't read your files or reach the network unless you allow it (`--allow-read`, `--allow-net`). It also runs most npm packages, so `deno run npm:cowsay` works.
+[Deno](https://deno.com) is like Node.js in that it runs JavaScript and TypeScript outside the browser. It was started by the original author of Node.js to fix things he regretted about Node.js: it runs `.ts` files directly, it has a formatter (`deno fmt`), linter (`deno lint`) and test runner (`deno test`) in the same program, and it doesn't allow a script to read your files or reach the network without your permission (`--allow-read`, `--allow-net`). It can also run most npm packages, so `deno run npm:cowsay` works.
 
-This resource installs Deno and puts it on your PATH. It can keep Deno on the newest release or on a version you pick.
+This resource installs Deno and adds it to your PATH. It can keep Deno on the newest release or on a version you pick.
 
 ## How it works
 
-Codify does what Deno's install script (`curl -fsSL https://deno.land/install.sh | sh`) does, without needing curl:
+Codify does what Deno's install script (`curl -fsSL https://deno.land/install.sh | sh`) does, but without curl:
 
 1. Downloads the release zip for your computer from [GitHub](https://github.com/denoland/deno/releases) (`deno-aarch64-apple-darwin.zip`, `deno-x86_64-unknown-linux-gnu.zip`...). On a Mac running under Rosetta it picks the Apple Silicon build.
 2. Unzips it into `~/.deno/bin` (or `$DENO_INSTALL/bin` when you set `DENO_INSTALL`).
@@ -17,7 +17,7 @@ Codify does what Deno's install script (`curl -fsSL https://deno.land/install.sh
    export PATH="$DENO_INSTALL/bin:$PATH"
    ```
 
-`version` takes a release (`2.5.6`), `latest`, which upgrades Deno when a new release comes out, or `current`, which keeps whatever is installed. Leave it out and Codify installs the newest release once and then leaves it alone.
+`version` can be a release (`2.5.6`), `latest` (upgrade Deno when a new release comes out) or `current` (keep whatever is installed). If omitted, Codify installs the newest release once and then leaves it alone.
 
 ```json
 [
@@ -28,11 +28,11 @@ Codify does what Deno's install script (`curl -fsSL https://deno.land/install.sh
 ]
 ```
 
-If Deno is already installed some other way (Homebrew, npm), Codify uses it as it is. It can't change the version of a Deno it didn't install: upgrade that one with `brew upgrade deno`, or uninstall it and let Codify install Deno.
+If you have Deno installed some other way (Homebrew, npm), Codify will use the existing Deno installation. Codify cannot change the version of a Deno installation it didn't install. If you want to update the version of a Deno installed with Homebrew, use `brew upgrade deno`, or uninstall the existing Deno and let Codify install Deno.
 
 ## Destroying
 
-`codify destroy deno` deletes `~/.deno`, which also holds the commands you installed with `deno install -g`, and takes the Deno lines out of your shell startup files (also the `. "$HOME/.deno/env"` line newer install scripts write). The cache of downloaded modules stays: `deno info` prints where it is if you want the space back. A Deno installed with Homebrew or npm is left in place, with a message.
+`codify destroy deno` removes `~/.deno` (including commands you installed using `deno install -g`) and removes the Deno lines from your shell startup files (including the `. "$HOME/.deno/env"` line that newer install scripts add). The cache of downloaded modules is kept: `deno info` will tell you where it lives if you want to reclaim the space. If Deno was installed with npm or Homebrew, it is left in place and a message is printed.
 
 ## Notes
 

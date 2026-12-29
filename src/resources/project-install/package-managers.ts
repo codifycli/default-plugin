@@ -68,7 +68,7 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     binary: 'yarn',
     ecosystem: 'node',
     hashedFiles: ['package.json', 'yarn.lock', '.yarnrc.yml'],
-    installHint: 'Install yarn first, for example with an "npm" resource (globalInstall: ["yarn"]) or by running "corepack enable".',
+    installHint: 'Add a "yarn" resource to install Yarn.',
     isUsable: (f) => f.names.has('package.json'),
   },
   bun: {
@@ -88,7 +88,7 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
     binary: 'poetry',
     ecosystem: 'python',
     hashedFiles: ['pyproject.toml', 'poetry.lock'],
-    installHint: 'Install poetry first, for example with a "uv" resource (tools: ["poetry"]) or a "pip" resource.',
+    installHint: 'Add a "poetry" resource to install Poetry.',
     isUsable: (f) => f.names.has('pyproject.toml'),
   },
   pipenv: {
@@ -120,14 +120,14 @@ export const PACKAGE_MANAGERS: Record<PackageManagerId, PackageManagerDefinition
   maven: {
     binary: (f) => (f.names.has('mvnw') ? 'java' : 'mvn'),
     ecosystem: 'jvm',
-    installHint: 'Add a "jenv" resource to install Java, and Maven (ex: a "homebrew" or "apt" resource with "maven") if the project has no mvnw wrapper.',
+    installHint: 'Add a "sdkman" or "jenv" resource to install Java, and Maven (ex: "maven" in the sdkman candidates) if the project has no mvnw wrapper.',
     isUsable: (f) => f.names.has('pom.xml'),
   },
   gradle: {
     binary: (f) => (f.names.has('gradlew') ? 'java' : 'gradle'),
     ecosystem: 'jvm',
     hashedFiles: [...GRADLE_BUILD_FILES, 'gradle.properties'],
-    installHint: 'Add a "jenv" resource to install Java, and Gradle (ex: a "homebrew" or "apt" resource with "gradle") if the project has no gradlew wrapper.',
+    installHint: 'Add a "sdkman" or "jenv" resource to install Java, and Gradle (ex: "gradle" in the sdkman candidates) if the project has no gradlew wrapper.',
     isUsable: (f) => GRADLE_BUILD_FILES.some((name) => f.names.has(name)),
   },
   vcpkg: {

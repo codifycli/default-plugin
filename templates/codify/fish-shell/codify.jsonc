@@ -1,0 +1,131 @@
+// ### fish shell, set up
+//
+// Installs fish, makes it the shell new terminals open, installs fisher plugins (fzf search, auto pairs) and can add
+// the Starship prompt, zoxide and Git abbreviations, each set up for fish.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "makeDefault",
+    "valueType": "boolean",
+    "label": "Open fish in every new terminal? (recommended)",
+    "description": "Makes fish your login shell. Answer no to keep zsh or bash and start fish by typing `fish` when you want it.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "plugins",
+    "valueType": "multiEnum",
+    "label": "Which fish plugins do you want?",
+    "description": "PatrickF1/fzf.fish: fuzzy search of your history (Ctrl-R), files (Ctrl-Alt-F) and git log (Ctrl-Alt-L), with fzf installed for it. jorgebucaran/autopair.fish: closes brackets and quotes as you type them. nickeb96/puffer-fish: types ../.. for ... and brings back the last command with !!. jorgebucaran/nvm.fish: a Node.js version manager written for fish, since the usual nvm doesn't run in it.",
+    "options": ["PatrickF1/fzf.fish", "jorgebucaran/autopair.fish", "nickeb96/puffer-fish", "jorgebucaran/nvm.fish"],
+    "default": ["PatrickF1/fzf.fish", "jorgebucaran/autopair.fish"]
+  },
+  {
+    "type": "variable",
+    "name": "starshipPrompt",
+    "valueType": "boolean",
+    "label": "Add the Starship prompt?",
+    "description": "A prompt that shows the git branch, language versions and how long the last command took. fish's own prompt already shows the folder and git branch, so pick it if you want more or use Starship elsewhere.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "zoxide",
+    "valueType": "boolean",
+    "label": "Add zoxide, a smarter cd?",
+    "description": "Remembers the folders you visit, so `z proj` jumps to ~/code/my-project from anywhere.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "gitAbbreviations",
+    "valueType": "boolean",
+    "label": "Add Git abbreviations?",
+    "description": "Short words that turn into the full command when you press space: gs (git status), ga (git add), gc (git commit), gp (git push), gl (git pull), gco (git checkout) and gb (git branch). Your history shows the full command.",
+    "default": false
+  },
+
+  // ### fzf (for fzf.fish)
+  { "type": "fzf", "when": { "plugins": "PatrickF1/fzf.fish" } },
+
+  // ### fish
+  {
+    "type": "fish",
+    "defaultShell": "${{ makeDefault }}",
+    "plugins": "${{ plugins }}",
+    "abbreviations": {
+      "gs": "git status",
+      "ga": "git add",
+      "gc": "git commit",
+      "gp": "git push",
+      "gl": "git pull",
+      "gco": "git checkout",
+      "gb": "git branch"
+    },
+    "dependsOn": ["fzf"],
+    "when": { "gitAbbreviations": true }
+  },
+  {
+    "type": "fish",
+    "defaultShell": "${{ makeDefault }}",
+    "plugins": "${{ plugins }}",
+    "dependsOn": ["fzf"],
+    "when": { "gitAbbreviations": false }
+  },
+
+  // ### Homebrew in fish (macOS)
+  // fish doesn't read .zshrc or .zprofile, where Homebrew puts itself on PATH, so programs installed with brew would be missing.
+  // This is the line Homebrew's own instructions give for fish. Intel Macs already have /usr/local/bin on fish's PATH.
+  {
+    "type": "file",
+    "path": "~/.config/fish/conf.d/homebrew.fish",
+    "contents": "# Added by Codify: puts Homebrew's programs on fish's PATH\nif test -x /opt/homebrew/bin/brew\n    /opt/homebrew/bin/brew shellenv fish | source\nend\n",
+    "os": ["macOS"]
+  },
+
+  // ### Starship prompt (optional)
+  // The starship resource sets up zsh and bash. fish reads its own startup line from conf.d.
+  { "type": "starship", "when": { "starshipPrompt": true } },
+  {
+    "type": "file",
+    "path": "~/.config/fish/conf.d/starship.fish",
+    "contents": "# Added by Codify: the Starship prompt\nif status is-interactive; and type -q starship\n    starship init fish | source\nend\n",
+    "when": { "starshipPrompt": true }
+  },
+
+  // ### zoxide (optional)
+  { "type": "zoxide", "when": { "zoxide": true } },
+  {
+    "type": "file",
+    "path": "~/.config/fish/conf.d/zoxide.fish",
+    "contents": "# Added by Codify: zoxide's z command\nif status is-interactive; and type -q zoxide\n    zoxide init fish | source\nend\n",
+    "when": { "zoxide": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "fish-ready",
+    "level": "success",
+    "title": "Your terminal swims now",
+    "message": "Open a new terminal and it starts in fish (log out and back in if a terminal app still opens the old shell). Start typing a command you ran before and fish suggests the rest in grey: press the right arrow to take it. `fish_config` opens a page in your browser to pick colors and a prompt.",
+    "when": { "makeDefault": true }
+  },
+  {
+    "type": "notice",
+    "name": "fish-ready-manual",
+    "level": "success",
+    "title": "fish is installed",
+    "message": "Type `fish` in any terminal to start it, and `exit` to go back. Start typing a command you ran before and fish suggests the rest in grey: press the right arrow to take it. `fish_config` opens a page in your browser to pick colors and a prompt.",
+    "when": { "makeDefault": false }
+  },
+  {
+    "type": "notice",
+    "name": "fish-startup-files",
+    "level": "info",
+    "title": "Your .zshrc stays behind",
+    "message": "fish doesn't read .zshrc or .bashrc, so aliases and PATH lines there don't come along. Put fish versions in ~/.config/fish/config.fish. When you run Codify later, start it from zsh or bash (type `zsh` first), since most resources write startup lines for those shells.",
+    "when": { "makeDefault": true }
+  }
+]

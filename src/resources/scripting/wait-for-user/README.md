@@ -1,12 +1,12 @@
 # wait-for-user
 
-Some setup steps can only be done by a person: clicking the link in a verification email, approving a sign in on your phone, asking a teammate for access to a repository. When a later step depends on one of them, the apply has to stop and wait.
+Some setup steps need a person to complete them: clicking the link in a verification email, approving a sign in on your phone, asking a teammate for access to a repository. If a later step depends on one of these, the apply must stop and wait.
 
-This resource pauses the apply and shows a message saying what to do. It carries on once you press a key. It never runs a command, so a config or template that uses it can't do anything on your machine through it. Use [action](https://codifycli.com/resources/action) when the step can be scripted.
+It pauses the apply and displays a message with instructions. The apply continues when you press a key. This resource never runs a command, so it cannot be used in a config or template to do anything on your machine. If the step can be scripted, use [action](https://codifycli.com/resources/action).
 
 ## How it works
 
-Codify can't tell whether you did the step, so `wait-for-user` is in every plan and asks on every apply. The apply stops under the resource's row and shows the `title` in bold (or "Waiting for you"), then the `message`, then the `link` if you gave one. Press any key to go on, or Ctrl+C to stop the apply:
+Since Codify has no way of knowing whether you did the step, `wait-for-user` is included in every plan and asks on every apply. Under the resource's row, the apply stops and displays the `title` in bold (or "Waiting for you"), followed by the `message` and then the `link` if one was provided. To continue, press any key, or press Ctrl+C to cancel the apply:
 
 ```
 ⠋ Applying resource wait-for-user  12s
@@ -20,9 +20,9 @@ Codify can't tell whether you did the step, so `wait-for-user` is in every plan 
 any key continue · ctrl+c cancel
 ```
 
-Older versions of the CLI show the same text without the frame.
+The same text appears without a frame in older versions of the CLI.
 
-Give it a `name` and point `dependsOn` at it from the resources that need the step, so they wait for it:
+Name it with `name`, and make the resources that need the step wait for it with `dependsOn`:
 
 ```json
 [

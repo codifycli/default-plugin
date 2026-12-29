@@ -1,20 +1,20 @@
 # open-webui
 
-[Open WebUI](https://openwebui.com) is a chat app that runs in your browser and looks a lot like ChatGPT, but talks to models running on your own machine through [Ollama](https://codifycli.com/resources/ollama). Conversations, uploads and settings stay on your computer.
+[Open WebUI](https://openwebui.com) is a browser-based chat app, similar to ChatGPT, that connects to models running locally on your computer via [Ollama](https://codifycli.com/resources/ollama). All conversations, uploads and settings are stored on your computer.
 
-This resource installs Open WebUI and keeps it running in the background, so the chat is always at `http://localhost:8080`.
+This resource installs Open WebUI and runs it in the background, making the chat accessible at `http://localhost:8080`.
 
 ## How it works
 
-Open WebUI is a Python app that needs Python 3.11 or 3.12. Codify installs it with `uv tool install --python 3.12 open-webui`, so uv downloads a matching Python when you don't have one. Codify adds [uv](https://codifycli.com/resources/uv) to the config when it isn't there.
+Open WebUI is a Python app that requires Python 3.11 or 3.12. Codify installs it using `uv tool install --python 3.12 open-webui`. This way, uv will download the matching Python if you don't have it. If [uv](https://codifycli.com/resources/uv) isn't in the config, Codify adds it.
 
-It then starts Open WebUI at login and restarts it when it stops:
+Then it starts Open WebUI at login and restarts it when it stops:
 
 - macOS: a launchd agent in `~/Library/LaunchAgents/com.codifycli.open-webui.plist`
 - Linux: a systemd user service in `~/.config/systemd/user/open-webui.service`
 - Linux without systemd (some WSL setups): `open-webui serve` in the background, until the next restart
 
-It listens on `127.0.0.1` only, so other machines on your network can't reach it. It connects to Ollama at `http://127.0.0.1:11434` and lists every model Ollama has, including the ones you imported from Hugging Face.
+It listens on `127.0.0.1` only and is not accessible from other machines on your network. It will connect to Ollama at `http://127.0.0.1:11434` and show all models that Ollama has available, including models imported from Hugging Face.
 
 ```json
 [
@@ -23,11 +23,11 @@ It listens on `127.0.0.1` only, so other machines on your network can't reach it
 ]
 ```
 
-Codify waits until the page answers, which takes a minute or two on the first start while Open WebUI sets itself up and downloads a small model it uses to search your documents. If it doesn't start within 10 minutes, the apply fails and shows the end of the log. Open WebUI runs in `~/.open-webui` and keeps its secret key there. The first account you create on the page becomes the admin. Chats, users and settings are kept in `~/.open-webui`, and the log is in `~/.open-webui/open-webui.log`.
+Codify waits for the page to answer, which takes a minute or two on the first start while Open WebUI sets itself up and downloads a small model it uses to search your documents. If it doesn't start within 10 minutes, the apply fails and shows the end of the log. Open WebUI runs in `~/.open-webui` and stores its secret key there. The first account you create on the page is the admin. Chats, users and settings are stored in `~/.open-webui`, and the log is in `~/.open-webui/open-webui.log`.
 
 ## Destroying
 
-Destroying the resource stops the service, removes its file and uninstalls Open WebUI with `uv tool uninstall`. Your chats and settings in `~/.open-webui` are kept. Delete that folder to remove them.
+Destroying the resource will stop the service, remove its file, and uninstall Open WebUI with `uv tool uninstall`. Chats and settings in `~/.open-webui` are preserved. Delete this folder to remove them.
 
 ## Notes
 

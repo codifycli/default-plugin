@@ -1,6 +1,6 @@
 AWS (Amazon Web Services) rents out servers, databases, storage and a few hundred other services. You can click them together in the AWS console, but most teams describe them in files instead, so the setup can be reviewed and kept in Git.
 
-Terraform is the most common tool for that: you write down the resources you want and `terraform apply` creates or changes them to match. The AWS CLI lets you run AWS commands from your terminal, and Terraform uses the credentials you set up with it. Docker runs programs in sealed-off containers, which is how most apps get built and tested before they go to AWS.
+Terraform is the most common tool for writing down the resources you want and creating or changing them with `terraform apply`. The AWS CLI is how you run AWS commands from your terminal, and it's where Terraform gets the credentials you set up. Docker is how you run programs in sealed-off containers, which is how most apps get built and tested before they go to AWS.
 
 This template installs Docker, Terraform and the AWS CLI. It doesn't ask any questions.
 
@@ -33,8 +33,8 @@ This template installs Docker, Terraform and the AWS CLI. It doesn't ask any que
    sudo ./aws/install
    ```
 
-Once it's done, sign in to your AWS account with `aws configure` (with an access key) or `aws configure sso` (if your company uses the AWS access portal). Terraform picks up the same credentials.
+After that, use `aws configure` (with an access key) or `aws configure sso` (if your company uses the AWS access portal) to sign in to your AWS account. Terraform will use the same credentials.
 
 ### Uninstalling
 
-`codify uninstall @codify/aws-infrastructure` uninstalls the AWS CLI, Terraform and Docker. Uninstalling Docker deletes every image, container and volume, so save any data you keep in containers first. On Linux it also takes you back out of the `docker` group. Your AWS credentials in `~/.aws` stay, and so do your Terraform projects and anything they created in AWS: run `terraform destroy` in a project first if you want its AWS resources gone.
+`codify uninstall @codify/aws-infrastructure` uninstalls the AWS CLI, Terraform and Docker. Uninstalling Docker deletes every image, container and volume, so save any data you keep in containers first. On Linux it also removes you from the `docker` group. Your AWS credentials in `~/.aws` stay, and so do your Terraform projects and anything they created in AWS: run `terraform destroy` in a project first if you want its AWS resources gone.

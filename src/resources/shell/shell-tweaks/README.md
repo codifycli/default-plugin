@@ -1,8 +1,8 @@
 # shell-tweaks
 
-Your shell (zsh on macOS, usually bash on Linux) reads a startup file, `~/.zshrc` or `~/.bashrc`, every time you open a terminal. Most people end up copying the same few lines into it from a dotfiles repo or a blog post: a prompt that shows where you are and which git branch you're on, a longer history, arrow keys that search that history.
+Every time you open a terminal, your shell (zsh on macOS, usually bash on Linux) reads a startup file (`~/.zshrc` or `~/.bashrc`). Most people copy the same few lines into it from a blog post or a dotfiles repo: a prompt that shows where you are and which git branch you're on, a longer history, arrow keys that search that history.
 
-This resource turns those on with yes/no options. It writes plain shell code and installs nothing, so there's no starship or oh-my-zsh to keep updated.
+This resource enables them with yes/no options. It writes plain shell code and installs nothing, so there's no starship or oh-my-zsh to keep updated.
 
 ## How it works
 
@@ -20,7 +20,7 @@ This resource turns those on with yes/no options. It writes plain shell code and
 ]
 ```
 
-With everything on, the prompt looks like `~/code/app (main*) ❯`. The folder is cyan, the branch is magenta with `*` for unstaged and `+` for staged changes, and the arrow turns red when the last command failed.
+With all options on, the prompt looks like `~/code/app (main*) ❯`. The folder is cyan, the branch is magenta, `*` indicates unstaged changes, `+` indicates staged changes, and the arrow is red if the last command failed.
 
 | Option | zsh | bash |
 |---|---|---|
@@ -31,15 +31,15 @@ With everything on, the prompt looks like `~/code/app (main*) ❯`. The folder i
 | `historySearch` | ↑/↓ bound to `up-line-or-beginning-search` | ↑/↓ bound to `history-search-backward` / `forward` |
 | `smartCompletion` | case-insensitive matching and a menu you move through with the arrows | case-insensitive matching, Tab cycles through the matches |
 
-Codify writes all of it into one block at the end of the startup file, between `# >>> codify shell-tweaks >>>` and `# <<< codify shell-tweaks <<<`. Each option in the block has a `# codify:<option>` comment, which is how Codify reads back what's on. Every apply rewrites the whole block, so edit the config rather than the block.
+Codify writes all of this into a single block at the end of the startup file, between `# >>> codify shell-tweaks >>>` and `# <<< codify shell-tweaks <<<`. Each option in the block is marked with a `# codify:<option>` comment, which Codify reads back to determine what's on. Codify rewrites the entire block on every apply, so edit the config and leave the block alone.
 
-Options you leave out of the config stay as they are. Set an option to `false` to turn it off. The prompt options share one prompt: when all three are off, Codify doesn't touch your prompt at all.
+Any options omitted from the config remain unchanged. To disable an option, set it to `false`. All three prompt options share the same prompt, so if all three are disabled, Codify will not modify your prompt at all.
 
-Open a new terminal (or run `source ~/.zshrc`) to see the changes.
+Open a new terminal or run `source ~/.zshrc` to see the changes.
 
 ## Destroying
 
-Destroying removes the block, and the shell goes back to what the rest of your startup file sets up. History already written to `~/.zsh_history` or `~/.bash_history` stays.
+Destroying removes the block and resets your shell to the state defined by the rest of your startup file. History that has been written to `~/.zsh_history` or `~/.bash_history` is preserved.
 
 ## Notes
 

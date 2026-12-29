@@ -1,8 +1,8 @@
-Node.js runs JavaScript outside the browser. People use it to build web servers, command line tools and the build steps behind most websites, and it comes with npm, the tool that downloads JavaScript packages.
+Node.js is a way to run JavaScript outside the browser. It's used to build web servers, command line tools, and the build steps behind most websites, and it includes npm, a tool for downloading JavaScript packages.
 
-Projects often expect a particular version of Node.js, so instead of installing one copy system wide this template uses nvm (Node Version Manager). nvm keeps several versions side by side in your home folder and lets each project pick its own.
+Many projects expect a specific version of Node.js, so this template uses nvm (Node Version Manager) rather than installing a system-wide copy of Node.js. nvm allows multiple versions of Node.js to be installed side by side in your home folder, and each project can use its own version.
 
-This template installs nvm and keeps the Node.js you already have with it. When you have none, it installs the current LTS (long-term support) release, the version most projects target. It asks no questions.
+This template installs nvm and keeps the Node.js you already have. If you have none, it installs the current LTS (long-term support) release, which most projects target. It asks no questions.
 
 ### What it does
 
@@ -24,4 +24,4 @@ This template installs nvm and keeps the Node.js you already have with it. When 
 
 ### Uninstalling
 
-`codify uninstall @codify/nodejs` asks whether to remove only some Node.js versions or nvm itself. Removing nvm deletes `~/.nvm`, with every Node.js version and every package you installed globally with `npm install -g`, and takes the nvm lines out of your shell startup file. Your projects and their `node_modules` folders aren't touched.
+Running `codify uninstall @codify/nodejs` asks whether to remove only some Node.js versions or nvm itself. If you choose to remove nvm, the `~/.nvm` directory is deleted, including all Node.js versions and packages installed globally with `npm install -g`, and the nvm lines are removed from your shell startup file. Your projects and their `node_modules` folders aren't touched.
