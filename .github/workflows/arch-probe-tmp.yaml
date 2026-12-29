@@ -1,0 +1,23 @@
+name: Arch probe (temporary)
+on:
+  push:
+    branches: [claude/arch-probe-tmp]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    timeout-minutes: 60
+    steps:
+      - run: |
+          pacman-key --init && pacman-key --populate archlinux
+          pacman -Syu --noconfirm --needed base-devel git sudo which curl
+          echo "== gcc versions"; pacman -Ssq '^gcc[0-9]+$' || true
+          echo "== gcc search"; pacman -Ss '^gcc' | grep -E '^[a-z]+/gcc' || true
+          echo "== clang versions"; pacman -Ssq '^clang[0-9]+$' || true
+          echo "== openssl"; pacman -Si openssl openssl-3 2>&1 | grep -E '^(Name|Version|Provides)' || true
+          echo "== libatomic"; pacman -Si libatomic gcc-libs 2>&1 | grep -E '^(Name|Version|Depends On|Provides)' || true
+          echo "== vscode deps"; pacman -Si nss gtk3 libsecret libxkbfile alsa-lib 2>&1 | grep -E '^(Name|Version)' || true
+          pacman -S --noconfirm openssl-3 || true
+          echo "== openssl-3 files"; pacman -Ql openssl-3 | grep -E 'include/openssl[^/]*/$|\.so$|\.pc$' | head -20 || true
+          useradd -m codify
+          sudo -u codify -H bash -lc 'git clone -q --depth 1 https://github.com/pyenv/pyenv.git ~/.pyenv && export PYENV_ROOT=~/.pyenv PATH=~/.pyenv/bin:$PATH && pacman -Q openssl && (pyenv install 3.11 2>&1 | tail -5; echo "plain exit ${PIPESTATUS[0]}"); for v in 3.12 3.13; do pyenv install -s $v >/dev/null 2>&1 && echo "$v ok" || echo "$v FAILED"; done; PKG_CONFIG_PATH=/usr/lib/openssl-3/pkgconfig CPPFLAGS="-I/usr/include/openssl-3" LDFLAGS="-L/usr/lib/openssl-3 -Wl,-rpath,/usr/lib/openssl-3" pyenv install -f 3.11 2>&1 | tail -3; ~/.pyenv/versions/3.11*/bin/python -c "import ssl; print(ssl.OPENSSL_VERSION)"'
