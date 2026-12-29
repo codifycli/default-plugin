@@ -83,7 +83,9 @@ export async function installHelper(helper: AurHelper): Promise<void> {
 }
 
 export async function uninstallHelper(helper: AurHelper): Promise<void> {
-  await Utils.uninstallViaPkgMgr(HELPER_PACKAGES[helper].join(' '), undefined, PackageManager.PACMAN);
+  // makepkg also builds a -debug package next to the -bin one, and installHelper installs every package it wrote
+  const packages = [...HELPER_PACKAGES[helper], `${HELPER_PACKAGES[helper][0]}-debug`];
+  await Utils.uninstallViaPkgMgr(packages.join(' '), undefined, PackageManager.PACMAN);
 }
 
 async function fileExists(file: string): Promise<boolean> {
