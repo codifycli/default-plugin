@@ -1,0 +1,14 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": {
+    "slack": true,
+    "zoom": true,
+    "browser": "None",
+    "windowSnapping": false
+  },
+  "check": {
+    "linux": "command -v slack && command -v zoom",
+    "macOS": "[ -d /Applications/Slack.app ] && [ -d /Applications/zoom.us.app ]"
+  },
+  "timeoutMinutes": 60
+}
