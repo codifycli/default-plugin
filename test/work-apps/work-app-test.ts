@@ -62,7 +62,7 @@ export function testWorkApp(app: AppUnderTest): void {
           expect((await testSpawn(query)).status).toBe(SpawnStatus.SUCCESS);
           // apt still updates: a repository the package added doesn't break it
           if ((await testSpawn('command -v apt-get')).status === SpawnStatus.SUCCESS) {
-            expect((await testSpawn('sudo apt-get update')).status).toBe(SpawnStatus.SUCCESS);
+            expect((await testSpawn('apt-get update', { requiresRoot: true })).status).toBe(SpawnStatus.SUCCESS);
           }
         }
       },
