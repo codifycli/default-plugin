@@ -42,6 +42,8 @@ import { NpmLoginResource } from './resources/javascript/npm/npm-login/npm-login
 import { FnmResource } from './resources/javascript/fast-node-manager/fast-node-manager.js';
 import { NvmResource } from './resources/javascript/nvm/nvm.js';
 import { Pnpm } from './resources/javascript/pnpm/pnpm.js';
+import { YarnResource } from './resources/javascript/yarn/yarn.js';
+import { FishResource } from './resources/fish/fish.js';
 import { BunResource } from './resources/javascript/bun/bun.js';
 import { DenoResource } from './resources/javascript/deno/deno.js';
 import { MkcertResource } from './resources/mkcert/mkcert.js';
@@ -67,12 +69,19 @@ import { MariadbResource } from './resources/mariadb/mariadb.js';
 import { RedisResource } from './resources/redis/redis.js';
 import { MongoDbResource } from './resources/mongodb/mongodb.js';
 import { Iterm2Resource } from './resources/iterm2/iterm2.js';
+import { KittyResource } from './resources/kitty/kitty.js';
+import { GhosttyResource } from './resources/ghostty/ghostty.js';
+import { AntigravityCliResource } from './resources/antigravity-cli/antigravity-cli.js';
+import { RectangleResource } from './resources/rectangle/rectangle.js';
 import { UnzipResource } from './resources/unzip/unzip.js';
 import { ValkeyResource } from './resources/valkey/valkey.js';
 import { Pip } from './resources/python/pip/pip.js';
 import { PipSync } from './resources/python/pip-sync/pip-sync.js';
 import { PyenvResource } from './resources/python/pyenv/pyenv.js';
 import { UvResource } from './resources/python/uv/uv.js';
+import { PipxResource } from './resources/python/pipx/pipx.js';
+import { PoetryResource } from './resources/python/poetry/poetry.js';
+import { CondaResource } from './resources/python/conda/conda.js';
 import { MiseResource } from './resources/mise/mise.js';
 import { MiseInstallResource } from './resources/mise/mise-install/mise-install.js';
 import { MiseToolResource } from './resources/mise/mise-tool/mise-tool.js';
@@ -99,6 +108,12 @@ import { StarshipResource } from './resources/starship/starship.js';
 import { DotnetResource } from './resources/dotnet/dotnet.js';
 import { TmuxResource } from './resources/tmux/tmux.js';
 import { FzfResource } from './resources/fzf/fzf.js';
+import { ZoxideResource } from './resources/zoxide/zoxide.js';
+import { AtuinResource } from './resources/atuin/atuin.js';
+import { LazygitResource } from './resources/lazygit/lazygit.js';
+import { ChezmoiResource } from './resources/chezmoi/chezmoi.js';
+import { OnePasswordCliResource } from './resources/onepassword-cli/onepassword-cli.js';
+import { SdkmanResource } from './resources/sdkman/sdkman.js';
 import { NeovimResource } from './resources/neovim/neovim.js';
 import { ActionResource } from './resources/scripting/action.js';
 import { WaitForUserResource } from './resources/scripting/wait-for-user/wait-for-user.js';
@@ -142,6 +157,7 @@ import { PhpResource } from './resources/php/php.js';
 import { NgrokResource } from './resources/ngrok/ngrok.js';
 import { TailscaleResource } from './resources/tailscale/tailscale.js';
 import { CursorResource } from './resources/cursor/cursor.js';
+import { ZedResource } from './resources/zed/zed.js';
 import { VscodeResource } from './resources/vscode/vscode.js';
 import { VscodeExtensionsResource } from './resources/vscode/vscode-extensions/vscode-extensions.js';
 import { WebStormResource } from './resources/webstorm/webstorm.js';
@@ -209,6 +225,9 @@ export function createResources(): Resource<any>[] {
     new HomebrewResource(),
     new PyenvResource(),
     new UvResource(),
+    new PipxResource(),
+    new PoetryResource(),
+    new CondaResource(),
     new GitLfsResource(),
     new AwsCliResource(),
     new AwsProfileResource(),
@@ -231,8 +250,12 @@ export function createResources(): Resource<any>[] {
     new RedisResource(),
     new MongoDbResource(),
     new Iterm2Resource(),
+    new KittyResource(),
+    new GhosttyResource(),
+    new RectangleResource(),
     new ValkeyResource(),
     new CursorResource(),
+    new ZedResource(),
     new VscodeResource(),
     new SublimeTextResource(),
     new GoogleChromeResource(),
@@ -272,6 +295,7 @@ export function createResources(): Resource<any>[] {
     new Virtualenv(),
     new VirtualenvProject(),
     new Pnpm(),
+    new YarnResource(),
     new BunResource(),
     new DenoResource(),
     new MkcertResource(),
@@ -320,6 +344,7 @@ export function createResources(): Resource<any>[] {
     new OpenClawResource(),
     new HermesAgentResource(),
     new OpenCodeResource(),
+    new AntigravityCliResource(),
     new LmStudioResource(),
     new RustResource(),
     new GccResource(),
@@ -347,6 +372,13 @@ export function createResources(): Resource<any>[] {
     new NerdFontsResource(),
     new StarshipResource(),
     new FzfResource(),
+    new ZoxideResource(),
+    new FishResource(),
+    new AtuinResource(),
+    new LazygitResource(),
+    new ChezmoiResource(),
+    new OnePasswordCliResource(),
+    new SdkmanResource(),
     new DotnetResource(),
     new TmuxResource(),
     new NeovimResource(),

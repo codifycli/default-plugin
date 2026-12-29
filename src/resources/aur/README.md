@@ -1,14 +1,14 @@
 # aur
 
-The AUR (Arch User Repository) is a collection of build scripts that Arch Linux users share with each other. Each package is a `PKGBUILD`: a shell script that says where to download a program and how to build and package it. A lot of popular software is only there, like Microsoft's VS Code build, Google Chrome, Spotify and Slack. Nobody reviews these scripts before they're published, so installing an AUR package means running a stranger's script on your machine. AUR helpers like yay and paru download, build and install the packages for you.
+The AUR (Arch User Repository) is a collection of build scripts for software that Arch Linux users share with each other. Each package is a `PKGBUILD`: a shell script that says where to download a program and how to build and package it. A lot of popular software is only there, like Microsoft's VS Code build, Google Chrome, Spotify and Slack. These scripts are not reviewed before they're published, so installing an AUR package means running a stranger's script on your machine. AUR helpers like yay and paru download, build and install the packages for you.
 
-This resource installs the AUR packages you list with yay or paru, and installs the helper first if it's missing.
+This resource installs AUR packages listed by name using yay or paru, and installs the helper first if it's missing.
 
 ## How it works
 
-If the helper isn't installed, Codify installs `base-devel` and `git` with pacman, clones `yay-bin` (or `paru-bin`) from the AUR, builds it with `makepkg` as you and installs the result with `pacman -U`. These are the prebuilt versions of the helpers, so nothing has to be compiled.
+When the helper is not installed, Codify uses pacman to install `base-devel` and `git`, clones `yay-bin` (or `paru-bin`) from the AUR, uses `makepkg` to build it as you, and installs the result with `pacman -U`. This uses the prebuilt versions of the helpers, so no compiling is required.
 
-Then it runs the helper with the packages that are missing:
+Next it runs the helper with the missing packages:
 
 ```sh
 yay -S --needed --noconfirm --sudoloop --answerdiff None --answerclean None --removemake <packages>
@@ -26,13 +26,13 @@ The helper answers its own questions and skips showing you the `PKGBUILD` diffs,
 ]
 ```
 
-Removing a package from the list uninstalls it with `pacman -Rns` on the next apply. AUR packages you installed by hand stay as they are. Codify finds installed AUR packages with `pacman -Qqm`, which lists every package that isn't from one of your repositories.
+Removing a package from the list uninstalls it with `pacman -Rns` at the next apply. Packages from AUR that you installed by hand will not be touched. Codify uses `pacman -Qqm` to find installed AUR packages, which lists all packages not from one of your repositories.
 
-Packages ending in `-bin` repackage the upstream release and install in seconds. The others build from source, which can take a long time and pull in compilers.
+The `-bin` packages are repackaged versions of the upstream release. These install in seconds. Other packages are built from source, which might take a long time and involve installing compilers.
 
 ## Destroying
 
-`codify destroy aur` asks which of the listed packages to uninstall, or whether to remove the helper too. Removing the helper doesn't touch the packages it installed.
+`codify destroy aur` prompts you to select which of the listed packages to uninstall, or whether to remove the helper too. Removing the helper will not uninstall the packages it installed.
 
 ## Notes
 

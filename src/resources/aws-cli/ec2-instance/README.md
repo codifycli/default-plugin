@@ -1,12 +1,12 @@
 # aws-ec2-instance
 
-[Amazon EC2](https://aws.amazon.com/ec2/) rents out virtual servers by the second. You pick a size (the instance type) and an operating system image, and get a Linux machine you can SSH into. People use one to run a long job on a bigger machine than their laptop, to build for a different CPU, or to try a script somewhere they can throw away afterwards.
+[Amazon EC2](https://aws.amazon.com/ec2/) rents virtual servers by the second. You choose a size (the instance type) and operating system image, and get a Linux machine you can SSH into. You might use one to run a long job on a bigger machine than your laptop, to build for a different CPU, or to try a script somewhere you can throw away afterwards.
 
-This resource launches one instance with the AWS CLI and keeps it the size and state you set. It can upload your SSH public key, open SSH to your IP, and run a script on first boot. It needs the [aws-cli](https://codifycli.com/resources/aws-cli) and credentials, usually from an [aws-profile](https://codifycli.com/resources/aws-profile). Part of the [AWS CLI group](https://codifycli.com/resources/groups/aws).
+This resource launches a single instance using the AWS CLI and keeps it at the size and state you set. It can upload an SSH public key, open SSH to your IP, and run a script on first boot. It requires the [aws-cli](https://codifycli.com/resources/aws-cli) and credentials, typically via an [aws-profile](https://codifycli.com/resources/aws-profile). Part of the [AWS CLI group](https://codifycli.com/resources/groups/aws).
 
 ## How it works
 
-Codify finds the instance by its `Name` tag (`instanceName`) in the profile's region. When there isn't one, it:
+Codify locates the instance by its `Name` tag (`instanceName`) in the profile's region. If it doesn't find one, it:
 
 1. Looks up the newest AMI for `image` (Ubuntu 24.04 by default) through AWS's public SSM parameters, for the CPU of the instance type. Types with a `g` after the generation number (`t4g`, `m7g`) are ARM (Graviton).
 2. Uploads `sshPublicKey` as the key pair `codify-<instanceName>`, unless you give an existing `keyName`.
@@ -35,18 +35,18 @@ Codify finds the instance by its `Name` tag (`instanceName`) in the profile's re
 
 The user data script runs once, as root, while the machine boots. Apply returns before it finishes. To watch it, SSH in and run `tail -f /var/log/cloud-init-output.log`. To run a script again later, SSH in and run it there.
 
-The SSH user depends on the image: `ubuntu` for Ubuntu, `ec2-user` for Amazon Linux 2023, `admin` for Debian 12. With an AMI id Codify can't tell, so check the image's documentation.
+The SSH user depends on the image: `ubuntu` for Ubuntu, `ec2-user` for Amazon Linux 2023, `admin` for Debian 12. Given an AMI id, Codify cannot tell what user to use, so check the image's documentation.
 
-Two things can change on an existing instance:
+On an existing instance you can change two things:
 
 - `instanceType`: Codify stops the instance, changes the type and starts it again. Moving between ARM and x86 types isn't possible, so it refuses.
 - `state`: `stopped` shuts the machine down. You keep paying for the disk but not for the CPU. Set it back to `running` to start it. The public IP changes after a stop.
 
-Changing `image` launches a new instance in place of the old one. The other settings (`userData`, `sshPublicKey`, `diskSizeGb`, the security group) are only used at launch.
+When you change `image`, the old instance is replaced with a new instance. All other settings (`userData`, `sshPublicKey`, `diskSizeGb`, the security group) are used only at launch.
 
 ## Destroying
 
-Destroying terminates the instance, and its disk with it. Codify then deletes the `codify-<instanceName>` security group and key pair if it created them. Key pairs and groups you passed in with `keyName` or `securityGroupIds` stay.
+Destroying terminates the instance and its disk. If Codify created the `codify-<instanceName>` security group and key pair, it deletes them. It does not delete key pairs or groups you passed in with `keyName` or `securityGroupIds`.
 
 ## Notes
 

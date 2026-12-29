@@ -1,0 +1,67 @@
+// ### Jump to any folder (zoxide)
+//
+// Installs zoxide, which remembers the folders you visit so a few letters of a name take you there from anywhere,
+// and hooks it into zsh or bash. Can replace cd itself and add a picker for when several folders match.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "jumpCommand",
+    "valueType": "enum",
+    "label": "How do you want to jump?",
+    "description": "z keeps cd as it is and adds z: `z proj` jumps to the folder you use most that matches \"proj\". Replace cd makes cd do both: it still enters real folders, and jumps when the name isn't a folder where you are.",
+    "options": ["z (recommended)", "Replace cd"],
+    "default": "z (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "picker",
+    "valueType": "boolean",
+    "label": "Pick from a list when several folders match? (recommended)",
+    "description": "Installs fzf, a fuzzy finder, so zi (or cdi) shows the matching folders and you pick one with the arrow keys. Without it z always takes the top match.",
+    "default": true
+  },
+
+  // ### Picker (optional)
+  // zoxide only needs the fzf program. Its own key bindings (Ctrl-R, Ctrl-T) are left out to keep the change small.
+  { "type": "fzf", "shellHook": false, "defaultOptions": "--height 40% --layout reverse --border", "when": { "picker": true } },
+
+  // ### zoxide
+  // zoxide is a single resource: one block per answer. Its init line goes at the end of .zshrc or .bashrc.
+  { "type": "zoxide", "command": "z", "when": { "jumpCommand": "z (recommended)" } },
+  { "type": "zoxide", "command": "cd", "when": { "jumpCommand": "Replace cd" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "z-ready",
+    "level": "success",
+    "title": "Teleportation is set up",
+    "message": "Open a new terminal and `cd` around as usual: zoxide learns as you go. After a visit or two, `z proj` takes you to the folder matching \"proj\" you use most, and `z -` goes back.",
+    "when": { "jumpCommand": "z (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "cd-ready",
+    "level": "success",
+    "title": "cd just got smarter",
+    "message": "Open a new terminal and `cd` around as usual: zoxide learns as you go. After a visit or two, `cd proj` from anywhere takes you to the folder matching \"proj\" you use most. Real folders still win, so `cd src` works like it always did.",
+    "when": { "jumpCommand": "Replace cd" }
+  },
+  {
+    "type": "notice",
+    "name": "z-picker",
+    "level": "info",
+    "title": "When you're not sure which one",
+    "message": "`zi proj` lists every folder matching \"proj\". Pick one with the arrow keys and Enter.",
+    "when": { "jumpCommand": "z (recommended)", "picker": true }
+  },
+  {
+    "type": "notice",
+    "name": "cd-picker",
+    "level": "info",
+    "title": "When you're not sure which one",
+    "message": "`cdi proj` lists every folder matching \"proj\". Pick one with the arrow keys and Enter.",
+    "when": { "jumpCommand": "Replace cd", "picker": true }
+  }
+]

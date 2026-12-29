@@ -1,0 +1,218 @@
+// ### ComfyUI
+//
+// Clones github.com/Comfy-Org/ComfyUI, installs Python 3.13 and ComfyUI's packages into their own virtual environment,
+// with the PyTorch build that fits the computer, and downloads a first image model.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should ComfyUI live?",
+    "description": "Image models are saved in here too and take 2 to 20 GB each, so pick a disk with room.",
+    "default": "~/projects/ComfyUI"
+  },
+  {
+    "type": "variable",
+    "name": "nvidia",
+    "valueType": "boolean",
+    "label": "Linux only: does this computer have an NVIDIA graphics card? (recommended)",
+    "description": "Yes installs PyTorch with CUDA, which needs NVIDIA's driver. No installs the smaller version that runs on the processor, where one image can take many minutes. On a Mac your answer isn't used: ComfyUI runs on the GPU in Apple's own chips.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "starterModel",
+    "valueType": "boolean",
+    "label": "Download a first image model? (recommended)",
+    "description": "Stable Diffusion 1.5 (2.1 GB), the model ComfyUI's own tutorial uses. It's old and small, so it runs on almost anything. ComfyUI can't make an image without a model.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. You only need it to work on ComfyUI's code or on your own custom nodes.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Only useful if you plan to write custom nodes. VS Code is free. Cursor is VS Code with AI built in. PyCharm is JetBrains' Python IDE (a large download).",
+    "options": ["VS Code", "Cursor", "PyCharm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "It can write custom nodes and fix install problems for you. Pick None if you only want to make images.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "download-size",
+    "stage": "plan",
+    "level": "info",
+    "title": "A large download",
+    "message": "ComfyUI's Python packages take several gigabytes, most of it PyTorch. The first model is another 2.1 GB if you asked for it."
+  },
+  {
+    "type": "notice",
+    "name": "apple-silicon",
+    "stage": "plan",
+    "level": "warning",
+    "title": "Needs a Mac with Apple silicon",
+    "message": "PyTorch no longer supports Macs with an Intel processor, so the install fails on those.",
+    "os": ["macOS"]
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Python
+  // ComfyUI recommends 3.13. uv installs a prebuilt one.
+  {
+    "type": "apt",
+    "install": ["git", "curl"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  { "type": "xcode-tools", "os": ["macOS"] },
+  {
+    "type": "uv",
+    "pythonVersions": ["3.13"],
+    "global": "3.13",
+    "dependsOn": ["apt"]
+  },
+
+  // ### Clone and install
+  {
+    "type": "git-repository",
+    "name": "comfyui",
+    "repository": "https://github.com/Comfy-Org/ComfyUI.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt", "xcode-tools"]
+  },
+  // One of these three applies. They install requirements.txt into .venv, and differ in where PyTorch comes from.
+  {
+    "type": "project-install",
+    "name": "comfyui-nvidia",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pip"],
+    "virtualEnv": ".venv",
+    "args": ["--extra-index-url", "https://download.pytorch.org/whl/cu130"],
+    "os": ["linux"],
+    "when": { "nvidia": true },
+    "dependsOn": ["uv", "git-repository.comfyui"]
+  },
+  {
+    "type": "project-install",
+    "name": "comfyui-cpu",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pip"],
+    "virtualEnv": ".venv",
+    "args": ["--extra-index-url", "https://download.pytorch.org/whl/cpu"],
+    "os": ["linux"],
+    "when": { "nvidia": false },
+    "dependsOn": ["uv", "git-repository.comfyui"]
+  },
+  {
+    "type": "project-install",
+    "name": "comfyui-mac",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pip"],
+    "virtualEnv": ".venv",
+    "os": ["macOS"],
+    "dependsOn": ["uv", "git-repository.comfyui"]
+  },
+
+  // ### A first image model (optional)
+  // Downloads one file into ComfyUI's models folder. Skipped when it's already there. It's renamed at the end, so a
+  // download that stops halfway isn't mistaken for the model.
+  {
+    "type": "action",
+    "name": "starter-model",
+    "cwd": "${{ projectDirectory }}",
+    "condition": "[ -f models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors ]",
+    "action": "curl -fL --retry 3 -o models/checkpoints/starter-model.part https://huggingface.co/Comfy-Org/stable-diffusion-v1-5-archive/resolve/main/v1-5-pruned-emaonly-fp16.safetensors && mv models/checkpoints/starter-model.part models/checkpoints/v1-5-pruned-emaonly-fp16.safetensors",
+    "when": { "starterModel": true },
+    "dependsOn": ["apt", "git-repository.comfyui"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["ms-python.python"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["ms-python.python"], "when": { "editor": "Cursor" } },
+  { "type": "pycharm", "when": { "editor": "PyCharm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "comfyui-ready-linux",
+    "level": "success",
+    "title": "ComfyUI is ready",
+    "message": "Start it with:\n  `cd ${{ projectDirectory }} && .venv/bin/python main.py`\nThen open http://127.0.0.1:8188 in your browser. Press Ctrl+C in the terminal to stop it.",
+    "os": ["linux"],
+    "when": { "nvidia": true }
+  },
+  {
+    "type": "notice",
+    "name": "comfyui-ready-cpu",
+    "level": "success",
+    "title": "ComfyUI is ready",
+    "message": "Start it on the processor with:\n  `cd ${{ projectDirectory }} && .venv/bin/python main.py --cpu`\nThen open http://127.0.0.1:8188 in your browser. Press Ctrl+C in the terminal to stop it. Images are slow this way, so start small.",
+    "os": ["linux"],
+    "when": { "nvidia": false }
+  },
+  {
+    "type": "notice",
+    "name": "comfyui-ready-mac",
+    "level": "success",
+    "title": "ComfyUI is ready",
+    "message": "Start it with:\n  `cd ${{ projectDirectory }} && .venv/bin/python main.py`\nThen open http://127.0.0.1:8188 in your browser. Press Ctrl+C in the terminal to stop it.",
+    "os": ["macOS"]
+  },
+  {
+    "type": "notice",
+    "name": "first-image",
+    "level": "info",
+    "title": "Make your first image",
+    "message": "ComfyUI saves the steps that made an image inside the image itself. Download https://raw.githubusercontent.com/Comfy-Org/example_workflows/refs/heads/main/text-to-image-workflow.png, drag it onto the ComfyUI page, change the prompt and press Run.",
+    "when": { "starterModel": true }
+  },
+  {
+    "type": "notice",
+    "name": "add-a-model",
+    "level": "info",
+    "title": "Add a model",
+    "message": "ComfyUI needs an image model before it can make anything. Save one (a .safetensors file) in `${{ projectDirectory }}/models/checkpoints` and press R on the ComfyUI page.",
+    "when": { "starterModel": false }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

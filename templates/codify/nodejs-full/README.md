@@ -1,8 +1,8 @@
-Node.js runs JavaScript outside the browser. It's what web servers, build tools and most of the JavaScript ecosystem run on, and nearly every project pulls in packages, code other people wrote that you download.
+Node.js is a JavaScript runtime that runs JavaScript outside the browser. It's what runs web servers, build tools and most of the JavaScript ecosystem. Nearly every project uses packages, code other people wrote that you download.
 
-Projects expect different versions of Node.js, so this template installs it with nvm (Node Version Manager), which keeps several versions side by side. For packages it adds pnpm, a faster package manager than npm that stores each package once on disk and shares it between projects.
+Projects expect different versions of Node.js, so this template installs it with nvm (Node Version Manager), which keeps several versions side by side. It also installs pnpm, a package manager that is faster than npm and stores each package only once on disk, sharing it between projects.
 
-This template installs Node.js and pnpm. It also asks about a few extras, all optional: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases and local databases.
+This template installs Node.js and pnpm, and asks about some optional extras: Git and GitHub, a code editor, an AI coding agent, a web browser, shell aliases and local databases.
 
 ### What it does
 
@@ -59,4 +59,4 @@ This template installs Node.js and pnpm. It also asks about a few extras, all op
 
 ### Uninstalling
 
-`codify uninstall @codify/nodejs-full` removes nvm, which deletes `~/.nvm` with every Node.js version and global npm package in it, and pnpm along with its folder. Anything else you said yes to goes too: the editor, AI agent, browser, aliases and the Git and GitHub setup. On Linux it also offers to remove `curl` and `build-essential`. If you ran local databases, Docker is uninstalled, and every container and its data goes with it, so back up anything you want to keep first. Your projects are never deleted.
+Running `codify uninstall @codify/nodejs-full` removes nvm, deleting `~/.nvm` with all Node.js versions and global npm packages inside, and removes pnpm with its folder. It also removes anything else you agreed to, including the editor, AI agent, browser, aliases and Git and GitHub setup. On Linux, it offers to remove `curl` and `build-essential`. If you ran local databases, it uninstalls Docker, deleting all containers and their data, so back up any data you want to keep before uninstalling. It never deletes your projects.

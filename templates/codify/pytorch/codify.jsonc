@@ -1,0 +1,200 @@
+// ### PyTorch for machine learning
+//
+// Installs conda (Miniforge) and creates an environment with Python 3.13, PyTorch and JupyterLab. conda picks the
+// PyTorch build that fits the computer: CUDA with an NVIDIA card on Linux, the built-in GPU on a Mac with Apple
+// silicon, the processor everywhere else. A small script trains a first model and says which one it used.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "environment",
+    "valueType": "text",
+    "label": "What should the conda environment be called?",
+    "description": "The name you switch to it with: conda activate ml. Letters, numbers, dashes and underscores.",
+    "default": "ml"
+  },
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should your machine learning projects live?",
+    "description": "Codify puts a small script here that trains a first model, so you can check that everything works.",
+    "default": "~/projects/machine-learning"
+  },
+  {
+    "type": "variable",
+    "name": "huggingFace",
+    "valueType": "boolean",
+    "label": "Add the Hugging Face libraries? (recommended)",
+    "description": "transformers, datasets and accelerate: download open models like Qwen or Whisper and run or fine-tune them in a few lines of Python.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and opens notebooks. Cursor is VS Code with AI built in. Zed is a fast, lightweight editor with an AI agent. PyCharm is JetBrains' Python IDE (a large download). With None you use JupyterLab in your browser.",
+    "options": ["VS Code", "Cursor", "Zed", "PyCharm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Both run in your terminal, read your code and make changes for you. They need an account the first time you start them.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "JupyterLab runs in the browser you already have. Pick one if you'd like another.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "shellAliases",
+    "valueType": "boolean",
+    "label": "Add shell aliases?",
+    "description": "mlenv goes to your projects folder and activates the environment, mllab does the same and starts JupyterLab.",
+    "default": false
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "download-size",
+    "stage": "plan",
+    "level": "info",
+    "title": "A large download",
+    "message": "PyTorch and its libraries take a few gigabytes, more with an NVIDIA card. On Linux, install the NVIDIA driver first: conda looks at it to choose the PyTorch build."
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### conda and PyTorch
+  // Only one of the two applies
+  {
+    "type": "conda",
+    "autoActivateBase": false,
+    "environments": [
+      {
+        "name": "${{ environment }}",
+        "packages": ["python=3.13", "pytorch", "torchvision", "jupyterlab", "ipykernel", "pandas", "matplotlib", "scikit-learn", "transformers", "datasets", "accelerate"]
+      }
+    ],
+    "when": { "huggingFace": true }
+  },
+  {
+    "type": "conda",
+    "autoActivateBase": false,
+    "environments": [
+      {
+        "name": "${{ environment }}",
+        "packages": ["python=3.13", "pytorch", "torchvision", "jupyterlab", "ipykernel", "pandas", "matplotlib", "scikit-learn"]
+      }
+    ],
+    "when": { "huggingFace": false }
+  },
+
+  // ### A first model
+  // Learns y = 3x + 2 from noisy points. Written once, so you can change it.
+  {
+    "type": "file",
+    "name": "first-model",
+    "path": "${{ projectDirectory }}/first_model.py",
+    "onlyCreate": true,
+    "contents": "import torch\n\n# Use the graphics card when PyTorch can: cuda is NVIDIA, mps is a Mac with Apple silicon\nif torch.cuda.is_available():\n    device = 'cuda'\nelif torch.backends.mps.is_available():\n    device = 'mps'\nelse:\n    device = 'cpu'\nprint(f'PyTorch {torch.__version__} on {device}')\n\n# Noisy points on the line y = 3x + 2\nx = torch.linspace(-1, 1, 200, device=device).unsqueeze(1)\ny = 3 * x + 2 + 0.1 * torch.randn_like(x)\n\nmodel = torch.nn.Linear(1, 1).to(device)\noptimizer = torch.optim.SGD(model.parameters(), lr=0.1)\n\nfor step in range(300):\n    loss = torch.nn.functional.mse_loss(model(x), y)\n    optimizer.zero_grad()\n    loss.backward()\n    optimizer.step()\n\nprint(f'Learned y = {model.weight.item():.2f}x + {model.bias.item():.2f} (the real line is y = 3x + 2)')\n"
+  },
+
+  // ### Code editor (optional)
+  {
+    "type": "vscode",
+    "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+    "when": { "editor": "VS Code" }
+  },
+  {
+    "type": "cursor",
+    "extensions": ["ms-python.python", "ms-toolsai.jupyter"],
+    "when": { "editor": "Cursor" }
+  },
+  // Python works in Zed without an extension
+  { "type": "zed", "when": { "editor": "Zed" } },
+  { "type": "pycharm", "when": { "editor": "PyCharm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Web browser (optional)
+  // @codify/browser calls Chrome "Google Chrome (recommended)"
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "Google Chrome (recommended)" },
+    "when": { "browser": "Google Chrome" }
+  },
+  {
+    "type": "template",
+    "source": "@codify/browser",
+    "variables": { "browser": "${{ browser }}" },
+    "when": { "browser": ["Firefox", "Brave"] }
+  },
+
+  // ### Shell aliases (optional)
+  {
+    "type": "aliases",
+    "aliases": [
+      { "alias": "mlenv", "value": "cd ${{ projectDirectory }} && conda activate ${{ environment }}" },
+      { "alias": "mllab", "value": "cd ${{ projectDirectory }} && conda activate ${{ environment }} && jupyter lab" }
+    ],
+    "when": { "shellAliases": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "pytorch-ready",
+    "level": "success",
+    "title": "PyTorch is ready",
+    "message": "Open a new terminal and train your first model:\n  `conda activate ${{ environment }}`\n  `python ${{ projectDirectory }}/first_model.py`\nThe first line it prints says whether PyTorch uses your graphics card (`cuda` or `mps`) or the processor (`cpu`).\n\nFor notebooks, run `jupyter lab` in the same terminal. Add packages with `conda install <name>`."
+  },
+  {
+    "type": "notice",
+    "name": "pick-the-environment",
+    "level": "info",
+    "title": "Pick the environment in your editor",
+    "message": "Open `${{ projectDirectory }}` and choose the `${{ environment }}` conda environment as the Python interpreter (and as the kernel, in a notebook).",
+    "when": { "editor": { "not": "None" } }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

@@ -3,7 +3,8 @@
   "name": "rust",
   "displayName": "Rust developer setup",
   "description": "Get a computer ready to write, build and test Rust programs, with an editor that understands Rust if you want one.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "languages",
   "tags": [
     "rust",

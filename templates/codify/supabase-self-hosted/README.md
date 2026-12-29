@@ -1,6 +1,6 @@
-Supabase is a backend for apps. It gives you a Postgres database, user sign-in, file storage and an API, all managed from a web dashboard called Studio. Most people rent it at supabase.com, but you can run your own copy for free with Docker, a tool that runs programs in sealed-off containers.
+Supabase is a backend for apps. It provides a Postgres database, user sign-in, file storage and an API, managed from a web dashboard called Studio. Most people rent Supabase at supabase.com, but it can also be self-hosted for free using Docker, a tool for running programs in sealed-off containers.
 
-This template follows Supabase's [official self-hosting guide](https://supabase.com/docs/guides/self-hosting/docker). It asks where to put the project, which Supabase release to use, the address Supabase will be reached at and your app's address (where users land after signing in).
+This template is based on Supabase's [official self-hosting guide](https://supabase.com/docs/guides/self-hosting/docker). It will ask you where to put the project, what Supabase release to use, what address Supabase will be reached at, and what address your app will be reached at (where users will be redirected after signing in).
 
 ### What it does
 
@@ -45,8 +45,8 @@ This template follows Supabase's [official self-hosting guide](https://supabase.
 
 ### Before you apply
 
-Supabase needs at least 4 GB of memory and 40 GB of free disk (8 GB and 80 GB are better). On a public server, put Caddy or Nginx with HTTPS in front of port 8000 before you share the address.
+Supabase needs at least 4 GB of memory and 40 GB of free disk (better with 8 GB and 80 GB). If you're on a public server, put Caddy or Nginx with HTTPS in front of port 8000 before sharing the address.
 
 ### Uninstalling
 
-`codify uninstall @codify/supabase-self-hosted` uninstalls Docker, and every Supabase container and its data goes with it, so back up your database first. It also offers to remove git, openssl and jq. The setup steps above can't be undone automatically, so `~/supabase-project` and its `.env` stay until you delete them.
+You can run `codify uninstall @codify/supabase-self-hosted` to uninstall Docker, which will also remove all Supabase containers and their data. Make sure to back up your database first. The uninstall script will also ask if you want to remove git, openssl and jq. The setup steps above cannot be automatically undone, so `~/supabase-project` and its `.env` will remain until you delete them.

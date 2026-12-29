@@ -1,12 +1,12 @@
-Android apps are built with the Android SDK, a set of tools from Google: the libraries for each Android version, the build tools that turn your code into an app, and `adb`, which talks to phones and emulators. An emulator is a virtual Android phone that runs in a window on your computer, so you can test an app without a real device.
+To build Android apps, you use the Android SDK, a collection of tools from Google: libraries for each Android version, build tools that turn your code into an app, and `adb`, a tool for talking to phones and emulators. An emulator is a virtual Android phone that runs in a window on your computer, so you can test an app without a real device.
 
-Most people get all this through Android Studio, Google's code editor for Android. You don't need it if you build with Flutter, React Native or from the terminal, and it's a big download.
+Android Studio is Google's code editor for Android, and most people get these tools through it. If you're building with Flutter, React Native or from the terminal, you don't need it. It's a big download.
 
-This template installs the SDK and an emulator with Google's Android CLI, and Android Studio if you want it. It can also start you off with an app (one of Google's sample apps, an empty app or your own) and send it to your phone with Firebase App Distribution, which emails you a link to install each new build. It asks whether to install Android Studio, which emulator image matches your Mac's processor, which app to start with and whether to send it to your phone.
+This template installs the SDK and an emulator using Google's Android CLI, and optionally Android Studio. It can also create a starter app (your own app, an empty app or one of Google's sample apps) and send it to your phone using Firebase App Distribution, which emails you a link to install each new build. It asks if you want to install Android Studio, which emulator image is right for your Mac's processor, which app to start with and if you want to send it to your phone.
 
 ### Before you apply
 
-To send the app to your phone you need a Google account (Gmail is fine) and an Android phone signed in with it. Your browser opens twice: once to sign in to Firebase, and once for a button Firebase only shows in its console.
+To send the app to your phone, you'll need a Google account (Gmail is fine) and an Android phone signed in with that account. Your browser will be opened twice: once to sign in to Firebase, and once for a button that Firebase only shows in its console.
 
 ### What it does
 
@@ -61,15 +61,15 @@ To send the app to your phone you need a Google account (Gmail is fine) and an A
    - a `Gemfile` with fastlane, and `fastlane/Pluginfile` with the Firebase App Distribution plugin
    - a `fastlane/Fastfile` with an `android firebase` lane. It builds a debug APK (signed with Android's debug key, so it installs without any signing setup), looks up the app in Firebase, and uploads it with your email as the tester and the last commit message as release notes.
 
-   Codify's part of each file sits between `# >>> codify fastlane-project >>>` lines, so lanes of your own stay.
+Codify writes its part of each file between `# >>> codify fastlane-project >>>` lines, so you can keep your own lanes.
 
 10. **Sends a build to your phone** if you said yes to "Send a build now?". Firebase emails you an invite: open it on your phone, accept, and install the app. Answer yes again whenever you apply the template later to send your latest changes, or run it yourself:
     ```bash
     cd ~/projects/my-android-app/JetNews && bundle exec fastlane android firebase
     ```
 
-Open a new terminal afterwards so `android`, `adb` and `java` are found. `adb devices` lists running emulators and connected phones.
+Afterwards, open a new terminal so `android`, `adb` and `java` are found. `adb devices` lists running emulators and connected phones.
 
 ### Uninstalling
 
-`codify uninstall @codify/android-setup` asks what to remove. The SDK packages and the emulator this template added are ticked, and you can also remove the Android CLI itself. Android Studio is deleted from your Applications folder (or `/opt`). Codify's lines are taken out of the app's Gemfile and fastlane files, the Firebase CLI is logged out and removed, and Java and Ruby can be removed too. Your app and your Firebase project stay: delete the project in the Firebase console if you no longer want it.
+`codify uninstall @codify/android-setup` prompts you to select what to remove. The emulator and SDK packages added by this template are selected, and you can also choose to remove the Android CLI itself. It will delete Android Studio from your Applications folder (or `/opt`), remove Codify's lines from the app's Gemfile and fastlane files, remove and log out of the Firebase CLI, and optionally remove Java and Ruby. It will not remove your app or your Firebase project. If you no longer want the project, delete it in the Firebase console.

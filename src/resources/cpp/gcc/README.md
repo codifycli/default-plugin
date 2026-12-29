@@ -1,12 +1,12 @@
 # gcc
 
-[GCC](https://gcc.gnu.org), the GNU Compiler Collection, turns C and C++ source code into programs. `gcc` compiles C and `g++` compiles C++. It's the default compiler on most Linux distributions, and nearly every C or C++ project can be built with it.
+[GCC](https://gcc.gnu.org), the GNU Compiler Collection, is a compiler that converts C and C++ source code into programs. `gcc` is the compiler for C and `g++` is the compiler for C++. It is the default compiler on most Linux distributions and can be used to build nearly every C or C++ project.
 
-This resource installs GCC and can add older or newer GCC versions next to it, for projects that need a specific one. Part of the [C and C++ group](https://codifycli.com/resources/groups/cpp).
+This resource installs GCC and can optionally install newer or older GCC versions alongside it for projects that need a specific version of GCC. It's part of the [C and C++ group](https://codifycli.com/resources/groups/cpp).
 
 ## How it works
 
-Codify installs GCC with your system's package manager:
+Codify installs GCC using your system's package manager:
 
 | | Default GCC | `versions: ["13"]` |
 |---|---|---|
@@ -14,7 +14,7 @@ Codify installs GCC with your system's package manager:
 | Fedora, RHEL | `gcc`, `gcc-c++`, `make` | `gcc-toolset-13-gcc`, `gcc-toolset-13-gcc-c++` |
 | macOS | Homebrew `gcc` | Homebrew `gcc@13` |
 
-Each extra version gives you its own commands, such as `gcc-13` and `g++-13`. Point a build at one with `CC=gcc-13 CXX=g++-13`, or set them for good with an [env-var](https://codifycli.com/resources/env-var) resource.
+You get commands like `gcc-13` and `g++-13` for each version you install. You can use them with a build by setting `CC=gcc-13 CXX=g++-13`, or you can set them permanently using an [env-var](https://codifycli.com/resources/env-var) resource.
 
 ```json
 [
@@ -26,15 +26,15 @@ Each extra version gives you its own commands, such as `gcc-13` and `g++-13`. Po
 ]
 ```
 
-Listing the version that is already the default (13 on Ubuntu 24.04, for example) changes nothing. On Linux, Codify counts GCC as installed whenever `gcc`, `g++` and `make` are on PATH, however they got there.
+Listing the default version (13 on Ubuntu 24.04 for example) has no effect. On Linux, Codify considers GCC installed if `gcc`, `g++` and `make` are on PATH, no matter how they got there.
 
 ## Destroying
 
-`codify destroy gcc` asks which extra versions to remove, or whether to remove GCC itself. Removing GCC uninstalls the packages from the table. On Ubuntu that's `build-essential` plus the compilers it pulled in that nothing else needs.
+Run `codify destroy gcc` to select extra versions to remove, or remove GCC itself. If you remove GCC, the packages in the table are uninstalled. On Ubuntu, this is `build-essential` and the compilers it pulled in that nothing else needs.
 
 ## Notes
 
-- On macOS, `gcc` and `g++` are Apple's Clang under another name. Homebrew's GCC is `gcc-15`, `g++-15` and so on, with the version in the name. Most Mac projects build with Clang; install GCC on a Mac only when a project needs it.
+- On macOS, `gcc` and `g++` are Apple's Clang under another name. Homebrew's GCC is `gcc-15`, `g++-15` and so on, with the version in the name. Most Mac projects build with Clang. Install GCC on a Mac only when a project needs it.
 - Older or newer versions than your Ubuntu release ships come from the [ubuntu-toolchain-r PPA](https://launchpad.net/~ubuntu-toolchain-r/+archive/ubuntu/test). Add it first, or the install fails with "Unable to locate package".
 - Fedora ships one GCC. The `gcc-toolset` packages exist on RHEL, Rocky Linux and AlmaLinux, and install under `/opt/rh/gcc-toolset-13`. Run `scl enable gcc-toolset-13 bash` to use them.
 - For Clang, add an [llvm](https://codifycli.com/resources/llvm) resource. Having both installed is common.

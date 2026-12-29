@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "backstage",
+  "displayName": "Backstage – local development",
+  "description": "Run Backstage, Spotify's open source developer portal, from source on your computer, with the right Node.js and Yarn and its dependencies installed.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "backstage",
+    "developer-portal",
+    "yarn",
+    "nodejs",
+    "typescript"
+  ],
+  "changelog": "First release.",
+  "documentId": "4d13de82-7a5d-4482-a027-1e17d205665c"
+}

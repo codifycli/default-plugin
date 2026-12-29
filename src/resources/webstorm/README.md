@@ -1,12 +1,12 @@
 # webstorm
 
-[WebStorm](https://www.jetbrains.com/webstorm/) is JetBrains' IDE for JavaScript and TypeScript. It comes with code navigation, refactoring, a debugger and test runners built in, and supports frameworks like React, Vue and Angular.
+[WebStorm](https://www.jetbrains.com/webstorm/) is a JavaScript and TypeScript IDE from JetBrains. It has built-in code navigation, refactoring, a debugger and test runners, and support for frameworks such as React, Vue and Angular.
 
-This resource installs WebStorm with the plugins and memory settings you choose.
+Installs WebStorm with your choice of plugins and memory settings.
 
 ## How it works
 
-On macOS, WebStorm is installed with the `webstorm` Homebrew cask. On Linux, it's installed with `snap install webstorm --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/webstorm`, links `webstorm` into `/usr/local/bin` and adds a launcher entry.
+WebStorm is installed using the `webstorm` Homebrew cask on macOS and `snap install webstorm --classic` on Linux (installing `snapd` first if needed). On Arch, where snapd isn't available in the official repositories, Codify downloads JetBrains' Linux tarball, verifies its SHA-256, unpacks it to `/opt/jetbrains/webstorm`, links `webstorm` into `/usr/local/bin` and adds a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, WebStorm is installed with the `webstorm` Homebrew cask. On Linux, it'
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+When you destroy the resource, the IDE is uninstalled and the memory settings written by Codify are removed.
 
 ## Notes
 

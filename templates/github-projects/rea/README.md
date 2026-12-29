@@ -1,6 +1,6 @@
-Reverse engineering means working out how a program does something without having its source code, by looking inside the finished app. REA (Reverse Engineer Anything) gives an AI coding agent such as Claude Code, Cursor or Codex the tools for that. Your agent can look inside native programs, JavaScript and Electron apps, .NET assemblies and websites, explain how a feature works, show the evidence and build a version of it for your project. The analysis runs on your computer.
+Reverse engineering means working out how a program does something when you don't have the source code, by looking inside the finished app. REA (Reverse Engineer Anything) is a set of tools that lets an AI coding agent like Claude Code, Cursor or Codex do that. It lets your agent look inside native programs, JavaScript and Electron apps, .NET assemblies and websites, explain how a feature works, show evidence and build a version for your project. The analysis runs on your computer.
 
-This template installs REA and Node.js, the program REA runs on. It asks how you want REA: `cli` (the default) installs the published `rea` command, and `source` downloads REA's code and builds it, for contributing. For `source` it also asks where to put the code.
+This template installs Node.js (the program that runs REA) and REA itself. It asks you how you want REA installed: as the published `rea` command (the default, `cli`), or by downloading REA's code and building it (for contributing, `source`). If you choose `source`, it also asks where to download the code.
 
 ### What it does
 
@@ -45,4 +45,4 @@ This template installs REA and Node.js, the program REA runs on. It asks how you
 
 ### Uninstalling
 
-If `rea-agents setup` connected REA to your agent, run `rea uninstall` first, since Codify doesn't know about that change. For a `source` install, also delete `~/projects/rea` yourself: Codify never deletes a cloned project, and the uninstall stops at it while it's there. `codify uninstall @codify/rea` then asks which global npm packages to remove (`rea-agents`), which Node.js versions to remove or whether to remove nvm, and on Linux which of the packages from step 1 to remove. Removing nvm deletes `~/.nvm` with every Node.js version in it.
+If you used `rea-agents setup` to connect REA to your agent, first run `rea uninstall`, since Codify doesn't know about that change. If you did a `source` install, you also need to delete `~/projects/rea` yourself: Codify never deletes a cloned project, and the uninstall stops at it while it's there. `codify uninstall @codify/rea` then asks which global npm packages to remove (`rea-agents`), which Node.js versions to remove or whether to remove nvm, and on Linux which of the packages from step 1 to remove. Removing nvm deletes `~/.nvm` with every Node.js version in it.

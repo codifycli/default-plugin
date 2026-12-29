@@ -1,0 +1,17 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "buildTool": "Gradle (recommended)",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None",
+    "shellAliases": true
+  },
+  "check": {
+    "all": "java -version && kotlin -version && gradle --version && cd \"$(mktemp -d)\" && echo 'fun main() = println(\"Hello from Kotlin\")' > hello.kt && kotlinc hello.kt -include-runtime -d hello.jar && java -jar hello.jar"
+  },
+  "timeoutMinutes": 60
+}
