@@ -4,7 +4,9 @@
 # - Scheduled runs (main) write to beta and production.
 # - To regenerate on demand: Actions tab -> Completions -> "Run workflow", pick a branch.
 #   Only main can write to production: any other branch writes to beta, whatever channel is picked.
-#   Every run replaces the stored values, so a run is always a full regenerate (of the filtered scripts).
+#   Every run brings the stored values up to date with the sources (of the filtered scripts).
+# - A source that is down keeps its stored values and only warns. The run fails when one failed three runs in a row.
+# - The macOS job only runs when a script asks for it (`export const runner = 'macos'`).
 
 name: Completions
 
@@ -23,6 +25,10 @@ on:
         type: string
         required: false
         default: ''
+      dry_run:
+        description: 'Only fetch, write nothing.'
+        type: boolean
+        default: false
 
 # Runs replace the same rows, so never let two overlap.
 concurrency:
@@ -37,7 +43,16 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       channels: ${{ steps.pick.outputs.channels }}
+      runners: ${{ steps.runners.outputs.runners }}
     steps:
+      - uses: actions/checkout@v4
+      - id: runners
+        run: |
+          runners='{"runner":"linux","os":"ubuntu-latest"}'
+          if grep -rlE --include='*.ts' "^export const runner = 'macos'" $(find src/resources -type d -name completions); then
+            runners="$runners,"'{"runner":"macos","os":"macos-latest"}'
+          fi
+          echo "runners=[$runners]" >> "$GITHUB_OUTPUT"
       - id: pick
         env:
           REQUESTED: ${{ inputs.channel || 'both' }}
@@ -63,11 +78,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: linux
-            os: ubuntu-latest
-          - runner: macos
-            os: macos-latest
+        include: ${{ fromJSON(needs.channels.outputs.runners) }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     steps:
@@ -77,6 +88,12 @@ jobs:
           node-version: '22.x'
           cache: 'npm'
       - run: npm ci
+      # How many runs in a row each source has failed. Caches can't be changed, so every run saves a new one
+      - uses: actions/cache/restore@v4
+        with:
+          path: completion-failures.json
+          key: completion-failures-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: completion-failures-${{ matrix.runner }}-
       - name: Fetch and write completions
         env:
           SUPABASE_URL: https://kdctbvqvqjfquplxhqrm.supabase.co
@@ -85,4 +102,12 @@ jobs:
           RUNNER: ${{ matrix.runner }}
           CHANNELS: ${{ needs.channels.outputs.channels }}
           ONLY: ${{ inputs.only }}
-        run: npx tsx scripts/run-completions.ts --runner "$RUNNER" --channel "$CHANNELS" ${ONLY:+--only "$ONLY"}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+        run: >-
+          npx tsx scripts/run-completions.ts --runner "$RUNNER" --channel "$CHANNELS"
+          --failures completion-failures.json ${ONLY:+--only "$ONLY"} ${DRY_RUN:+--dry-run}
+      - uses: actions/cache/save@v4
+        if: ${{ always() && !inputs.only && !inputs.dry_run && hashFiles('completion-failures.json') != '' }}
+        with:
+          path: completion-failures.json
+          key: completion-failures-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}

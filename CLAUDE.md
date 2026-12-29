@@ -546,30 +546,48 @@ The Codify Editor supports auto-complete for certain resource parameters (e.g. H
    `export const runner = 'macos'` to run it on the macOS job instead.
 7. For GitHub REST API calls use `githubApiHeaders()` from `src/utils/github-api-headers.ts`; unauthenticated calls
    are rate limited on shared runners.
-8. Check it with a dry run (fetches only, writes nothing — safe to run locally):
+8. When the values are few and rarely change (AWS output formats, common PATH folders), export the list itself instead of a
+   function: `export default byPopularity(['a', 'b'])`. Lists several resources use are in `src/utils/completion-lists.ts`.
+9. Fetch with `fetchJson` / `fetchText` / `fetchBytes` from `src/utils/fetch-list.ts` (they fail with the address and
+   status instead of parsing an error page). Shared sources: `github-search.ts`, `mise-versions.ts`, `rpm-packages.ts`,
+   `ai-models.ts` and `os-images.ts` in `src/utils/`.
+10. Values only the user's machine knows (their AWS profiles, kubectl contexts) are a `suggest` hook on the parameter
+    instead of a completion file. `suggestLines(command, query)` (`src/utils/suggest-lines.ts`) covers commands that print
+    one per line.
+11. Check it with a dry run (fetches only, writes nothing — safe to run locally):
 
 ```bash
 npm run completions:dry-run                        # every script for this OS
 npm run completions:dry-run -- --only homebrew     # only files whose path contains "homebrew"
 ```
 
+**What can't have completions.** The dashboard follows `properties` and `items` only, so a field inside an `anyOf` (the
+entries of `mcpServers`) never shows them, and numbers would be saved as text. `src/utils/completion-files.test.ts` fails
+for both, and for fixed values the parameter's pattern rejects. Leave out secrets and what is unique to the user (names,
+emails, ids).
+
 ### How it fits together
 
 ```
-src/resources/**/completions/*.ts   ← per-parameter scripts (return string[] or { mirrorParameter })
+src/resources/**/completions/*.ts   ← per-parameter scripts (a function, a fixed list or { mirrorParameter })
         ↓  discovered at run time (glob + import), no codegen
 scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions in Supabase
         ↑  run by
 .github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs (deploys don't trigger it)
-                                       linux job (default) and macos job (runner = 'macos')
+                                       linux job (default), macos job only when a script sets runner = 'macos'
 ```
+
+- Every fetch is retried (connection errors, 429 and 5xx, after 2, 10 and 30 seconds). A source that is still down keeps
+  its stored values and only warns: the run fails when the same source failed 3 full runs in a row (the counts are kept
+  in the Actions cache), or when writing to Supabase fails. Runs with `only` and dry runs fail on any error.
+- Lists that didn't change aren't written again. Fetched values the parameter doesn't accept are dropped and logged.
 
 - Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
   any other branch only ever write to beta, whatever channel is selected.
 - A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.
 - The workflow needs the `SUPABASE_SERVICE_ROLE_KEY` repository secret.
 - To regenerate on demand: GitHub → Actions → **Completions** → **Run workflow**. Pick the branch, the channel and
-  optionally `only` (e.g. `homebrew`) to rerun a subset. Every run replaces the stored values.
+  optionally `only` (e.g. `homebrew`) to rerun a subset, or tick `dry_run` to only fetch.
 
 ## Key Patterns
 
