@@ -133,3 +133,14 @@ jobs:
           unset JAVA_HOME
           export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname $(command -v node))
           npx tsx scripts/test-virtual-resource.ts "$TYPE" $VERSION
+
+      # mise prints only the last line of a failed source build (Erlang, Perl, Lua): show the build logs
+      - name: Build logs
+        if: failure()
+        run: |
+          for log in ~/.cache/mise/erlang/kerl/builds/*/otp_build_*.log ~/.local/share/mise/installs/*/*/build.log; do
+            [ -f "$log" ] || continue
+            echo "::group::$log"
+            tail -n 80 "$log"
+            echo "::endgroup::"
+          done
