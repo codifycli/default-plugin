@@ -27,8 +27,14 @@ describe('gcc tests', async () => {
   });
 
   it('Can add and remove extra GCC versions', { timeout: 1_800_000 }, async () => {
-    // Arch only packages a few older GCC releases (gcc14, gcc13...), so use the two newest it has there
-    const [first, second] = Utils.isArchBased() ? await archGccVersions() : ['12', '13'];
+    // Arch packages older GCC releases (gcc14, gcc13...) only some of the time, so use the two newest it has there
+    const archMajors = Utils.isArchBased() ? await archGccVersions() : [];
+    if (Utils.isArchBased() && archMajors.length < 2) {
+      await checkMissingArchVersion(archMajors);
+      return;
+    }
+
+    const [first, second] = Utils.isArchBased() ? archMajors : ['12', '13'];
 
     // The GitHub runners come with GCC 13 (and 14 and 15) installed, which would make adding 13 a no-op. Remove it
     // first so the modify step really installs it.
@@ -57,14 +63,30 @@ describe('gcc tests', async () => {
   });
 });
 
-/** Arch only packages a few older GCC releases (gcc14, gcc13...): the two newest it has. */
-async function archGccVersions(): Promise<[string, string]> {
+/** The versioned gcc packages in Arch's repositories (gcc14, gcc13...), newest first. Often there are none. */
+async function archGccVersions(): Promise<string[]> {
   const { data } = await testSpawn("pacman -Ssq '^gcc[0-9]+$'");
-  const majors = data.split('\n').map((l) => l.trim().match(/^gcc(\d+)$/)?.[1]).filter((m): m is string => m !== undefined)
+  return data.split('\n').map((l) => l.trim().match(/^gcc(\d+)$/)?.[1]).filter((m): m is string => m !== undefined)
     .sort((a, b) => Number(b) - Number(a));
-  if (majors.length < 2) {
-    throw new Error(`Expected two versioned gcc packages in the Arch repositories, found: ${majors.join(', ')}`);
-  }
+}
 
-  return [majors[0], majors[1]];
+/**
+ * When Arch has no older GCC to install (only the current release, as after GCC 16 landed), listing the current
+ * release is a no-op and a release it doesn't package fails with a message that says so.
+ */
+async function checkMissingArchVersion(packaged: string[]): Promise<void> {
+  const defaultMajor = (await testSpawn('gcc -dumpversion')).data.trim().split('.')[0];
+  const missing = String(Number(defaultMajor) - 1);
+  expect(packaged).not.toContain(missing);
+
+  await PluginTester.fullTest(pluginPath, [{ type: 'gcc', versions: [defaultMajor] }], {
+    skipUninstall: true,
+    validateApply: async () => {
+      expect(await testSpawn('g++ --version')).toMatchObject({ status: SpawnStatus.SUCCESS });
+    },
+  });
+
+  await expect(PluginTester.install(pluginPath, [{ type: 'gcc', versions: [defaultMajor, missing] }]))
+    .rejects.toThrow(`GCC ${missing} isn't in Arch's repositories`);
+  expect(await testSpawn(`pacman -Q gcc${missing}`)).toMatchObject({ status: SpawnStatus.ERROR });
 }

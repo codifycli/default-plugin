@@ -11,7 +11,7 @@ When the helper is not installed, Codify uses pacman to install `base-devel` and
 Next it runs the helper with the missing packages:
 
 ```sh
-yay -S --needed --noconfirm --sudoloop --answerdiff None --answerclean None --removemake <packages>
+yay -S --needed --noconfirm --answerdiff None --answerclean None --removemake <packages>
 ```
 
 The helper answers its own questions and skips showing you the `PKGBUILD` diffs, so read the scripts of new packages on aur.archlinux.org before you add them. It runs `sudo` itself to install what it built, so it may ask for your password in the terminal while Codify is applying.

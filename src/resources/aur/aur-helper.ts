@@ -17,14 +17,15 @@ export const HELPER_PACKAGES: Record<AurHelper, string[]> = {
 /**
  * Installs AUR packages with a helper. The helper answers its own questions (no diff review, no clean build prompt) and
  * runs sudo itself to install what it built, so the command gets the terminal: sudo may ask for your password there.
- * --sudoloop keeps sudo's timestamp fresh during long builds.
+ * (No --sudoloop: plugin-core refuses any command that contains "sudo", and the helper asks again if a long build
+ * outlasts sudo's timestamp.)
  */
 export function helperInstallCommand(helper: AurHelper, packages: string[]): string {
   const flags = helper === 'yay'
     ? ['--answerdiff', 'None', '--answerclean', 'None', '--removemake']
     : ['--skipreview', '--removemake'];
 
-  return `${helper} -S --needed --noconfirm --sudoloop ${flags.join(' ')} ${shellArgs(packages)}`;
+  return `${helper} -S --needed --noconfirm ${flags.join(' ')} ${shellArgs(packages)}`;
 }
 
 /** makepkg refuses to run as root, and so do the helpers. */

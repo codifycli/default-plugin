@@ -162,7 +162,7 @@ export class GithubCliResource extends Resource<GithubCliConfig> {
   }
 
   async destroy(_plan: DestroyPlan<GithubCliConfig>): Promise<void> {
-    await Utils.uninstallViaPkgMgr('gh');
+    await Utils.uninstallViaPkgMgr('gh', { [PackageManager.PACMAN]: { packageName: 'github-cli' } });
     if (Utils.isLinux()) {
       await getPty().spawn(`rm -f ${shellArgs([APT_SOURCES_PATH, APT_KEY_PATH, RPM_REPO_PATH])}`, { requiresRoot: true });
     }

@@ -3,6 +3,7 @@ import {
   DestroyPlan,
   ExampleConfig,
   FileUtils,
+  PackageManager,
   Resource,
   ResourceSettings,
   Utils,
@@ -28,6 +29,11 @@ const UNSUPPORTED_DISTRO = 'Unsupported Linux distribution. VS Code is installed
 /** Where Microsoft's tarball is unpacked on Arch, with `code` linked into /usr/local/bin (the AUR package's layout). */
 export const ARCH_INSTALL_DIR = '/opt/visual-studio-code';
 const ARCH_CODE_LINK = '/usr/local/bin/code';
+/**
+ * The libraries Microsoft's build loads (the dependencies of the visual-studio-code-bin AUR package). A desktop install
+ * has most of them, a minimal one doesn't, and `code` then fails with "error while loading shared libraries".
+ */
+export const ARCH_RUNTIME_PACKAGES = ['alsa-lib', 'gtk3', 'libsecret', 'libxkbfile', 'nss'];
 const ARCH_DESKTOP_FILE = path.join(os.homedir(), '.local/share/applications/code.desktop');
 
 export function archDesktopEntry(): string {
@@ -266,6 +272,9 @@ export class VscodeResource extends Resource<VscodeConfig> {
     const $ = getPty();
     const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'vscode-'));
     const tarball = path.join(tmpDir, 'vscode.tar.gz');
+
+    // Shared with other apps, so they stay installed when VS Code is removed
+    await Utils.installViaPkgMgr(ARCH_RUNTIME_PACKAGES.join(' '), undefined, PackageManager.PACMAN);
 
     try {
       await downloadFile(DOWNLOAD_URL(isArm ? 'linux-arm64' : 'linux-x64'), tarball);

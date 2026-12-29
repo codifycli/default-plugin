@@ -2,6 +2,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { matchVersionPrefix, newestVersion, parseNodeReleaseList, VersionAlias } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
+import { ensureNodeLibraries } from '../../../utils/node-libraries.js';
 import { FnmConfig } from './fast-node-manager.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { spawnToFile } from '../../../utils/spawn-to-file.js';
@@ -52,6 +53,7 @@ export class FnmNodeVersionsParameter extends VersionsParameter<FnmConfig> {
   }
 
   protected async installVersion(version: string): Promise<void> {
+    await ensureNodeLibraries();
     const $ = getPty();
     await $.spawn(`fnm install ${shellArg(version)}`, { interactive: true });
   }

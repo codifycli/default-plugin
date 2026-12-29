@@ -8,8 +8,11 @@ const pluginPath = path.resolve('./src/index.ts');
 
 // The GitHub Linux runners ship clang, clang-format and clang-tidy outside of the clang packages, which Codify doesn't
 // manage. On Linux also check the package database, so those copies don't hide what Codify installed and removed.
+// (Arch's clang package has clang-format and clang-tidy.)
 const clangFormatPackage = Utils.isLinux()
-  ? "dpkg-query -W -f='${db:Status-Abbrev}' clang-format 2>/dev/null | grep -q '^ii' || rpm -q clang-tools-extra"
+  ? (Utils.isArchBased()
+    ? 'pacman -Q clang'
+    : "dpkg-query -W -f='${db:Status-Abbrev}' clang-format 2>/dev/null | grep -q '^ii' || rpm -q clang-tools-extra")
   : undefined;
 
 describe('llvm tests', async () => {
