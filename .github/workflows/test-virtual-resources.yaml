@@ -108,6 +108,8 @@ jobs:
           # 60 requests an hour. The token only reads public repositories (permissions: contents: read).
           GITHUB_TOKEN: ${{ github.token }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
+          # mise shortens build output; Erlang is built from source when no prebuilt release is found
+          MISE_VERBOSE: ${{ contains(fromJSON('["erlang", "elixir", "gleam"]'), matrix.type) && '1' || '' }}
           TYPE: ${{ matrix.type }}
           VERSION: ${{ matrix.version }}
         run: |
@@ -121,6 +123,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
+          MISE_VERBOSE: ${{ contains(fromJSON('["erlang", "elixir", "gleam"]'), matrix.type) && '1' || '' }}
           TYPE: ${{ matrix.type }}
           VERSION: ${{ matrix.version }}
         run: |

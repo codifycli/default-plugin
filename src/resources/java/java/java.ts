@@ -115,8 +115,8 @@ export class JavaResource extends RuntimeResource<JavaConfig> {
   }
 
   protected override describeWanted(config: Partial<JavaConfig>): string {
-    const version = config.version ?? 'any release';
-    return config.distribution ? `${version} (${config.distribution})` : version;
+    // Without a version, messages only name Java (RuntimeResource.named)
+    return config.distribution ? `${config.version ?? ''} (${config.distribution})`.trim() : config.version ?? 'current';
   }
 
   override async current(config: Partial<JavaConfig>): Promise<null | Partial<JavaConfig>> {
