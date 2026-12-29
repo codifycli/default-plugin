@@ -110,12 +110,12 @@ jobs:
           MISE_GITHUB_TOKEN: ${{ github.token }}
           # mise shortens build output; Erlang is built from source when no prebuilt release is found
           MISE_VERBOSE: ${{ contains(fromJSON('["erlang", "elixir", "gleam"]'), matrix.type) && '1' || '' }}
-          TYPE: ${{ matrix.type }}
-          VERSION: ${{ matrix.version }}
+          RESOURCE_TYPE: ${{ matrix.type }}
+          RESOURCE_VERSION: ${{ matrix.version }}
         run: |
           export SHELL=/bin/bash
           touch ~/.bashrc
-          npx tsx scripts/test-virtual-resource.ts "$TYPE" $VERSION
+          npx tsx scripts/test-virtual-resource.ts "$RESOURCE_TYPE" $RESOURCE_VERSION
 
       - name: Test (macOS, zsh login shell)
         if: runner.os == 'macOS'
@@ -124,15 +124,15 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MISE_GITHUB_TOKEN: ${{ github.token }}
           MISE_VERBOSE: ${{ contains(fromJSON('["erlang", "elixir", "gleam"]'), matrix.type) && '1' || '' }}
-          TYPE: ${{ matrix.type }}
-          VERSION: ${{ matrix.version }}
+          RESOURCE_TYPE: ${{ matrix.type }}
+          RESOURCE_VERSION: ${{ matrix.version }}
         run: |
           sudo chsh -s $(which zsh) $USER
           export SHELL=/bin/zsh
           touch ~/.zshrc
           unset JAVA_HOME
           export PATH=/Users/runner/.local/bin:/opt/homebrew/bin:/opt/homebrew/sbin:/usr/local/bin:/usr/local/sbin:/Users/runner/bin:/usr/bin:/bin:/usr/sbin:/sbin:$(dirname $(command -v node))
-          npx tsx scripts/test-virtual-resource.ts "$TYPE" $VERSION
+          npx tsx scripts/test-virtual-resource.ts "$RESOURCE_TYPE" $RESOURCE_VERSION
 
       # mise prints only the last line of a failed source build (Erlang, Perl, Lua): show the build logs
       - name: Build logs
