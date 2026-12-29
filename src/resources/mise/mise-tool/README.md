@@ -1,12 +1,12 @@
 # mise-tool
 
-[mise](https://mise.jdx.dev) is a version manager for programming languages and developer tools: Node.js, Python, Go, Terraform, and packages from npm, cargo or GitHub releases. You tell it which version of a tool you want, and it installs that version and puts it on your `PATH`.
+[mise](https://mise.jdx.dev) is a version manager for developer tools and programming languages like Node.js, Python, Go, Terraform, and packages from npm, cargo or GitHub releases. You specify the version of a tool you want, and mise installs it and puts it on your `PATH`.
 
-This resource installs one tool with mise and sets the versions you use by default, plus the tool's options when it has some. Part of the [mise group](https://codifycli.com/resources/groups/mise).
+This resource installs a tool using mise, and sets your default versions and options for the tool if it has any. Part of the [mise group](https://codifycli.com/resources/groups/mise).
 
 ## How it works
 
-Codify runs `mise use --global` with every version you list, which installs them and writes the tool to `~/.config/mise/config.toml`. The first version is the one on your `PATH`; the others stay installed for `mise exec` or for projects that ask for them.
+For each version you list, Codify runs `mise use --global`, which installs the version and adds the tool to `~/.config/mise/config.toml`. The first version is placed on your `PATH`. Additional versions remain installed for use with `mise exec` or by projects that require them.
 
 ```json
 [
@@ -16,17 +16,17 @@ Codify runs `mise use --global` with every version you list, which installs them
 ]
 ```
 
-`tool` is a name from the [mise registry](https://mise.jdx.dev/registry.html) (`node`, `python`, `terraform`) or a backend identifier for anything outside it (`npm:prettier`, `cargo:ripgrep`, `github:owner/repo`). Leave the version out of it; versions go in `versions`.
+The name of `tool` is the [mise registry](https://mise.jdx.dev/registry.html) name (`node`, `python`, `terraform`) or a backend identifier (`npm:prettier`, `cargo:ripgrep`, `github:owner/repo`) for tools not in the registry. Do not include a version in `tool`. The version goes in `versions`.
 
-Versions work like they do in mise. A prefix such as `22` means the newest 22.x release, and the config keeps `22`, not the release it picked. `latest` and `lts` are kept current: on each plan Codify asks `mise outdated` whether a newer release is out and installs it if so.
+Version selection works the same as mise. A prefix like `22` selects the newest 22.x release, and the config retains `22` rather than the chosen release. `latest` and `lts` remain current because on each plan Codify runs `mise outdated` to check if a newer release exists, and installs it if so.
 
-`options` are written next to the version, so the config ends up as `"github:BurntSushi/ripgrep" = { version = "latest", bin = "rg" }`. Which options exist depends on the backend and the tool; the [backend docs](https://mise.jdx.dev/dev-tools/backends/) list them. Changing them rewrites the tool's entry with the new options.
+`options` are written next to the version, so the config will look like `"github:BurntSushi/ripgrep" = { version = "latest", bin = "rg" }`. The available options depend on the backend and tool and are listed in the [backend docs](https://mise.jdx.dev/dev-tools/backends/). If you set options, the tool's entry will be rewritten with the new options.
 
-Removing a version from `versions` runs `mise unuse --global tool@version`, which deletes the install unless a project still uses it.
+Removing a version from `versions` executes `mise unuse --global tool@version`, which removes the install if no project is still using it.
 
 ## Destroying
 
-`codify destroy mise-tool` asks which versions to remove, or whether to remove the tool. Removing the tool takes it out of the global config and deletes the installs nothing else uses. mise itself stays.
+When running `codify destroy mise-tool`, you are prompted to choose which versions to remove, or to remove the tool itself. Removing the tool removes it from the global config and deletes the installs that are not used by anything else. It does not remove mise itself.
 
 ## Notes
 

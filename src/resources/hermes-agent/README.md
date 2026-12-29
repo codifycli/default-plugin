@@ -1,12 +1,12 @@
 # hermes-agent
 
-[Hermes Agent](https://hermesagent.com) is an open source AI agent from Nous Research. You chat with it in the terminal, or connect it to Telegram, Discord, Slack and other chat apps. It runs commands, keeps memories between sessions and picks up new skills as it works. It works with most model providers (OpenRouter, Anthropic, Nous Portal, Gemini) and with local models served by Ollama or LM Studio.
+[Hermes Agent](https://hermesagent.com) is an open source AI agent from Nous Research. You talk to it in the terminal, or via Telegram, Discord, Slack and other chat apps. It runs commands, remembers things between sessions, and learns new skills as it goes. It works with most model providers (OpenRouter, Anthropic, Nous Portal, Gemini) and with local models through Ollama or LM Studio.
 
-This resource installs Hermes Agent and manages its settings in `~/.hermes/config.yaml`, its MCP servers and the API keys in `~/.hermes/.env`.
+Installs and manages Hermes Agent, its settings in `~/.hermes/config.yaml`, its MCP servers and the API keys in `~/.hermes/.env`.
 
 ## How it works
 
-Codify runs the official installer (`install.sh`) with `--non-interactive --no-gateway-service`, so the `hermes setup` wizard and the gateway service prompt are skipped. The installer clones Hermes into `~/.hermes/hermes-agent`, puts the `hermes` command in `~/.local/bin` and adds that folder to PATH in your shell startup file. It also writes a commented `~/.hermes/config.yaml`.
+Codify runs the official installer (`install.sh`) with `--non-interactive --no-gateway-service`, which skips the `hermes setup` wizard and the gateway service prompt. The installer clones Hermes into `~/.hermes/hermes-agent`, installs the `hermes` command to `~/.local/bin`, adds that folder to PATH in your shell startup file, and writes a commented `~/.hermes/config.yaml`.
 
 Then:
 
@@ -33,11 +33,11 @@ Then:
 ]
 ```
 
-Run `hermes` in a new terminal to start chatting.
+In a new terminal, run `hermes` to start chatting.
 
 ## Destroying
 
-Codify first removes the config keys, MCP servers and `.env` variables you declared. Then it runs `hermes uninstall --yes`, which stops the gateway, removes the code, the `hermes` command and its PATH line. Your sessions, memories and skills in `~/.hermes` are kept for a later install. Delete that folder by hand to remove them too.
+The destroy command removes the `.env` variables, MCP servers and config keys you declared. Then it runs `hermes uninstall --yes`. That stops the gateway, removes the `hermes` command, its PATH line and the code. It keeps your skills, memories and sessions in `~/.hermes` for a later install. If you want to remove them too, delete that folder by hand.
 
 ## Notes
 

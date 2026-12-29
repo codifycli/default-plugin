@@ -3,7 +3,8 @@
   "name": "minikube",
   "displayName": "A Kubernetes cluster on your computer (minikube)",
   "description": "Run a real Kubernetes cluster on your own computer to learn Kubernetes or test your apps, ready to use with kubectl.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "devops",
   "tags": [
     "kubernetes",

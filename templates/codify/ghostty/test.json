@@ -1,0 +1,6 @@
+{
+  "os": ["linux", "macOS"],
+  "variables": { "theme": "Catppuccin Mocha", "font": "JetBrains Mono (recommended)", "fontSize": 14, "quickTerminal": false, "prompt": "Starship (recommended)" },
+  "check": { "all": "grep -q 'theme = Catppuccin Mocha' \"${XDG_CONFIG_HOME:-$HOME/.config}/ghostty/config\" && starship --version", "macOS": "test -d /Applications/Ghostty.app", "linux": "test -x /snap/bin/ghostty || command -v ghostty" },
+  "timeoutMinutes": 40
+}

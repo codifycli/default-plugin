@@ -1,19 +1,19 @@
 # web-app
 
-[Next.js](https://nextjs.org) and [React](https://react.dev) are the most common ways to build a website in JavaScript. React draws the page from components you write. Next.js is built on React and adds pages, routing and code that runs on a server. Each has an official command that creates a new, empty app with everything wired up: `create-next-app` for Next.js, and `create-vite` for a React app built with [Vite](https://vite.dev).
+[Next.js](https://nextjs.org) and [React](https://react.dev) are the most common ways to build a website in JavaScript. React renders the page from components that you write. Next.js builds on React and adds pages, routing and code that runs on a server. Both have official commands that create a new, empty app with everything wired up: `create-next-app` for Next.js, and `create-vite` for a React app built with [Vite](https://vite.dev).
 
-This resource runs that command for you, without the questions, so a config can start a website from nothing.
+This resource runs the command for you, no questions asked, so a config can start a website from nothing.
 
 ## How it works
 
-Codify runs the generator in the parent folder with `npx`, so Node.js has to be installed first (with [nvm](https://codifycli.com/resources/nvm) or [fnm](https://codifycli.com/resources/fnm)):
+Codify runs the generator with `npx` in the parent folder. Node.js has to be installed first (with [nvm](https://codifycli.com/resources/nvm) or [fnm](https://codifycli.com/resources/fnm)):
 
 - `next`: `create-next-app` with TypeScript, Tailwind CSS, ESLint and the App Router, code in `app/` and the `@/*` import alias. It uses npm.
 - `react`: `create-vite` with the `react-ts` template (React and TypeScript). `npm run build` writes a static site to `dist`.
 
-The packages aren't installed and no Git repository is created. Add a [project-install](https://codifycli.com/resources/project-install) for the same folder to install them, and run `git init` when you want version control.
+It does not install packages and it does not create a Git repository. Add a [project-install](https://codifycli.com/resources/project-install) for the same folder to install packages, and run `git init` when you want version control.
 
-The app is created once, when the folder doesn't exist. After that Codify only checks that the folder is there, so your changes are never touched and a folder you already have is left alone.
+The app is only created if the folder doesn't exist. After that, Codify only checks that the folder exists, so it never touches your changes and leaves an existing folder alone.
 
 ```json
 [
@@ -23,11 +23,11 @@ The app is created once, when the folder doesn't exist. After that Codify only c
 ]
 ```
 
-Then start it with `cd ~/projects/my-website && npm run dev`. Next.js serves on http://localhost:3000 and Vite on http://localhost:5173.
+Start it with `cd ~/projects/my-website && npm run dev`. Next.js serves on http://localhost:3000 and Vite on http://localhost:5173.
 
 ## Destroying
 
-Nothing is deleted: the folder holds your work. Remove it yourself if you don't want it anymore.
+Nothing is deleted. The folder keeps your work. If you no longer want it, you can remove it yourself.
 
 ## Notes
 

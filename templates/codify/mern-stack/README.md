@@ -1,6 +1,6 @@
-MERN is a popular way to build web apps entirely in JavaScript. MongoDB stores the data as JSON-like documents, Express runs the API on the server, React draws the pages in the browser, and Node.js runs the JavaScript outside the browser. Express and React are npm packages that each project installs for itself. Node.js and MongoDB have to be on your computer first.
+MERN is a popular way to build web apps using JavaScript. MongoDB stores the data as JSON-like documents, Express handles the API on the server, React renders the pages in the browser, and Node.js runs the JavaScript outside the browser. The Express and React npm packages are installed in each project. Node.js and MongoDB must be installed on your computer.
 
-Node.js is quick to install. MongoDB takes more work: Homebrew stopped shipping it after a license change, so on a Mac it comes from MongoDB's own Homebrew tap, and on Linux from MongoDB's package repository, which you add along with its signing key. Then it has to be started and kept running. This template does all of that, and can also set up Git and GitHub, a code editor with the MongoDB extension, an AI coding agent, a browser and a few shell aliases.
+Installing Node.js is easy. Installing MongoDB is more involved: since a license change, MongoDB is no longer shipped by Homebrew, so on a Mac it is installed from MongoDB's own Homebrew tap, and on Linux from MongoDB's package repository, which you add along with its signing key. Then you need to start it and keep it running. This template does all of that, and can also set up Git and GitHub, a code editor with the MongoDB extension, an AI coding agent, a browser and a few shell aliases.
 
 ### What it does
 
@@ -36,7 +36,7 @@ brew install mongodb/brew/mongodb-community@8.0
    ```
    Debian is the same with MongoDB's Debian packages. On Fedora, RHEL, Rocky and AlmaLinux the repository goes in `/etc/yum.repos.d/mongodb-org.repo` and `dnf` installs it. MongoDB has no packages for Arch, so the plan warns you there.
 
-   The server has no users or passwords, which is normal for development on your own computer. Your app connects with `mongodb://localhost:27017/<database>`.
+There are no users or passwords on the server. This is normal for development on your own computer. Your app connects using `mongodb://localhost:27017/<database>`.
 
 5. **Installs a code editor** if you picked one. VS Code and Cursor get the MongoDB extension (browse collections and run queries from the editor), ESLint and Prettier, and these settings:
    ```json
@@ -54,8 +54,8 @@ brew install mongodb/brew/mongodb-community@8.0
 
 8. **Adds shell aliases** if you asked for them: `nrd` for `npm run dev`, `nrb` for `npm run build`, `nt` for `npm test`, `mdb` for `mongosh` and `ll` for a detailed file list.
 
-When it's done, run `mongosh` to look around the database, and `npm create vite@latest my-app -- --template react` to start the React side.
+Once that's done, you can run `mongosh` to explore the database, and `npm create vite@latest my-app -- --template react` to set up the React side.
 
 ### Uninstalling
 
-`codify uninstall @codify/mern-stack` stops MongoDB, uninstalls it (with `mongosh` and the database tools on a Mac) and removes the repository Codify added on Linux. Your databases stay on disk: in `/var/lib/mongodb` on Linux and `$(brew --prefix)/var/mongodb` on a Mac. Delete that folder yourself if you want them gone. It also removes Node.js and nvm, and the editor, agent, browser and aliases you picked. Your projects aren't touched.
+Running `codify uninstall @codify/mern-stack` will stop and uninstall MongoDB (including `mongosh` and the database tools on a Mac) and remove the MongoDB repository added by Codify on Linux. The databases are left on disk at `/var/lib/mongodb` on Linux and `$(brew --prefix)/var/mongodb` on a Mac. Remove that folder if you want to delete your databases. It will also uninstall Node.js and nvm as well as remove the editor, agent, browser and aliases you selected. Your projects will not be removed.

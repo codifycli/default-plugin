@@ -3,7 +3,8 @@
   "name": "dotnet",
   "displayName": ".NET developer setup",
   "description": "Get a computer ready to build C# and F# apps with .NET, from the SDK to your editor, without admin rights.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "languages",
   "tags": [
     "dotnet",

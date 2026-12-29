@@ -1,12 +1,12 @@
 # rider
 
-[Rider](https://www.jetbrains.com/rider/) is JetBrains' IDE for .NET and C#. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+[Rider](https://www.jetbrains.com/rider/) is a .NET and C# IDE from JetBrains. It comes with the same code navigation, refactoring, debugger and test runners as other JetBrains IDEs.
 
 This resource installs Rider with the plugins and memory settings you choose.
 
 ## How it works
 
-On macOS, Rider is installed with the `rider` Homebrew cask. On Linux, it's installed with `snap install rider --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/rider`, links `rider` into `/usr/local/bin` and adds a launcher entry.
+Rider is installed on macOS via the `rider` Homebrew cask. On Linux, Rider is installed via `snap install rider --classic` (Codify installs `snapd` first, if needed). On Arch, where snapd is not available in the official repositories, Codify instead downloads JetBrains' Linux tarball, verifies its SHA-256, extracts it to `/opt/jetbrains/rider`, creates a `rider` symlink in `/usr/local/bin` and a launcher entry.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, Rider is installed with the `rider` Homebrew cask. On Linux, it's inst
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+The IDE is uninstalled and Codify's memory settings are removed when the resource is destroyed.
 
 ## Notes
 

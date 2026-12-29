@@ -1,12 +1,12 @@
 # intellij-idea
 
-[IntelliJ IDEA](https://www.jetbrains.com/idea/) is JetBrains' IDE for Java, Kotlin and other JVM languages. Like the other JetBrains IDEs, it comes with code navigation, refactoring, a debugger and test runners built in.
+[IntelliJ IDEA](https://www.jetbrains.com/idea/) is JetBrains' IDE for Java, Kotlin and other JVM languages. It has code navigation, refactoring, a debugger and test runners built in, like the other JetBrains IDEs.
 
-This resource installs IntelliJ IDEA with the plugins and memory settings you choose.
+Installs IntelliJ IDEA with the plugins and memory settings you choose.
 
 ## How it works
 
-On macOS, IntelliJ IDEA is installed with the `intellij-idea` Homebrew cask. On Linux, it's installed with `snap install intellij-idea-community --classic` (Codify installs `snapd` first if needed). On Arch, where snapd isn't in the official repositories, Codify downloads JetBrains' Linux tarball instead, checks its SHA-256, unpacks it into `/opt/jetbrains/intellij-idea-community`, links `intellij-idea-community` into `/usr/local/bin` and adds a launcher entry. It installs the current IntelliJ IDEA release there, since JetBrains folded the Community edition into it after 2025.3.
+Codify uses the `intellij-idea` Homebrew cask on macOS and `snap install intellij-idea-community --classic` on Linux (installing `snapd` first if needed). On Arch, which doesn't package snapd in its official repositories, Codify downloads JetBrains' Linux tarball, verifies its SHA-256, unpacks it into `/opt/jetbrains/intellij-idea-community`, links `intellij-idea-community` into `/usr/local/bin` and adds a launcher entry. This installs the current IntelliJ IDEA release, as JetBrains folded the Community edition into it after 2025.3.
 
 - `plugins` are installed from the [JetBrains Marketplace](https://plugins.jetbrains.com) by ID. Find a plugin's ID on its Marketplace page under Additional Information. Removing a plugin from the list uninstalls it on the next apply.
 - `jvmMaxHeapSize` and `jvmMinHeapSize` set `-Xmx` and `-Xms` in the IDE's `.vmoptions` file. Raise the maximum for large projects.
@@ -23,7 +23,7 @@ On macOS, IntelliJ IDEA is installed with the `intellij-idea` Homebrew cask. On 
 ]
 ```
 
-Destroying the resource uninstalls the IDE and removes the memory settings Codify wrote.
+The resource will uninstall the IDE and remove the memory settings written by Codify.
 
 ## Notes
 

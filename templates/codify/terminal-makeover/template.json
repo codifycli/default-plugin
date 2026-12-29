@@ -3,7 +3,8 @@
   "name": "terminal-makeover",
   "displayName": "Terminal makeover",
   "description": "Make your terminal nicer to use: a helpful prompt, long shared history, forgiving tab completion and per project settings.",
-  "version": "1.0.0",
+  "version": "1.0.1",
+  "changelog": "Clearer long description.",
   "category": "editors-terminal",
   "tags": [
     "oh-my-zsh",

@@ -3,7 +3,8 @@
   "name": "react-essentials",
   "displayName": "React essentials",
   "description": "Start building React web apps, or pick up an existing React project and run it locally.",
-  "version": "1.8.0",
+  "version": "1.8.1",
+  "changelog": "Clearer long description.",
   "category": "web-development",
   "documentId": "42162719-99cf-4d99-88d4-2b3b1ae14957"
 }
