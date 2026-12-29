@@ -14,12 +14,18 @@
  *     `<resource-type>.<jsonpath>.ts`, with `[x]` standing for the `[*]` array wildcard.
  *   - The default export is either an async function returning string[] (a fetch completion),
  *     or byPopularity(values) from src/utils/completions.ts when the values are listed most used first,
- *     or `{ mirrorParameter: '$.other' }` (a mirror completion, served client side).
+ *     or byPopularity([...]) itself for a fixed list, or `{ mirrorParameter: '$.other' }` (a mirror completion, served
+ *     client side).
  *   - Version parameters that declare `versions` (plugin-core) get their keywords (current, latest, lts) added here,
  *     from the resource's settings, so the scripts only return releases. A version parameter without a script gets a
  *     completion with only its keywords.
+ *   - Values that break the parameter's own pattern are dropped: picking one would only fail validation.
  *   - An optional `export const runner = 'macos'` runs the script on the macOS job instead of
  *     the Linux one, for completions that need a macOS only CLI (xcrun, xcodes, ...).
+ *
+ * Sources fail all the time, so requests are retried (src/utils/retrying-fetch.ts) and a parameter whose source is
+ * down keeps its stored values. That is a warning: the run only fails when a source failed MAX_FAILED_RUNS full runs in
+ * a row (counted in the --failures file, which the workflow keeps between runs), when a script or a write is broken.
  */
 import 'dotenv/config';
 
@@ -33,7 +39,9 @@ import * as url from 'node:url';
 import { ParsedParameterSetting, ParsedResourceSettings } from '@codifycli/plugin-core';
 
 import { createResources } from '../src/plugin-resources.js';
+import { invalidSuggestions, JsonSchemaNode, resourceJsonSchema, schemaAtPath } from '../src/utils/completion-schema.js';
 import type { RankedCompletions } from '../src/utils/completions.js';
+import { retryingFetch } from '../src/utils/retrying-fetch.js';
 
 const RUNNERS = ['linux', 'macos'] as const;
 type Runner = typeof RUNNERS[number];
@@ -41,7 +49,12 @@ type Runner = typeof RUNNERS[number];
 const CHANNELS = ['beta', 'production'] as const;
 type Channel = typeof CHANNELS[number];
 
-const BATCH_SIZE = 1000;
+// Rows per insert. A write that fails (Supabase stops statements after 8 seconds, and an insert that has to flush the
+// search index can take longer) starts over with smaller batches
+const BATCH_SIZES = [1000, 500, 200];
+const WRITE_RETRY_DELAY_MS = 10_000;
+const READ_PAGE_SIZE = 1000;
+const MAX_FAILED_RUNS = 3;
 const FETCH_CONCURRENCY = 8;
 const FETCH_TIMEOUT_MS = 10 * 60 * 1000;
 
@@ -55,6 +68,7 @@ interface CompletionModule {
   kind: 'fetch' | 'mirror';
   fetch?: () => Promise<string[] | RankedCompletions>;
   mirrorParameter?: string;
+  schema?: JsonSchemaNode;
 }
 
 type FetchResult =
@@ -70,6 +84,7 @@ const { values: args } = parseArgs({
     runner: { type: 'string' },
     channel: { type: 'string' },
     only: { type: 'string' },
+    failures: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
   },
 });
@@ -104,6 +119,7 @@ async function loadModules(): Promise<CompletionModule[]> {
 
   const modules: CompletionModule[] = [];
   const keywords = versionKeywords();
+  const schemas = new Map(createResources().map((r) => [r.getSettings().id, resourceJsonSchema(r)]));
   for (const file of files) {
     const filename = path.basename(file, '.ts');
     const dotIndex = filename.indexOf('.');
@@ -123,17 +139,19 @@ async function loadModules(): Promise<CompletionModule[]> {
       throw new Error(`${file}: export const runner must be one of ${RUNNERS.join(', ')}, got "${mod.runner}"`);
     }
 
-    if (typeof mod.default === 'function') {
+    if (typeof mod.default === 'function' || Array.isArray(mod.default?.ranked)) {
+      const load = typeof mod.default === 'function' ? mod.default : async () => mod.default;
+      const schema = schemaAtPath(schemas.get(resourceType) ?? {}, parameterPath) ?? undefined;
       const extra = keywords.get(`${resourceType} ${parameterPath}`) ?? [];
       keywords.delete(`${resourceType} ${parameterPath}`);
-      const fetch = extra.length === 0 ? mod.default : withKeywords(mod.default, extra);
-      modules.push({ file, resourceType, parameterPath, runner: moduleRunner, kind: 'fetch', fetch });
+      const fetch = extra.length === 0 ? load : withKeywords(load, extra);
+      modules.push({ file, resourceType, parameterPath, runner: moduleRunner, kind: 'fetch', fetch, schema });
     } else if (typeof mod.default?.mirrorParameter === 'string') {
       modules.push({
         file, resourceType, parameterPath, runner: moduleRunner, kind: 'mirror', mirrorParameter: mod.default.mirrorParameter,
       });
     } else {
-      throw new Error(`${file}: default export must be an async function or { mirrorParameter: '$.<param>' }`);
+      throw new Error(`${file}: default export must be an async function, byPopularity([...]) or { mirrorParameter: '$.<param>' }`);
     }
   }
 
@@ -203,7 +221,14 @@ async function fetchModule(module: CompletionModule): Promise<FetchResult> {
     }
 
     // Set keeps the first occurrence, so the popularity order survives de-duplication.
-    const values = [...new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0))];
+    let values = [...new Set(raw.filter((v): v is string => typeof v === 'string' && v.length > 0))];
+    if (module.schema) {
+      const invalid = new Set(invalidSuggestions(module.schema, values));
+      if (invalid.size > 0) {
+        console.log(`  - ${label(module)}: dropped ${invalid.size} the parameter doesn't accept (${[...invalid].slice(0, 5).join(', ')})`);
+        values = values.filter((v) => !invalid.has(v));
+      }
+    }
 
     // An empty list almost always means the upstream source broke (changed markup, rate limit, ...).
     // Keep the existing completions instead of wiping them.
@@ -276,20 +301,114 @@ async function getResourceId(
   return id;
 }
 
+interface CompletionRow {
+  mirror_parameter_path: string | null;
+  popularity: number | null;
+  value: string | null;
+}
+
+type WriteOutcome = 'skipped' | 'unchanged' | 'written';
+
 async function writeResult(
   supabase: SupabaseClient,
   result: FetchResult & { ok: true },
   channel: Channel,
   cache: Map<string, string | null>,
-): Promise<'written' | 'skipped'> {
+): Promise<WriteOutcome> {
   const { module } = result;
-  const resourceId = await getResourceId(supabase, module.resourceType, channel === 'beta', cache);
 
-  // Happens for resources on main that haven't been released to this channel yet.
-  if (!resourceId) {
-    return 'skipped';
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const resourceId = await getResourceId(supabase, module.resourceType, channel === 'beta', cache);
+
+      // Happens for resources on main that haven't been released to this channel yet.
+      if (!resourceId) {
+        return 'skipped';
+      }
+
+      const rows: CompletionRow[] = module.kind === 'mirror'
+        ? [{ value: null, popularity: null, mirror_parameter_path: module.mirrorParameter! }]
+        // 1 = most used. Unranked lists leave it null.
+        : result.values!.map((value, idx) => ({
+          value, popularity: result.ranked ? idx + 1 : null, mirror_parameter_path: null,
+        }));
+
+      // Most lists are the same as yesterday. Rewriting all of them every night is what made the writes time out
+      if (attempt === 0 && await isStored(supabase, module, resourceId, rows)) {
+        return 'unchanged';
+      }
+
+      await replaceRows(supabase, module, resourceId, rows, BATCH_SIZES[attempt]);
+      return 'written';
+    } catch (error) {
+      if (attempt === BATCH_SIZES.length - 1) {
+        throw error;
+      }
+
+      console.log(`  - ${label(module)}: ${error instanceof Error ? error.message : error}. Trying again`);
+      await new Promise((resolve) => { setTimeout(resolve, WRITE_RETRY_DELAY_MS * (attempt + 1)); });
+    }
+  }
+}
+
+function rowKey(row: CompletionRow): string {
+  return JSON.stringify([row.value, row.popularity, row.mirror_parameter_path]);
+}
+
+/** Whether the table already holds exactly these rows for the parameter. */
+async function isStored(
+  supabase: SupabaseClient,
+  module: CompletionModule,
+  resourceId: string,
+  rows: CompletionRow[],
+): Promise<boolean> {
+  const { count, error: countError } = await supabase
+    .from('resource_parameter_completions')
+    .select('value', { count: 'exact', head: true })
+    .eq('resource_type', module.resourceType)
+    .eq('resource_id', resourceId)
+    .eq('parameter_path', module.parameterPath);
+
+  if (countError) {
+    throw new Error(`Counting the stored completions failed: ${countError.message}`);
   }
 
+  if (count !== rows.length) {
+    return false;
+  }
+
+  const wanted = new Set(rows.map((row) => rowKey(row)));
+  for (let from = 0; from < rows.length; from += READ_PAGE_SIZE) {
+    const { data, error } = await supabase
+      .from('resource_parameter_completions')
+      .select('value, popularity, mirror_parameter_path')
+      .eq('resource_type', module.resourceType)
+      .eq('resource_id', resourceId)
+      .eq('parameter_path', module.parameterPath)
+      .order('popularity')
+      .order('value')
+      .range(from, from + READ_PAGE_SIZE - 1);
+
+    if (error) {
+      throw new Error(`Reading the stored completions failed: ${error.message}`);
+    }
+
+    // Deleting what was found also catches a value that is stored twice
+    if (data.length === 0 || !data.every((row) => wanted.delete(rowKey(row as CompletionRow)))) {
+      return false;
+    }
+  }
+
+  return wanted.size === 0;
+}
+
+async function replaceRows(
+  supabase: SupabaseClient,
+  module: CompletionModule,
+  resourceId: string,
+  rows: CompletionRow[],
+  batchSize: number,
+): Promise<void> {
   const { error: deleteError } = await supabase
     .from('resource_parameter_completions')
     .delete()
@@ -301,43 +420,41 @@ async function writeResult(
     throw new Error(`Deleting old completions failed: ${deleteError.message}`);
   }
 
-  if (module.kind === 'mirror') {
+  for (let i = 0; i < rows.length; i += batchSize) {
     const { error } = await supabase
       .from('resource_parameter_completions')
-      .insert({
+      .insert(rows.slice(i, i + batchSize).map((row) => ({
         resource_type: module.resourceType,
         resource_id: resourceId,
         parameter_path: module.parameterPath,
-        mirror_parameter_path: module.mirrorParameter,
-      });
+        ...row,
+      })));
 
     if (error) {
-      throw new Error(`Inserting mirror row failed: ${error.message}`);
-    }
-
-    return 'written';
-  }
-
-  const rows = result.values!.map((value, idx) => ({
-    resource_type: module.resourceType,
-    resource_id: resourceId,
-    parameter_path: module.parameterPath,
-    value,
-    // 1 = most used. Unranked lists leave it null.
-    popularity: result.ranked ? idx + 1 : null,
-  }));
-
-  for (let i = 0; i < rows.length; i += BATCH_SIZE) {
-    const { error } = await supabase
-      .from('resource_parameter_completions')
-      .insert(rows.slice(i, i + BATCH_SIZE));
-
-    if (error) {
-      throw new Error(`Inserting rows ${i}-${i + BATCH_SIZE} failed: ${error.message}`);
+      throw new Error(`Inserting rows ${i}-${i + batchSize} failed: ${error.message}`);
     }
   }
+}
 
-  return 'written';
+// ---------------------------------------------------------------------------
+// Failure streaks
+// ---------------------------------------------------------------------------
+
+/** How many runs in a row each source has failed, read from and saved to the --failures file. */
+function updateFailureStreaks(failed: CompletionModule[]): Map<string, number> {
+  const file = args.failures;
+  let previous: Record<string, number> = {};
+  if (file && fs.existsSync(file)) {
+    previous = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, number>;
+  }
+
+  const streaks = new Map(failed.map((module) => [label(module), (previous[label(module)] ?? 0) + 1]));
+  // A run of some of the scripts says nothing about the others
+  if (file && !args.only) {
+    fs.writeFileSync(file, JSON.stringify(Object.fromEntries(streaks), null, 2));
+  }
+
+  return streaks;
 }
 
 // ---------------------------------------------------------------------------
@@ -354,6 +471,9 @@ function fail(message: string): never {
 }
 
 const summary: string[] = [];
+
+const plainFetch = globalThis.fetch;
+globalThis.fetch = retryingFetch(plainFetch);
 
 const allModules = await loadModules();
 const modules = allModules
@@ -388,7 +508,11 @@ if (!dryRun) {
     fail('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set to write completions');
   }
 
-  const supabase = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false } });
+  const supabase = createClient(supabaseUrl, serviceKey, {
+    auth: { persistSession: false },
+    // Writes have their own retries, which start over from the delete: repeating one insert could store it twice
+    global: { fetch: plainFetch },
+  });
   const cache = new Map<string, string | null>();
 
   for (const channel of channels) {
@@ -404,7 +528,7 @@ if (!dryRun) {
 
       try {
         const outcome = await writeResult(supabase, result, channel, cache);
-        status[channel] = outcome === 'written' ? '✓' : 'not released';
+        status[channel] = { skipped: 'not released', unchanged: 'unchanged', written: '✓' }[outcome];
         if (outcome === 'skipped') {
           console.log(`  - ${label(result.module)}: resource not in the ${channel} registry, skipped`);
         }
@@ -439,5 +563,20 @@ console.log(
   (dryRun ? '' : `, ${writeFailures} write failure(s)`),
 );
 
-// Fail the job so a broken source is noticed, after writing everything that did work.
-process.exit(fetchFailures.length > 0 || writeFailures > 0 ? 1 : 0);
+const streaks = updateFailureStreaks(fetchFailures.map((r) => r.module));
+let brokenSources = 0;
+for (const result of results) {
+  if (result.ok) continue;
+
+  const runs = streaks.get(label(result.module))!;
+  const broken = runs >= MAX_FAILED_RUNS;
+  if (broken) brokenSources++;
+  if (process.env.GITHUB_ACTIONS) {
+    const since = runs > 1 ? ` (${runs} runs in a row)` : '';
+    console.log(`::${broken ? 'error' : 'warning'}::${label(result.module)}: ${result.error.replaceAll('\n', ' ').slice(0, 300)}${since}`);
+  }
+}
+
+// A source that is down for a day keeps its stored values and only warns. By hand (--dry-run, --only) every failure counts
+const strict = dryRun || Boolean(args.only) || !args.failures;
+process.exit(writeFailures > 0 || brokenSources > 0 || (strict && fetchFailures.length > 0) ? 1 : 0);
