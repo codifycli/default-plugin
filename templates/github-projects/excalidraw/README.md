@@ -23,7 +23,7 @@ Running it from source is quick once the versions line up. The repository wants 
    ```
 6. **Installs a code editor and an AI coding agent** if you picked them: VS Code, Cursor or WebStorm, and Claude Code or Codex. The repository's `AGENTS.md` and `CLAUDE.md` explain its layout and commands to the agents.
 
-Afterwards, `pnpm start` in the project folder starts the excalidraw.com app at http://localhost:3000. The editor lives in `packages/excalidraw` and the app around it in `excalidraw-app`, and saving a file in either reloads the page. Drawings are saved in your browser, so they survive a restart of the dev server. `pnpm test` runs the test suite.
+Afterwards, `pnpm start` in the project folder starts the excalidraw.com app at http://localhost:3001 and opens it in your browser (the port comes from the repository's `.env.development`). The editor lives in `packages/excalidraw` and the app around it in `excalidraw-app`, and saving a file in either reloads the page. Drawings are saved in your browser, so they survive a restart of the dev server. `pnpm test` runs the test suite.
 
 ### Uninstalling
 

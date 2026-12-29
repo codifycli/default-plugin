@@ -1,7 +1,7 @@
 // ### Excalidraw local development
 //
 // Clones github.com/excalidraw/excalidraw, installs Node.js 22.13 or newer and pnpm 11, and installs the workspace's
-// dependencies, so `pnpm start` runs the excalidraw.com app on http://localhost:3000 with hot reload.
+// dependencies, so `pnpm start` runs the excalidraw.com app on http://localhost:3001 (the port in its .env.development) with hot reload.
 [
   // ### Questions
   {
@@ -86,7 +86,7 @@
     "name": "excalidraw-ready",
     "level": "success",
     "title": "Grab a pen, the whiteboard is up",
-    "message": "Cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart the app:\n  `cd ${{ projectDirectory }} && pnpm start`\nThen open http://localhost:3000. Edits under `packages/excalidraw` and `excalidraw-app` reload the page as you save. `pnpm test` runs the tests.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet."
+    "message": "Cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart the app:\n  `cd ${{ projectDirectory }} && pnpm start`\nThen open http://localhost:3001. Edits under `packages/excalidraw` and `excalidraw-app` reload the page as you save. `pnpm test` runs the tests.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet."
   },
   {
     "type": "notice",
