@@ -6,13 +6,10 @@ import { shellArg } from '../../../utils/shell-escape.js';
 /**
  * uv tool list output example:
  *   ruff v0.4.4
- *       - ruff
+ *   - ruff
  *   black v24.4.2
- *       - black
- *       - blackd
- *
- * We extract the tool names from lines that do NOT start with whitespace (the
- * header lines), taking everything before the first space.
+ *   - black
+ *   - blackd
  */
 export class UvToolsParameter extends ArrayStatefulParameter<UvConfig, string> {
   override async refresh(desired: string[] | null): Promise<string[] | null> {
@@ -37,11 +34,13 @@ export class UvToolsParameter extends ArrayStatefulParameter<UvConfig, string> {
   }
 }
 
-/** Extract tool names from the header lines of `uv tool list` output */
-function parseInstalledTools(output: string): string[] {
+/**
+ * Tool names from the header lines (`<name> v<version>`) of `uv tool list`. The other lines are the commands of each tool
+ * and messages, ex: "No tools installed" or "warning: ..."
+ */
+export function parseInstalledTools(output: string): string[] {
   return output
     .split('\n')
-    .filter((line) => line.length > 0 && !/^\s/.test(line))
-    .map((line) => line.split(' ')[0].trim())
-    .filter(Boolean);
+    .map((line) => line.match(/^([\w.-]+) v\d/)?.[1])
+    .filter((name) => name !== undefined);
 }
