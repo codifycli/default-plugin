@@ -20,6 +20,11 @@ on:
         required: false
         default: 'windows-latest'
 
+# Running the same tests again on the same branch cancels the older run, so stale runs don't hold runners (macOS runners are scarce). Scheduled runs never cancel one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.tests }}
+  cancel-in-progress: ${{ github.event_name == 'workflow_dispatch' }}
+
 jobs:
   build-and-test:
     runs-on: ${{ inputs.runner || 'windows-latest' }}
