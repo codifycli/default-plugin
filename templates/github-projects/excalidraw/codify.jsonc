@@ -1,0 +1,107 @@
+// ### Excalidraw local development
+//
+// Clones github.com/excalidraw/excalidraw, installs Node.js 22.13 or newer and pnpm 11, and installs the workspace's
+// dependencies, so `pnpm start` runs the excalidraw.com app on http://localhost:3000 with hot reload.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should Excalidraw be cloned?",
+    "default": "~/projects/excalidraw"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. WebStorm is JetBrains' IDE for TypeScript and React.",
+    "options": ["VS Code", "Cursor", "WebStorm", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Excalidraw keeps instructions for coding agents in AGENTS.md and CLAUDE.md, which these read.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### Node.js and pnpm
+  // Excalidraw's package.json asks for Node.js 22.13 or newer. A Node.js you already have that fits is kept.
+  {
+    "type": "nvm",
+    "nodeVersions": ["current", ">=22.13"],
+    "global": "current"
+  },
+  // The repository pins pnpm 11 in its packageManager field (engines.pnpm >= 11). pnpm 11 switches itself to the
+  // exact release the project names.
+  {
+    "type": "pnpm",
+    "version": "11",
+    "dependsOn": ["nvm"]
+  },
+
+  // ### Clone and install
+  {
+    "type": "git-repository",
+    "name": "excalidraw",
+    "repository": "https://github.com/excalidraw/excalidraw.git",
+    "directory": "${{ projectDirectory }}"
+  },
+  {
+    "type": "project-install",
+    "directory": "${{ projectDirectory }}",
+    "packageManagers": ["pnpm"],
+    "frozenLockfile": true,
+    "dependsOn": ["nvm", "pnpm", "git-repository.excalidraw"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "webstorm", "when": { "editor": "WebStorm" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "excalidraw-ready",
+    "level": "success",
+    "title": "Grab a pen, the whiteboard is up",
+    "message": "Cloned to `${{ projectDirectory }}` with its dependencies installed.\n\nStart the app:\n  `cd ${{ projectDirectory }} && pnpm start`\nThen open http://localhost:3000. Edits under `packages/excalidraw` and `excalidraw-app` reload the page as you save. `pnpm test` runs the tests.\n\nOpen a new terminal first if `node` or `pnpm` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
