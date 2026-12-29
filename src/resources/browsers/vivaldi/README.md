@@ -2,7 +2,7 @@
 
 [Vivaldi](https://vivaldi.com) is a web browser built on Chromium, made by a team that includes the founders of Opera. It is known for how much of it you can rearrange: tab stacks and tiling, side panels, keyboard shortcuts and mouse gestures. It also has a mail client, calendar and feed reader built in.
 
-This resource installs Vivaldi on macOS and Linux.
+This resource installs Vivaldi on macOS, Windows and Linux.
 
 ## How it works
 
@@ -16,6 +16,8 @@ On Linux:
 
 Codify checks for the `vivaldi-stable` and `vivaldi` commands on Linux, and `Vivaldi.app` in `/Applications` or `~/Applications` on macOS.
 
+On Windows, Codify installs it with winget (`Vivaldi.Vivaldi`) and looks for `Vivaldi\Application\vivaldi.exe` in `%LOCALAPPDATA%` or `Program Files`.
+
 ```json
 { "type": "vivaldi" }
 ```
@@ -26,6 +28,9 @@ On macOS, Codify uninstalls the cask, or deletes `Vivaldi.app` when you installe
 
 On Linux, the package is removed, and on Debian and Fedora, Vivaldi's repository and key too. `~/.config/vivaldi` stays.
 
+On Windows, Codify runs `winget uninstall Vivaldi.Vivaldi`. Your profile in `%LOCALAPPDATA%\Vivaldi\User Data` stays.
+
 ## Notes
 
+- On Windows with WSL, a resource without a target that also runs on Linux goes to WSL. Add `"target": "windows"` to install Vivaldi on Windows itself.
 - Installing on Linux needs sudo.

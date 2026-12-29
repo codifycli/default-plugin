@@ -16,7 +16,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
-import { findCursorApps } from './cursor-paths.js';
+import { CURSOR_WINGET_ID, cursorWindowsCliCandidates, cursorWindowsInstallDir, findCursorApps, pathExists } from './cursor-paths.js';
+import { windowsFolders } from '../../utils/windows-paths.js';
 import { ExtensionsParameter } from './extensions-parameter.js';
 import { McpServersParameter } from './mcp-servers-parameter.js';
 import { SettingsParameter } from './settings-parameter.js';
@@ -38,7 +39,7 @@ export type McpServers = Record<string, McpServer>;
 const schema = z.object({
   directory: z
     .string()
-    .describe('Directory to install Cursor into. Defaults to /Applications on macOS and ~/.local/bin on Linux.')
+    .describe('Directory to install Cursor into. Defaults to /Applications on macOS and ~/.local/bin on Linux (AppImage installs). Not used on Windows.')
     .optional(),
   extensions: z
     .array(z.string())
@@ -100,12 +101,14 @@ export class CursorResource extends Resource<CursorConfig> {
       id: 'cursor',
       description: 'Installs Cursor, the AI code editor based on VS Code, and manages its extensions, settings.json and MCP servers.',
       requires: { macOS: ['homebrew'] },
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         directory: {
           type: 'directory',
-          default: Utils.isMacOS() ? '/Applications' : CURSOR_LOCAL_BIN,
+          default: Utils.isMacOS()
+            ? '/Applications'
+            : (Utils.isWindows() ? cursorWindowsInstallDir(windowsFolders().localAppData) : CURSOR_LOCAL_BIN),
         },
         extensions: { stateful: new ExtensionsParameter(), order: 1 },
         settings: { stateful: new SettingsParameter(), order: 2 },
@@ -135,6 +138,8 @@ export class CursorResource extends Resource<CursorConfig> {
       await this.installMacOS();
     } else if (Utils.isLinux()) {
       await this.installLinux(plan);
+    } else if (Utils.isWindows()) {
+      await Utils.installViaPkgMgr(CURSOR_WINGET_ID, undefined, PackageManager.WINGET);
     } else {
       throw new Error('Unsupported operating system');
     }
@@ -159,6 +164,8 @@ export class CursorResource extends Resource<CursorConfig> {
         await $.spawnSafe(`rm -f ${shellArg(path.join(directory, 'cursor'))}`);
         await FileUtils.removeLineFromShellRc(CURSOR_LOCAL_BIN_EXPORT);
       }
+    } else if (Utils.isWindows()) {
+      await Utils.uninstallViaPkgMgr(CURSOR_WINGET_ID, undefined, PackageManager.WINGET);
     }
   }
 
@@ -171,6 +178,17 @@ export class CursorResource extends Resource<CursorConfig> {
     if (Utils.isLinux()) {
       const $ = getPty();
       const result = await $.spawnSafe('which cursor');
+      return result.status === SpawnStatus.SUCCESS;
+    }
+
+    if (Utils.isWindows()) {
+      for (const candidate of cursorWindowsCliCandidates(windowsFolders().localAppData)) {
+        if (await pathExists(candidate)) return true;
+      }
+
+      // Installed somewhere else: its cursor.cmd is on the Path
+      const $ = getPty();
+      const result = await $.spawnSafe('Get-Command cursor.cmd -ErrorAction Stop | Out-Null');
       return result.status === SpawnStatus.SUCCESS;
     }
 

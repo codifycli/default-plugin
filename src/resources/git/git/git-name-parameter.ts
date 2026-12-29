@@ -1,7 +1,8 @@
 import { getPty, StatefulParameter, SpawnStatus } from '@codifycli/plugin-core';
 
-import { shellArg } from '../../../utils/shell-escape.js';
+import { commandArg } from '../../../utils/windows-paths.js';
 import { GitConfig } from './git-resource.js';
+import { gitSpawnOptions } from './git-windows.js';
 
 export class GitNameParameter extends StatefulParameter<GitConfig, string> {
 
@@ -14,16 +15,16 @@ export class GitNameParameter extends StatefulParameter<GitConfig, string> {
 
   async add(valueToAdd: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`git config --global user.name ${shellArg(valueToAdd)}`)
+    await $.spawn(`git config --global user.name ${commandArg(valueToAdd)}`, gitSpawnOptions())
   }
 
   async modify(newValue: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`git config --global user.name ${shellArg(newValue)}`)
+    await $.spawn(`git config --global user.name ${commandArg(newValue)}`, gitSpawnOptions())
   }
 
   async remove(): Promise<void> {
     const $ = getPty();
-    await $.spawn('git config --global --unset user.name')
+    await $.spawn('git config --global --unset user.name', gitSpawnOptions())
   }
 }

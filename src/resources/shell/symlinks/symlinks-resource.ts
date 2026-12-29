@@ -13,6 +13,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { untildify } from '../../../utils/untildify.js';
+import { createSymlink } from '../../../utils/symlink.js';
 
 interface SymlinkEntry {
   path: string;
@@ -65,7 +66,7 @@ export class SymlinksResource extends Resource<SymlinksConfig> {
   getSettings(): ResourceSettings<SymlinksConfig> {
     return {
       id: 'symlinks',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         symlinks: { canModify: true, key: 'path', primary: true },
@@ -165,7 +166,7 @@ export class SymlinksResource extends Resource<SymlinksConfig> {
         await fs.unlink(resolvedPath);
       }
 
-      await fs.symlink(resolvedTarget, resolvedPath);
+      await createSymlink(resolvedTarget, resolvedPath);
     }
   }
 

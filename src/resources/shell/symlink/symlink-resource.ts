@@ -12,6 +12,8 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 
+import { createSymlink } from '../../../utils/symlink.js';
+
 export const schema = z.object({
   path: z.string().describe('Where to create the link.'),
   source: z.string().describe('File or directory the link points to (ln -s calls it the target). Called target before Codify supported Windows: the CLI still reads target here and asks you to rename it.'),
@@ -49,7 +51,7 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
   getSettings(): ResourceSettings<SymlinkConfig> {
     return {
       id: 'symlink',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         path: { type: 'file' },
@@ -104,7 +106,7 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
     const parentDir = path.dirname(linkPath);
     await fs.mkdir(parentDir, { recursive: true });
 
-    await fs.symlink(source, linkPath);
+    await createSymlink(source, linkPath);
   }
 
   override async modify(pc: ParameterChange<SymlinkConfig>, plan: ModifyPlan<SymlinkConfig>): Promise<void> {
@@ -115,7 +117,7 @@ export class SymlinkResource extends Resource<SymlinkConfig> {
     const { path: linkPath } = plan.currentConfig;
 
     await fs.unlink(linkPath);
-    await fs.symlink(plan.desiredConfig.source, linkPath);
+    await createSymlink(plan.desiredConfig.source, linkPath);
   }
 
   override async destroy(plan: DestroyPlan<SymlinkConfig>): Promise<void> {

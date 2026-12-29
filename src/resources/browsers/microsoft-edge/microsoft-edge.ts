@@ -6,7 +6,7 @@ import { BrowserConfig, BrowserDefinition, BrowserResource } from '../browser-re
 const schema = z
   .object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/browsers/microsoft-edge/README.md' })
-  .describe('Installs the Microsoft Edge web browser on macOS (Homebrew cask) and Linux on x86_64 (Microsoft\'s package on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
+  .describe('Installs the Microsoft Edge web browser on macOS (Homebrew cask), Windows (winget) and Linux on x86_64 (Microsoft\'s package on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
 
 const REPO = { component: 'main', suite: 'stable', url: 'https://packages.microsoft.com/repos/edge' };
 
@@ -46,6 +46,14 @@ gpgkey=https://packages.microsoft.com/keys/microsoft.asc
       '/etc/default/microsoft-edge',
     ],
   },
+  windows: {
+    wingetId: 'Microsoft.Edge',
+    exes: [
+      { root: 'programFilesX86', path: 'Microsoft\\Edge\\Application\\msedge.exe' },
+      { root: 'programFiles', path: 'Microsoft\\Edge\\Application\\msedge.exe' },
+    ],
+    partOfWindows: true,
+  },
 };
 
 const exampleEdge: ExampleConfig = {
@@ -70,7 +78,7 @@ export class MicrosoftEdgeResource extends BrowserResource {
   getSettings(): ResourceSettings<BrowserConfig> {
     return {
       id: 'microsoft-edge',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       requires: { macOS: ['homebrew'] },
       schema,
       registry: {

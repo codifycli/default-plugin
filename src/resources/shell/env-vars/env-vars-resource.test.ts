@@ -98,3 +98,18 @@ export PNPM_HOME="$HOME/Library/pnpm"
     expect(result.find((r) => r.variable === 'PATH')).toBeUndefined();
   });
 });
+
+describe('env var values per OS', () => {
+  it('allows backslashes only on Windows', async () => {
+    const { checkValue } = await import('../env-var/env-var-resource.js');
+    const issues: unknown[] = [];
+    const context = { addIssue: (issue: unknown) => issues.push(issue) } as never;
+
+    checkValue('C:\\tools', context, true);
+    expect(issues).toHaveLength(0);
+    checkValue('C:\\tools', context, false);
+    expect(issues).toHaveLength(1);
+    checkValue('line\nbreak', context, true);
+    expect(issues).toHaveLength(2);
+  });
+});

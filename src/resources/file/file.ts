@@ -47,7 +47,7 @@ export class FileResource extends Resource<FileConfig> {
     return {
       id: 'file',
       description: 'Creates a file with the contents you give it and rewrites it when it changes, or only creates it when it\'s missing.',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         path: { type: 'file' },
