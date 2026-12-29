@@ -912,6 +912,45 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
 
+### Virtual resources (node, java, python, ruby, go, cpp and other languages)
+
+`node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
+`RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
+resolves to nothing when `node --version` fits, else to a declared nvm, fnm or mise-tool (only the version added), a
+provider that has the version, an installed one, then nvm. mise-tool is only installed with when declared (its versions
+replace mise's global versions of node) and takes no ranges. Resources that order themselves after a Node.js installer
+list `node` in their `dependencies` too. `codify refresh` and `codify import node` report the version on PATH
+(plugin-core's `RuntimeResource.current`).
+
+`java` (`src/resources/java/java/java.ts`) takes a release and an optional `distribution`. The probe reads
+`java -version` (on macOS only after `/usr/libexec/java_home` finds a JDK: `/usr/bin/java` is a stub that offers an
+install), and a distribution, when named, must match. It resolves to a declared mise-tool for java, a declared jenv
+when OpenJDK fits, then mise-tool (`temurin-21` by default). mise-tool links the JDKs it installs on macOS into
+`/Library/Java/JavaVirtualMachines` (`mise-tool/java-home.ts`, sudo) so java_home and IDEs find them.
+
+`python`, `ruby` and `go` work like node (`RuntimeResource`): the runtime on PATH (`python3`, `ruby`, `go`), else a
+declared provider, one that has it, an installed one, then the default. python: uv (only releases and `current`, written
+as `3`; it never touches uv's default `python`), pyenv (ranges, `latest`), mise-tool when declared; default uv. ruby:
+rbenv, mise-tool when declared. go: goenv, mise-tool when declared. None has LTS releases (`lts` is refused).
+`latest` is looked up (`src/utils/runtime-releases.ts`: endoflife.date for Python and Ruby, go.dev for Go, nodejs.org
+for node) so a release already installed anywhere counts.
+
+`cpp` (`src/resources/cpp/cpp/cpp.ts`) is a plain `VirtualResource`: a compiler that works is enough (`compiler`: gcc,
+clang or any). It is satisfied by `c++` / `g++` / `clang++` on PATH (macOS's `/usr/bin` stubs only with the Command
+Line Tools; macOS's `g++` is Clang) or an installed xcode-tools, gcc or llvm, else resolves to the declared one, else
+xcode-tools on macOS and gcc on Linux (llvm for clang on Linux). It never removes a compiler.
+
+Languages with no version manager of their own in the plugin (lua, zig, erlang, elixir, gleam, kotlin, scala, clojure,
+groovy, dart, flutter, julia, haskell (GHC), perl, crystal, nim) extend `MiseLanguageResource`
+(`src/utils/mise-language.ts`): each file is a `MiseLanguage` spec (the command and its version regex, mise's tool name,
+`requires`, an endoflife.date product for `latest`) and the base class has the settings, the probe and one provider,
+mise-tool (`current` written as `latest`, no ranges). elixir and gleam require `erlang`; kotlin, scala, clojure and
+groovy require `java` (its version is optional: any Java, else Java 25). `resource-declarations.ts` finds their ids in
+the spec. rust, php, dotnet, deno and bun stay installers named after their language.
+
+The integration test harness (`@codifycli/plugin-test`) plans resources
+directly, so virtual resources have unit tests only.
+
 ### Return Semantics in refresh()
 
 - `null` = Resource doesn't exist on system

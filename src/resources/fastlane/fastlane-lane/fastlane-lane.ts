@@ -57,7 +57,7 @@ export class FastlaneLaneResource extends Resource<FastlaneLaneConfig> {
       schema,
       dependencies: [
         'fastlane-project', 'app-store-connect-api-key', 'app-store-connect-app', 'firebase-auth', 'firebase-app',
-        'xcodes', 'android-cli', 'jenv', 'project-install',
+        'xcodes', 'android-cli', 'jenv', 'java', 'project-install',
       ],
       parameterSettings: {
         directory: { type: 'directory' },

@@ -39,7 +39,7 @@ export class PythonVersionsParameter extends VersionsParameter<PyenvConfig> {
 
   protected async uninstallVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pyenv uninstall ${shellArg(version)} -f`, { interactive: true });
+    await $.spawn(`pyenv uninstall -f ${shellArg(version)}`, { interactive: true });
   }
 
   private async pyenvLatest(prefix: string, known = false): Promise<null | string> {

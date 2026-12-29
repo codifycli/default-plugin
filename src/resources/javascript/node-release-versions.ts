@@ -21,3 +21,22 @@ export async function loadNodeReleaseVersions(): Promise<string[]> {
 
   return [...result]
 }
+
+/** The releases `latest` and `lts` point to now, from nodejs.org (the newest stable release, the newest LTS one) */
+export async function loadNodeKeywordReleases(): Promise<{ latest?: string; lts?: string }> {
+  const response = await fetch('https://nodejs.org/dist/index.json', { signal: AbortSignal.timeout(10_000) })
+  if (!response.ok) {
+    throw new Error(`Unable to load Node.js versions: ${response.status}`)
+  }
+
+  return nodeKeywordReleases(await response.json() as Array<{ lts: false | string; version: string }>)
+}
+
+/** nodejs.org lists the newest release first */
+export function nodeKeywordReleases(index: Array<{ lts: false | string; version: string }>): { latest?: string; lts?: string } {
+  const stable = index.filter((v) => !v.version.includes('-'))
+  return {
+    latest: stable[0]?.version.replace(/^v/, ''),
+    lts: stable.find((v) => v.lts !== false)?.version.replace(/^v/, ''),
+  }
+}
