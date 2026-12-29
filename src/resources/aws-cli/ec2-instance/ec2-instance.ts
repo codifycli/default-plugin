@@ -17,6 +17,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { shellArg, shellArgs } from '../../../utils/shell-escape.js';
+import { suggestLines } from '../../../utils/suggest-lines.js';
 import { untildify } from '../../../utils/untildify.js';
 import {
   CIDR_REGEX,
@@ -132,7 +133,7 @@ export class Ec2InstanceResource extends Resource<Ec2InstanceConfig> {
         sshPublicKey: { type: 'file', setting: true, primary: true },
         userData: { setting: true, primary: true },
         // Read from the config, not from AWS: they are used to find or launch the instance
-        profile: { setting: true },
+        profile: { setting: true, suggest: (query) => suggestLines('aws configure list-profiles', query) },
         region: { setting: true },
         keyName: { setting: true },
         sshAllowedCidrs: { setting: true },

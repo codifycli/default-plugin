@@ -16,6 +16,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import { shellArg } from '../../../utils/shell-escape.js';
+import { suggestLines } from '../../../utils/suggest-lines.js';
 import { exampleAwsCliConfigs } from '../examples.js';
 import {
   configProfileHeader,
@@ -108,7 +109,11 @@ export class AwsProfileResource extends Resource<AwsProfileConfig> {
         sso: { canModify: true },
         csvCredentials: { type: 'file', setting: true }, // Type setting means it won't be included in the plan calculation
         output: { default: 'json', canModify: true },
-        profile: { default: 'default', canModify: true },
+        profile: {
+          default: 'default',
+          canModify: true,
+          suggest: (query) => suggestLines('aws configure list-profiles', query),
+        },
         metadataServiceNumAttempts: { canModify: true, setting: true },
         metadataServiceTimeout: { canModify: true, setting: true },
         region: { canModify: true, primary: true },
