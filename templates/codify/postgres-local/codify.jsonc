@@ -1,0 +1,98 @@
+// ### PostgreSQL on your computer
+//
+// Installs a PostgreSQL server that starts with the computer, creates a database and a login for your app, and adds
+// that database to DBeaver so you can browse it in a window.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "databaseName",
+    "label": "Name of your database",
+    "description": "Lowercase letters, numbers and underscores, e.g. myapp_development. Your app connects to this database.",
+    "default": "app_development"
+  },
+  {
+    "type": "variable",
+    "name": "databaseUser",
+    "label": "User your app logs in as",
+    "description": "A PostgreSQL login that owns the database and can create test databases. Lowercase letters, numbers and underscores.",
+    "default": "app"
+  },
+  {
+    "type": "variable",
+    "name": "databasePassword",
+    "label": "Password for that user",
+    "description": "The server only takes connections from this computer, so a simple password is fine for development. It goes into PostgreSQL, not into a file.",
+    "default": "devpassword",
+    "sensitive": true
+  },
+  {
+    "type": "variable",
+    "name": "installDbeaver",
+    "valueType": "boolean",
+    "label": "Install DBeaver to browse the database? (recommended)",
+    "description": "DBeaver is a free database app: tables in a tree, rows you can edit like a spreadsheet and a SQL editor. Codify adds your database to it. Leave it off if you already use another database app.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "installPgcli",
+    "valueType": "boolean",
+    "label": "Install pgcli for the terminal?",
+    "description": "pgcli is psql with autocomplete and colors. psql itself comes with PostgreSQL either way.",
+    "default": false
+  },
+
+  // ### PostgreSQL
+  {
+    "type": "postgres",
+    "users": [
+      { "name": "${{ databaseUser }}", "password": "${{ databasePassword }}", "createdb": true }
+    ],
+    "databases": [
+      { "name": "${{ databaseName }}", "owner": "${{ databaseUser }}" }
+    ]
+  },
+
+  // ### DBeaver (optional)
+  {
+    "type": "dbeaver",
+    "connections": [
+      { "name": "${{ databaseName }} (local)", "type": "postgresql", "database": "${{ databaseName }}" }
+    ],
+    "when": { "installDbeaver": true },
+    "dependsOn": ["postgres"]
+  },
+
+  // ### pgcli (optional)
+  {
+    "type": "pgcli",
+    "when": { "installPgcli": true },
+    "dependsOn": ["postgres"]
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "postgres-ready",
+    "level": "success",
+    "title": "PostgreSQL is up and has a table for two",
+    "message": "The server runs in the background and starts with your computer. Point your app at:\n  `postgres://${{ databaseUser }}:<your password>@localhost:5432/${{ databaseName }}`\n\nOpen a new terminal, then `psql ${{ databaseName }}` gets you a SQL prompt."
+  },
+  {
+    "type": "notice",
+    "name": "dbeaver-ready",
+    "level": "info",
+    "title": "Open it in DBeaver",
+    "message": "Start DBeaver and double-click `${{ databaseName }} (local)` in the Database Navigator. It asks for a user and password the first time: use `${{ databaseUser }}` and the password you picked, and let it download the PostgreSQL driver.",
+    "when": { "installDbeaver": true }
+  },
+  {
+    "type": "notice",
+    "name": "pgcli-ready",
+    "level": "info",
+    "title": "Query from the terminal",
+    "message": "`pgcli postgres://${{ databaseUser }}@localhost/${{ databaseName }}` opens the database with autocomplete.",
+    "when": { "installPgcli": true }
+  }
+]
