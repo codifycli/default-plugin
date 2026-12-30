@@ -25,6 +25,8 @@ export interface WorkAppDefinition {
     commands: string[];
     /** The packages the vendor builds, and the name each one installs as */
     packages: Partial<Record<LinuxPackageFormat, string>>;
+    /** Packages the distribution's own repositories have (ex: Arch's extra), installed by name instead of downloaded */
+    repositoryPackages?: Partial<Record<LinuxPackageFormat, string>>;
     /** The newest package's download link for a format */
     downloadUrl(format: LinuxPackageFormat): Promise<string>;
     /** Why a distribution family without a package isn't supported, and what to do instead */
@@ -39,15 +41,15 @@ export interface WorkAppDefinition {
  * their own website: the newest package is downloaded and installed with the distribution's package manager, so it
  * pulls in the libraries it needs.
  */
-export abstract class WorkAppResource extends Resource<WorkAppConfig> {
+export abstract class WorkAppResource<T extends StringIndexedObject = WorkAppConfig> extends Resource<T> {
   protected abstract readonly app: WorkAppDefinition;
 
-  async refresh(): Promise<Partial<WorkAppConfig> | null> {
+  async refresh(): Promise<Partial<T> | null> {
     if (Utils.isMacOS()) {
-      return (await this.macAppPath()) ? {} : null;
+      return (await this.macAppPath()) ? {} as Partial<T> : null;
     }
 
-    return (await this.installedCommand()) ? {} : null;
+    return (await this.installedCommand()) ? {} as Partial<T> : null;
   }
 
   async create(): Promise<void> {
@@ -57,6 +59,12 @@ export abstract class WorkAppResource extends Resource<WorkAppConfig> {
     }
 
     const format = this.linuxFormat();
+    const repositoryPackage = this.app.linux.repositoryPackages?.[format];
+    if (repositoryPackage) {
+      await Utils.installViaPkgMgr(repositoryPackage);
+      return;
+    }
+
     if (os.arch() !== 'x64') {
       throw new Error(`${this.app.name} only makes its Linux app for x86_64 (Intel and AMD) computers, and this one is ${os.arch()}.`);
     }
@@ -92,7 +100,7 @@ export abstract class WorkAppResource extends Resource<WorkAppConfig> {
     }
 
     const format = this.linuxFormat();
-    const pkg = this.app.linux.packages[format]!;
+    const pkg = this.app.linux.repositoryPackages?.[format] ?? this.app.linux.packages[format]!;
     if (await this.isPackageInstalled(format, pkg)) {
       await Utils.uninstallViaPkgMgr(pkg, undefined, format === 'deb'
         ? PackageManager.APT
@@ -105,14 +113,14 @@ export abstract class WorkAppResource extends Resource<WorkAppConfig> {
 
     const leftover = await this.installedCommand();
     if (leftover) {
-      Utils.log(`${this.app.name} is still installed at ${leftover}: it wasn't installed from ${this.app.name}'s ${format === 'pacman' ? 'Arch' : format} package (a snap, a Flatpak or the AUR, for example), so Codify left it. Remove it the way it was installed.`);
+      Utils.log(`${this.app.name} is still installed at ${leftover}: it wasn't installed from the ${format === 'pacman' ? 'Arch' : format} package (a snap, a Flatpak or the AUR, for example), so Codify left it. Remove it the way it was installed.`);
     }
   }
 
   private linuxFormat(): LinuxPackageFormat {
     const format = packageFormatFor(
       { arch: Utils.isArchBased(), debian: Utils.isDebianBased(), redhat: Utils.isRedhatBased() },
-      Object.keys(this.app.linux.packages) as LinuxPackageFormat[],
+      [...Object.keys(this.app.linux.packages), ...Object.keys(this.app.linux.repositoryPackages ?? {})] as LinuxPackageFormat[],
     );
     if (!format) {
       throw new Error(this.app.linux.unsupportedMessage);
