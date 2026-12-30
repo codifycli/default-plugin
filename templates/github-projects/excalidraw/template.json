@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "excalidraw",
+  "displayName": "Excalidraw – local development",
+  "description": "Run Excalidraw, the open source hand drawn whiteboard, from source on your computer, with the right Node.js and pnpm and its dependencies installed.",
+  "version": "1.0.0",
+  "category": "github-repos",
+  "tags": [
+    "excalidraw",
+    "whiteboard",
+    "react",
+    "pnpm",
+    "typescript"
+  ],
+  "changelog": "First release.",
+  "documentId": "d0484014-63a0-4dab-ae63-3d56aceec6ce"
+}

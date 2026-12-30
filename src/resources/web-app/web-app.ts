@@ -61,7 +61,7 @@ export class WebAppResource extends Resource<WebAppConfig> {
       allowMultiple: {
         identifyingParameters: ['directory'],
       },
-      dependencies: ['nvm', 'fnm', 'asdf-install', 'mise-tool', 'mise-install', 'npm'],
+      dependencies: ['nvm', 'fnm', 'node', 'asdf-install', 'mise-tool', 'mise-install', 'npm'],
       import: {
         disabled: true,
       },

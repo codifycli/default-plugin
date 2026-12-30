@@ -50,7 +50,7 @@ export class Npm extends Resource<NpmConfig> {
       parameterSettings: {
         globalInstall: { stateful: new NpmInstallParameter(), primary: true, destroyItems: true },
       },
-      dependencies: ['nvm', 'pnpm'],
+      dependencies: ['nvm', 'node', 'pnpm'],
       destroy: {
         mode: 'itemsOnly',
       },

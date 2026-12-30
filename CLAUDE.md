@@ -548,30 +548,48 @@ The Codify Editor supports auto-complete for certain resource parameters (e.g. H
    `export const runner = 'macos'` to run it on the macOS job instead.
 7. For GitHub REST API calls use `githubApiHeaders()` from `src/utils/github-api-headers.ts`; unauthenticated calls
    are rate limited on shared runners.
-8. Check it with a dry run (fetches only, writes nothing — safe to run locally):
+8. When the values are few and rarely change (AWS output formats, common PATH folders), export the list itself instead of a
+   function: `export default byPopularity(['a', 'b'])`. Lists several resources use are in `src/utils/completion-lists.ts`.
+9. Fetch with `fetchJson` / `fetchText` / `fetchBytes` from `src/utils/fetch-list.ts` (they fail with the address and
+   status instead of parsing an error page). Shared sources: `github-search.ts`, `mise-versions.ts`, `rpm-packages.ts`,
+   `ai-models.ts` and `os-images.ts` in `src/utils/`.
+10. Values only the user's machine knows (their AWS profiles, kubectl contexts) are a `suggest` hook on the parameter
+    instead of a completion file. `suggestLines(command, query)` (`src/utils/suggest-lines.ts`) covers commands that print
+    one per line.
+11. Check it with a dry run (fetches only, writes nothing — safe to run locally):
 
 ```bash
 npm run completions:dry-run                        # every script for this OS
 npm run completions:dry-run -- --only homebrew     # only files whose path contains "homebrew"
 ```
 
+**What can't have completions.** The dashboard follows `properties` and `items` only, so a field inside an `anyOf` (the
+entries of `mcpServers`) never shows them, and numbers would be saved as text. `src/utils/completion-files.test.ts` fails
+for both, and for fixed values the parameter's pattern rejects. Leave out secrets and what is unique to the user (names,
+emails, ids).
+
 ### How it fits together
 
 ```
-src/resources/**/completions/*.ts   ← per-parameter scripts (return string[] or { mirrorParameter })
+src/resources/**/completions/*.ts   ← per-parameter scripts (a function, a fixed list or { mirrorParameter })
         ↓  discovered at run time (glob + import), no codegen
 scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions in Supabase
         ↑  run by
 .github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs (deploys don't trigger it)
-                                       linux job (default) and macos job (runner = 'macos')
+                                       linux job (default), macos job only when a script sets runner = 'macos'
 ```
+
+- Every fetch is retried (connection errors, 429 and 5xx, after 2, 10 and 30 seconds). A source that is still down keeps
+  its stored values and only warns: the run fails when the same source failed 3 full runs in a row (the counts are kept
+  in the Actions cache), or when writing to Supabase fails. Runs with `only` and dry runs fail on any error.
+- Lists that didn't change aren't written again. Fetched values the parameter doesn't accept are dropped and logged.
 
 - Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
   any other branch only ever write to beta, whatever channel is selected.
 - A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.
 - The workflow needs the `SUPABASE_SERVICE_ROLE_KEY` repository secret.
 - To regenerate on demand: GitHub → Actions → **Completions** → **Run workflow**. Pick the branch, the channel and
-  optionally `only` (e.g. `homebrew`) to rerun a subset. Every run replaces the stored values.
+  optionally `only` (e.g. `homebrew`) to rerun a subset, or tick `dry_run` to only fetch.
 
 ## Key Patterns
 
@@ -913,6 +931,45 @@ requires: { macOS: ['mise', 'xcode-tools'], linux: ['mise'] },
 - `src/utils/requires.test.ts` reads every resource's requires with `describeResources()` and fails if a resource uses
   brew or git without requiring homebrew / xcode-tools on macOS, or on Linux runs an install script without requiring
   curl, git without requiring git, or unzip without requiring unzip.
+
+### Virtual resources (node, java, python, ruby, go, cpp and other languages)
+
+`node` (`src/resources/javascript/node/node.ts`) states a need instead of an installer: it extends plugin-core's
+`RuntimeResource`, installs nothing itself and is resolved by the CLI before planning (the `resolve` message). It
+resolves to nothing when `node --version` fits, else to a declared nvm, fnm or mise-tool (only the version added), a
+provider that has the version, an installed one, then nvm. mise-tool is only installed with when declared (its versions
+replace mise's global versions of node) and takes no ranges. Resources that order themselves after a Node.js installer
+list `node` in their `dependencies` too. `codify refresh` and `codify import node` report the version on PATH
+(plugin-core's `RuntimeResource.current`).
+
+`java` (`src/resources/java/java/java.ts`) takes a release and an optional `distribution`. The probe reads
+`java -version` (on macOS only after `/usr/libexec/java_home` finds a JDK: `/usr/bin/java` is a stub that offers an
+install), and a distribution, when named, must match. It resolves to a declared mise-tool for java, a declared jenv
+when OpenJDK fits, then mise-tool (`temurin-21` by default). mise-tool links the JDKs it installs on macOS into
+`/Library/Java/JavaVirtualMachines` (`mise-tool/java-home.ts`, sudo) so java_home and IDEs find them.
+
+`python`, `ruby` and `go` work like node (`RuntimeResource`): the runtime on PATH (`python3`, `ruby`, `go`), else a
+declared provider, one that has it, an installed one, then the default. python: uv (only releases and `current`, written
+as `3`; it never touches uv's default `python`), pyenv (ranges, `latest`), mise-tool when declared; default uv. ruby:
+rbenv, mise-tool when declared. go: goenv, mise-tool when declared. None has LTS releases (`lts` is refused).
+`latest` is looked up (`src/utils/runtime-releases.ts`: endoflife.date for Python and Ruby, go.dev for Go, nodejs.org
+for node) so a release already installed anywhere counts.
+
+`cpp` (`src/resources/cpp/cpp/cpp.ts`) is a plain `VirtualResource`: a compiler that works is enough (`compiler`: gcc,
+clang or any). It is satisfied by `c++` / `g++` / `clang++` on PATH (macOS's `/usr/bin` stubs only with the Command
+Line Tools; macOS's `g++` is Clang) or an installed xcode-tools, gcc or llvm, else resolves to the declared one, else
+xcode-tools on macOS and gcc on Linux (llvm for clang on Linux). It never removes a compiler.
+
+Languages with no version manager of their own in the plugin (lua, zig, erlang, elixir, gleam, kotlin, scala, clojure,
+groovy, dart, flutter, julia, haskell (GHC), perl, crystal, nim) extend `MiseLanguageResource`
+(`src/utils/mise-language.ts`): each file is a `MiseLanguage` spec (the command and its version regex, mise's tool name,
+`requires`, an endoflife.date product for `latest`) and the base class has the settings, the probe and one provider,
+mise-tool (`current` written as `latest`, no ranges). elixir and gleam require `erlang`; kotlin, scala, clojure and
+groovy require `java` (its version is optional: any Java, else Java 25). `resource-declarations.ts` finds their ids in
+the spec. rust, php, dotnet, deno and bun stay installers named after their language.
+
+The integration test harness (`@codifycli/plugin-test`) plans resources
+directly, so virtual resources have unit tests only.
 
 ### Return Semantics in refresh()
 

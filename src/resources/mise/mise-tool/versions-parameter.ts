@@ -2,6 +2,7 @@ import { ArrayStatefulParameter, Plan } from '@codifycli/plugin-core';
 
 import { miseUnuse, miseUse, readGlobalSpecs } from '../mise-cli.js';
 import { buildToolSpec, parseToolSpec } from '../mise-utils.js';
+import { isJavaTool, linkJdk, unlinkJdk } from './java-home.js';
 import { MiseToolConfig } from './mise-tool.js';
 
 /** The versions of one tool in the global mise config, as requested (lts, 22), not as resolved. */
@@ -20,6 +21,10 @@ export class MiseToolVersionsParameter extends ArrayStatefulParameter<MiseToolCo
     const { options, tool, versions = [] } = plan.desiredConfig!;
     const all = versions.includes(version) ? versions : [...versions, version];
     await miseUse(all.map((v) => buildToolSpec(tool, v, options)));
+
+    if (isJavaTool(tool)) {
+      await linkJdk(version);
+    }
   }
 
   // Adds run before removes: the config no longer has this version, this deletes the install nothing else uses
@@ -27,5 +32,9 @@ export class MiseToolVersionsParameter extends ArrayStatefulParameter<MiseToolCo
     const tool = plan.desiredConfig?.tool ?? plan.currentConfig!.tool;
     const stillWanted = (plan.desiredConfig?.versions ?? []).length > 0;
     await miseUnuse(`${tool}@${version}`, tool, !stillWanted);
+
+    if (isJavaTool(tool)) {
+      await unlinkJdk(version);
+    }
   }
 }

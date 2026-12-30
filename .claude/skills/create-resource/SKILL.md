@@ -104,8 +104,9 @@ checks in as an argument (`findCursorApps(dir, exists)`) so tests need no real f
    to other resources absolute (CLAUDE.md "Documentation"). Run it through the humanizer skill.
 4. `icon.svg` next to it when the tool has a logo: `curl -o icon.svg https://cdn.simpleicons.org/<slug>` (brand color,
    CC0). Skip it when a parent folder's icon already fits or there is no logo (CLAUDE.md "Icons").
-5. Completions for parameters people pick from a list (packages, versions, models): a file in `completions/` named
-   `<id>.$.<parameter>.ts`, checked with `npm run completions:dry-run -- --only <id>` (CLAUDE.md "Completions").
+5. Completions for every text parameter with values worth suggesting (packages, versions, models, regions, common
+   file names; not secrets or names only the user knows): a file in `completions/`
+   named `<id>.$.<parameter>.ts`, checked with `npm run completions:dry-run -- --only <id>` (CLAUDE.md "Completions").
 
 ## 7. Register and test
 

@@ -17,6 +17,7 @@ import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
 import { shellArg } from '../../../utils/shell-escape.js';
+import { suggestLines } from '../../../utils/suggest-lines.js';
 import { findInstall, installReleaseBinary, uninstallBinary } from '../install-binary.js';
 import {
   COMPLETION_REGEX,
@@ -75,7 +76,11 @@ export class KubectlResource extends Resource<KubectlConfig> {
       schema,
       parameterSettings: {
         shellCompletion: { type: 'boolean', canModify: true, default: true },
-        context: { canModify: true, primary: true },
+        context: {
+          canModify: true,
+          primary: true,
+          suggest: (query) => suggestLines('kubectl config get-contexts -o name', query),
+        },
       },
       registry: {
         category: ResourceCategory.CLOUD_INFRASTRUCTURE,
