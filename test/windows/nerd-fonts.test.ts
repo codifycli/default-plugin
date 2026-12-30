@@ -8,7 +8,7 @@ import { powershell } from './windows-spawn.js';
 
 describe('nerd-fonts integration tests (Windows)', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
-  const fontsDir = path.join(process.env.LOCALAPPDATA!, 'Microsoft', 'Windows', 'Fonts');
+  const fontsDir = path.join(process.env.LOCALAPPDATA ?? '', 'Microsoft', 'Windows', 'Fonts');
 
   async function installed(prefix: string): Promise<string[]> {
     const files = await fs.readdir(fontsDir).catch(() => []);
