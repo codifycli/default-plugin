@@ -36,8 +36,8 @@ export const schema = z.object({
     .describe('The Linux distribution to install, by its WSL name (wsl --list --online), e.g. Ubuntu, Ubuntu-24.04, Debian, archlinux, FedoraLinux-45. Defaults to Ubuntu, the latest Ubuntu LTS.'),
   username: z.string().regex(LINUX_USERNAME_REGEX)
     .describe('Your user inside the distro, created if it doesn\'t exist and made the default user (the one `wsl` logs in as). Lowercase letters, digits, _ and -, e.g. kevin.'),
-  password: z.string().min(1).optional()
-    .describe('Password of the Linux user, used for sudo inside the distro. Only used when the user is created; an existing user keeps its password.'),
+  password: z.string().min(1)
+    .describe('Password of the Linux user, used for sudo inside the distro. Needed to create the user; an existing user keeps its password.'),
   setDefault: z.boolean().optional()
     .describe('Make this distro the default one, the one `wsl` opens without -d. Defaults to true.'),
 })
@@ -97,7 +97,7 @@ export class WslResource extends Resource<WslConfig> {
       parameterSettings: {
         distribution: { default: 'Ubuntu', primary: true },
         username: { canModify: true },
-        password: { isSensitive: true, setting: true, primary: true },
+        password: { isSensitive: true, setting: true },
         setDefault: { type: 'boolean', default: true, canModify: true },
       },
       allowMultiple: {
