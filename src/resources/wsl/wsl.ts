@@ -29,7 +29,6 @@ import {
   sudoGroup,
   useraddArgs,
   wslCommand,
-  wslRootArgs,
 } from './wsl-utils.js';
 
 export const schema = z.object({
@@ -236,7 +235,6 @@ export class WslResource extends Resource<WslConfig> {
       throw new Error(`A password is needed to create the user ${username} in ${distro} (it is used for sudo).`);
     }
 
-    const $ = getPty();
     const osRelease = await runInDistro(distro, ['cat', '/etc/os-release'], { user: 'root' });
     const family = linuxFamily(osRelease.output);
     const group = sudoGroup(family);
@@ -245,7 +243,12 @@ export class WslResource extends Resource<WslConfig> {
       await this.prepareArchSudo(distro);
     }
 
-    await $.spawn(wslCommand(wslRootArgs(distro, useraddArgs(username, group))));
+    // Directly, not through the pty: the pty refuses any command that mentions sudo (the group's name), and this runs
+    // as root inside the distro (wsl -u root), not through Codify's elevation
+    const useradd = await runInDistro(distro, useraddArgs(username, group), { user: 'root' });
+    if (useradd.exitCode !== 0) {
+      throw new Error(`Unable to create the user ${username} in ${distro}:\n${useradd.output}`);
+    }
 
     // Through stdin, never on a command line
     const chpasswd = await runInDistro(distro, ['chpasswd'], { input: `${username}:${password}\n`, user: 'root' });
@@ -256,12 +259,15 @@ export class WslResource extends Resource<WslConfig> {
 
   /** The Arch image comes without sudo, and its sudoers has no rule for wheel */
   private async prepareArchSudo(distro: string): Promise<void> {
-    const $ = getPty();
     const hasSudo = await runInDistro(distro, ['sh', '-c', 'command -v sudo'], { user: 'root' });
     if (hasSudo.exitCode !== 0) {
       Utils.log(`Installing sudo in ${distro} (pacman -Syu sudo), so ${distro}'s user can use it.`);
       // Arch doesn't support partial upgrades: never -Sy alone
-      await $.spawn(wslCommand(wslRootArgs(distro, ['pacman', '-Syu', '--noconfirm', '--needed', 'sudo'])));
+      // Directly, like useradd: the pty refuses commands that mention sudo
+      const install = await runInDistro(distro, ['pacman', '-Syu', '--noconfirm', '--needed', 'sudo'], { user: 'root' });
+      if (install.exitCode !== 0) {
+        throw new Error(`Unable to install sudo in ${distro}:\n${install.output}`);
+      }
     }
 
     const rule = await runInDistro(distro, ['sh', '-c', `umask 0337 && mkdir -p /etc/sudoers.d && cat > ${ARCH_SUDOERS_FILE}`], {
