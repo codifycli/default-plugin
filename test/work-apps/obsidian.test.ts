@@ -47,9 +47,9 @@ describe('obsidian resource integration tests', () => {
         validateModify: async () => {
           const current = await vaults();
           expect(current).toContain(journal);
-          expect(current).not.toContain(notes);
-          // Taking a vault off the list keeps its folder
-          expect((await fs.stat(notes)).isDirectory()).toBe(true);
+          expect((await fs.stat(journal)).isDirectory()).toBe(true);
+          // Declarative: a vault that isn't in the config any more is left as it is
+          expect(current).toContain(notes);
         },
       },
       validateDestroy: async () => {
@@ -58,6 +58,7 @@ describe('obsidian resource integration tests', () => {
       },
     });
 
+    await fs.rm(configFile(), { force: true });
     await fs.rm(notes, { force: true, recursive: true });
     await fs.rm(journal, { force: true, recursive: true });
   });
