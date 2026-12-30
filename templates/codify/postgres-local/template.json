@@ -3,7 +3,7 @@
   "name": "postgres-local",
   "displayName": "PostgreSQL on your computer, with DBeaver",
   "description": "Run a PostgreSQL database on your computer for your app, with its own login, and open it in DBeaver to browse tables and run queries.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "backend",
   "tags": [
     "postgres",
@@ -12,6 +12,6 @@
     "dbeaver",
     "sql"
   ],
-  "changelog": "First release.",
+  "changelog": "Updated tags.",
   "documentId": "3d857646-a3be-446c-b6eb-caa2cc376c86"
 }
