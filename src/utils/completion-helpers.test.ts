@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { invalidSuggestions, schemaAtPath, takesSuggestions } from './completion-schema.js';
+import { invalidSuggestions, isLeftoverCompletion, schemaAtPath, takesSuggestions } from './completion-schema.js';
 import { stableReleases } from './mise-versions.js';
 import { isoAddresses } from './os-images.js';
 import { packageNames } from './rpm-packages.js';
@@ -31,6 +31,23 @@ describe('isoAddresses', () => {
 
   it('leaves out the other architecture', () => {
     expect(isoAddresses(folder, '<a href="ubuntu-24.04.4-live-server-arm64.iso">', 'amd64')).toEqual([]);
+  });
+});
+
+describe('isLeftoverCompletion', () => {
+  const before = { properties: { install: { type: 'string' } } };
+  const after = { properties: { globalInstall: { type: 'string' } } };
+
+  it('removes the list of a parameter that is gone from the release too', () => {
+    expect(isLeftoverCompletion('$.install', after, after)).toBe(true);
+  });
+
+  it('keeps the list while the released resource still has the old name', () => {
+    expect(isLeftoverCompletion('$.install', after, before)).toBe(false);
+  });
+
+  it('removes the list of a parameter whose script was deleted', () => {
+    expect(isLeftoverCompletion('$.install', before, before)).toBe(true);
   });
 });
 

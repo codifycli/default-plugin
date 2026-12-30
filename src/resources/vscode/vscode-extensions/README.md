@@ -24,7 +24,7 @@ Each extension is installed by ID with `code --install-extension`. Only the exte
 ]
 ```
 
-On macOS, set `directory` if VS Code isn't installed in `/Applications`.
+On macOS, set `directory` if VS Code isn't installed in `/Applications`. On Windows, Codify runs the `code.cmd` of VS Code's install for your user, or of the install for every user, or else the one on your Path. Add `"target": "windows"` there, so the extensions go into the Windows app and not into WSL.
 
 Destroying the resource uninstalls the extensions in its list.
 

@@ -37,7 +37,9 @@ npm run deploy:beta
 branch, or only some tests, start them by hand. The `tests` input takes resource types, folders or files under `test/`
 (space or comma separated) and runs them in one job; empty runs everything. `scripts/select-tests.ts` turns it into
 files: `fnm` runs `fast-node-manager.test.ts` and `fnm-version-aliases.test.ts`, `git` runs `git.test.ts` (not
-`git-lfs.test.ts`), `shell` runs `test/shell/`, and a name that matches nothing fails the run.
+`git-lfs.test.ts`), `shell` runs `test/shell/`, and a name that matches nothing fails the run. Dispatching the same `tests` again on the same
+branch cancels the older run (`concurrency`), so stale runs don't hold the scarce macOS runners; scheduled runs never
+cancel one. Pull request and dispatched template tests cancel the same way.
 
 ```bash
 gh workflow run run-all-tests-linux.yaml --ref <branch> -f tests='nvm test/python/uv.test.ts'
@@ -581,7 +583,8 @@ scripts/run-completions.ts          ← fetches, then writes resource_parameter_
   its stored values and only warns: the run fails when the same source failed 3 full runs in a row (the counts are kept
   in the Actions cache), or when writing to Supabase fails. Runs with `only` and dry runs fail on any error.
 - Lists that didn't change aren't written again. Fetched values the parameter doesn't accept are dropped and logged.
-
+- Full runs on `main` delete stored lists that no longer have a script (`--prune`), ex: after a parameter was renamed. The
+  old list stays while the channel's released resource still has the old parameter.
 - Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
   any other branch only ever write to beta, whatever channel is selected.
 - A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.

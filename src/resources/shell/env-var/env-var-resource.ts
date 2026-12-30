@@ -13,13 +13,38 @@ import { OS, ResourceCategory, StringIndexedObject } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import { assertSafeDoubleQuotedShellValue } from '../../../utils/shell-escape.js';
+import { assertSafeDoubleQuotedShellValue, isSafeDoubleQuotedShellValue, UNSAFE_SHELL_VALUE_MESSAGE } from '../../../utils/shell-escape.js';
+import {
+  findVariable,
+  fromWindowsEnvValue,
+  isValidWindowsEnvValue,
+  readUserVariables,
+  removeUserVariable,
+  setUserVariable,
+} from '../../../utils/windows-env.js';
 
 export const schema = z.object({
   variable: z.string().regex(new RegExp('^[A-Z_a-z][A-Z0-9_a-z]*$')).describe('Name of the variable (e.g. PNPM_HOME).'),
-  value: z.string().regex(new RegExp('^(?:[^\\n\\r"$\\\\`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).describe('Value of the variable (e.g. $HOME/.local/share/pnpm). Plain text and variable references ($NAME or ${NAME}) only: command substitution, backticks, quotes, backslashes and new lines aren\'t allowed.'),
+  // Backslashes are allowed by the pattern for Windows paths; checkValue rejects them on macOS and Linux
+  value: z.string().regex(new RegExp('^(?:[^\\n\\r"$`]|\\$[A-Z_a-z]\\w*|\\$\\{[A-Z_a-z]\\w*\\})*$')).describe('Value of the variable (e.g. $HOME/.local/share/pnpm). Plain text and variable references ($NAME or ${NAME}) only: command substitution, backticks, quotes and new lines aren\'t allowed, and backslashes only on Windows (C:\\tools).'),
 })
-  .describe('Sets one shell environment variable by writing an export line to your shell startup file (.zshrc, .bashrc).');
+  .superRefine((config, context) => checkValue(config.value, context))
+  .describe('Sets one environment variable: an export line in your shell startup file (.zshrc, .bashrc) on macOS and Linux, a user environment variable on Windows.');
+
+/** The value rules that depend on the OS: macOS and Linux write it inside double quotes in a shell startup file */
+export function checkValue(value: string | undefined, context: z.RefinementCtx, windows = Utils.isWindows()): void {
+  if (value === undefined) {
+    return;
+  }
+
+  if (windows ? !isValidWindowsEnvValue(value) : !isSafeDoubleQuotedShellValue(value)) {
+    context.addIssue({
+      code: 'custom',
+      path: ['value'],
+      message: windows ? 'The value can\'t contain new lines' : `The value ${UNSAFE_SHELL_VALUE_MESSAGE}`,
+    });
+  }
+}
 
 export type EnvVarConfig = z.infer<typeof schema>;
 
@@ -51,12 +76,15 @@ const exampleAsdfDataDir: ExampleConfig = {
 }
 
 export class EnvVarResource extends Resource<EnvVarConfig> {
-  private readonly filePaths = Utils.getShellRcFiles();
+  // Looked up when used: on Windows it asks PowerShell, and the rc files aren't used there
+  private get filePaths(): string[] {
+    return Utils.getShellRcFiles();
+  }
 
   getSettings(): ResourceSettings<EnvVarConfig> {
     return {
       id: 'env-var',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         value: { canModify: true, isSensitive: true },
@@ -80,6 +108,11 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
   }
 
   override async refresh(parameters: Partial<EnvVarConfig>): Promise<Partial<EnvVarConfig> | null> {
+    if (Utils.isWindows()) {
+      const stored = findVariable(await readUserVariables(), parameters.variable!);
+      return stored === undefined ? null : { variable: parameters.variable, value: fromWindowsEnvValue(stored, parameters.value) };
+    }
+
     for (const filePath of this.filePaths) {
       if (!(await FileUtils.fileExists(filePath))) {
         continue;
@@ -98,6 +131,11 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
   }
 
   override async create(plan: CreatePlan<EnvVarConfig>): Promise<void> {
+    if (Utils.isWindows()) {
+      await setUserVariable(plan.desiredConfig.variable, plan.desiredConfig.value);
+      return;
+    }
+
     const shellRcPath = Utils.getPrimaryShellRc();
     if (!(await FileUtils.fileExists(shellRcPath))) {
       await fs.writeFile(shellRcPath, '', { encoding: 'utf8' });
@@ -108,6 +146,11 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
 
   override async modify(pc: ParameterChange<EnvVarConfig>, plan: ModifyPlan<EnvVarConfig>): Promise<void> {
     if (pc.name !== 'value') {
+      return;
+    }
+
+    if (Utils.isWindows()) {
+      await setUserVariable(plan.desiredConfig.variable, plan.desiredConfig.value);
       return;
     }
 
@@ -129,6 +172,11 @@ export class EnvVarResource extends Resource<EnvVarConfig> {
 
   override async destroy(plan: DestroyPlan<EnvVarConfig>): Promise<void> {
     const { variable, value } = plan.currentConfig;
+    if (Utils.isWindows()) {
+      await removeUserVariable(variable);
+      return;
+    }
+
     const found = await this.findDeclaration(variable, value);
     if (!found) {
       throw new Error(`Unable to find env var declaration: ${variable}. Please remove it manually and re-run Codify.`);

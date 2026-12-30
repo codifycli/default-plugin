@@ -1,0 +1,51 @@
+// ### Obsidian notes
+//
+// Installs Obsidian and opens a folder as your notes vault. It can also keep that folder the same on your other
+// computers with Syncthing, so you don't need a paid sync plan.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "vaultPath",
+    "valueType": "directory",
+    "label": "Where should your notes live?",
+    "description": "Obsidian keeps every note as a Markdown file in this folder (your vault). It's created if it doesn't exist. Pick an existing folder of notes to open that one.",
+    "default": "~/Documents/Notes"
+  },
+  {
+    "type": "variable",
+    "name": "syncVault",
+    "valueType": "boolean",
+    "label": "Keep your notes in sync with your other computers?",
+    "description": "Installs Syncthing, which copies the vault straight between your own devices with no cloud account. Run this template on each computer. Leave it off if you use one computer, or Obsidian Sync or iCloud already.",
+    "default": false
+  },
+
+  // ### Obsidian
+  // The vault is added to Obsidian's vault list, so the app starts in it.
+  {
+    "type": "obsidian",
+    "vaults": ["${{ vaultPath }}"]
+  },
+
+  // ### Sync between devices (optional)
+  // The vault folder becomes the shared Syncthing folder, with the same folder ID on every device.
+  {
+    "type": "template",
+    "source": "@codify/syncthing",
+    "variables": {
+      "folderPath": "${{ vaultPath }}",
+      "folderId": "obsidian-vault"
+    },
+    "when": { "syncVault": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "obsidian-ready",
+    "level": "success",
+    "title": "Your vault is ready for its first note",
+    "message": "Open Obsidian and it starts in `${{ vaultPath }}`. Press Cmd-N (Ctrl-N on Linux) for a new note, and type `[[` to link to another one.\n\nThe notes are plain `.md` files, so any editor or backup tool can read them too."
+  }
+]

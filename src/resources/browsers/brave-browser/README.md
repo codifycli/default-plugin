@@ -2,7 +2,7 @@
 
 [Brave](https://brave.com) is a web browser based on Chromium, the open source base of Google Chrome. It blocks ads and trackers by default and supports Chrome extensions. It's popular with people who want to browse with fewer ads without installing an ad blocker.
 
-This resource installs Brave on Linux and macOS.
+This resource installs Brave on macOS, Windows and Linux.
 
 ## How it works
 
@@ -16,6 +16,8 @@ Codify follows [Brave's install instructions](https://brave.com/linux/) for x86_
 
 Checks for `brave-browser`, `brave-browser-stable` and `brave` commands on Linux, and `Brave Browser.app` in `/Applications` or `~/Applications` on macOS.
 
+On Windows, Codify installs it with winget (`Brave.Brave`) and looks for `BraveSoftware\Brave-Browser\Application\brave.exe` in `Program Files`, `Program Files (x86)` or `%LOCALAPPDATA%`.
+
 ```json
 { "type": "brave-browser" }
 ```
@@ -26,7 +28,10 @@ Codify uninstalls the cask on macOS, or deletes `Brave Browser.app` if you insta
 
 On Debian and Fedora, it removes the package and Brave's repository and key. On Arch, it deletes the files it unpacked (see `/var/lib/codify/browsers/brave-browser.files`), or removes the AUR `brave-bin` package if Brave was installed that way. If Brave was installed as a snap, it stays. `~/.config/BraveSoftware` stays.
 
+On Windows, Codify runs `winget uninstall Brave.Brave`. Your profile in `%LOCALAPPDATA%\BraveSoftware` stays.
+
 ## Notes
 
+- On Windows with WSL, a resource without a target that also runs on Linux goes to WSL. Add `"target": "windows"` to install Brave on Windows itself.
 - Installing on Linux needs sudo.
 - To update Brave on Arch, destroy it and apply again, or install `brave-bin` with the [aur](https://codifycli.com/resources/aur) resource instead.

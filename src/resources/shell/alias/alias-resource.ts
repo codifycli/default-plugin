@@ -19,12 +19,13 @@ import fs from 'node:fs/promises';
 import { FileUtils } from '../../../utils/file-utils.js';
 import { escapeSingleQuoted, shellArg } from '../../../utils/shell-escape.js';
 import { parseAliasOutput, removeAliasDeclaration } from '../alias-parser.js';
+import { addPowerShellAlias, readPowerShellAliases, removePowerShellAlias } from '../alias-powershell.js';
 
 export const schema = z.object({
   alias: z.string().regex(new RegExp('^[^ 	\n/\\$`=|&;()<>\'"]*$')).describe('Name of the alias, the word you type (e.g. gs).'),
   value: z.string().optional().describe('Command the alias runs (e.g. git status).'),
 })
-  .describe('Creates a shell alias, a short name for a command, and saves it in your shell startup file (.zshrc, .bashrc).');
+  .describe('Creates a shell alias, a short name for a command, and saves it in your shell startup file (.zshrc, .bashrc), or on Windows as a function in your PowerShell profile.');
 
 export type AliasConfig = z.infer<typeof schema>;
 
@@ -57,7 +58,7 @@ export class AliasResource extends Resource<AliasConfig> {
   getSettings(): ResourceSettings<AliasConfig> {
     return {
       id: 'alias',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         value: { canModify: true, primary: true }
@@ -81,9 +82,13 @@ export class AliasResource extends Resource<AliasConfig> {
   }
 
   override async refresh(parameters: Partial<AliasConfig>): Promise<Partial<AliasConfig> | null> {
-    const $ = getPty();
-
     const { alias: desired } = parameters;
+    if (Utils.isWindows()) {
+      const matched = (await readPowerShellAliases()).find((a) => a.alias === desired);
+      return matched ? { alias: matched.alias, value: matched.value } : null;
+    }
+
+    const $ = getPty();
     const { data, status } = await $.spawnSafe(`alias ${shellArg(desired!)}`)
 
     if (status === SpawnStatus.ERROR) {
@@ -102,6 +107,11 @@ export class AliasResource extends Resource<AliasConfig> {
   }
 
   override async create(plan: CreatePlan<AliasConfig>): Promise<void> {
+    if (Utils.isWindows()) {
+      await addPowerShellAlias(plan.desiredConfig.alias, plan.desiredConfig.value!);
+      return;
+    }
+
     const shellRcPath = Utils.getPrimaryShellRc();
 
     if (!(await FileUtils.fileExists(shellRcPath))) {
@@ -123,6 +133,12 @@ export class AliasResource extends Resource<AliasConfig> {
 
     // The new line is added even when the old one can't be found: it comes last, so it takes effect
     const { alias, value } = plan.currentConfig as Required<AliasConfig>;
+    if (Utils.isWindows()) {
+      await removePowerShellAlias(alias, value);
+      await addPowerShellAlias(plan.desiredConfig.alias, plan.desiredConfig.value!);
+      return;
+    }
+
     if (!(await removeAliasDeclaration(alias, value))) {
       Utils.log(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify added the new value after it, so it takes effect, but you may want to delete the old one by hand.`);
     }
@@ -134,6 +150,11 @@ export class AliasResource extends Resource<AliasConfig> {
 
   async destroy(plan: DestroyPlan<AliasConfig>): Promise<void> {
     const { alias, value } = plan.currentConfig as Required<AliasConfig>;
+    if (Utils.isWindows()) {
+      await removePowerShellAlias(alias, value);
+      return;
+    }
+
     if (!(await removeAliasDeclaration(alias, value))) {
       throw new Error(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify can't search every place an alias can be defined, so please delete it by hand and run Codify again.`);
     }

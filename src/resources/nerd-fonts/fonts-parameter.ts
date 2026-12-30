@@ -1,4 +1,4 @@
-import { ArrayStatefulParameter, Plan, SpawnStatus, Utils, getPty } from '@codifycli/plugin-core';
+import { ArrayStatefulParameter, Plan, SpawnStatus, Utils, getPty, runPowerShell } from '@codifycli/plugin-core';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -6,6 +6,7 @@ import path from 'node:path';
 import { downloadFile } from '../../utils/download.js';
 import { FileUtils } from '../../utils/file-utils.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { windowsFolders } from '../../utils/windows-paths.js';
 import {
   FontRecord,
   fontDirectory,
@@ -16,6 +17,14 @@ import {
   sameFont,
   stringifyRecord,
 } from './nerd-fonts-utils.js';
+import {
+  expandArchiveCommand,
+  registerFontsScript,
+  registryEntries,
+  unregisterFontsScript,
+  windowsFontDirectory,
+  windowsRecordsDirectory,
+} from './nerd-fonts-windows.js';
 import type { NerdFontsConfig } from './nerd-fonts.js';
 
 export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, string> {
@@ -44,7 +53,8 @@ export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, 
 
   async addItem(font: string, _plan: Plan<NerdFontsConfig>): Promise<void> {
     const $ = getPty();
-    const isMacOS = Utils.isMacOS();
+    // macOS and Windows keep every font in one folder; Linux gives each font a folder of its own
+    const sharedFolder = Utils.isMacOS() || Utils.isWindows();
     const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-nerd-font-'));
 
     try {
@@ -60,16 +70,19 @@ export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, 
       }
 
       const extracted = path.join(temporaryDir, 'extracted');
-      await $.spawn(`unzip -o -q ${shellArg(archive)} -d ${shellArg(extracted)}`);
+      await $.spawn(Utils.isWindows()
+        ? expandArchiveCommand(archive, extracted)
+        : `unzip -o -q ${shellArg(archive)} -d ${shellArg(extracted)}`);
 
-      const destination = fontDirectory(font, isMacOS);
+      const destination = fontDestination(font);
       await fs.mkdir(destination, { recursive: true });
 
       const record: FontRecord = { font, installed: [], existing: [] };
       for (const file of await listFontFiles(extracted)) {
         const target = path.join(destination, path.basename(file));
-        // On macOS every font shares ~/Library/Fonts: a file that is already there (a Homebrew cask) isn't Codify's
-        if (isMacOS && await FileUtils.fileExists(target) && !(await isRecorded(target))) {
+        // On macOS every font shares ~/Library/Fonts (and on Windows the user's Fonts folder): a file that is already
+        // there (a Homebrew cask, a font installed by hand) isn't Codify's
+        if (sharedFolder && await FileUtils.fileExists(target) && !(await isRecorded(target))) {
           record.existing.push(target);
           continue;
         }
@@ -87,6 +100,10 @@ export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, 
       }
 
       await writeRecord(record);
+      if (Utils.isWindows()) {
+        await setWindowsRegistration(record.installed, true);
+      }
+
       await refreshFontCache(destination);
     } finally {
       await fs.rm(temporaryDir, { recursive: true, force: true });
@@ -99,11 +116,18 @@ export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, 
       return;
     }
 
-    for (const file of record.installed) {
-      await fs.rm(file, { force: true });
+    if (Utils.isWindows()) {
+      await setWindowsRegistration(record.installed, false);
     }
 
-    const destination = fontDirectory(record.font, Utils.isMacOS());
+    for (const file of record.installed) {
+      await fs.rm(file, { force: true }).catch((error: Error) => {
+        // Windows: an app that is open can still hold the file
+        Utils.log(`Unable to delete ${file} (${error.message}). Close the apps using the font and delete it by hand.`);
+      });
+    }
+
+    const destination = fontDestination(record.font);
     if (Utils.isLinux()) {
       // The font's own folder, and NerdFonts/ when it was the last one
       await fs.rmdir(destination).catch(() => {});
@@ -119,12 +143,43 @@ export class NerdFontsParameter extends ArrayStatefulParameter<NerdFontsConfig, 
   }
 }
 
+function fontDestination(font: string): string {
+  return Utils.isWindows()
+    ? windowsFontDirectory(windowsFolders().localAppData)
+    : fontDirectory(font, Utils.isMacOS());
+}
+
+function recordsFolder(): string {
+  return Utils.isWindows()
+    ? windowsRecordsDirectory(windowsFolders().localAppData)
+    : recordsDirectory(Utils.isMacOS());
+}
+
 function recordPath(font: string): string {
-  return path.join(recordsDirectory(Utils.isMacOS()), `${font}.json`);
+  return path.join(recordsFolder(), `${font}.json`);
+}
+
+/** Windows: registers the font files for the user (or unregisters them), through a list in a temporary file */
+async function setWindowsRegistration(files: string[], register: boolean): Promise<void> {
+  if (files.length === 0) {
+    return;
+  }
+
+  const temporaryDir = await fs.mkdtemp(path.join(os.tmpdir(), 'codify-fonts-'));
+  try {
+    const listFile = path.join(temporaryDir, 'fonts.json');
+    await fs.writeFile(listFile, JSON.stringify(registryEntries(files)), 'utf8');
+    const { exitCode, stderr } = await runPowerShell(register ? registerFontsScript(listFile) : unregisterFontsScript(listFile));
+    if (exitCode !== 0) {
+      throw new Error(`Unable to ${register ? 'register' : 'unregister'} the fonts with Windows: ${stderr}`);
+    }
+  } finally {
+    await fs.rm(temporaryDir, { recursive: true, force: true });
+  }
 }
 
 async function readRecords(): Promise<FontRecord[]> {
-  const directory = recordsDirectory(Utils.isMacOS());
+  const directory = recordsFolder();
   let files: string[];
   try {
     files = await fs.readdir(directory);
