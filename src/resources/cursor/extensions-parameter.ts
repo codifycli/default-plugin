@@ -2,8 +2,9 @@ import { ParameterSetting, Plan, SpawnStatus, StatefulParameter, Utils, getPty }
 import path from 'node:path';
 
 import { CURSOR_LOCAL_BIN, CursorConfig } from './cursor.js';
-import { findCursorCliInApps } from './cursor-paths.js';
+import { cursorWindowsCliCandidates, findCursorCliInApps, pathExists } from './cursor-paths.js';
 import { shellArg } from '../../utils/shell-escape.js';
+import { outputLines, programCommand, windowsFolders } from '../../utils/windows-paths.js';
 
 async function resolveCursorBinary(directory?: string | null): Promise<string> {
   const $ = getPty();
@@ -12,6 +13,13 @@ async function resolveCursorBinary(directory?: string | null): Promise<string> {
     // Use the CLI inside the app bundle so it works right after install, without a new shell session.
     const inBundle = await findCursorCliInApps(directory ?? '/Applications');
     if (inBundle) return inBundle;
+  } else if (Utils.isWindows()) {
+    // The launcher of the install, which works before the installer's Path change reaches new processes
+    for (const candidate of cursorWindowsCliCandidates(windowsFolders().localAppData)) {
+      if (await pathExists(candidate)) return candidate;
+    }
+
+    return 'cursor';
   } else {
     // AppImage installs put the binary in the install directory.
     const candidate = path.join(directory ?? CURSOR_LOCAL_BIN, 'cursor');
@@ -38,18 +46,18 @@ export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[
   override async refresh(desired: string[] | null, config: Partial<CursorConfig>): Promise<string[] | null> {
     const $ = getPty();
     const cursor = await resolveCursorBinary(config.directory);
-    const result = await $.spawnSafe(`${shellArg(cursor)} --list-extensions`);
+    const result = await $.spawnSafe(programCommand(cursor, ['--list-extensions']));
     if (result.status !== SpawnStatus.SUCCESS || result.data == null) {
       return null;
     }
-    return result.data.split('\n').filter(Boolean);
+    return outputLines(result.data);
   }
 
   async add(valueToAdd: string[], plan: Plan<CursorConfig>): Promise<void> {
     const $ = getPty();
     const cursor = await resolveCursorBinary(plan.desiredConfig?.directory);
     for (const ext of valueToAdd) {
-      await $.spawn(`${shellArg(cursor)} --install-extension ${shellArg(ext)}`, { interactive: true });
+      await $.spawn(programCommand(cursor, ['--install-extension', ext]), { interactive: true });
     }
   }
 
@@ -64,7 +72,7 @@ export class ExtensionsParameter extends StatefulParameter<CursorConfig, string[
     const $ = getPty();
     const cursor = await resolveCursorBinary(plan.desiredConfig?.directory ?? plan.currentConfig?.directory);
     for (const ext of valueToRemove) {
-      await $.spawnSafe(`${shellArg(cursor)} --uninstall-extension ${shellArg(ext)}`);
+      await $.spawnSafe(programCommand(cursor, ['--uninstall-extension', ext]));
     }
   }
 }

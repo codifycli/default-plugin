@@ -26,6 +26,8 @@ Changing `comment` or `passphrase` updates the existing key in place. Changing t
 
 `codify import ssh-key` finds the key pairs in `~/.ssh`.
 
+On Windows, Codify runs the `ssh-keygen` of the OpenSSH Client that comes with Windows 10 and 11, and `~/.ssh` is `%USERPROFILE%\.ssh`. ssh-keygen gives the private key file permissions only you can read, which Windows' ssh requires. In WSL, the Linux home folder has its own `~/.ssh`: with WSL, add `"target": "windows"` for a key on Windows.
+
 ## Notes
 
 - Back up keys you care about before destroying. Codify deletes them for good.

@@ -14,11 +14,12 @@ import { OS, ResourceCategory } from '@codifycli/schemas';
 import fs from 'node:fs/promises';
 
 import { FileUtils } from '../../../utils/file-utils.js';
-import {
-  assertSafeDoubleQuotedShellValue,
-  SAFE_DOUBLE_QUOTED_VALUE_REGEX,
-  UNSAFE_SHELL_VALUE_MESSAGE
-} from '../../../utils/shell-escape.js';
+import { assertSafeDoubleQuotedShellValue } from '../../../utils/shell-escape.js';
+import { fromWindowsEnvValue, readUserVariables, removeUserVariable, setUserVariable } from '../../../utils/windows-env.js';
+import { checkValue } from '../env-var/env-var-resource.js';
+
+/** SAFE_DOUBLE_QUOTED_VALUE_REGEX, with backslashes for Windows paths (checkValue rejects them on macOS and Linux) */
+const VALUE_REGEX = /^(?:[^\n\r"$`]|\$[A-Z_a-z]\w*|\$\{[A-Z_a-z]\w*\})*$/;
 
 const ENV_DECLARATION_REGEX = /^\s*export\s+([A-Z_a-z][A-Z0-9_a-z]*)\s*=\s*(["']?)(.+?)\2\s*(?:#.*)?$/gm;
 
@@ -29,9 +30,9 @@ export const schema = z.object({
         .regex(/^[A-Z_a-z]\w*$/, 'The environment variable name may only contain letters, numbers and underscores and cannot start with a number')
         .describe('Name of the variable (e.g. PNPM_HOME).'),
       value: z.string()
-        .regex(SAFE_DOUBLE_QUOTED_VALUE_REGEX, `The environment variable value ${UNSAFE_SHELL_VALUE_MESSAGE}`)
-        .describe('Value of the variable (e.g. $HOME/.local/share/pnpm).'),
-    }))
+        .regex(VALUE_REGEX, 'The environment variable value may only contain plain characters and simple variable references ($NAME or ${NAME}). Command substitution, backticks, quotes and new lines are not allowed')
+        .describe('Value of the variable (e.g. $HOME/.local/share/pnpm). Backslashes only on Windows (C:\\tools).'),
+    }).superRefine((variable, context) => checkValue(variable.value, context)))
     .describe('Variables to set, each with a name and a value.')
     .optional(),
   declarationsOnly: z
@@ -39,7 +40,7 @@ export const schema = z.object({
     .optional()
     .describe('Only look at variables exported in your shell startup files and ignore ones set elsewhere. Defaults to true.'),
 })
-  .describe('Sets several shell environment variables in one block, each as an export line in your shell startup file (.zshrc, .bashrc).');
+  .describe('Sets several environment variables in one block: export lines in your shell startup file (.zshrc, .bashrc) on macOS and Linux, user environment variables on Windows.');
 
 export type EnvVarsConfig = z.infer<typeof schema>;
 
@@ -77,12 +78,15 @@ const examplePythonPaths: ExampleConfig = {
 }
 
 export class EnvVarsResource extends Resource<EnvVarsConfig> {
-  readonly filePaths = Utils.getShellRcFiles();
+  // Looked up when used: on Windows it asks PowerShell, and the rc files aren't used there
+  get filePaths(): string[] {
+    return Utils.getShellRcFiles();
+  }
 
   getSettings(): ResourceSettings<EnvVarsConfig> {
     return {
       id: 'env-vars',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         vars: { canModify: true, key: 'variable', primary: true },
@@ -110,7 +114,9 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   }
 
   override async refresh(parameters: EnvVarsConfig, context: RefreshContext<EnvVarsConfig>): Promise<Partial<EnvVarsConfig> | null> {
-    const declarationMap = await this.readAllDeclarations();
+    const declarationMap = Utils.isWindows()
+      ? await this.readWindowsVariables(context.originalDesiredConfig?.vars ?? parameters.vars ?? [])
+      : await this.readAllDeclarations();
     const vars = [...declarationMap.values()];
 
     if (context.commandType === 'validationPlan'
@@ -127,6 +133,11 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   }
 
   override async create(plan: CreatePlan<EnvVarsConfig>): Promise<void> {
+    if (Utils.isWindows()) {
+      await this.addVars(plan.desiredConfig.vars ?? []);
+      return;
+    }
+
     const shellRcPath = Utils.getPrimaryShellRc();
     if (!(await FileUtils.fileExists(shellRcPath))) {
       await fs.writeFile(shellRcPath, '', { encoding: 'utf8' });
@@ -140,8 +151,8 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
       return;
     }
 
-    const shellRcPath = Utils.getPrimaryShellRc();
-    if (!(await FileUtils.fileExists(shellRcPath))) {
+    const shellRcPath = Utils.isWindows() ? undefined : Utils.getPrimaryShellRc();
+    if (shellRcPath && !(await FileUtils.fileExists(shellRcPath))) {
       await fs.writeFile(shellRcPath, '', { encoding: 'utf8' });
     }
 
@@ -162,12 +173,29 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
   }
 
   private async addVars(vars: EnvDeclaration[]): Promise<void> {
+    if (Utils.isWindows()) {
+      for (const { variable, value } of vars) {
+        await setUserVariable(variable, value);
+      }
+
+      return;
+    }
+
     for (const { variable, value } of vars) {
       await FileUtils.addToStartupFile(this.declarationString(variable, value));
     }
   }
 
   private async removeVars(vars: EnvDeclaration[]): Promise<void> {
+    if (Utils.isWindows()) {
+      // A changed variable is removed, then set again with its new value
+      for (const { variable } of vars) {
+        await removeUserVariable(variable);
+      }
+
+      return;
+    }
+
     for (const { variable, value } of vars) {
       const declaration = this.declarationString(variable, value);
 
@@ -183,6 +211,22 @@ export class EnvVarsResource extends Resource<EnvVarsConfig> {
         }
       }
     }
+  }
+
+  /**
+   * Windows: every user variable (except Path), with values written like the config when they are the same. The
+   * framework keeps the declared ones (declarationsOnly).
+   */
+  private async readWindowsVariables(desired: EnvDeclaration[]): Promise<Map<string, EnvDeclaration>> {
+    const map = new Map<string, EnvDeclaration>();
+    for (const [stored, value] of await readUserVariables()) {
+      // Windows names ignore case: use the config's spelling
+      const wanted = desired.find((d) => d.variable.toLowerCase() === stored.toLowerCase());
+      const variable = wanted?.variable ?? stored;
+      map.set(variable, { variable, value: fromWindowsEnvValue(value, wanted?.value) });
+    }
+
+    return map;
   }
 
   private async readAllDeclarations(): Promise<Map<string, EnvDeclaration>> {

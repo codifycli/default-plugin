@@ -6,7 +6,7 @@ import { BrowserConfig, BrowserDefinition, BrowserResource } from '../browser-re
 const schema = z
   .object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/browsers/vivaldi/README.md' })
-  .describe('Installs the Vivaldi web browser, a Chromium based browser with tab stacking and a built in mail client, on macOS (Homebrew cask) and Linux (Vivaldi\'s package on Debian, Ubuntu, Fedora and RHEL; Arch\'s own package).');
+  .describe('Installs the Vivaldi web browser, a Chromium based browser with tab stacking and a built in mail client, on macOS (Homebrew cask), Windows (winget) and Linux (Vivaldi\'s package on Debian, Ubuntu, Fedora and RHEL; Arch\'s own package).');
 
 const VIVALDI: BrowserDefinition = {
   name: 'Vivaldi',
@@ -41,6 +41,13 @@ gpgkey=https://repo.vivaldi.com/archive/linux_signing_key.pub
       '/etc/default/vivaldi',
     ],
   },
+  windows: {
+    wingetId: 'Vivaldi.Vivaldi',
+    exes: [
+      { root: 'localAppData', path: 'Vivaldi\\Application\\vivaldi.exe' },
+      { root: 'programFiles', path: 'Vivaldi\\Application\\vivaldi.exe' },
+    ],
+  },
 };
 
 const exampleVivaldi: ExampleConfig = {
@@ -64,7 +71,7 @@ export class VivaldiResource extends BrowserResource {
   getSettings(): ResourceSettings<BrowserConfig> {
     return {
       id: 'vivaldi',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       requires: { macOS: ['homebrew'] },
       schema,
       registry: {

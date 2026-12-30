@@ -9,7 +9,7 @@ export const schema = z.object({
   requiresRoot: z.boolean().optional().describe('Run the command as root. Codify asks for your password; don\'t put sudo in the command.'),
   requiresStdin: z.boolean().optional().describe('Connect the command to your terminal so it can ask for input, such as prompts or passwords.'),
 })
-  .describe('Runs a shell command as part of an apply, optionally only when a condition command says it\'s needed. On macOS, a command that needs git, make or a compiler should depend on an xcode-tools resource.');
+  .describe('Runs a shell command as part of an apply (Windows PowerShell 5.1 on Windows), optionally only when a condition command says it\'s needed. On macOS, a command that needs git, make or a compiler should depend on an xcode-tools resource.');
 
 
 export type ActionConfig = z.infer<typeof schema>;
@@ -43,7 +43,7 @@ export class ActionResource extends Resource<ActionConfig> {
   getSettings(): ResourceSettings<ActionConfig> {
     return {
       id: 'action',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         cwd: { type: 'directory' },

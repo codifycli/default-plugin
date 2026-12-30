@@ -20,6 +20,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { escapeSingleQuoted, SAFE_ALIAS_NAME_REGEX } from '../../../utils/shell-escape.js';
 import { AliasDefinition, findAliasDeclarations, parseAliasOutput, removeAliasDeclaration } from '../alias-parser.js';
+import { addPowerShellAlias, readPowerShellAliases, removePowerShellAlias } from '../alias-powershell.js';
 
 type AliasDeclaration = AliasDefinition;
 
@@ -35,7 +36,7 @@ export const schema = z.object({
     .optional(),
   declarationsOnly: z.boolean().optional().describe('Only look at aliases written in your shell startup files and ignore ones defined elsewhere, for example by oh-my-zsh plugins. Defaults to true.'),
 })
-  .describe('Manages several shell aliases (short names for commands) in one block, saved in your shell startup file (.zshrc, .bashrc).');
+  .describe('Manages several shell aliases (short names for commands) in one block, saved in your shell startup file (.zshrc, .bashrc), or on Windows as functions in your PowerShell profile.');
 
 export type AliasesConfig = z.infer<typeof schema>;
 
@@ -73,12 +74,15 @@ const exampleSystemAliases: ExampleConfig = {
 }
 
 export class AliasesResource extends Resource<AliasesConfig> {
-  readonly filePaths = Utils.getShellRcFiles()
+  // Looked up when used: on Windows it asks PowerShell, and the rc files aren't used there
+  get filePaths(): string[] {
+    return Utils.getShellRcFiles();
+  }
 
   getSettings(): ResourceSettings<AliasesConfig> {
     return {
       id: 'aliases',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       schema,
       parameterSettings: {
         aliases: { canModify: true, key: 'alias', primary: true },
@@ -106,16 +110,21 @@ export class AliasesResource extends Resource<AliasesConfig> {
   }
 
   override async refresh(parameters: AliasesConfig, context: RefreshContext<AliasesConfig>): Promise<Partial<AliasesConfig> | null> {
-    const $ = getPty();
+    let aliases: AliasDeclaration[];
+    if (Utils.isWindows()) {
+      // Only the aliases in the PowerShell profiles (as if declarationsOnly were always on)
+      aliases = await readPowerShellAliases();
+    } else {
+      const $ = getPty();
+      const { data, status } = await $.spawnSafe('alias', { interactive: true });
+      if (status === SpawnStatus.ERROR) {
+        return null;
+      }
 
-    const { data, status } = await $.spawnSafe('alias', { interactive: true });
-    if (status === SpawnStatus.ERROR) {
-      return null;
+      aliases = parseAliasOutput(data);
     }
 
-    let aliases = parseAliasOutput(data);
-
-    if (parameters.declarationsOnly) {
+    if (parameters.declarationsOnly && !Utils.isWindows()) {
       const aliasDeclarations: AliasDeclaration[] = [];
       for (const file of this.filePaths) {
         if (await FileUtils.fileExists(file)) {
@@ -144,9 +153,9 @@ export class AliasesResource extends Resource<AliasesConfig> {
   }
 
   override async create(plan: CreatePlan<AliasesConfig>): Promise<void> {
-    const shellRcPath = Utils.getPrimaryShellRc();
+    const shellRcPath = Utils.isWindows() ? undefined : Utils.getPrimaryShellRc();
 
-    if (!(await FileUtils.fileExists(shellRcPath))) {
+    if (shellRcPath && !(await FileUtils.fileExists(shellRcPath))) {
       await fs.writeFile(shellRcPath, '', { encoding: 'utf8' });
     }
 
@@ -154,9 +163,9 @@ export class AliasesResource extends Resource<AliasesConfig> {
   }
 
   async modify(pc: ParameterChange<AliasesConfig>, plan: ModifyPlan<AliasesConfig>): Promise<void> {
-    const shellRcPath = Utils.getPrimaryShellRc();
+    const shellRcPath = Utils.isWindows() ? undefined : Utils.getPrimaryShellRc();
 
-    if (!(await FileUtils.fileExists(shellRcPath))) {
+    if (shellRcPath && !(await FileUtils.fileExists(shellRcPath))) {
       await fs.writeFile(shellRcPath, '', { encoding: 'utf8' });
     }
 
@@ -199,6 +208,11 @@ export class AliasesResource extends Resource<AliasesConfig> {
 
   private async removeAliases(aliasesToRemove: Array<{ alias: string; value: string }>): Promise<void> {
     for (const { alias, value } of aliasesToRemove ?? []) {
+      if (Utils.isWindows()) {
+        await removePowerShellAlias(alias, value);
+        continue;
+      }
+
       if (!(await removeAliasDeclaration(alias, value))) {
         Utils.log(`Unable to find the declaration of alias ${alias} in your shell startup files. Codify can't search every place an alias can be defined, so please delete it by hand and run Codify again.`);
       }
@@ -207,6 +221,11 @@ export class AliasesResource extends Resource<AliasesConfig> {
 
   private async addAliases(aliasesToAdd: Array<{ alias: string; value: string }>): Promise<void> {
     for (const { alias, value } of aliasesToAdd ?? []) {
+      if (Utils.isWindows()) {
+        await addPowerShellAlias(alias, value);
+        continue;
+      }
+
       const aliasString = this.aliasString(alias, value);
       await FileUtils.addToStartupFile(aliasString);
     }

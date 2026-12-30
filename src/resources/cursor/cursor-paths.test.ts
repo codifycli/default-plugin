@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { findCursorApps, findCursorCliInApps } from './cursor-paths.js';
+import { cursorWindowsCliCandidates, cursorWindowsInstallDir, cursorWindowsSettingsPath, findCursorApps, findCursorCliInApps } from './cursor-paths.js';
 
 function existing(paths: string[]) {
   const set = new Set(paths);
@@ -36,5 +36,22 @@ describe('findCursorCliInApps', () => {
 
   it('returns null when no app is installed', async () => {
     expect(await findCursorCliInApps('/Applications', existing([]))).toBeNull();
+  });
+});
+
+describe('Cursor on Windows', () => {
+  it('installs into %LOCALAPPDATA%\\Programs\\cursor', () => {
+    expect(cursorWindowsInstallDir('C:\\Users\\dev\\AppData\\Local')).toBe('C:\\Users\\dev\\AppData\\Local\\Programs\\cursor');
+  });
+
+  it('looks for cursor.cmd, then code.cmd', () => {
+    expect(cursorWindowsCliCandidates('C:\\Users\\dev\\AppData\\Local')).toEqual([
+      'C:\\Users\\dev\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\cursor.cmd',
+      'C:\\Users\\dev\\AppData\\Local\\Programs\\cursor\\resources\\app\\bin\\code.cmd',
+    ]);
+  });
+
+  it('keeps settings.json under %APPDATA%', () => {
+    expect(cursorWindowsSettingsPath('C:\\Users\\dev\\AppData\\Roaming')).toBe('C:\\Users\\dev\\AppData\\Roaming\\Cursor\\User\\settings.json');
   });
 });
