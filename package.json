@@ -1,6 +1,6 @@
 {
   "name": "default",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Default plugin for Codify: 200+ declarative resources for managing development tools and system configuration on macOS, Linux and Windows",
   "main": "dist/index.js",
   "scripts": {
