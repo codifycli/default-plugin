@@ -34,12 +34,12 @@ const REQUIRES = new Map(describeResources('default', createResources()).map((d)
 
 /** The type of a resource that extends an abstract base resource (redis-family-resource.ts: redis) */
 function subclassType(source: string): string {
-  const base = source.match(/abstract class (\w+) extends Resource</)?.[1];
+  const base = source.match(/abstract class (\w+)(?:<[^{]*>)? extends Resource</)?.[1];
   if (!base) return '';
   const subclass = resourceFiles()
     .map((f) => fs.readFileSync(f, 'utf8'))
     .find((s) => new RegExp(`extends ${base}\\b`).test(s));
-  return subclass?.match(/\bid: '([^']+)'/)?.[1] ?? '';
+  return subclass?.match(/getSettings\(\)[\s\S]*?\bid: '([^']+)'/)?.[1] ?? '';
 }
 
 /** Whether the resource's `operatingSystems` include the OS. Resources that don't list them as a literal count as running there */
@@ -67,7 +67,7 @@ function resources(all = false): ResourceInfo[] {
       const common = source.includes('JetBrainsCommon')
         ? [fs.readFileSync(path.join(RESOURCES_DIR, 'jetbrains/common/jetbrains-common.ts'), 'utf8')]
         : [];
-      const type = source.match(/\bid: '([^']+)'/)?.[1] ?? subclassType(source);
+      const type = source.match(/getSettings\(\)[\s\S]*?\bid: '([^']+)'/)?.[1] ?? subclassType(source);
       const byOs = REQUIRES.get(type) ?? {};
       const requires = byOs.macOS ?? [];
       const linuxRequires = byOs.linux ?? [];
