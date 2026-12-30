@@ -126,9 +126,12 @@ describe('commands', () => {
     expect(wslCommand(['-d', 'Ubuntu', '-e', 'echo', 'it\'s here'])).toBe('wsl.exe -d Ubuntu -e echo \'it\'\'s here\'');
   });
 
-  it('runs programs as root with -e, without --', () => {
-    expect(wslRootArgs('Ubuntu', useraddArgs('kevin', 'sudo')))
-      .toEqual(['-d', 'Ubuntu', '-u', 'root', '-e', 'useradd', '-m', '-s', '/bin/bash', '-G', 'sudo', 'kevin']);
+  it('runs programs as root with -e, without --, with the sbin folders in the PATH (useradd is in /usr/sbin)', () => {
+    expect(wslRootArgs('Ubuntu', useraddArgs('kevin', 'sudo'))).toEqual([
+      '-d', 'Ubuntu', '-u', 'root', '-e',
+      '/usr/bin/env', 'PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin',
+      'useradd', '-m', '-s', '/bin/bash', '-G', 'sudo', 'kevin',
+    ]);
   });
 });
 

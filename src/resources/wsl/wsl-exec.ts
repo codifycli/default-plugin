@@ -1,6 +1,6 @@
 import * as cp from 'node:child_process';
 
-import { WslDistro, decodeWslOutput, parseWslListVerbose } from './wsl-utils.js';
+import { WslDistro, decodeWslOutput, inDistroArgs, parseWslListVerbose } from './wsl-utils.js';
 
 export interface WslResult {
   exitCode: number;
@@ -60,7 +60,7 @@ export async function listDistros(): Promise<WslDistro[]> {
 
 /** Runs a program in the distro as the given user (else the distro's default user) and returns its output */
 export async function runInDistro(distro: string, program: string[], options: { input?: string; user?: string } = {}): Promise<WslResult> {
-  return wslExec(['-d', distro, ...(options.user ? ['-u', options.user] : []), '-e', ...program], {
+  return wslExec(['-d', distro, ...(options.user ? ['-u', options.user] : []), '-e', ...inDistroArgs(program)], {
     input: options.input,
     timeoutMs: 5 * 60_000,
   });

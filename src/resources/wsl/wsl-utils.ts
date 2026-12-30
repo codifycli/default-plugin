@@ -135,8 +135,18 @@ export function wslCommand(args: string[]): string {
  * Runs a program in the distro as root. `-e` runs it without a shell and avoids `--`, which PowerShell can swallow
  * before it reaches a native program.
  */
+/**
+ * `wsl -e` looks programs up in the PATH WSL gives it, which can leave out the sbin folders (useradd and chpasswd are
+ * in /usr/sbin): run them through env with the system's folders first.
+ */
+export const DISTRO_PATH = '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin';
+
+export function inDistroArgs(program: string[]): string[] {
+  return ['/usr/bin/env', `PATH=${DISTRO_PATH}`, ...program];
+}
+
 export function wslRootArgs(distro: string, program: string[]): string[] {
-  return ['-d', distro, '-u', 'root', '-e', ...program];
+  return ['-d', distro, '-u', 'root', '-e', ...inDistroArgs(program)];
 }
 
 /** `useradd` for the distro's user: a home folder, bash as its shell and the group that may use sudo */
