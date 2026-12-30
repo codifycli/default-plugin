@@ -1,7 +1,7 @@
 {
   "name": "default",
   "version": "1.40.0",
-  "description": "Default plugin for Codify - provides 50+ declarative resources for managing development tools and system configuration across macOS and Linux",
+  "description": "Default plugin for Codify: 200+ declarative resources for managing development tools and system configuration on macOS, Linux and Windows",
   "main": "dist/index.js",
   "scripts": {
     "init": "scripts/init.sh",
@@ -35,6 +35,9 @@
     "automation",
     "macos",
     "linux",
+    "windows",
+    "winget",
+    "wsl",
     "system-configuration"
   ],
   "author": "Kevin Wang <team@codifycli.com>",
