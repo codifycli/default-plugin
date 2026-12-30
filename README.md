@@ -2,7 +2,7 @@
 
 The resources behind [Codify](https://github.com/codifycli/codify), the ultimate installation tool.
 
-This plugin has the resources Codify installs on macOS and Linux: package managers, languages and version managers, editors, apps, shell settings and more. The CLI downloads it the first time it runs, so you don't install it yourself.
+This plugin includes the resources that Codify installs on macOS, Linux and Windows: package managers, languages and version managers, editors, apps, shell settings and more. On Windows, most of them run inside WSL, but some, such as winget, Windows settings and Windows Terminal, run on Windows itself. The CLI downloads this plugin the first time it runs, so you don't install it yourself.
 
 ## Find a resource
 
