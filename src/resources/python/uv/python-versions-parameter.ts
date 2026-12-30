@@ -46,15 +46,20 @@ export class UvPythonVersionsParameter extends ArrayStatefulParameter<UvConfig, 
   }
 }
 
-/** Extract semver strings like "3.12.3" from lines such as "cpython-3.12.3-macos-aarch64-none" */
-function parseInstalledPythonVersions(output: string): string[] {
-  return output
+/**
+ * Extract semver strings like "3.12.3" from lines such as "cpython-3.12.3-macos-aarch64-none". A version has a line for each
+ * executable and link that points to it, and is only returned once.
+ */
+export function parseInstalledPythonVersions(output: string): string[] {
+  const versions = output
     .split('\n')
     .map((line) => {
       const match = line.match(/cpython-(\d+\.\d+(?:\.\d+)?)/);
       return match ? match[1] : null;
     })
     .filter((v): v is string => v !== null);
+
+  return [...new Set(versions)];
 }
 
 /**
