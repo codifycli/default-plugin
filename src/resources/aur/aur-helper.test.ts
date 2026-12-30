@@ -6,9 +6,9 @@ import { parseForeignPackages } from './install-parameter.js';
 describe('aur', () => {
   it('builds the install command of each helper without prompts', () => {
     expect(helperInstallCommand('yay', ['spotify', 'google-chrome'])).toBe(
-      "yay -S --needed --noconfirm --sudoloop --answerdiff None --answerclean None --removemake 'spotify' 'google-chrome'",
+      "yay -S --needed --noconfirm --answerdiff None --answerclean None --removemake 'spotify' 'google-chrome'",
     );
-    expect(helperInstallCommand('paru', ['zoom'])).toBe("paru -S --needed --noconfirm --sudoloop --skipreview --removemake 'zoom'");
+    expect(helperInstallCommand('paru', ['zoom'])).toBe("paru -S --needed --noconfirm --skipreview --removemake 'zoom'");
   });
 
   it('quotes package names', () => {

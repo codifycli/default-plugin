@@ -4,6 +4,7 @@ import {
   detectSystemPackageManager,
   installPackages,
   listInstalledPackages,
+  missingFromRepositories,
   SystemPackageManager,
   uninstallPackages,
 } from './system-packages.js';
@@ -62,7 +63,16 @@ export class CompilerVersionsParameter<T extends Record<string, unknown>> extend
       return;
     }
 
-    await installPackages(pm, this.compiler.versionPackages(pm, major));
+    const packages = this.compiler.versionPackages(pm, major);
+    const missing = await missingFromRepositories(pm, packages);
+    if (missing.length > 0) {
+      const defaultMajor = await this.defaultMajor(pm);
+      throw new Error(`${this.compiler.displayName} ${major} isn't in Arch's repositories (no ${missing.join(', ')} package). `
+        + `Arch packages the current ${this.compiler.displayName}${defaultMajor ? ` (${defaultMajor})` : ''} and only some older releases. `
+        + `Run \`pacman -Ss '^${missing[0].replace(/\d+$/, '')}[0-9]+$'\` to see which ones it has.`);
+    }
+
+    await installPackages(pm, packages);
   }
 
   async removeItem(major: string, _plan: Plan<T>): Promise<void> {

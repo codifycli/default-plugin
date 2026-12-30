@@ -8,8 +8,8 @@ import { powershell } from './windows-spawn.js';
 
 describe('vscode integration tests (Windows)', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
-  const codeCmd = path.join(process.env.LOCALAPPDATA!, 'Programs', 'Microsoft VS Code', 'bin', 'code.cmd');
-  const settingsFile = path.join(process.env.APPDATA!, 'Code', 'User', 'settings.json');
+  const codeCmd = path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'Microsoft VS Code', 'bin', 'code.cmd');
+  const settingsFile = path.join(process.env.APPDATA ?? '', 'Code', 'User', 'settings.json');
 
   it('Installs VS Code with extensions and settings, then removes it', { timeout: 900_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{

@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 describe('browser integration tests (Windows)', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
   const firefox = [
-    path.join(process.env.ProgramFiles!, 'Mozilla Firefox', 'firefox.exe'),
-    path.join(process.env.LOCALAPPDATA!, 'Mozilla Firefox', 'firefox.exe'),
+    path.join(process.env.ProgramFiles ?? '', 'Mozilla Firefox', 'firefox.exe'),
+    path.join(process.env.LOCALAPPDATA ?? '', 'Mozilla Firefox', 'firefox.exe'),
   ];
 
   async function anyExists(paths: string[]): Promise<boolean> {

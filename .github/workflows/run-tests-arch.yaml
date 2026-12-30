@@ -59,5 +59,7 @@ jobs:
           echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
 
       - name: Run tests
-        # sudo resets the environment, so the workspace path is written into the command
-        run: sudo -u codify -H bash -lc 'cd "${{ github.workspace }}" && npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept'
+        # sudo resets the environment, so the workspace path is written into the command. In a container job
+        # github.workspace is the runner's path (/home/runner/work/...), which doesn't exist in the container: the
+        # checkout is at $GITHUB_WORKSPACE (/__w/...), expanded here before sudo runs.
+        run: sudo -u codify -H bash -lc "cd '$GITHUB_WORKSPACE' && npm run test -- ${{ steps.select.outputs.files }} --no-file-parallelism --disable-console-intercept"

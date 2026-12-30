@@ -37,4 +37,5 @@ Run `codify destroy gcc` to select extra versions to remove, or remove GCC itsel
 - On macOS, `gcc` and `g++` are Apple's Clang under another name. Homebrew's GCC is `gcc-15`, `g++-15` and so on, with the version in the name. Most Mac projects build with Clang. Install GCC on a Mac only when a project needs it.
 - Older or newer versions than your Ubuntu release ships come from the [ubuntu-toolchain-r PPA](https://launchpad.net/~ubuntu-toolchain-r/+archive/ubuntu/test). Add it first, or the install fails with "Unable to locate package".
 - Fedora ships one GCC. The `gcc-toolset` packages exist on RHEL, Rocky Linux and AlmaLinux, and install under `/opt/rh/gcc-toolset-13`. Run `scl enable gcc-toolset-13 bash` to use them.
+- Arch packages the current GCC as `gcc` and keeps older releases as `gcc14`, `gcc13` and so on only some of the time. When it has none, as after GCC 16 arrived, `versions` can only list the current release, and any other version fails before installing with a message that says so. `pacman -Ss '^gcc[0-9]+$'` shows what is there.
 - For Clang, add an [llvm](https://codifycli.com/resources/llvm) resource. Having both installed is common.

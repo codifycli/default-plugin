@@ -2,6 +2,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { newestVersion, parseNodeReleaseList, stripV, VersionAlias } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
+import { ensureNodeLibraries } from '../../../utils/node-libraries.js';
 import { NvmConfig } from './nvm.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 import { spawnToFile } from '../../../utils/spawn-to-file.js';
@@ -48,6 +49,7 @@ export class NvmNodeVersionsParameter extends VersionsParameter<NvmConfig> {
   }
 
   protected async installVersion(version: string): Promise<void> {
+    await ensureNodeLibraries();
     const $ = getPty();
     await $.spawn(`nvm install ${shellArg(version)}`, { interactive: true });
   }

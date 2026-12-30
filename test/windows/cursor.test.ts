@@ -7,8 +7,8 @@ import { describe, expect, it } from 'vitest';
 
 describe('cursor integration tests (Windows)', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
-  const installDir = path.join(process.env.LOCALAPPDATA!, 'Programs', 'cursor');
-  const settingsFile = path.join(process.env.APPDATA!, 'Cursor', 'User', 'settings.json');
+  const installDir = path.join(process.env.LOCALAPPDATA ?? '', 'Programs', 'cursor');
+  const settingsFile = path.join(process.env.APPDATA ?? '', 'Cursor', 'User', 'settings.json');
   const mcpFile = path.join(os.homedir(), '.cursor', 'mcp.json');
 
   it('Installs Cursor with settings and an MCP server, then removes it', { timeout: 900_000 }, async () => {

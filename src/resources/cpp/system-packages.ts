@@ -97,6 +97,27 @@ export function parseInstalledPackages(pm: SystemPackageManager, output: string)
     .map(([name]) => name.split(':')[0]);
 }
 
+/**
+ * The packages pacman's repositories don't have (`pacman -Si` fails for them). Arch only packages the current GCC and
+ * a few LLVM releases, so a version can be missing there. Other package managers say so when they install.
+ */
+export async function missingFromRepositories(pm: SystemPackageManager, packages: string[]): Promise<string[]> {
+  if (pm !== 'pacman') {
+    return [];
+  }
+
+  const $ = getPty();
+  const missing = [];
+  for (const pkg of packages) {
+    const { status } = await $.spawnSafe(`pacman -Si ${shellArg(pkg)}`);
+    if (status !== SpawnStatus.SUCCESS) {
+      missing.push(pkg);
+    }
+  }
+
+  return missing;
+}
+
 export async function installPackages(pm: SystemPackageManager, packages: string[]): Promise<void> {
   if (packages.length === 0) {
     return;
@@ -110,10 +131,24 @@ export async function uninstallPackages(pm: SystemPackageManager, packages: stri
     return;
   }
 
-  const removed = await Utils.uninstallViaPkgMgr(shellArgs(packages), undefined, toPackageManager(pm));
+  // plugin-core checks pacman's packages with `pacman -Qq` and compares the names it prints with the ones it was given,
+  // so quoted names never match and nothing is removed. The names here are Codify's own package names.
+  const names = pm === 'pacman' ? plainPackageNames(packages).join(' ') : shellArgs(packages);
+  const removed = await Utils.uninstallViaPkgMgr(names, undefined, toPackageManager(pm));
   if (!removed) {
     throw new Error(`Unable to uninstall ${packages.join(', ')} with ${pm}.`);
   }
+}
+
+/** Package names passed to the package manager unquoted: only the characters package names use. */
+export function plainPackageNames(packages: string[]): string[] {
+  for (const pkg of packages) {
+    if (!/^[\w@.+-]+$/.test(pkg)) {
+      throw new Error(`Invalid package name: ${pkg}`);
+    }
+  }
+
+  return packages;
 }
 
 function toPackageManager(pm: SystemPackageManager): PackageManager {

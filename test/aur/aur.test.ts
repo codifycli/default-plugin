@@ -17,17 +17,19 @@ describe('AUR resource integration tests', { skip: !Utils.isArchBased() }, () =>
         expect(await testSpawn('pacman -Qm downgrade')).toMatchObject({ status: SpawnStatus.SUCCESS });
       },
       testModify: {
+        // A normal apply is stateless and never removes a package taken off the list, so add one: destroy removes both
         modifiedConfigs: [{
           type: 'aur',
-          install: ['neofetch'],
+          install: ['downgrade', 'neofetch'],
         }],
         validateModify: async () => {
           expect(await testSpawn('pacman -Qm neofetch')).toMatchObject({ status: SpawnStatus.SUCCESS });
-          expect(await testSpawn('pacman -Qm downgrade')).toMatchObject({ status: SpawnStatus.ERROR });
+          expect(await testSpawn('pacman -Qm downgrade')).toMatchObject({ status: SpawnStatus.SUCCESS });
         },
       },
       validateDestroy: async () => {
         expect(await testSpawn('pacman -Qm neofetch')).toMatchObject({ status: SpawnStatus.ERROR });
+        expect(await testSpawn('pacman -Qm downgrade')).toMatchObject({ status: SpawnStatus.ERROR });
         expect(await testSpawn('which yay')).toMatchObject({ status: SpawnStatus.ERROR });
       },
     });
@@ -45,6 +47,7 @@ describe('AUR resource integration tests', { skip: !Utils.isArchBased() }, () =>
       },
       validateDestroy: async () => {
         expect(await testSpawn('which paru')).toMatchObject({ status: SpawnStatus.ERROR });
+        expect(await testSpawn('pacman -Qm downgrade')).toMatchObject({ status: SpawnStatus.ERROR });
       },
     });
   });

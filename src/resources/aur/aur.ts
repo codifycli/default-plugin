@@ -1,7 +1,7 @@
-import { CreatePlan, DestroyPlan, ExampleConfig, Resource, ResourceSettings, Utils, z } from '@codifycli/plugin-core';
+import { CreatePlan, DestroyPlan, ExampleConfig, ParameterChange, Resource, ResourceSettings, Utils, z } from '@codifycli/plugin-core';
 import { LinuxDistro, OS, ResourceCategory, ResourceConfig, ResourceOs } from '@codifycli/schemas';
 
-import { AUR_HELPERS, installHelper, isHelperInstalled, uninstallHelper } from './aur-helper.js';
+import { AUR_HELPERS, AurHelper, installHelper, isHelperInstalled, uninstallHelper } from './aur-helper.js';
 import { AurInstallParameter } from './install-parameter.js';
 
 export const schema = z.object({
@@ -60,7 +60,8 @@ export class AurResource extends Resource<AurConfig> {
       dependencies: ['pacman'],
       parameterSettings: {
         install: { stateful: new AurInstallParameter(), primary: true, destroyItems: true },
-        helper: { type: 'string', default: 'yay', setting: true },
+        // Not a setting: plugin-core leaves settings out of a destroy plan, and destroy has to know which helper to remove
+        helper: { type: 'string', default: 'yay', canModify: true },
       },
       destroy: {
         removeStatefulParametersFirst: true,
@@ -88,6 +89,14 @@ export class AurResource extends Resource<AurConfig> {
 
   override async create(plan: CreatePlan<AurConfig>): Promise<void> {
     await installHelper(plan.desiredConfig.helper ?? 'yay');
+  }
+
+  // refresh only finds the resource when the configured helper is installed, so a new helper is planned as a create.
+  // This covers a plan that still changes it: install the new one and keep the old one.
+  override async modify(pc: ParameterChange<AurConfig>): Promise<void> {
+    if (pc.name === 'helper' && pc.newValue && !(await isHelperInstalled(pc.newValue as AurHelper))) {
+      await installHelper(pc.newValue as AurHelper);
+    }
   }
 
   override async destroy(plan: DestroyPlan<AurConfig>): Promise<void> {

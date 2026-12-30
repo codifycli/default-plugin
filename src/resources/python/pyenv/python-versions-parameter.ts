@@ -2,6 +2,7 @@ import { getPty, SpawnStatus } from '@codifycli/plugin-core';
 
 import { isStableVersion } from '../../../utils/version-aliases.js';
 import { VersionsParameter } from '../../../utils/versions-parameter.js';
+import { pythonBuildEnv } from './openssl-3.js';
 import { PyenvConfig } from './pyenv.js';
 import { shellArg } from '../../../utils/shell-escape.js';
 
@@ -34,7 +35,8 @@ export class PythonVersionsParameter extends VersionsParameter<PyenvConfig> {
 
   protected async installVersion(version: string): Promise<void> {
     const $ = getPty();
-    await $.spawn(`pyenv install ${shellArg(version)} -s`, { interactive: true });
+    const env = await pythonBuildEnv(version);
+    await $.spawn(`pyenv install ${shellArg(version)} -s`, { interactive: true, ...(env ? { env } : {}) });
   }
 
   protected async uninstallVersion(version: string): Promise<void> {
