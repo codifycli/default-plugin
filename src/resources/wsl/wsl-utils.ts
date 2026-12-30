@@ -204,3 +204,21 @@ export function distributionNames(info: DistributionInfo): string[] {
 
   return names;
 }
+
+/**
+ * PowerShell that makes `uid` the distro's default user in its WSL registry key (HKCU\...\Lxss\{guid}: DefaultUid,
+ * what `wsl --manage --set-default-user` writes) and marks its first-launch setup as done (RunOOBE 0: images with an
+ * oobe command in /etc/wsl-distribution.conf, like Ubuntu's, otherwise ask for a new user on the first shell even
+ * though Codify created one). Prints "missing" when no key has that distro name.
+ */
+export function registryDefaultUserScript(distro: string, uid: number): string {
+  const name = distro.replaceAll("'", "''");
+  return [
+    "$key = Get-ChildItem 'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Lxss' -ErrorAction SilentlyContinue |",
+    `  Where-Object { (Get-ItemProperty $_.PSPath).DistributionName -eq '${name}' } | Select-Object -First 1`,
+    "if (-not $key) { Write-Output 'missing'; exit 0 }",
+    `Set-ItemProperty -LiteralPath $key.PSPath -Name DefaultUid -Value ${uid} -Type DWord`,
+    'Set-ItemProperty -LiteralPath $key.PSPath -Name RunOOBE -Value 0 -Type DWord',
+    "Write-Output 'ok'",
+  ].join('\n');
+}

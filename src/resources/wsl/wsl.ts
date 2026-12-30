@@ -24,6 +24,7 @@ import {
   findDistro,
   linuxFamily,
   needsRestart,
+  registryDefaultUserScript,
   setWslConfDefaultUser,
   sudoGroup,
   useraddArgs,
@@ -275,14 +276,21 @@ export class WslResource extends Resource<WslConfig> {
   }
 
   /**
-   * `wsl --manage <distro> --set-default-user` (WSL 2.4+). Older versions read `[user] default=` from /etc/wsl.conf
-   * when the distro starts, so the distro is stopped after writing it.
+   * Makes the user the distro's default user and marks its first-launch setup as done, in the distro's WSL registry
+   * key (registryDefaultUserScript). `wsl --manage --set-default-user` (WSL 2.4+) sets the user but not the setup, so
+   * Ubuntu still asked for a new user on the first shell. When the key can't be found, `[user] default=` in
+   * /etc/wsl.conf, read when the distro starts. The distro is stopped so its next start uses the new user.
    */
   private async setDefaultUser(distro: string, username: string): Promise<void> {
     const $ = getPty();
-    const manage = await $.spawnSafe(wslCommand(['--manage', distro, '--set-default-user', username]));
-    if (manage.status === SpawnStatus.SUCCESS) {
-      return;
+    const id = await runInDistro(distro, ['id', '-u', username], { user: 'root' });
+    const uid = Number.parseInt(id.output.trim(), 10);
+    if (id.exitCode === 0 && Number.isInteger(uid)) {
+      const { data } = await $.spawn(registryDefaultUserScript(distro, uid));
+      if (data.includes('ok')) {
+        await $.spawn(wslCommand(['--terminate', distro]));
+        return;
+      }
     }
 
     const current = await runInDistro(distro, ['sh', '-c', 'cat /etc/wsl.conf 2>/dev/null || true'], { user: 'root' });

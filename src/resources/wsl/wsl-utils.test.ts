@@ -163,3 +163,15 @@ describe('distributionNames', () => {
     })).toEqual(['Ubuntu', 'Debian', 'Ubuntu-24.04', 'OracleLinux_9_5']);
   });
 });
+
+describe('registryDefaultUserScript', () => {
+  it('sets the default user and marks the first-launch setup done in the distro\'s key', async () => {
+    const { registryDefaultUserScript } = await import('./wsl-utils.js');
+    const script = registryDefaultUserScript("O'Brien-24.04", 1000);
+    expect(script).toContain(String.raw`'HKCU:\Software\Microsoft\Windows\CurrentVersion\Lxss'`);
+    expect(script).toContain("DistributionName -eq 'O''Brien-24.04'");
+    expect(script).toContain('-Name DefaultUid -Value 1000 -Type DWord');
+    expect(script).toContain('-Name RunOOBE -Value 0 -Type DWord');
+    expect(script.split('\n')).toHaveLength(6);
+  });
+});
