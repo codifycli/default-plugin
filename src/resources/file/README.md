@@ -33,5 +33,6 @@ Destroying the resource deletes the file.
 
 ## Notes
 
+- On Windows, `~` is your profile folder (`C:\Users\you`) and paths can use either slash. The file is written exactly as `contents` says, so new lines stay `\n` (LF): most Windows editors and tools read that fine. With WSL, add `"target": "windows"` for a file on Windows; without a target it's written in your WSL home folder.
 - `contents` is a JSON string, so new lines are written as `\n`. For long files, keep the file in a dotfiles repository and link it with [symlink](https://codifycli.com/resources/symlink) instead.
 - For `.env` files, [env-file](https://codifycli.com/resources/env-file) is easier to read and marks the values as sensitive. For files that shouldn't live in your config at all, use [remote-file](https://codifycli.com/resources/remote-file).

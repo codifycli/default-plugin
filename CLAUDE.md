@@ -37,7 +37,9 @@ npm run deploy:beta
 branch, or only some tests, start them by hand. The `tests` input takes resource types, folders or files under `test/`
 (space or comma separated) and runs them in one job; empty runs everything. `scripts/select-tests.ts` turns it into
 files: `fnm` runs `fast-node-manager.test.ts` and `fnm-version-aliases.test.ts`, `git` runs `git.test.ts` (not
-`git-lfs.test.ts`), `shell` runs `test/shell/`, and a name that matches nothing fails the run.
+`git-lfs.test.ts`), `shell` runs `test/shell/`, and a name that matches nothing fails the run. Dispatching the same `tests` again on the same
+branch cancels the older run (`concurrency`), so stale runs don't hold the scarce macOS runners; scheduled runs never
+cancel one. Pull request and dispatched template tests cancel the same way.
 
 ```bash
 gh workflow run run-all-tests-linux.yaml --ref <branch> -f tests='nvm test/python/uv.test.ts'

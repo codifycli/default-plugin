@@ -6,7 +6,7 @@ import { BrowserConfig, BrowserDefinition, BrowserResource } from '../browser-re
 const schema = z
   .object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/browsers/firefox/README.md' })
-  .describe('Installs the Mozilla Firefox web browser on macOS (Homebrew cask) and Linux (Mozilla\'s apt repository on Debian and Ubuntu, the distribution\'s package on Fedora, RHEL and Arch).');
+  .describe('Installs the Mozilla Firefox web browser on macOS (Homebrew cask), Windows (winget) and Linux (Mozilla\'s apt repository on Debian and Ubuntu, the distribution\'s package on Fedora, RHEL and Arch).');
 
 const KEY_PATH = '/etc/apt/keyrings/packages.mozilla.org.asc';
 
@@ -43,6 +43,14 @@ Pin-Priority: 1000
     pacman: { kind: 'package', package: 'firefox' },
     repositoryFiles: [],
   },
+  windows: {
+    wingetId: 'Mozilla.Firefox',
+    exes: [
+      { root: 'programFiles', path: 'Mozilla Firefox\\firefox.exe' },
+      { root: 'programFilesX86', path: 'Mozilla Firefox\\firefox.exe' },
+      { root: 'localAppData', path: 'Mozilla Firefox\\firefox.exe' },
+    ],
+  },
 };
 
 const exampleFirefox: ExampleConfig = {
@@ -66,7 +74,7 @@ export class FirefoxResource extends BrowserResource {
   getSettings(): ResourceSettings<BrowserConfig> {
     return {
       id: 'firefox',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       requires: { macOS: ['homebrew'] },
       schema,
       registry: {

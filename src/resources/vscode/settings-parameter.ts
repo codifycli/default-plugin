@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 
+import { windowsFolders } from '../../utils/windows-paths.js';
 import { VscodeConfig } from './vscode.js';
+import { vscodeWindowsSettingsPath } from './vscode-windows.js';
 
 type Settings = Record<string, unknown>;
 
@@ -59,6 +61,10 @@ export class SettingsParameter extends StatefulParameter<VscodeConfig, Settings>
 }
 
 function getSettingsPath(): string {
+  if (Utils.isWindows()) {
+    return vscodeWindowsSettingsPath(windowsFolders());
+  }
+
   return Utils.isMacOS()
     ? path.join(os.homedir(), 'Library', 'Application Support', 'Code', 'User', 'settings.json')
     : path.join(os.homedir(), '.config', 'Code', 'User', 'settings.json');

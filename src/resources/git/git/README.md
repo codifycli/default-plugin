@@ -6,7 +6,7 @@ This resource installs git if it's missing, sets that identity (`user.name` and 
 
 ## How it works
 
-On macOS, git comes with the Xcode Command Line Tools, which Codify adds to the plan when they're missing. On Linux, Codify installs git with your package manager. `username` and `email` are then set with `git config --global`:
+On macOS, git comes with the Xcode Command Line Tools, which Codify adds to the plan when they're missing. On Linux, Codify installs git with your package manager. On Windows, it installs Git for Windows with winget (`Git.Git`), which asks for administrator rights, and adds `git` to the Path for every user. `username` and `email` are then set with `git config --global`:
 
 ```json
 [
@@ -50,10 +50,11 @@ SSH signing needs git 2.34 or newer. The key's email doesn't matter to GitHub, b
 
 ## Destroying
 
-Removing `signingKey` from the config unsets the four signing settings. Destroying the resource unsets everything it set and uninstalls git on Linux. On macOS, git belongs to the Command Line Tools and stays installed.
+Removing `signingKey` from the config unsets the four signing settings. Destroying the resource unsets everything it set and uninstalls git on Linux and Windows. On macOS, git belongs to the Command Line Tools and stays installed.
 
 ## Notes
 
+- On Windows, the global config is `%USERPROFILE%\.gitconfig`. A git you run inside WSL has its own, so with WSL add `"target": "windows"` for the Windows git, and declare git a second time without it for the one in WSL.
 - Use the email address your git host knows you by (on GitHub, a verified email or your `noreply` address), so commits are linked to your account.
 - `git log --show-signature` reports signatures as unverified on your own machine unless you also set `gpg.ssh.allowedSignersFile`. GitHub doesn't need it.
 - To configure anything beyond the name, email and signing, keep a `.gitconfig` in a dotfiles repository and link it with [symlink](https://codifycli.com/resources/symlink).

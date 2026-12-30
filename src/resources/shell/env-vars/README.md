@@ -20,6 +20,8 @@ This resource sets several variables in one block. For a single variable, use [e
 
 Values follow the same rules as [env-var](https://codifycli.com/resources/env-var): they may reference other variables, but not run commands or contain quotes or backslashes. Changing a value rewrites its line, and removing a variable from the list deletes its line on the next apply.
 
+On Windows each variable is a user environment variable, set the same way as [env-var](https://codifycli.com/resources/env-var) does it there: `$HOME` becomes `%USERPROFILE%`, backslashes are allowed, and new terminals see the change. Removing a variable from the list deletes it. Add `"target": "windows"` when you also use WSL.
+
 With `declarationsOnly` (the default), Codify only looks at variables exported in your startup files, so `codify import env-vars` doesn't pull in everything that happens to be in your environment.
 
 ## Notes

@@ -6,7 +6,7 @@ import { BrowserConfig, BrowserDefinition, BrowserResource } from '../browser-re
 const schema = z
   .object({})
   .meta({ $comment: 'https://github.com/codifycli/default-plugin/blob/main/src/resources/browsers/google-chrome/README.md' })
-  .describe('Installs the Google Chrome web browser on macOS (Homebrew cask) and Linux (Google\'s package on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
+  .describe('Installs the Google Chrome web browser on macOS (Homebrew cask), Windows (winget) and Linux (Google\'s package on Debian, Ubuntu, Fedora and RHEL; the official .deb unpacked on Arch).');
 
 const REPO = { component: 'main', suite: 'stable', url: 'https://dl.google.com/linux/chrome/deb' };
 
@@ -45,6 +45,14 @@ gpgkey=https://dl.google.com/linux/linux_signing_key.pub
       '/etc/default/google-chrome',
     ],
   },
+  windows: {
+    wingetId: 'Google.Chrome',
+    exes: [
+      { root: 'programFiles', path: 'Google\\Chrome\\Application\\chrome.exe' },
+      { root: 'programFilesX86', path: 'Google\\Chrome\\Application\\chrome.exe' },
+      { root: 'localAppData', path: 'Google\\Chrome\\Application\\chrome.exe' },
+    ],
+  },
 };
 
 const exampleChrome: ExampleConfig = {
@@ -68,7 +76,7 @@ export class GoogleChromeResource extends BrowserResource {
   getSettings(): ResourceSettings<BrowserConfig> {
     return {
       id: 'google-chrome',
-      operatingSystems: [OS.Darwin, OS.Linux],
+      operatingSystems: [OS.Darwin, OS.Linux, OS.Windows],
       requires: { macOS: ['homebrew'] },
       schema,
       registry: {
