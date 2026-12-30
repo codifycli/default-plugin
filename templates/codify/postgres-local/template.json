@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "postgres-local",
+  "displayName": "PostgreSQL on your computer, with DBeaver",
+  "description": "Run a PostgreSQL database on your computer for your app, with its own login, and open it in DBeaver to browse tables and run queries.",
+  "version": "1.0.0",
+  "category": "backend",
+  "tags": [
+    "postgres",
+    "postgresql",
+    "database",
+    "dbeaver",
+    "sql"
+  ],
+  "changelog": "First release.",
+  "documentId": "3d857646-a3be-446c-b6eb-caa2cc376c86"
+}

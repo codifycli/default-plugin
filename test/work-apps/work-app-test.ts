@@ -7,7 +7,7 @@ import * as path from 'node:path';
 
 import { TestUtils } from '../test-utils.js';
 
-interface AppUnderTest {
+export interface AppUnderTest {
   type: string;
   /** The command the Linux package puts on PATH */
   command: string;
@@ -31,7 +31,7 @@ async function appExists(app: string): Promise<boolean> {
   return false;
 }
 
-async function isInstalled(app: AppUnderTest): Promise<boolean> {
+export async function isInstalled(app: AppUnderTest): Promise<boolean> {
   if (TestUtils.isMacOS()) {
     return appExists(app.app);
   }
