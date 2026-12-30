@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "obsidian-notes",
+  "displayName": "Notes in Obsidian, synced between your computers",
+  "description": "Install Obsidian with a notes vault ready to write in, and keep it the same on your other computers without a cloud account.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "obsidian",
+    "notes",
+    "markdown",
+    "syncthing",
+    "second-brain"
+  ],
+  "changelog": "First release.",
+  "documentId": "1b282171-b3fd-4d02-bcd0-2a9465728236"
+}

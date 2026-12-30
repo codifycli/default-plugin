@@ -1,0 +1,105 @@
+// ### Ready for remote work
+//
+// Installs the Slack and Zoom desktop apps, and optionally a web browser and window snapping on a Mac, so a new
+// computer is ready for team chat and video calls on day one.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "slack",
+    "valueType": "boolean",
+    "label": "Install Slack? (recommended)",
+    "description": "The desktop app for Slack, the team chat most companies use. You sign in to your workspaces in the app afterwards. Say no if your team uses something else.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "zoom",
+    "valueType": "boolean",
+    "label": "Install Zoom? (recommended)",
+    "description": "The desktop app for Zoom meetings, so meeting links open in the app instead of the browser. On a Mac the installer asks for your password once.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "browser",
+    "valueType": "enum",
+    "label": "Which web browser do you want?",
+    "description": "Pick one if you need a browser besides the one your computer came with. Google Chrome is what most work tools (Google Meet, Docs) are tested in. Firefox and Brave block more trackers.",
+    "options": ["Google Chrome", "Firefox", "Brave", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "windowSnapping",
+    "valueType": "boolean",
+    "label": "Snap windows side by side? (macOS only)",
+    "description": "Installs Rectangle, so Control+Option+Left and Right put a window on one half of the screen: handy for notes next to a call, or a document next to the chat. Drag a window to an edge to snap it too. Ignored on Linux, whose desktops already do this.",
+    "default": false
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "linux-x64-only",
+    "stage": "plan",
+    "level": "info",
+    "title": "Slack and Zoom on Linux",
+    "message": "Both apps come from their makers' own packages, which are built for x86_64 computers. Slack has no package for Arch: install `slack-desktop` from the AUR or `com.slack.Slack` from Flathub there.",
+    "os": ["linux"],
+    "when": { "slack": true }
+  },
+
+  // ### Chat and video calls
+  { "type": "slack", "when": { "slack": true } },
+  { "type": "zoom", "when": { "zoom": true } },
+
+  // ### Web browser (optional)
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "Google Chrome (recommended)" }, "when": { "browser": "Google Chrome" } },
+  { "type": "template", "source": "@codify/browser", "variables": { "browser": "${{ browser }}" }, "when": { "browser": ["Firefox", "Brave"] } },
+
+  // ### Window snapping (optional, macOS)
+  {
+    "type": "rectangle",
+    "shortcuts": "recommended",
+    "dragToSnap": true,
+    "launchOnLogin": true,
+    "os": ["macOS"],
+    "when": { "windowSnapping": true }
+  },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "remote-work-ready",
+    "level": "success",
+    "title": "Your home office is open",
+    "message": "Open the apps once to sign in: Slack asks for your workspace's address (yourcompany.slack.com) or finds it from your work email, and Zoom signs in with your work account or SSO. Test your camera and microphone before the first call in Zoom's Settings > Video and Audio.",
+    "when": { "zoom": true }
+  },
+  {
+    "type": "notice",
+    "name": "remote-work-ready-slack",
+    "level": "success",
+    "title": "Your home office is open",
+    "message": "Open Slack once to sign in: it asks for your workspace's address (yourcompany.slack.com) or finds it from your work email.",
+    "when": { "zoom": false, "slack": true }
+  },
+  {
+    "type": "notice",
+    "name": "remote-work-ready-extras",
+    "level": "success",
+    "title": "All set",
+    "message": "Slack and Zoom were left out, so only the extras you picked were installed.",
+    "when": { "zoom": false, "slack": false }
+  },
+  {
+    "type": "notice",
+    "name": "rectangle",
+    "level": "info",
+    "title": "Snap windows",
+    "message": "Open Rectangle from Applications once and allow it under System Settings > Privacy & Security > Accessibility. Then Control+Option+Left and Right snap a window to half the screen, and Control+Option+Return fills it.",
+    "os": ["macOS"],
+    "when": { "windowSnapping": true }
+  }
+]

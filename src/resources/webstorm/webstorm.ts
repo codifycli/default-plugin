@@ -99,7 +99,7 @@ export class WebStormResource extends Resource<WebStormConfig> {
       operatingSystems: [OS.Darwin, OS.Linux],
       schema,
       parameterSettings: {
-        settingsZip: { type: 'string', setting: true },
+        settingsZip: { type: 'file', setting: true },
         importSettings: { type: 'boolean', setting: true },
         plugins: { stateful: new PluginsParameter(), order: 1 },
         jvmMaxHeapSize: { type: 'string', canModify: true },

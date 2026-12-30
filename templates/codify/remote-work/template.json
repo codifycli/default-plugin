@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "remote-work",
+  "displayName": "Ready for remote work",
+  "description": "Get a new computer ready for team chat and video calls, with Slack and Zoom installed and an optional browser and window snapping.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "slack",
+    "zoom",
+    "remote-work",
+    "video-calls",
+    "new-laptop"
+  ],
+  "changelog": "First release.",
+  "documentId": "c534407f-71ff-4eda-ada9-1f9c43619317"
+}
