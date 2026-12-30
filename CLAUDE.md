@@ -581,7 +581,8 @@ scripts/run-completions.ts          ← fetches, then writes resource_parameter_
   its stored values and only warns: the run fails when the same source failed 3 full runs in a row (the counts are kept
   in the Actions cache), or when writing to Supabase fails. Runs with `only` and dry runs fail on any error.
 - Lists that didn't change aren't written again. Fetched values the parameter doesn't accept are dropped and logged.
-
+- Full runs on `main` delete stored lists that no longer have a script (`--prune`), ex: after a parameter was renamed. The
+  old list stays while the channel's released resource still has the old parameter.
 - Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
   any other branch only ever write to beta, whatever channel is selected.
 - A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.

@@ -103,9 +103,11 @@ jobs:
           CHANNELS: ${{ needs.channels.outputs.channels }}
           ONLY: ${{ inputs.only }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          # Stored lists without a script go, only on full runs of main: a branch can be missing main's newest scripts
+          PRUNE: ${{ github.ref == 'refs/heads/main' && matrix.runner == 'linux' && !inputs.only && !inputs.dry_run && '1' || '' }}
         run: >-
           npx tsx scripts/run-completions.ts --runner "$RUNNER" --channel "$CHANNELS"
-          --failures completion-failures.json ${ONLY:+--only "$ONLY"} ${DRY_RUN:+--dry-run}
+          --failures completion-failures.json ${ONLY:+--only "$ONLY"} ${DRY_RUN:+--dry-run} ${PRUNE:+--prune}
       - uses: actions/cache/save@v4
         if: ${{ always() && !inputs.only && !inputs.dry_run && hashFiles('completion-failures.json') != '' }}
         with:

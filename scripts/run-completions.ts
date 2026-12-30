@@ -23,6 +23,8 @@
  *   - An optional `export const runner = 'macos'` runs the script on the macOS job instead of
  *     the Linux one, for completions that need a macOS only CLI (xcrun, xcodes, ...).
  *
+ * With --prune (full runs on main) stored lists that no longer have a script are deleted, ex: of a renamed parameter.
+ *
  * Sources fail all the time, so requests are retried (src/utils/retrying-fetch.ts) and a parameter whose source is
  * down keeps its stored values. That is a warning: the run only fails when a source failed MAX_FAILED_RUNS full runs in
  * a row (counted in the --failures file, which the workflow keeps between runs), when a script or a write is broken.
@@ -39,7 +41,7 @@ import * as url from 'node:url';
 import { ParsedParameterSetting, ParsedResourceSettings } from '@codifycli/plugin-core';
 
 import { createResources } from '../src/plugin-resources.js';
-import { invalidSuggestions, JsonSchemaNode, resourceJsonSchema, schemaAtPath } from '../src/utils/completion-schema.js';
+import { invalidSuggestions, isLeftoverCompletion, JsonSchemaNode, resourceJsonSchema, schemaAtPath } from '../src/utils/completion-schema.js';
 import type { RankedCompletions } from '../src/utils/completions.js';
 import { retryingFetch } from '../src/utils/retrying-fetch.js';
 
@@ -86,6 +88,7 @@ const { values: args } = parseArgs({
     only: { type: 'string' },
     failures: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
+    prune: { type: 'boolean', default: false },
   },
 });
 
@@ -100,6 +103,10 @@ for (const c of channels) {
   if (!CHANNELS.includes(c)) {
     fail(`--channel must be a comma separated list of ${CHANNELS.join(', ')}, got "${c}"`);
   }
+}
+
+if (args.prune && (dryRun || args.only)) {
+  fail('--prune only works on full runs, without --dry-run or --only');
 }
 
 if (!dryRun && channels.length === 0) {
@@ -436,6 +443,83 @@ async function replaceRows(
   }
 }
 
+/**
+ * Deletes the stored lists of this plugin's resources that no script writes. A script whose source is down still counts,
+ * so its list stays. Returns what was deleted.
+ */
+async function deleteLeftovers(supabase: SupabaseClient, all: CompletionModule[], channel: Channel): Promise<string[]> {
+  const deleted: string[] = [];
+  for (const resource of createResources()) {
+    const type = resource.getSettings().id;
+    const { data: registered, error } = await supabase
+      .from('registry_resources')
+      .select('id, schema')
+      .eq('type', type)
+      .eq('prerelease', channel === 'beta')
+      .limit(1);
+
+    if (error) {
+      throw new Error(`Looking up resource '${type}' failed: ${error.message}`);
+    }
+
+    if (registered.length === 0) {
+      continue;
+    }
+
+    const { id, schema } = registered[0];
+    const released = (typeof schema === 'string' ? JSON.parse(schema) : schema ?? {}) as JsonSchemaNode;
+    const keep = all.filter((module) => module.resourceType === type).map((module) => module.parameterPath);
+
+    // One list per round: every row has the path, so asking for all of them at once would return thousands of rows
+    for (;;) {
+      let query = supabase
+        .from('resource_parameter_completions')
+        .select('parameter_path')
+        .eq('resource_type', type)
+        .eq('resource_id', id);
+      if (keep.length > 0) {
+        query = query.not('parameter_path', 'in', `(${keep.map((p) => `"${p}"`).join(',')})`);
+      }
+
+      const { data, error: findError } = await query.limit(1);
+      if (findError) {
+        throw new Error(`Looking for leftover completions of '${type}' failed: ${findError.message}`);
+      }
+
+      if (data.length === 0) {
+        break;
+      }
+
+      const parameterPath = data[0].parameter_path as string;
+      if (keep.includes(parameterPath)) {
+        // The filter above didn't work. Going on would delete lists that are in use
+        throw new Error(`Looking for leftover completions of '${type}' returned ${parameterPath}, which is in use`);
+      }
+
+      keep.push(parameterPath);
+      if (!isLeftoverCompletion(parameterPath, resourceJsonSchema(resource), released)) {
+        console.log(`  - ${type} ${parameterPath}: no script, kept until the ${channel} release drops the parameter`);
+        continue;
+      }
+
+      const { error: deleteError } = await supabase
+        .from('resource_parameter_completions')
+        .delete()
+        .eq('resource_type', type)
+        .eq('resource_id', id)
+        .eq('parameter_path', parameterPath);
+      if (deleteError) {
+        throw new Error(`Deleting ${type} ${parameterPath} failed: ${deleteError.message}`);
+      }
+
+      console.log(`  - ${type} ${parameterPath}: no script any more, deleted`);
+      deleted.push(`${type} ${parameterPath}`);
+    }
+  }
+
+  return deleted;
+}
+
 // ---------------------------------------------------------------------------
 // Failure streaks
 // ---------------------------------------------------------------------------
@@ -500,6 +584,7 @@ summary.push('|---|---|---|' + (dryRun ? '' : channels.map(() => '---|').join(''
 
 const writeStatus = new Map<FetchResult, Partial<Record<Channel, string>>>();
 let writeFailures = 0;
+const leftovers: string[] = [];
 
 if (!dryRun) {
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -538,6 +623,15 @@ if (!dryRun) {
         console.error(`  ✗ ${label(result.module)}: ${error instanceof Error ? error.message : error}`);
       }
     }
+
+    if (args.prune) {
+      try {
+        leftovers.push(...(await deleteLeftovers(supabase, allModules, channel)).map((name) => `${name} (${channel})`));
+      } catch (error) {
+        writeFailures++;
+        console.error(`  ✗ ${error instanceof Error ? error.message : error}`);
+      }
+    }
   }
 }
 
@@ -552,6 +646,10 @@ for (const result of results) {
     `| ${result.module.resourceType} | \`${result.module.parameterPath}\` | ${values} | ` +
     (dryRun ? '' : channels.map((c) => `${status[c] ?? ''} |`).join(' ')),
   );
+}
+
+if (leftovers.length > 0) {
+  summary.push('', `Deleted lists without a script: ${leftovers.join(', ')}`);
 }
 
 if (process.env.GITHUB_STEP_SUMMARY) {

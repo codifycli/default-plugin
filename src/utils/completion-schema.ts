@@ -42,6 +42,14 @@ export function schemaAtPath(schema: JsonSchemaNode, parameterPath: string): Jso
   return node ?? null;
 }
 
+/**
+ * Whether the stored list of a parameter without a completion script can go. Not while the released resource still has
+ * the parameter and this code doesn't: it was renamed or removed here, and people use it until the next release.
+ */
+export function isLeftoverCompletion(parameterPath: string, current: JsonSchemaNode, released: JsonSchemaNode): boolean {
+  return schemaAtPath(current, parameterPath) !== null || schemaAtPath(released, parameterPath) === null;
+}
+
 /** The strings a parameter takes: its own schema, the items of a list, or the string options of a union. */
 function stringSchemas(node: JsonSchemaNode): JsonSchemaNode[] {
   if (node.type === 'array') {
