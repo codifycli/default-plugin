@@ -1,0 +1,33 @@
+{
+  "os": [
+    "linux",
+    "macOS"
+  ],
+  "variables": {
+    "projectDirectory": "~/projects/artifact-keeper",
+    "setUpGit": false,
+    "editor": "None",
+    "aiAgent": "None"
+  },
+  "skip": {
+    "macOS": [
+      "docker",
+      "action.docker-running-macos",
+      "action.artifact-keeper-services-macos"
+    ]
+  },
+  "check": {
+    "all": "cd ~/projects/artifact-keeper && cargo --version && protoc --version && grep -q '^AK_WEBHOOK_SECRET_KEY=' .env && ! grep -q REPLACE_ME .env && grep -q '^SQLX_OFFLINE=true' .env && grep -q '^STORAGE_PATH=/' .env && grep -q '^SCAN_WORKSPACE_PATH=/' .env",
+    "macOS": "cd ~/projects/artifact-keeper && export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 && cargo build -p artifact-keeper-backend --bin artifact-keeper",
+    "linux": "cd ~/projects/artifact-keeper && export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 && cargo build -p artifact-keeper-backend --bin artifact-keeper"
+  },
+  "serve": {
+    "command": "cd ~/projects/artifact-keeper && export CARGO_BUILD_JOBS=2 CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 && cargo run -p artifact-keeper-backend --bin artifact-keeper",
+    "url": "http://localhost:8080/health",
+    "os": [
+      "linux"
+    ],
+    "timeoutMinutes": 20
+  },
+  "timeoutMinutes": 150
+}

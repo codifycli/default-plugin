@@ -1,0 +1,179 @@
+// ### Artifact Keeper local development
+//
+// Clones github.com/artifact-keeper/artifact-keeper, installs Rust (rustup picks up the 1.98.0 its
+// rust-toolchain.toml pins), protoc and the libraries the backend builds against, starts Postgres and OpenSearch in
+// Docker and writes a working .env, so `cargo run -p artifact-keeper-backend --bin artifact-keeper` starts the API on port 8080.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "projectDirectory",
+    "valueType": "directory",
+    "label": "Where should Artifact Keeper be cloned?",
+    "default": "~/projects/artifact-keeper"
+  },
+  {
+    "type": "variable",
+    "name": "setUpGit",
+    "valueType": "boolean",
+    "label": "Set up Git and GitHub?",
+    "description": "Sets your name and email on commits, logs in the GitHub CLI and uploads an SSH key to GitHub. Pick it if you plan to open pull requests and Git isn't set up yet.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free. Cursor is VS Code with AI built in. RustRover is JetBrains' IDE for Rust.",
+    "options": ["VS Code", "Cursor", "RustRover", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Artifact Keeper keeps its agent instructions in CLAUDE.md.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before the apply
+  {
+    "type": "notice",
+    "name": "artifact-keeper-build-time",
+    "level": "warning",
+    "stage": "plan",
+    "title": "The first build takes a while",
+    "message": "The Docker images for Postgres and OpenSearch are a few hundred MB, and the first `cargo run` compiles the whole backend. Expect it to take 15 minutes or more, and about 16 GB of memory: the backend's compile alone peaks near 15 GB, so close other apps or make sure you have swap."
+  },
+
+  // ### Git and GitHub (optional)
+  { "type": "template", "source": "@codify/github", "variables": { "cloneRepo": false }, "when": { "setUpGit": true } },
+
+  // ### System packages
+  // The packages Artifact Keeper's CI installs to build the backend: protoc and the protobuf well-known types (its
+  // protos import timestamp.proto) for the gRPC and Hex protobuf code, pkg-config and OpenSSL's headers.
+  // CONTRIBUTING.md doesn't list them. Homebrew's protobuf has the well-known types.
+  {
+    "type": "apt",
+    "name": "linux-packages",
+    "install": ["git", "curl", "build-essential", "pkg-config", "libssl-dev", "protobuf-compiler", "libprotobuf-dev"],
+    "os": ["linux"],
+    "distro": ["debian-based"]
+  },
+  {
+    "type": "homebrew",
+    "formulae": ["protobuf"],
+    "os": ["macOS"]
+  },
+
+  // ### Docker (runs Postgres and OpenSearch)
+  {
+    "type": "docker"
+  },
+  // Installing Docker Desktop doesn't start it. Open it and wait until the Docker daemon answers.
+  {
+    "type": "action",
+    "name": "docker-running-macos",
+    "condition": "docker info >/dev/null 2>&1",
+    "action": "open -a Docker && until docker info >/dev/null 2>&1; do sleep 3; done",
+    "os": ["macOS"],
+    "dependsOn": ["docker"]
+  },
+
+  // ### Rust
+  // rustup installs the toolchain rust-toolchain.toml pins (1.98.0) the first time cargo runs in the project.
+  {
+    "type": "rust",
+    "dependsOn": ["apt.linux-packages"]
+  },
+
+  // ### Clone and configure
+  {
+    "type": "git-repository",
+    "name": "artifact-keeper",
+    "repository": "https://github.com/artifact-keeper/artifact-keeper.git",
+    "directory": "${{ projectDirectory }}",
+    "dependsOn": ["apt.linux-packages"]
+  },
+  // The backend reads .env from the folder it starts in. .env.local-dev has the right settings for the containers
+  // below, but its AK_WEBHOOK_SECRET_KEY is a placeholder the backend refuses to start with, so the copy gets a real
+  // random key. Its ./data/ paths become absolute (the backend refuses a relative STORAGE_PATH), and it adds
+  // SCAN_WORKSPACE_PATH, whose default /scan-workspace a normal user can't create. It also sets SQLX_OFFLINE=true: the backend's sqlx macros check every query against DATABASE_URL at
+  // compile time, and the database has no tables until the backend's first start, so they read the query cache
+  // checked in under .sqlx instead, as the project's pre-push hook does. .env is in .gitignore. Skipped once .env exists.
+  {
+    "type": "action",
+    "name": "artifact-keeper-env",
+    "action": "sed -e \"s|^AK_WEBHOOK_SECRET_KEY=.*|AK_WEBHOOK_SECRET_KEY=$(openssl rand -base64 32)|\" -e \"s|=\\./data/|=$PWD/data/|\" .env.local-dev > .env && printf 'SCAN_WORKSPACE_PATH=%s/data/scan-workspace\\nSQLX_OFFLINE=true\\n' \"$PWD\" >> .env",
+    "condition": "[ -f .env ]",
+    "cwd": "${{ projectDirectory }}",
+    "dependsOn": ["git-repository.artifact-keeper"]
+  },
+
+  // ### Start Postgres and OpenSearch
+  // The two services from docker-compose.local-dev.yml that `cargo run` needs (Postgres on port 30432, OpenSearch on
+  // 9200). `--wait` returns once both are healthy. On Linux a fresh Docker install only lets you use it without sudo
+  // once you log in again: `sg docker` runs the command with your new docker group right away.
+  {
+    "type": "action",
+    "name": "artifact-keeper-services-linux",
+    "action": "sg docker -c 'docker compose -f docker-compose.local-dev.yml up -d --wait postgres opensearch'",
+    "condition": "sg docker -c 'docker exec artifact-keeper-dev-db pg_isready -U registry -d artifact_registry -q' && curl -sf http://127.0.0.1:9200/_cluster/health >/dev/null",
+    "cwd": "${{ projectDirectory }}",
+    "os": ["linux"],
+    "dependsOn": ["docker", "git-repository.artifact-keeper"]
+  },
+  {
+    "type": "action",
+    "name": "artifact-keeper-services-macos",
+    "action": "docker compose -f docker-compose.local-dev.yml up -d --wait postgres opensearch",
+    "condition": "docker exec artifact-keeper-dev-db pg_isready -U registry -d artifact_registry -q && curl -sf http://127.0.0.1:9200/_cluster/health >/dev/null",
+    "cwd": "${{ projectDirectory }}",
+    "os": ["macOS"],
+    "dependsOn": ["action.docker-running-macos", "git-repository.artifact-keeper"]
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "when": { "editor": "VS Code" } },
+  { "type": "cursor", "when": { "editor": "Cursor" } },
+  { "type": "rustrover", "when": { "editor": "RustRover" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "artifact-keeper-ready",
+    "level": "success",
+    "title": "Artifact Keeper is ready to run",
+    "message": "Cloned to `${{ projectDirectory }}`, with Postgres and OpenSearch running in Docker.\n\nStart the backend:\n  `cd ${{ projectDirectory }} && cargo run -p artifact-keeper-backend --bin artifact-keeper`\nThe first build takes a while. The API answers on http://localhost:8080 (try `/health`). Sign in as `admin` with the password written to `data/storage/admin.password`.\n\nAfter a reboot, start the containers again with `docker compose -f docker-compose.local-dev.yml up -d postgres opensearch`. Open a new terminal first if `cargo` isn't found yet."
+  },
+  {
+    "type": "notice",
+    "name": "artifact-keeper-hooks",
+    "level": "info",
+    "title": "Before your first pull request",
+    "message": "Run `./scripts/setup-hooks.sh` once in `${{ projectDirectory }}`. It turns on the project's git hooks, which run `cargo fmt` and `cargo check` before you push, like CI does."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside `${{ projectDirectory }}` and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside `${{ projectDirectory }}` and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
