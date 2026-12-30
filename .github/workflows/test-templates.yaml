@@ -3,9 +3,13 @@
 # commands of its test.json (start the project, call its health endpoint).
 #
 # - Every night: every template with a test.json, on the systems it lists.
-# - Pull requests that touch templates/ or the test scripts: the changed templates.
-# - By hand: Actions > Test templates > Run workflow. `templates` takes names (github-projects/langfuse), space or comma
-#   separated; empty runs every template with a test.json. `os` limits it to one system.
+# - Pull requests that touch templates/: the changed templates. One that changes the test scripts or this workflow:
+#   every template.
+# - By hand: Actions > Test templates > Run workflow. `templates` takes names (openwhispr, or github-projects/langfuse
+#   when two profiles have the name), space or comma separated; empty runs every template with a test.json. `os`
+#   limits it to one system.
+# - From a pull request comment: `/test-templates openwhispr meetily [linux|macOS]`, or `/test-templates all`
+#   (test-templates-comment.yaml runs this workflow on the pull request's branch).
 #
 # GitHub's macOS runners can't run Docker (no nested virtualization), so templates leave their Docker blocks out there
 # with `skip.macOS` in test.json: macOS checks what installs, Linux checks that the project runs.

@@ -160,8 +160,24 @@ const RUNNERS: Record<TestOs, string> = { linux: 'ubuntu-latest', macOS: 'macos-
  * The jobs to run: one per template and OS. `args` names templates (empty: every template with a test.json).
  * `changedFiles` limits it to templates with a changed file (pull requests).
  */
+/**
+ * The template a test run names. Like templateRefOf, except that a bare name (`openwhispr`) is looked up in every
+ * profile when codify has no template of that name, so `/test-templates openwhispr` finds github-projects/openwhispr.
+ */
+export function testRefOf(arg: string, templates: TemplateRef[] = listTemplates()): TemplateRef {
+  const ref = templateRefOf(arg);
+  const bare = !arg.trim().replace(/^(\.\/)?templates\//, '').replace(/^@/, '').includes('/');
+  if (!bare || templates.some((t) => t.profile === ref.profile && t.name === ref.name)) return ref;
+
+  const matches = templates.filter((t) => t.name === ref.name);
+  if (matches.length > 1) {
+    throw new Error(`"${arg}" is in several profiles (${matches.map((t) => `${t.profile}/${t.name}`).join(', ')}): name the profile`);
+  }
+  return matches[0] ?? ref;
+}
+
 export function testMatrix(args: string[], changedFiles?: string[], oses: TestOs[] = OSES): MatrixEntry[] {
-  let refs = args.length > 0 ? args.map((a) => templateRefOf(a)) : listTemplates().filter((r) => hasTest(r));
+  let refs = args.length > 0 ? args.map((a) => testRefOf(a)) : listTemplates().filter((r) => hasTest(r));
   if (changedFiles) {
     refs = refs.filter((r) => changedFiles.some((f) => f.startsWith(`templates/${r.profile}/${r.name}/`)));
   }

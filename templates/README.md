@@ -34,8 +34,9 @@ The rules for writing templates (questions, recommended answers, notices, aliase
 ## Testing
 
 A template with a `test.json` is applied on clean GitHub runners by the Test templates workflow
-(`.github/workflows/test-templates.yaml`): every night, on pull requests that change it, and by hand (Actions > Test
-templates > Run workflow). It uses the plugin built from the branch, so new resources can be tested before they're
+(`.github/workflows/test-templates.yaml`): every night, on pull requests that change it, and by hand: Actions > Test
+templates > Run workflow, or a comment on the pull request, `/test-templates openwhispr meetily` (add `linux` or `macOS`
+for one system, `all` for every template). It uses the plugin built from the branch, so new resources can be tested before they're
 deployed. A run passes when the apply succeeds, a second plan has nothing left to change, the checks succeed and the project
 answers on its URL.
 
