@@ -45,7 +45,7 @@ const exampleDevShells: ExampleConfig = {
     { type: 'direnv', trustedDirectories: ['~/projects'] },
     {
       type: 'file',
-      path: '~/.config/direnv/direnvrc',
+      path: '~/.config/direnv/lib/nix-direnv.sh',
       contents: 'source $HOME/.nix-profile/share/nix-direnv/direnvrc\n',
       dependsOn: ['nix'],
     },

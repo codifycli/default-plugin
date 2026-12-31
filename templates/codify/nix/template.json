@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "nix",
+  "displayName": "Nix with per project dev shells",
+  "description": "Install Nix so each project can list the exact tools it needs in a flake.nix, and load them by itself when you cd into the folder.",
+  "version": "1.0.0",
+  "category": "languages",
+  "tags": [
+    "nix",
+    "flakes",
+    "direnv",
+    "dev-shell",
+    "reproducible"
+  ],
+  "changelog": "First release.",
+  "documentId": "a3e2f51a-2453-471d-8d88-8ebc4a9e4d79"
+}

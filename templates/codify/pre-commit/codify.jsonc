@@ -1,0 +1,55 @@
+// ### Checks before every commit (pre-commit)
+//
+// Installs pre-commit and its Git hook in one of your repositories, with a starter config that cleans up whitespace,
+// catches broken YAML and big files, and can lint Python with Ruff and stop commits that contain secrets.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "repository",
+    "valueType": "directory",
+    "label": "Which Git repository should run the checks?",
+    "description": "A folder you cloned or ran git init in. Ex: ~/projects/my-app",
+    "default": "~/projects/my-app"
+  },
+  {
+    "type": "variable",
+    "name": "secrets",
+    "valueType": "boolean",
+    "label": "Stop commits that contain passwords or API keys? (recommended)",
+    "description": "Adds gitleaks, which looks through what you're about to commit for things like AWS keys, GitHub tokens and private keys. A secret that reaches a pushed commit has to be rotated, so this is cheap insurance.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "python",
+    "valueType": "boolean",
+    "label": "Lint and format Python with Ruff?",
+    "description": "Adds Ruff, which fixes common Python mistakes and formats the code the same way for everyone. Pick it for Python projects.",
+    "default": false
+  },
+  {
+    "type": "notice",
+    "name": "existing-config",
+    "stage": "plan",
+    "level": "info",
+    "title": "An existing config is kept",
+    "message": "If the repository already has a .pre-commit-config.yaml, only the hook is installed and your config stays as it is. The starter checks are written only when there is none."
+  },
+
+  // ### pre-commit
+  // One block per answer: pre-commit is a single resource. The config is only written when the repository has none.
+  { "type": "pre-commit", "repositories": ["${{ repository }}"], "starterHooks": ["basic", "ruff", "gitleaks"], "when": { "python": true, "secrets": true } },
+  { "type": "pre-commit", "repositories": ["${{ repository }}"], "starterHooks": ["basic", "ruff"], "when": { "python": true, "secrets": false } },
+  { "type": "pre-commit", "repositories": ["${{ repository }}"], "starterHooks": ["basic", "gitleaks"], "when": { "python": false, "secrets": true } },
+  { "type": "pre-commit", "repositories": ["${{ repository }}"], "starterHooks": ["basic"], "when": { "python": false, "secrets": false } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "pre-commit-ready",
+    "level": "success",
+    "title": "The checks run on your next commit",
+    "message": "Commit `.pre-commit-config.yaml` so your team gets the same checks. Run `pre-commit run --all-files` once to check the whole repository (the first run downloads the hooks), and `pre-commit autoupdate` to move them to their newest releases. If a check fixes a file, look at the change, `git add` it and commit again."
+  }
+]

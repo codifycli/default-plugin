@@ -7,21 +7,46 @@ export function isPreCommitHook(contents: string): boolean {
   return contents.includes(HOOK_MARKER);
 }
 
-/**
- * The starter config written into a repository that has none, so commits keep working (the hook refuses every commit
- * when the config is missing). The same hooks as `pre-commit sample-config`, with a version that exists.
- */
-export const SAMPLE_CONFIG = `# See https://pre-commit.com for more information
-# See https://pre-commit.com/hooks.html for more hooks
-repos:
-  - repo: https://github.com/pre-commit/pre-commit-hooks
+export const STARTER_HOOKS = ['basic', 'ruff', 'gitleaks'] as const;
+export type StarterHook = typeof STARTER_HOOKS[number];
+
+/** The repositories of each starter hook set, at releases that exist (`pre-commit autoupdate` moves them forward) */
+const STARTER_REPOS: Record<StarterHook, string> = {
+  basic: `  - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
-`;
+`,
+  ruff: `  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.11.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+`,
+  gitleaks: `  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.26.0
+    hooks:
+      - id: gitleaks
+`,
+};
+
+/**
+ * The starter config written into a repository that has none, so commits keep working (the hook refuses every commit
+ * when the config is missing). `basic` is what `pre-commit sample-config` suggests.
+ */
+export function starterConfig(hooks: readonly StarterHook[] = ['basic']): string {
+  const chosen = STARTER_HOOKS.filter((h) => hooks.includes(h));
+  const repos = chosen.length > 0 ? chosen.map((h) => STARTER_REPOS[h]).join('') : '  []\n';
+  return `# See https://pre-commit.com for more information
+# See https://pre-commit.com/hooks.html for more hooks
+# Run pre-commit autoupdate to move every hook to its newest release
+repos:
+${repos}`.replace('repos:\n  []', 'repos: []');
+}
 
 /** Folder paths compare equal with or without a trailing slash or a leading ~ */
 export function normalizeDirectory(value: string, home: string): string {

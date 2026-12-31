@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 import type { PreCommitConfig } from './pre-commit.js';
-import { CONFIG_FILE, SAMPLE_CONFIG, isPreCommitHook, normalizeDirectory } from './pre-commit-utils.js';
+import { CONFIG_FILE, isPreCommitHook, normalizeDirectory, starterConfig } from './pre-commit-utils.js';
 
 /** Git repositories with pre-commit's hook installed (`pre-commit install` in each) */
 export class RepositoriesParameter extends ArrayStatefulParameter<PreCommitConfig, string> {
@@ -36,8 +36,8 @@ export class RepositoriesParameter extends ArrayStatefulParameter<PreCommitConfi
 
     const configFile = path.join(directory, CONFIG_FILE);
     if (plan.desiredConfig?.createConfig !== false && !(await FileUtils.fileExists(configFile))) {
-      Utils.log(`Creating ${configFile} with pre-commit's starter hooks, since the repository has none. Commit it so the hooks run for everyone.`);
-      await fs.writeFile(configFile, SAMPLE_CONFIG, 'utf8');
+      Utils.log(`Creating ${configFile} with starter hooks, since the repository has none. Commit it so the hooks run for everyone.`);
+      await fs.writeFile(configFile, starterConfig(plan.desiredConfig?.starterHooks ?? ['basic']), 'utf8');
     }
 
     await getPty().spawn('pre-commit install', { cwd: directory, interactive: true });

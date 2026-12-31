@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import YAML from 'yaml';
 
-import { SAMPLE_CONFIG, isPreCommitHook, normalizeDirectory } from './pre-commit-utils.js';
+import { isPreCommitHook, normalizeDirectory, starterConfig } from './pre-commit-utils.js';
 
 describe('pre-commit helpers', () => {
   it('recognises hooks written by pre-commit', () => {
@@ -15,8 +15,18 @@ describe('pre-commit helpers', () => {
     expect(normalizeDirectory('~', '/home/me')).toBe('/home/me');
   });
 
-  it('has a sample config that parses', () => {
-    const parsed = YAML.parse(SAMPLE_CONFIG);
-    expect(parsed.repos[0].hooks.map((h: { id: string }) => h.id)).toContain('trailing-whitespace');
+  it('writes starter configs that parse', () => {
+    const basic = YAML.parse(starterConfig());
+    expect(basic.repos).toHaveLength(1);
+    expect(basic.repos[0].hooks.map((h: { id: string }) => h.id)).toContain('trailing-whitespace');
+
+    const all = YAML.parse(starterConfig(['gitleaks', 'ruff', 'basic']));
+    expect(all.repos.map((r: { repo: string }) => r.repo)).toEqual([
+      'https://github.com/pre-commit/pre-commit-hooks',
+      'https://github.com/astral-sh/ruff-pre-commit',
+      'https://github.com/gitleaks/gitleaks',
+    ]);
+
+    expect(YAML.parse(starterConfig([])).repos).toEqual([]);
   });
 });

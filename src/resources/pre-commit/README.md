@@ -24,7 +24,13 @@ pre-commit install
 
 That writes `.git/hooks/pre-commit`. Codify finds the hook with `git rev-parse --git-path hooks/pre-commit`, so worktrees work too, and treats a repository as set up when that file is the one pre-commit wrote.
 
-When a repository has no `.pre-commit-config.yaml`, pre-commit's hook refuses every commit. So Codify writes a starter config there first, with the hooks `pre-commit sample-config` suggests:
+When a repository has no `.pre-commit-config.yaml`, pre-commit's hook refuses every commit. So Codify writes a starter config there first. `starterHooks` picks what goes in it:
+
+- `basic` (the default): the checks `pre-commit sample-config` suggests, from [pre-commit-hooks](https://github.com/pre-commit/pre-commit-hooks). They strip trailing spaces, end every file with a newline, check that YAML files parse and stop files over 500 KB.
+- `ruff`: [Ruff](https://docs.astral.sh/ruff/), which lints Python, fixes what it can and formats the code.
+- `gitleaks`: [gitleaks](https://github.com/gitleaks/gitleaks), which stops a commit that contains something that looks like a password, an API key or a token.
+
+With `"starterHooks": ["basic", "gitleaks"]` the file looks like this:
 
 ```yaml
 repos:
@@ -35,9 +41,13 @@ repos:
       - id: end-of-file-fixer
       - id: check-yaml
       - id: check-added-large-files
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.26.0
+    hooks:
+      - id: gitleaks
 ```
 
-Commit it so the rest of the team gets the same checks, or set `createConfig` to `false` and write your own (the [file](https://codifycli.com/resources/file) resource can write it before the hook is installed). A config that is already there is never touched.
+The versions are fixed releases, so run `pre-commit autoupdate` in the repository to move them to the newest ones. Commit the file so the rest of the team gets the same checks. A config that is already there is never touched, and `createConfig: false` turns the starter config off.
 
 The hooks themselves are downloaded the first time they run, into `~/.cache/pre-commit`, so the first commit after setup takes longer.
 

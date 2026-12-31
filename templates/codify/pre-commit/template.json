@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "pre-commit",
+  "displayName": "Checks before every commit with pre-commit",
+  "description": "Catch messy whitespace, broken YAML, leaked API keys and Python lint errors before they land in a commit, in any Git repository.",
+  "version": "1.0.0",
+  "category": "editors-terminal",
+  "tags": [
+    "git",
+    "pre-commit",
+    "git-hooks",
+    "gitleaks",
+    "ruff"
+  ],
+  "changelog": "First release.",
+  "documentId": "c8aab5af-0dd0-4513-9344-0467b8ee5990"
+}
