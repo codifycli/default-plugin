@@ -33,7 +33,9 @@ npm run deploy
 npm run deploy:beta
 ```
 
-**Integration tests on GitHub:** Test all (Linux) and Test all (MacOS) run every night on `main`. To run them on a
+**Integration tests on GitHub:** Test all (Linux), Test all (MacOS) and Test (Windows) (`test/windows` on
+`windows-latest`, without the wsl test, which needs nested virtualization: run it with `-f tests=wsl` on a runner that
+has it) run every night on `main`. To run them on a
 branch, or only some tests, start them by hand. The `tests` input takes resource types, folders or files under `test/`
 (space or comma separated) and runs them in one job; empty runs everything. `scripts/select-tests.ts` turns it into
 files: `fnm` runs `fast-node-manager.test.ts` and `fnm-version-aliases.test.ts`, `git` runs `git.test.ts` (not
