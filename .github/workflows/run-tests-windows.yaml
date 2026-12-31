@@ -47,15 +47,16 @@ jobs:
       - name: Remove the runner's Docker and Firefox
         shell: pwsh
         run: |
-          $docker = Get-Command docker.exe -All -ErrorAction SilentlyContinue | ForEach-Object { Split-Path $_.Source } | Sort-Object -Unique
+          # The image puts docker.exe and dockerd.exe in System32: delete those files, never the folder they're in
           Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -Force -ErrorAction SilentlyContinue
           if (Get-Service docker -ErrorAction SilentlyContinue) { sc.exe delete docker | Out-Null }
-          foreach ($folder in $docker) {
-            Write-Output "Removing $folder"
-            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
-            $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $folder.TrimEnd('\')) }
-            [Environment]::SetEnvironmentVariable('Path', ($machine -join ';'), 'Machine')
+          foreach ($exe in 'docker.exe', 'dockerd.exe', 'docker-compose.exe') {
+            Get-Command $exe -All -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Output "Removing $($_.Source)"
+              Remove-Item -LiteralPath $_.Source -Force
+            }
           }
+          Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Docker') -Recurse -Force -ErrorAction SilentlyContinue
 
           $firefox = Join-Path $env:ProgramFiles 'Mozilla Firefox\uninstall\helper.exe'
           if (Test-Path $firefox) {
