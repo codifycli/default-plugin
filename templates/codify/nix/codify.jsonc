@@ -1,0 +1,126 @@
+// ### Nix with per project dev shells
+//
+// Installs the Nix package manager, and can hook it into direnv with nix-direnv so a project's flake.nix shell loads
+// by itself when you cd into the folder.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "useDirenv",
+    "valueType": "boolean",
+    "label": "Load project shells automatically with direnv? (recommended)",
+    "description": "Installs direnv and nix-direnv. A project with an .envrc that says use flake then gets its tools as soon as you cd into it, and nix-direnv caches the shell so it opens instantly the next time. Without it you run nix develop by hand.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "exampleProject",
+    "valueType": "boolean",
+    "label": "Create an example project?",
+    "description": "Writes a small flake.nix with Node.js, Python and jq in its dev shell (and an .envrc if you use direnv), so you can see how it works. Skip it if you already have a project with a flake.",
+    "default": false
+  },
+  {
+    "type": "variable",
+    "name": "projectFolder",
+    "valueType": "directory",
+    "label": "Where should the example project go?",
+    "default": "~/projects/nix-example",
+    "when": { "exampleProject": true }
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. It gets the Nix IDE extension (syntax colors and formatting for .nix files) and the direnv extension, which loads the project's shell inside the editor too. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "Claude Code and Codex work in your terminal and can write and fix flake.nix files for you.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+  {
+    "type": "notice",
+    "name": "sudo",
+    "stage": "plan",
+    "level": "info",
+    "title": "Nix asks for your password once",
+    "message": "The Nix installer needs admin rights to create /nix (its own disk volume on a Mac), the nix-daemon service and the build users. Your files outside /nix are left alone."
+  },
+
+  // ### Nix
+  // The Determinate Nix Installer, with flakes on. nix-direnv goes into your Nix profile when direnv is used.
+  { "type": "nix", "packages": ["nix-direnv"], "when": { "useDirenv": true } },
+  { "type": "nix", "when": { "useDirenv": false } },
+
+  // ### direnv and nix-direnv (optional)
+  { "type": "direnv", "when": { "useDirenv": true } },
+  // nix-direnv's setup line. direnv loads every file in ~/.config/direnv/lib, so your own direnvrc isn't touched.
+  {
+    "type": "file",
+    "path": "~/.config/direnv/lib/nix-direnv.sh",
+    "contents": "source $HOME/.nix-profile/share/nix-direnv/direnvrc\n",
+    "dependsOn": ["nix"],
+    "when": { "useDirenv": true }
+  },
+
+  // ### Example project (optional)
+  {
+    "type": "file",
+    "path": "${{ projectFolder }}/flake.nix",
+    "contents": "{\n  description = \"A dev shell for this project\";\n\n  inputs.nixpkgs.url = \"github:NixOS/nixpkgs/nixpkgs-unstable\";\n\n  outputs = { nixpkgs, ... }:\n    let\n      systems = [ \"x86_64-linux\" \"aarch64-linux\" \"x86_64-darwin\" \"aarch64-darwin\" ];\n      forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});\n    in {\n      devShells = forEachSystem (pkgs: {\n        default = pkgs.mkShell {\n          # The tools this project needs. Find more at https://search.nixos.org/packages\n          packages = [ pkgs.nodejs pkgs.python3 pkgs.jq ];\n        };\n      });\n    };\n}\n",
+    "onlyCreate": true,
+    "when": { "exampleProject": true }
+  },
+  {
+    "type": "file",
+    "path": "${{ projectFolder }}/.envrc",
+    "contents": "use flake\n",
+    "onlyCreate": true,
+    "when": { "exampleProject": true, "useDirenv": true }
+  },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["jnoortheen.nix-ide", "mkhl.direnv"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["jnoortheen.nix-ide", "mkhl.direnv"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "nix-ready",
+    "level": "success",
+    "title": "Nix is installed",
+    "message": "Open a new terminal so nix is on your PATH. Try `nix run nixpkgs#cowsay -- moo` to run a program without installing it, or add a flake.nix to a project and run `nix develop` to step into its shell.",
+    "when": { "exampleProject": false }
+  },
+  {
+    "type": "notice",
+    "name": "example-direnv",
+    "level": "success",
+    "title": "Your example project is ready",
+    "message": "Open a new terminal, `cd ${{ projectFolder }}` and run `direnv allow` once. The first load downloads Node.js, Python and jq, after that `node --version` works only inside that folder. Edit the packages line in flake.nix to change the tools.",
+    "when": { "exampleProject": true, "useDirenv": true }
+  },
+  {
+    "type": "notice",
+    "name": "example-develop",
+    "level": "success",
+    "title": "Your example project is ready",
+    "message": "Open a new terminal, `cd ${{ projectFolder }}` and run `nix develop`. The first run downloads Node.js, Python and jq into a shell of their own; `exit` leaves it. Edit the packages line in flake.nix to change the tools.",
+    "when": { "exampleProject": true, "useDirenv": false }
+  },
+  { "type": "notice", "name": "direnv-allow", "level": "info", "title": "Turn on a project's shell", "message": "In a project with a flake, run `echo 'use flake' > .envrc && direnv allow`. direnv asks again whenever the .envrc changes, so a cloned repository can't run anything until you say so.", "when": { "useDirenv": true, "exampleProject": false } },
+  { "type": "notice", "name": "claude-code", "level": "info", "title": "Start Claude Code", "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "notice", "name": "codex", "level": "info", "title": "Start Codex", "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.", "when": { "aiAgent": "Codex" } }
+]
