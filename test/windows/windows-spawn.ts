@@ -3,13 +3,15 @@ import * as cp from 'node:child_process';
 /**
  * Runs a command in Windows PowerShell 5.1 for the validation callbacks of the Windows tests. testSpawn from
  * @codifycli/plugin-test sources a Unix shell rc file, so it can't run on Windows yet. The environment is reloaded from
- * the registry first, like a new terminal (winget adds folders to the user's Path).
+ * the registry first, like a new terminal (winget adds folders to the user's Path, env-var sets variables).
  */
 export async function powershell(command: string): Promise<{ exitCode: number; output: string }> {
   const script = [
     // A fresh runner prints "Preparing modules for first use" as a progress record, which a non interactive PowerShell
     // writes to stderr as CLIXML after the command's output
     '$ProgressPreference = \'SilentlyContinue\'',
+    // Variables the plugin set after this process started (user variables win over machine ones, like in a new terminal)
+    'foreach ($codifyScope in \'Machine\', \'User\') { $codifyVars = [Environment]::GetEnvironmentVariables($codifyScope); foreach ($codifyName in $codifyVars.Keys) { if ($codifyName -ne \'Path\') { Set-Item -LiteralPath "env:$codifyName" -Value $codifyVars[$codifyName] } } }',
     '$env:Path = [Environment]::GetEnvironmentVariable(\'Path\', \'Machine\') + \';\' + [Environment]::GetEnvironmentVariable(\'Path\', \'User\')',
     '$env:WSL_UTF8 = \'1\'',
     command,

@@ -203,10 +203,25 @@ export abstract class BrowserResource extends Resource<BrowserConfig> {
     }
 
     await Utils.uninstallViaPkgMgr(this.browser.windows.wingetId, undefined, PackageManager.WINGET);
-    const leftover = await this.windowsExePath();
+    const leftover = await this.waitForWindowsUninstall();
     if (leftover) {
       Utils.log(`${this.browser.name} is still installed at ${leftover}: winget couldn't remove it, so remove it from Settings, Apps.`);
     }
+  }
+
+  /**
+   * Some uninstallers (Firefox's helper.exe) return to winget before they have removed the browser: give them a minute.
+   * Returns the executable that is still there after that
+   */
+  private async waitForWindowsUninstall(timeoutMs = 60_000): Promise<string | undefined> {
+    const deadline = Date.now() + timeoutMs;
+    let leftover = await this.windowsExePath();
+    while (leftover && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 2000));
+      leftover = await this.windowsExePath();
+    }
+
+    return leftover;
   }
 
   private macAppPaths(): string[] {
