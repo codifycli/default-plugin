@@ -185,6 +185,8 @@ import { VirtualBoxResource } from './resources/virtualbox/virtualbox.js';
 import { VirtualBoxVmResource } from './resources/virtualbox/virtualbox-vm/virtualbox-vm.js';
 import { TerraformResource } from './resources/terraform/terraform.js';
 import { DirenvResource } from './resources/direnv/direnv.js';
+import { NixResource } from './resources/nix/nix.js';
+import { PreCommitResource } from './resources/pre-commit/pre-commit.js';
 import { GcloudResource } from './resources/gcloud/gcloud.js';
 import { PhpResource } from './resources/php/php.js';
 import { NgrokResource } from './resources/ngrok/ngrok.js';
@@ -267,6 +269,8 @@ export function createResources(): Resource<any>[] {
     new Ec2InstanceResource(),
     new TerraformResource(),
     new DirenvResource(),
+    new NixResource(),
+    new PreCommitResource(),
     new GcloudResource(),
     new AzureCliResource(),
     new PhpResource(),
