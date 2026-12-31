@@ -16,6 +16,8 @@ describe('env-var, env-vars and path integration tests (Windows)', { skip: !Util
 
   it('Sets, changes and removes a user environment variable', { timeout: 300_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{ type: 'env-var', variable: 'CODIFY_TEST_VAR', value: '$HOME/.codify-test' }], {
+      // env-var can't be imported (env-vars can), like on Linux
+      skipImport: true,
       validateApply: async () => {
         expect(await userVariable('CODIFY_TEST_VAR')).toBe('%USERPROFILE%/.codify-test');
         expect((await powershell('$env:CODIFY_TEST_VAR')).output.trim()).toBe(`${os.homedir()}/.codify-test`);
