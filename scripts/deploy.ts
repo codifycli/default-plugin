@@ -5,7 +5,6 @@ import path from 'node:path';
 import * as url from 'node:url';
 import { createRequire } from 'node:module';
 import 'dotenv/config'
-import { createClient } from '@supabase/supabase-js';
 
 import { iconProblems, resourceIcons } from '../src/resources/icons.js';
 import { CORE_TYPES, latestSchemasWarning } from './core-schemas.js';
@@ -130,33 +129,40 @@ if (!uploadedBundle.startsWith('"use strict"')) {
 
 console.log(`Bundle verified (${uploadedBundle.length} bytes)`);
 
-const client = createClient(
-  process.env.SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!,
-);
+// The registry (plugin versions, resources, categories and groups) is in D1, written through the Codify API with the
+// template sync key (codify-infrastructure workers/api, /v1/registry/plugins)
+const apiUrl = process.env.CODIFY_API_URL || 'https://api.codifycli.com';
+const apiKey = process.env.TEMPLATE_SYNC_API_KEY;
+if (!apiKey) {
+  throw new Error('TEMPLATE_SYNC_API_KEY must be set to update the registry (codify-infrastructure/scripts/deploy-secrets)');
+}
 
-console.log('Upserting plugin');
-const defaultPlugin = await client.from('registry_plugins').upsert({
-  name: 'default',
-}, { onConflict: 'name' })
-  .select()
-  .throwOnError();
+const channel = isBeta ? 'beta' : 'stable';
+const pluginName = 'default';
 
-const { id: pluginId, name: pluginName } = defaultPlugin.data![0];
+async function registryPut(route: string, body: unknown): Promise<unknown> {
+  const response = await fetch(`${apiUrl}/v1/registry/plugins/${pluginName}/${route}?channel=${channel}`, {
+    method: 'PUT',
+    headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    throw new Error(`PUT /v1/registry/plugins/${pluginName}/${route}: HTTP ${response.status} ${await response.text()}`);
+  }
+
+  return response.status === 204 ? null : response.json();
+}
 
 const CodifySchema = require('../dist/schemas.json');
 
-console.log('Upserting plugin version');
-const versionRow = await client.from('registry_plugin_versions').upsert({
-  plugin_id: pluginId,
-  version,
-  bundle_url: `https://plugins.codifycli.com/${name}/${version}/index.js`,
-  min_cli_version: PluginManifest.minSupportedCliVersion,
-  published_at: new Date().toISOString(),
-  json_schema: CodifySchema,
-}, { onConflict: 'plugin_id,version' })
-  .select()
-  .throwOnError();
+console.log('Adding the plugin version');
+await registryPut(`versions/${version}`, {
+  bundleUrl: `https://plugins.codifycli.com/${name}/${version}/index.js`,
+  minCliVersion: PluginManifest.minSupportedCliVersion,
+  jsonSchema: CodifySchema,
+  // The latest version pointer only follows stable releases
+  latest: !isBeta,
+});
 
 const iconUrls = await uploadIcons();
 await uploadResources(isBeta, iconUrls);
@@ -251,14 +257,6 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
 
   const metadataByType = new Map(Metadata.map((m) => [m.type, m]));
 
-  if (!prerelease) {
-    console.log('Updating latest version pointer');
-    await client.from('registry_plugins')
-      .update({ latest_version: version })
-      .eq('id', pluginId)
-      .throwOnError();
-  }
-
   // The core config blocks are in schemas.json for editors, but their registry rows (README, examples) are uploaded
   // by the CLI's `npm run upload:core-resources`
   const resources = CodifySchema.items.oneOf.filter((r: any) => !CORE_TYPES.has(r.properties.type.const));
@@ -270,16 +268,25 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
     throw new Error(`Every resource needs a README.md titled "# <type>" next to its source. Missing: ${undocumented.join(', ') || 'none'}. Unknown titles: ${unknownReadmes.join(', ') || 'none'}.`);
   }
 
-  for (const resource of resources) {
+  const rows = resources.map((resource: any) => {
     const type = resource.properties.type.const;
     const metadata = metadataByType.get(type);
 
-    console.log(`Adding resource ${type} (prerelease=${prerelease})`)
-    const resourceRow = await client.from('registry_resources').upsert({
+    const sensitiveParams: string[] = metadata?.sensitiveParameters ?? [];
+    const allSensitive = sensitiveParams.includes('*');
+
+    const parameters = Object.entries(resource.properties)
+      .filter(([k]) => k !== 'type')
+      .map(([key, property]) => ({
+        type: (property as any).type,
+        name: key,
+        schema: property,
+        is_sensitive: allSensitive || sensitiveParams.includes(key),
+      }));
+
+    return {
       type,
-      plugin_id: pluginId,
-      plugin_name: pluginName,
-      prerelease,
+      parameters,
       schema: JSON.stringify(resource),
       documentation_url: readmeMap.get(type)?.url ?? null,
       readme: readmeMap.get(type)?.body ?? null,
@@ -304,30 +311,12 @@ async function uploadResources(prerelease: boolean, iconUrls: Map<string, string
       primary_parameters: metadata?.primaryParameters ?? [],
       // Parameters with suggestions from the user's machine: the editor asks the connected CLI for them
       suggest_parameters: metadata?.suggestParameters ?? [],
-    }, { onConflict: 'type,plugin_id,prerelease' })
-      .select()
-      .throwOnError();
+    };
+  });
 
-    const { id: resourceId } = resourceRow.data![0];
-
-    const sensitiveParams: string[] = metadata?.sensitiveParameters ?? [];
-    const allSensitive = sensitiveParams.includes('*');
-
-    const parameters = Object.entries(resource.properties)
-      .filter(([k]) => k !== 'type')
-      .map(([key, property]) => ({
-        type: (property as any).type,
-        name: key,
-        resource_id: resourceId,
-        prerelease,
-        schema: property,
-        is_sensitive: allSensitive || sensitiveParams.includes(key),
-      }))
-
-    await client.from('registry_resource_parameters')
-      .upsert(parameters, { onConflict: 'name,resource_id,prerelease' })
-      .throwOnError();
-  }
+  console.log(`Adding ${rows.length} resources (prerelease=${prerelease})`);
+  const written = await registryPut('resources', { resources: rows }) as { resources: number; parameters: number };
+  console.log(`Wrote ${written.resources} resources and ${written.parameters} parameters`);
 
   await uploadCategoriesAndGroups(Catalog, prerelease);
 }
@@ -337,38 +326,19 @@ async function uploadCategoriesAndGroups(
   catalog: { categories: Record<string, string>; groups: Array<Record<string, any>> },
   prerelease: boolean,
 ) {
-  console.log('Upserting resource categories');
-  await client.from('registry_resource_categories')
-    .upsert(Object.entries(catalog.categories).map(([id, name], i) => ({ id, name, sort_order: i })), { onConflict: 'id' })
-    .throwOnError();
-  // Categories that were renamed or removed (ex: macos-system), so the registry pages don't list an empty heading
-  await client.from('registry_resource_categories')
-    .delete()
-    .not('id', 'in', `(${Object.keys(catalog.categories).join(',')})`)
-    .throwOnError();
-
-  console.log(`Upserting ${catalog.groups.length} resource groups (prerelease=${prerelease})`);
-  await client.from('registry_resource_groups')
-    .upsert(catalog.groups.map((group) => ({
-      plugin_id: pluginId,
+  // Categories that were renamed or removed (ex: macos-system) and groups removed from the plugin are deleted, so the
+  // registry pages don't list an empty heading
+  console.log(`Updating resource categories and ${catalog.groups.length} resource groups (prerelease=${prerelease})`);
+  await registryPut('catalog', {
+    categories: catalog.categories,
+    groups: catalog.groups.map((group) => ({
       slug: group.id,
-      prerelease,
       name: group.name,
       homepage: group.homepage ?? null,
       description: group.description,
       how_it_fits: group.howItFits,
       resources: group.resources,
       needs: group.needs,
-      updated_at: new Date().toISOString(),
-    })), { onConflict: 'plugin_id,slug,prerelease' })
-    .throwOnError();
-
-  // Groups that were removed from the plugin
-  const slugs = catalog.groups.map((group) => group.id);
-  await client.from('registry_resource_groups')
-    .delete()
-    .eq('plugin_id', pluginId)
-    .eq('prerelease', prerelease)
-    .not('slug', 'in', `(${slugs.join(',')})`)
-    .throwOnError();
+    })),
+  });
 }
