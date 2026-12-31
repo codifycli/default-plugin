@@ -545,7 +545,7 @@ The Codify Editor supports auto-complete for certain resource parameters (e.g. H
    // xcodes.$.selected.ts — offers whatever the user typed in xcodeVersions
    export default { mirrorParameter: '$.xcodeVersions' } as const;
    ```
-   The runner writes a single metadata row to Supabase (with `mirror_parameter_path` set and no `value` rows). The dashboard reads this and serves completions client-side from the resource's current config — no DB query needed.
+   The runner writes a single metadata row (with `mirror_parameter_path` set and no `value` rows). The dashboard reads this and serves completions client-side from the resource's current config — no DB query needed.
 6. Scripts run on the Linux job by default. If a script needs a macOS only tool (`xcrun simctl`, `xcodes`, ...), add
    `export const runner = 'macos'` to run it on the macOS job instead.
 7. For GitHub REST API calls use `githubApiHeaders()` from `src/utils/github-api-headers.ts`; unauthenticated calls
@@ -575,7 +575,7 @@ emails, ids).
 ```
 src/resources/**/completions/*.ts   ← per-parameter scripts (a function, a fixed list or { mirrorParameter })
         ↓  discovered at run time (glob + import), no codegen
-scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions in Supabase
+scripts/run-completions.ts          ← fetches, then writes resource_parameter_completions (D1, through the Codify API)
         ↑  run by
 .github/workflows/completions.yml   ← daily at 06:23 UTC + manual runs (deploys don't trigger it)
                                        linux job (default), macos job only when a script sets runner = 'macos'
@@ -590,7 +590,7 @@ scripts/run-completions.ts          ← fetches, then writes resource_parameter_
 - Scheduled runs and manual runs on `main` write to both beta (`prerelease = true`) and production. Manual runs on
   any other branch only ever write to beta, whatever channel is selected.
 - A resource that isn't in the registry for a channel yet (e.g. merged but not released) is skipped for that channel.
-- The workflow needs the `SUPABASE_SERVICE_ROLE_KEY` repository secret.
+- The workflow writes through the Codify API (`PUT /v1/registry/completions`, codify-infrastructure) with `TEMPLATE_SYNC_API_KEY` from the `DEPLOY_SECRETS` repository secret. D1 is the source of truth for completions; Supabase's copy isn't written any more.
 - To regenerate on demand: GitHub → Actions → **Completions** → **Run workflow**. Pick the branch, the channel and
   optionally `only` (e.g. `homebrew`) to rerun a subset, or tick `dry_run` to only fetch.
 
@@ -1113,7 +1113,7 @@ The `create-resource` skill (`.claude/skills/create-resource/SKILL.md`) walks th
 **Build:**
 - `/scripts/build.ts` - Build process with schema collection
 - `/scripts/deploy.ts` - Deployment to Cloudflare R2
-- `/scripts/run-completions.ts` - Fetches completions and writes them to Supabase
+- `/scripts/run-completions.ts` - Fetches completions and writes them to the registry (D1, through the Codify API)
 - `/rollup.config.js` - Bundling configuration
 - `/tsconfig.json` - TypeScript config (ES2024, strict mode)
 - `/vitest.config.ts` - Test runner config
