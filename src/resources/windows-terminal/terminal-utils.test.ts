@@ -8,6 +8,7 @@ import {
   readTerminalSettings,
   removeTerminalSettings,
   settingsCandidates,
+  withoutEmptyProfileDefaults,
   writeTerminalSettings,
 } from './terminal-utils.js';
 
@@ -94,5 +95,12 @@ describe('windows-terminal utils', () => {
     const removed = removeTerminalSettings(written, { copyOnSelect: true, profileDefaults: { fontSize: 12 }, theme: 'dark' });
     expect(readTerminalSettings(removed)).toEqual({ defaultProfile: 'PowerShell', profileDefaults: {} });
     expect(parseJsonc(removed)).toMatchObject({ profiles: { defaults: { font: {} } } });
+  });
+
+  it('leaves out empty profile defaults unless the config asks for an empty object', () => {
+    expect(withoutEmptyProfileDefaults({ theme: 'dark', profileDefaults: {} }, { fontSize: 12 })).toEqual({ theme: 'dark' });
+    expect(withoutEmptyProfileDefaults({ profileDefaults: {} }, undefined)).toEqual({});
+    expect(withoutEmptyProfileDefaults({ profileDefaults: {} }, {})).toEqual({ profileDefaults: {} });
+    expect(withoutEmptyProfileDefaults({ profileDefaults: { fontSize: 12 } }, undefined)).toEqual({ profileDefaults: { fontSize: 12 } });
   });
 });

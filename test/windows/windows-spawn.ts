@@ -7,6 +7,9 @@ import * as cp from 'node:child_process';
  */
 export async function powershell(command: string): Promise<{ exitCode: number; output: string }> {
   const script = [
+    // A fresh runner prints "Preparing modules for first use" as a progress record, which a non interactive PowerShell
+    // writes to stderr as CLIXML after the command's output
+    '$ProgressPreference = \'SilentlyContinue\'',
     '$env:Path = [Environment]::GetEnvironmentVariable(\'Path\', \'Machine\') + \';\' + [Environment]::GetEnvironmentVariable(\'Path\', \'User\')',
     '$env:WSL_UTF8 = \'1\'',
     command,
@@ -20,8 +23,14 @@ export async function powershell(command: string): Promise<{ exitCode: number; o
       { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, windowsHide: true },
       (error, stdout, stderr) => {
         const exitCode = error ? (typeof error.code === 'number' ? error.code : 1) : 0;
-        resolve({ exitCode, output: `${stdout}${stderr}`.replaceAll('\0', '') });
+        resolve({ exitCode, output: `${stdout}${withoutProgress(stderr)}`.replaceAll('\0', '') });
       },
     );
   });
+}
+
+/** Drops the CLIXML block PowerShell writes to stderr when it holds only progress records (errors are kept) */
+function withoutProgress(stderr: string): string {
+  return stderr.replaceAll(/#< CLIXML\r?\n<Objs[\s\S]*?<\/Objs>\r?\n?/g, (block) =>
+    block.replaceAll(/<Obj S="progress"[\s\S]*?<\/Obj>/g, '').includes('<Obj ') ? block : '');
 }

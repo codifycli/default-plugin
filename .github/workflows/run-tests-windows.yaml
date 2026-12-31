@@ -42,6 +42,31 @@ jobs:
 
       - run: npm ci
 
+      # The runner image comes with Docker CE and Firefox, which the docker and firefox tests install and remove
+      # themselves: take them off so the runner starts like a new Windows install
+      - name: Remove the runner's Docker and Firefox
+        shell: pwsh
+        run: |
+          $docker = Get-Command docker.exe -All -ErrorAction SilentlyContinue | ForEach-Object { Split-Path $_.Source } | Sort-Object -Unique
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -Force -ErrorAction SilentlyContinue
+          if (Get-Service docker -ErrorAction SilentlyContinue) { sc.exe delete docker | Out-Null }
+          foreach ($folder in $docker) {
+            Write-Output "Removing $folder"
+            Remove-Item -LiteralPath $folder -Recurse -Force -ErrorAction SilentlyContinue
+            $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';' | Where-Object { $_ -and ($_.TrimEnd('\') -ne $folder.TrimEnd('\')) }
+            [Environment]::SetEnvironmentVariable('Path', ($machine -join ';'), 'Machine')
+          }
+
+          $firefox = Join-Path $env:ProgramFiles 'Mozilla Firefox\uninstall\helper.exe'
+          if (Test-Path $firefox) {
+            Write-Output 'Removing Firefox'
+            Start-Process -FilePath $firefox -ArgumentList '/S' -Wait
+            Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Mozilla Firefox') -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+          if (Get-Command docker.exe -ErrorAction SilentlyContinue) { throw 'docker is still on the Path' }
+          if (Test-Path (Join-Path $env:ProgramFiles 'Mozilla Firefox\firefox.exe')) { throw 'Firefox is still installed' }
+
       - name: Select tests
         id: select
         shell: bash

@@ -117,6 +117,21 @@ export function readTerminalSettings(text: string): TerminalSettings {
   return result;
 }
 
+/**
+ * Leaves out profileDefaults when settings.json has none of them, unless the config asks for an empty object. Reporting
+ * `{}` made destroy plan the removal of profileDefaults again after it had removed them
+ */
+export function withoutEmptyProfileDefaults(current: TerminalSettings, desired?: ProfileDefaults | null): TerminalSettings {
+  const empty = Object.keys(current.profileDefaults ?? {}).length === 0;
+  const wantsEmpty = desired !== undefined && desired !== null && Object.keys(desired).length === 0;
+  if (!empty || wantsEmpty) {
+    return current;
+  }
+
+  const { profileDefaults: _, ...rest } = current;
+  return rest;
+}
+
 /** Writes the given parameters into settings.json. The default profile is written as its GUID when the profile is listed */
 export function writeTerminalSettings(text: string, config: TerminalSettings): string {
   let result = text;

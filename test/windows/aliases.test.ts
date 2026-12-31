@@ -15,6 +15,8 @@ describe('alias and aliases integration tests (Windows)', { skip: !Utils.isWindo
 
   it('Adds, changes and removes an alias that takes arguments', { timeout: 300_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{ type: 'alias', alias: 'codifyecho', value: 'Write-Output hello' }], {
+      // alias can't be imported (aliases can)
+      skipImport: true,
       validateApply: async () => {
         expect(await withProfile('codifyecho world')).toContain('hello\r\nworld');
       },

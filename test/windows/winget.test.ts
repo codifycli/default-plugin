@@ -3,6 +3,7 @@ import { PluginTester } from '@codifycli/plugin-test';
 import * as path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
+import { removeItems } from './remove-items.js';
 import { powershell } from './windows-spawn.js';
 
 async function isInstalled(id: string): Promise<boolean> {
@@ -18,7 +19,7 @@ describe('winget integration tests', { skip: !Utils.isWindows() }, () => {
       type: 'winget',
       packages: ['jqlang.jq'],
     }], {
-      // winget itself is part of Windows (destroy mode itemsOnly): the uninstall below removes the packages
+      // winget itself is part of Windows (destroy mode itemsOnly): removeItems below removes the packages
       skipUninstall: true,
       validateApply: async () => {
         expect(await isInstalled('jqlang.jq')).toBe(true);
@@ -35,14 +36,8 @@ describe('winget integration tests', { skip: !Utils.isWindows() }, () => {
       },
     });
 
-    await PluginTester.uninstall(pluginPath, [{
-      type: 'winget',
-      packages: ['jqlang.jq', 'BurntSushi.ripgrep.MSVC'],
-    }], {
-      validateDestroy: async () => {
-        expect(await isInstalled('jqlang.jq')).toBe(false);
-        expect(await isInstalled('BurntSushi.ripgrep.MSVC')).toBe(false);
-      },
-    });
+    await removeItems(pluginPath, { type: 'winget', packages: ['jqlang.jq', 'BurntSushi.ripgrep.MSVC'] }, 'packages');
+    expect(await isInstalled('jqlang.jq')).toBe(false);
+    expect(await isInstalled('BurntSushi.ripgrep.MSVC')).toBe(false);
   });
 });
