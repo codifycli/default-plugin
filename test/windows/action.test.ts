@@ -17,6 +17,8 @@ describe('action integration tests (Windows)', { skip: !Utils.isWindows() }, () 
       action: `Set-Content -LiteralPath '${marker}' -Value 'done'`,
     }], {
       skipUninstall: true,
+      // action can't be imported
+      skipImport: true,
       validateApply: async () => {
         expect((await fs.readFile(marker, 'utf8')).trim()).toBe('done');
       },

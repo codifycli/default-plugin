@@ -24,6 +24,7 @@ import {
   readTerminalSettings,
   removeTerminalSettings,
   writeTerminalSettings,
+  withoutEmptyProfileDefaults,
 } from './terminal-utils.js';
 
 export const schema = z.object({
@@ -184,7 +185,7 @@ export class WindowsTerminalResource extends Resource<WindowsTerminalConfig> {
 
     const text = await readText(await settingsFile());
     const current = text === null || text.trim() === '' ? { profileDefaults: {} } : readTerminalSettings(text);
-    return { ...current, installApp: parameters.installApp };
+    return { ...withoutEmptyProfileDefaults(current, parameters.profileDefaults), installApp: parameters.installApp };
   }
 
   override async create(plan: CreatePlan<WindowsTerminalConfig>): Promise<void> {

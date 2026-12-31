@@ -16,6 +16,9 @@ describe('scoop integration tests', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
 
   it('Installs Scoop with a bucket and apps, changes them and uninstalls Scoop', { timeout: 1_200_000 }, async () => {
+    // Scoop needs git to add a bucket: the resource installs it with Scoop only when there is none (GitHub's runners have it)
+    const hadGit = (await powershell('if (Get-Command git -ErrorAction SilentlyContinue) { \'yes\' }')).output.includes('yes');
+
     await PluginTester.fullTest(pluginPath, [{
       type: 'scoop',
       apps: ['jq'],
@@ -35,8 +38,12 @@ describe('scoop integration tests', { skip: !Utils.isWindows() }, () => {
           const { apps, buckets } = await scoopExport();
           expect(buckets.map(({ Name }) => Name)).toContain('extras');
           expect(apps.map(({ Name }) => Name)).toContain('sysinternals');
-          // git was installed with Scoop to add the bucket
-          expect(apps.map(({ Name }) => Name)).toContain('git');
+          // git was installed with Scoop to add the bucket, unless the machine had it
+          if (hadGit) {
+            expect(apps.map(({ Name }) => Name)).not.toContain('git');
+          } else {
+            expect(apps.map(({ Name }) => Name)).toContain('git');
+          }
         },
       },
       validateDestroy: async () => {

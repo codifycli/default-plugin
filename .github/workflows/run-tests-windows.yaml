@@ -1,7 +1,8 @@
 # Integration tests of the Windows resources (test/windows) on a Windows runner.
 #
 # The wsl test needs WSL 2, which needs nested virtualization. GitHub's standard windows-latest runners don't reliably
-# offer it, so run the wsl test on a larger or self-hosted Windows runner (the runner input), or on a Windows VM.
+# offer it, so the nightly run and a run with no tests input leave it out: name it (tests=wsl) to run it on a larger or
+# self-hosted Windows runner (the runner input), or run it on a Windows VM.
 
 name: Test (Windows)
 run-name: Test (Windows)${{ inputs.tests && format(' - {0}', inputs.tests) || '' }}
@@ -10,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tests:
-        description: 'Only these tests (space or comma separated): resource types (winget), folders or files under test/ (test/windows/wsl.test.ts). Empty runs test/windows.'
+        description: 'Only these tests (space or comma separated): resource types (winget), folders or files under test/ (test/windows/wsl.test.ts). Empty runs test/windows except the wsl test.'
         type: string
         required: false
         default: ''
@@ -19,6 +20,8 @@ on:
         type: string
         required: false
         default: 'windows-latest'
+  schedule:
+    - cron: '45 1 * * *'  # Every day at 01:45 UTC
 
 # Running the same tests again on the same branch cancels the older run, so stale runs don't hold runners (macOS runners are scarce). Scheduled runs never cancel one
 concurrency:
@@ -39,6 +42,32 @@ jobs:
 
       - run: npm ci
 
+      # The runner image comes with Docker CE and Firefox, which the docker and firefox tests install and remove
+      # themselves: take them off so the runner starts like a new Windows install
+      - name: Remove the runner's Docker and Firefox
+        shell: pwsh
+        run: |
+          # The image puts docker.exe and dockerd.exe in System32: delete those files, never the folder they're in
+          Get-Service docker -ErrorAction SilentlyContinue | Stop-Service -Force -ErrorAction SilentlyContinue
+          if (Get-Service docker -ErrorAction SilentlyContinue) { sc.exe delete docker | Out-Null }
+          foreach ($exe in 'docker.exe', 'dockerd.exe', 'docker-compose.exe') {
+            Get-Command $exe -All -ErrorAction SilentlyContinue | ForEach-Object {
+              Write-Output "Removing $($_.Source)"
+              Remove-Item -LiteralPath $_.Source -Force
+            }
+          }
+          Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Docker') -Recurse -Force -ErrorAction SilentlyContinue
+
+          $firefox = Join-Path $env:ProgramFiles 'Mozilla Firefox\uninstall\helper.exe'
+          if (Test-Path $firefox) {
+            Write-Output 'Removing Firefox'
+            Start-Process -FilePath $firefox -ArgumentList '/S' -Wait
+            Remove-Item -LiteralPath (Join-Path $env:ProgramFiles 'Mozilla Firefox') -Recurse -Force -ErrorAction SilentlyContinue
+          }
+
+          if (Get-Command docker.exe -ErrorAction SilentlyContinue) { throw 'docker is still on the Path' }
+          if (Test-Path (Join-Path $env:ProgramFiles 'Mozilla Firefox\firefox.exe')) { throw 'Firefox is still installed' }
+
       - name: Select tests
         id: select
         shell: bash
@@ -46,12 +75,17 @@ jobs:
           TESTS: ${{ inputs.tests }}
         run: |
           if [ -n "$TESTS" ]; then
-            files=$(npx tsx scripts/select-tests.ts "$TESTS")
+            # select-tests prints Windows paths (test\windows\...): bash would drop the backslashes
+            files=$(npx tsx scripts/select-tests.ts "$TESTS" | tr '\\' '/')
             echo "Running:"
             echo "$files"
             echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
           else
-            echo "files=./test/windows" >> "$GITHUB_OUTPUT"
+            # The wsl test needs nested virtualization, which windows-latest doesn't reliably have
+            files=$(ls test/windows/*.test.ts | grep -vx 'test/windows/wsl.test.ts')
+            echo "Running:"
+            echo "$files"
+            echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Run tests
