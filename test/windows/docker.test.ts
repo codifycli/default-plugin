@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest';
 /** Docker Desktop needs WSL 2 to start, but installing it doesn't: this only checks the install and the uninstall */
 describe('docker integration tests (Windows)', { skip: !Utils.isWindows() }, () => {
   const pluginPath = path.resolve('./src/index.ts');
-  const exe = path.join(process.env.ProgramFiles!, 'Docker', 'Docker', 'Docker Desktop.exe');
+  const exe = path.join(process.env.ProgramFiles ?? '', 'Docker', 'Docker', 'Docker Desktop.exe');
 
   it('Installs and removes Docker Desktop', { timeout: 1_800_000 }, async () => {
     await PluginTester.fullTest(pluginPath, [{ type: 'docker' }], {
