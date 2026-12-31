@@ -75,7 +75,8 @@ jobs:
           TESTS: ${{ inputs.tests }}
         run: |
           if [ -n "$TESTS" ]; then
-            files=$(npx tsx scripts/select-tests.ts "$TESTS")
+            # select-tests prints Windows paths (test\windows\...): bash would drop the backslashes
+            files=$(npx tsx scripts/select-tests.ts "$TESTS" | tr '\\' '/')
             echo "Running:"
             echo "$files"
             echo "files=$(echo $files)" >> "$GITHUB_OUTPUT"
