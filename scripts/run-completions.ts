@@ -1,6 +1,7 @@
 /**
- * Fetches auto-complete values for resource parameters and writes them to the
- * `resource_parameter_completions` Supabase table, which the Codify Editor reads.
+ * Fetches auto-complete values for resource parameters and writes them to the registry's
+ * `resource_parameter_completions` (D1, through the Codify API's /v1/registry/completions), which the Codify Editor,
+ * the CLI and the agent read. Only lists that changed are written.
  *
  * Runs straight from source (no build step). It is executed by
  * .github/workflows/completions.yml on a schedule, and can be run locally with --dry-run.
@@ -31,7 +32,6 @@
  */
 import 'dotenv/config';
 
-import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { globSync } from 'glob';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -51,11 +51,9 @@ type Runner = typeof RUNNERS[number];
 const CHANNELS = ['beta', 'production'] as const;
 type Channel = typeof CHANNELS[number];
 
-// Rows per insert. A write that fails (Supabase stops statements after 8 seconds, and an insert that has to flush the
-// search index can take longer) starts over with smaller batches
-const BATCH_SIZES = [1000, 500, 200];
+// A write that fails is tried again after 10 and 20 seconds
+const WRITE_ATTEMPTS = 3;
 const WRITE_RETRY_DELAY_MS = 10_000;
-const READ_PAGE_SIZE = 1000;
 const MAX_FAILED_RUNS = 3;
 const FETCH_CONCURRENCY = 8;
 const FETCH_TIMEOUT_MS = 10 * 60 * 1000;
@@ -281,74 +279,52 @@ async function fetchAll(modules: CompletionModule[]): Promise<FetchResult[]> {
 // Writing
 // ---------------------------------------------------------------------------
 
-async function getResourceId(
-  supabase: SupabaseClient,
-  resourceType: string,
-  prerelease: boolean,
-  cache: Map<string, string | null>,
-): Promise<string | null> {
-  const key = `${resourceType}:${prerelease}`;
-  if (cache.has(key)) {
-    return cache.get(key)!;
-  }
-
-  const { data, error } = await supabase
-    .from('registry_resources')
-    .select('id')
-    .eq('type', resourceType)
-    .eq('prerelease', prerelease)
-    .limit(1);
-
-  if (error) {
-    throw new Error(`Looking up resource '${resourceType}' failed: ${error.message}`);
-  }
-
-  const id = data?.[0]?.id ?? null;
-  cache.set(key, id);
-  return id;
+/**
+ * The Codify API's completion routes (codify-infrastructure workers/api, /v1/registry/completions), which write the
+ * lists to D1, their source of truth. Authenticated with TEMPLATE_SYNC_API_KEY, like the template sync.
+ */
+interface RegistryApi {
+  request<T>(method: string, route: string, channel: Channel, body?: unknown): Promise<T>;
 }
 
-interface CompletionRow {
-  mirror_parameter_path: string | null;
-  popularity: number | null;
-  value: string | null;
+function registryApi(apiUrl: string, apiKey: string): RegistryApi {
+  return {
+    async request<T>(method: string, route: string, channel: Channel, body?: unknown): Promise<T> {
+      const separator = route.includes('?') ? '&' : '?';
+      const response = await plainFetch(`${apiUrl}/v1/registry/${route}${separator}channel=${channel === 'beta' ? 'beta' : 'stable'}`, {
+        method,
+        headers: { Authorization: `Bearer ${apiKey}`, ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      });
+      if (!response.ok) {
+        throw new Error(`${method} ${route}: HTTP ${response.status} ${(await response.text()).slice(0, 300)}`);
+      }
+
+      return response.json() as Promise<T>;
+    },
+  };
 }
 
 type WriteOutcome = 'skipped' | 'unchanged' | 'written';
 
-async function writeResult(
-  supabase: SupabaseClient,
-  result: FetchResult & { ok: true },
-  channel: Channel,
-  cache: Map<string, string | null>,
-): Promise<WriteOutcome> {
+/** Replaces the stored list with the fetched one. The API writes only what changed, so writes are safe to repeat */
+async function writeResult(api: RegistryApi, result: FetchResult & { ok: true }, channel: Channel): Promise<WriteOutcome> {
   const { module } = result;
+  const list = module.kind === 'mirror'
+    ? { resourceType: module.resourceType, parameterPath: module.parameterPath, mirrorParameterPath: module.mirrorParameter! }
+    // 1 = most used. Unranked lists leave it null.
+    : {
+      resourceType: module.resourceType,
+      parameterPath: module.parameterPath,
+      values: result.values!.map((value, idx) => ({ value, popularity: result.ranked ? idx + 1 : null })),
+    };
 
   for (let attempt = 0; ; attempt++) {
     try {
-      const resourceId = await getResourceId(supabase, module.resourceType, channel === 'beta', cache);
-
-      // Happens for resources on main that haven't been released to this channel yet.
-      if (!resourceId) {
-        return 'skipped';
-      }
-
-      const rows: CompletionRow[] = module.kind === 'mirror'
-        ? [{ value: null, popularity: null, mirror_parameter_path: module.mirrorParameter! }]
-        // 1 = most used. Unranked lists leave it null.
-        : result.values!.map((value, idx) => ({
-          value, popularity: result.ranked ? idx + 1 : null, mirror_parameter_path: null,
-        }));
-
-      // Most lists are the same as yesterday. Rewriting all of them every night is what made the writes time out
-      if (attempt === 0 && await isStored(supabase, module, resourceId, rows)) {
-        return 'unchanged';
-      }
-
-      await replaceRows(supabase, module, resourceId, rows, BATCH_SIZES[attempt]);
-      return 'written';
+      const outcome = await api.request<{ status: WriteOutcome }>('PUT', 'completions', channel, list);
+      return outcome.status;
     } catch (error) {
-      if (attempt === BATCH_SIZES.length - 1) {
+      if (attempt === WRITE_ATTEMPTS - 1) {
         throw error;
       }
 
@@ -358,163 +334,45 @@ async function writeResult(
   }
 }
 
-function rowKey(row: CompletionRow): string {
-  return JSON.stringify([row.value, row.popularity, row.mirror_parameter_path]);
-}
-
-/** Whether the table already holds exactly these rows for the parameter. */
-async function isStored(
-  supabase: SupabaseClient,
-  module: CompletionModule,
-  resourceId: string,
-  rows: CompletionRow[],
-): Promise<boolean> {
-  const { count, error: countError } = await supabase
-    .from('resource_parameter_completions')
-    .select('value', { count: 'exact', head: true })
-    .eq('resource_type', module.resourceType)
-    .eq('resource_id', resourceId)
-    .eq('parameter_path', module.parameterPath);
-
-  if (countError) {
-    throw new Error(`Counting the stored completions failed: ${countError.message}`);
-  }
-
-  if (count !== rows.length) {
-    return false;
-  }
-
-  const wanted = new Set(rows.map((row) => rowKey(row)));
-  for (let from = 0; from < rows.length; from += READ_PAGE_SIZE) {
-    const { data, error } = await supabase
-      .from('resource_parameter_completions')
-      .select('value, popularity, mirror_parameter_path')
-      .eq('resource_type', module.resourceType)
-      .eq('resource_id', resourceId)
-      .eq('parameter_path', module.parameterPath)
-      .order('popularity')
-      .order('value')
-      .range(from, from + READ_PAGE_SIZE - 1);
-
-    if (error) {
-      throw new Error(`Reading the stored completions failed: ${error.message}`);
-    }
-
-    // Deleting what was found also catches a value that is stored twice
-    if (data.length === 0 || !data.every((row) => wanted.delete(rowKey(row as CompletionRow)))) {
-      return false;
-    }
-  }
-
-  return wanted.size === 0;
-}
-
-async function replaceRows(
-  supabase: SupabaseClient,
-  module: CompletionModule,
-  resourceId: string,
-  rows: CompletionRow[],
-  batchSize: number,
-): Promise<void> {
-  const { error: deleteError } = await supabase
-    .from('resource_parameter_completions')
-    .delete()
-    .eq('resource_type', module.resourceType)
-    .eq('resource_id', resourceId)
-    .eq('parameter_path', module.parameterPath);
-
-  if (deleteError) {
-    throw new Error(`Deleting old completions failed: ${deleteError.message}`);
-  }
-
-  for (let i = 0; i < rows.length; i += batchSize) {
-    const { error } = await supabase
-      .from('resource_parameter_completions')
-      .insert(rows.slice(i, i + batchSize).map((row) => ({
-        resource_type: module.resourceType,
-        resource_id: resourceId,
-        parameter_path: module.parameterPath,
-        ...row,
-      })));
-
-    if (error) {
-      throw new Error(`Inserting rows ${i}-${i + batchSize} failed: ${error.message}`);
-    }
-  }
-}
-
 /**
  * Deletes the stored lists of this plugin's resources that no script writes. A script whose source is down still counts,
- * so its list stays. Returns what was deleted.
+ * so its list stays. A list stays too while the channel's released resource still has the parameter. Returns what was
+ * deleted.
  */
-async function deleteLeftovers(supabase: SupabaseClient, all: CompletionModule[], channel: Channel): Promise<string[]> {
+async function deleteLeftovers(api: RegistryApi, apiUrl: string, all: CompletionModule[], channel: Channel): Promise<string[]> {
+  const stored = await api.request<{ resourceType: string; parameterPath: string }[]>('GET', 'completions/lists', channel);
+  const ours = new Map(createResources().map((resource) => [resource.getSettings().id, resource]));
+  const written = new Set(all.map((module) => `${module.resourceType} ${module.parameterPath}`));
+  const leftovers = stored.filter((list) => ours.has(list.resourceType) && !written.has(`${list.resourceType} ${list.parameterPath}`));
+  if (leftovers.length === 0) {
+    return [];
+  }
+
+  // The released schemas of those resources (public)
+  const types = [...new Set(leftovers.map((list) => list.resourceType))];
+  const response = await plainFetch(`${apiUrl}/v1/registry/rpc/editor_resources`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ p_types: types, p_prerelease: channel === 'beta' }),
+  });
+  if (!response.ok) {
+    throw new Error(`Reading the released schemas failed: HTTP ${response.status}`);
+  }
+
+  const { resources } = await response.json() as { resources: { type: string; schema: unknown }[] };
+  const released = new Map(resources.map((r) => [r.type, (typeof r.schema === 'string' ? JSON.parse(r.schema) : r.schema ?? {}) as JsonSchemaNode]));
+
   const deleted: string[] = [];
-  for (const resource of createResources()) {
-    const type = resource.getSettings().id;
-    const { data: registered, error } = await supabase
-      .from('registry_resources')
-      .select('id, schema')
-      .eq('type', type)
-      .eq('prerelease', channel === 'beta')
-      .limit(1);
-
-    if (error) {
-      throw new Error(`Looking up resource '${type}' failed: ${error.message}`);
-    }
-
-    if (registered.length === 0) {
+  for (const { resourceType, parameterPath } of leftovers) {
+    if (!isLeftoverCompletion(parameterPath, resourceJsonSchema(ours.get(resourceType)!), released.get(resourceType) ?? {})) {
+      console.log(`  - ${resourceType} ${parameterPath}: no script, kept until the ${channel} release drops the parameter`);
       continue;
     }
 
-    const { id, schema } = registered[0];
-    const released = (typeof schema === 'string' ? JSON.parse(schema) : schema ?? {}) as JsonSchemaNode;
-    const keep = all.filter((module) => module.resourceType === type).map((module) => module.parameterPath);
-
-    // One list per round: every row has the path, so asking for all of them at once would return thousands of rows
-    for (;;) {
-      let query = supabase
-        .from('resource_parameter_completions')
-        .select('parameter_path')
-        .eq('resource_type', type)
-        .eq('resource_id', id);
-      if (keep.length > 0) {
-        query = query.not('parameter_path', 'in', `(${keep.map((p) => `"${p}"`).join(',')})`);
-      }
-
-      const { data, error: findError } = await query.limit(1);
-      if (findError) {
-        throw new Error(`Looking for leftover completions of '${type}' failed: ${findError.message}`);
-      }
-
-      if (data.length === 0) {
-        break;
-      }
-
-      const parameterPath = data[0].parameter_path as string;
-      if (keep.includes(parameterPath)) {
-        // The filter above didn't work. Going on would delete lists that are in use
-        throw new Error(`Looking for leftover completions of '${type}' returned ${parameterPath}, which is in use`);
-      }
-
-      keep.push(parameterPath);
-      if (!isLeftoverCompletion(parameterPath, resourceJsonSchema(resource), released)) {
-        console.log(`  - ${type} ${parameterPath}: no script, kept until the ${channel} release drops the parameter`);
-        continue;
-      }
-
-      const { error: deleteError } = await supabase
-        .from('resource_parameter_completions')
-        .delete()
-        .eq('resource_type', type)
-        .eq('resource_id', id)
-        .eq('parameter_path', parameterPath);
-      if (deleteError) {
-        throw new Error(`Deleting ${type} ${parameterPath} failed: ${deleteError.message}`);
-      }
-
-      console.log(`  - ${type} ${parameterPath}: no script any more, deleted`);
-      deleted.push(`${type} ${parameterPath}`);
-    }
+    const query = `completions?resourceType=${encodeURIComponent(resourceType)}&parameterPath=${encodeURIComponent(parameterPath)}`;
+    await api.request('DELETE', query, channel);
+    console.log(`  - ${resourceType} ${parameterPath}: no script any more, deleted`);
+    deleted.push(`${resourceType} ${parameterPath}`);
   }
 
   return deleted;
@@ -587,18 +445,13 @@ let writeFailures = 0;
 const leftovers: string[] = [];
 
 if (!dryRun) {
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!supabaseUrl || !serviceKey) {
-    fail('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY must be set to write completions');
+  const apiKey = process.env.TEMPLATE_SYNC_API_KEY;
+  const apiUrl = process.env.CODIFY_API_URL || 'https://api.codifycli.com';
+  if (!apiKey) {
+    fail('TEMPLATE_SYNC_API_KEY must be set to write completions (codify-infrastructure/scripts/deploy-secrets)');
   }
 
-  const supabase = createClient(supabaseUrl, serviceKey, {
-    auth: { persistSession: false },
-    // Writes have their own retries, which start over from the delete: repeating one insert could store it twice
-    global: { fetch: plainFetch },
-  });
-  const cache = new Map<string, string | null>();
+  const api = registryApi(apiUrl, apiKey);
 
   for (const channel of channels) {
     console.log(`\nWriting to ${channel}...`);
@@ -612,7 +465,7 @@ if (!dryRun) {
       }
 
       try {
-        const outcome = await writeResult(supabase, result, channel, cache);
+        const outcome = await writeResult(api, result, channel);
         status[channel] = { skipped: 'not released', unchanged: 'unchanged', written: '✓' }[outcome];
         if (outcome === 'skipped') {
           console.log(`  - ${label(result.module)}: resource not in the ${channel} registry, skipped`);
@@ -626,7 +479,7 @@ if (!dryRun) {
 
     if (args.prune) {
       try {
-        leftovers.push(...(await deleteLeftovers(supabase, allModules, channel)).map((name) => `${name} (${channel})`));
+        leftovers.push(...(await deleteLeftovers(api, apiUrl, allModules, channel)).map((name) => `${name} (${channel})`));
       } catch (error) {
         writeFailures++;
         console.error(`  ✗ ${error instanceof Error ? error.message : error}`);

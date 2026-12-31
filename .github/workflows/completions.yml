@@ -94,10 +94,15 @@ jobs:
           path: completion-failures.json
           key: completion-failures-${{ matrix.runner }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: completion-failures-${{ matrix.runner }}-
+      # The registry API's key (TEMPLATE_SYNC_API_KEY), from the DEPLOY_SECRETS repository secret, set with
+      # codify-infrastructure/scripts/deploy-secrets/sync.mjs
+      - name: Load the API key
+        if: ${{ !inputs.dry_run }}
+        env:
+          DEPLOY_SECRETS: ${{ secrets.DEPLOY_SECRETS }}
+        run: node .github/scripts/deploy-secrets.mjs env TEMPLATE_SYNC_API_KEY
       - name: Fetch and write completions
         env:
-          SUPABASE_URL: https://kdctbvqvqjfquplxhqrm.supabase.co
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GITHUB_TOKEN: ${{ github.token }}
           RUNNER: ${{ matrix.runner }}
           CHANNELS: ${{ needs.channels.outputs.channels }}
