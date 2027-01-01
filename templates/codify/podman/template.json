@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "podman",
+  "displayName": "Containers with Podman (a free Docker Desktop alternative)",
+  "description": "Build and run containers on your Mac or Linux computer with Podman, with docker-compose.yml support and the docker command if you want it.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "podman",
+    "containers",
+    "docker",
+    "docker-compose",
+    "podman-compose"
+  ],
+  "changelog": "First release.",
+  "documentId": "955aae39-17d7-4745-88e4-5868eb6c2547"
+}

@@ -1,0 +1,76 @@
+// ### Containers with Podman
+//
+// Installs Podman, a free Docker alternative, and on a Mac creates the Linux virtual machine containers run in. Asks
+// how big that machine should be, whether to add podman-compose for docker-compose.yml files and whether the docker
+// command should run Podman.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "machineSize",
+    "valueType": "enum",
+    "label": "How much of your Mac should the Podman machine get?",
+    "description": "Macs run containers inside a small Linux virtual machine. Small is 2 CPUs, 4 GB of memory and a 60 GB disk, enough for a database or two. Medium is 4 CPUs, 8 GB and 100 GB. Large is 8 CPUs, 16 GB and 200 GB, for big image builds. The disk can grow later but never shrink. Linux runs containers without a machine, so the answer doesn't matter there.",
+    "options": ["Small", "Medium (recommended)", "Large"],
+    "default": "Medium (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "compose",
+    "valueType": "boolean",
+    "label": "Run docker-compose.yml files with podman compose? (recommended)",
+    "description": "Installs podman-compose, which podman compose uses to start the services of a docker-compose.yml file. Most projects that say \"run docker compose up\" need this.",
+    "default": true
+  },
+  {
+    "type": "variable",
+    "name": "dockerAlias",
+    "valueType": "boolean",
+    "label": "Make the docker command run Podman?",
+    "description": "Adds a shell alias so typing docker runs podman, which keeps commands from tutorials and READMEs working. Leave it off if you also have Docker installed.",
+    "default": false
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "machine-download",
+    "stage": "plan",
+    "level": "info",
+    "title": "The Podman machine downloads about 1 GB",
+    "message": "Creating the machine downloads its Linux disk image and takes a few minutes. It starts right after, and Codify starts it again on later applies if it stopped.",
+    "os": ["macOS"]
+  },
+
+  // ### Podman
+  // Homebrew's podman formula on macOS, the podman package on Linux (apt, dnf or pacman). On macOS Codify then runs
+  // podman machine init --now with the size you picked.
+  { "type": "podman", "cpus": 2, "memory": 4096, "diskSize": 60, "when": { "machineSize": "Small" } },
+  { "type": "podman", "cpus": 4, "memory": 8192, "diskSize": 100, "when": { "machineSize": "Medium (recommended)" } },
+  { "type": "podman", "cpus": 8, "memory": 16384, "diskSize": 200, "when": { "machineSize": "Large" } },
+
+  // ### podman-compose (optional)
+  { "type": "homebrew", "formulae": ["podman-compose"], "os": ["macOS"], "when": { "compose": true } },
+  { "type": "apt", "install": ["podman-compose"], "os": ["linux"], "distro": ["debian-based"], "when": { "compose": true } },
+  { "type": "dnf", "install": ["podman-compose"], "os": ["linux"], "distro": ["rpm-based"], "when": { "compose": true } },
+
+  // ### docker runs Podman (optional)
+  { "type": "alias", "alias": "docker", "value": "podman", "when": { "dockerAlias": true } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ready",
+    "level": "success",
+    "title": "Podman is ready",
+    "message": "Open a new terminal and run `podman run --rm quay.io/podman/hello` to check that containers start. `podman ps` lists what's running and `podman images` what you've pulled. No daemon to babysit."
+  },
+  {
+    "type": "notice",
+    "name": "compose",
+    "level": "info",
+    "title": "Start a compose project",
+    "message": "Run `podman compose up -d` in a folder with a docker-compose.yml, and `podman compose down` to stop it again.",
+    "when": { "compose": true }
+  }
+]

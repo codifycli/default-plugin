@@ -1,0 +1,146 @@
+// ### Infrastructure as code with Pulumi
+//
+// Installs Pulumi with the language you'll write your infrastructure in and the command line tool of your cloud, and
+// logs Pulumi in to a place to keep the state of your stacks. Asks for the language, the cloud, where state goes, an
+// editor and an AI coding agent.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "language",
+    "valueType": "enum",
+    "label": "Which language will you write your infrastructure in?",
+    "description": "Pulumi programs are normal code. TypeScript has the most examples and the best editor help. Pick Python or Go if that's what your team writes. None skips installing a language, if you already have one.",
+    "options": ["TypeScript (recommended)", "Python", "Go", "None"],
+    "default": "TypeScript (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "cloud",
+    "valueType": "enum",
+    "label": "Which cloud will you deploy to?",
+    "description": "Installs that cloud's command line tool, which you sign in with once and Pulumi then uses for its credentials. Pick None for Kubernetes, Cloudflare or another provider, or to decide later.",
+    "options": ["AWS", "Google Cloud", "Azure", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "backend",
+    "valueType": "enum",
+    "label": "Where should Pulumi keep the state of your stacks?",
+    "description": "Pulumi records what it created so it knows what to change next time. This computer keeps it in files in ~/.pulumi and needs no account. Pulumi Cloud keeps it online, where your team can share it and see the history, and needs a Pulumi account.",
+    "options": ["This computer (recommended)", "Pulumi Cloud"],
+    "default": "This computer (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free and knows TypeScript, so it autocompletes every cloud resource's settings. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "An agent can write and review Pulumi programs for you and explain what a preview is about to change.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "pulumi-cloud-login",
+    "stage": "plan",
+    "level": "info",
+    "title": "Pulumi asks you to log in",
+    "message": "During the apply, pulumi login asks for an access token. Press Enter to log in in your browser instead, or create a token at app.pulumi.com under Personal access tokens and paste it.",
+    "when": { "backend": "Pulumi Cloud" }
+  },
+
+  // ### Language
+  // The node, python and go resources use the version you already have. If there is none, Codify installs Node.js LTS
+  // with nvm, Python with uv and Go with goenv.
+  { "type": "node", "version": "lts", "when": { "language": "TypeScript (recommended)" } },
+  { "type": "python", "when": { "language": "Python" } },
+  { "type": "go", "when": { "language": "Go" } },
+
+  // ### Cloud command line tool
+  { "type": "aws-cli", "when": { "cloud": "AWS" } },
+  { "type": "gcloud", "when": { "cloud": "Google Cloud" } },
+  { "type": "azure-cli", "when": { "cloud": "Azure" } },
+
+  // ### Pulumi
+  // Homebrew's pulumi formula on macOS, Pulumi's install script into ~/.pulumi/bin on Linux, then pulumi login.
+  { "type": "pulumi", "backend": "local", "when": { "backend": "This computer (recommended)" } },
+  { "type": "pulumi", "backend": "cloud", "when": { "backend": "Pulumi Cloud" } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": [], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": [], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ready",
+    "level": "success",
+    "title": "Pulumi is ready",
+    "message": "Open a new terminal, make an empty folder and run `pulumi new` inside it: it lists starter projects like aws-typescript, gcp-python or azure-go. Then `pulumi preview` shows what would be created, and `pulumi up` creates it. Nothing costs money until you say yes."
+  },
+  {
+    "type": "notice",
+    "name": "passphrase",
+    "level": "info",
+    "title": "Pick a passphrase you'll remember",
+    "message": "With state on this computer, `pulumi new` asks for a passphrase that encrypts your stack's secrets, and every later command asks for it again. Export it as PULUMI_CONFIG_PASSPHRASE in your terminal to stop the questions.",
+    "when": { "backend": "This computer (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "aws-sign-in",
+    "level": "info",
+    "title": "Sign in to AWS",
+    "message": "Run `aws configure sso` (your company's AWS access portal) or `aws configure` (an access key). Pulumi uses the same credentials.",
+    "when": { "cloud": "AWS" }
+  },
+  {
+    "type": "notice",
+    "name": "gcloud-sign-in",
+    "level": "info",
+    "title": "Sign in to Google Cloud",
+    "message": "Run `gcloud auth application-default login`, which is the sign in Pulumi's Google Cloud provider reads, then `pulumi config set gcp:project <your-project>` in your project.",
+    "when": { "cloud": "Google Cloud" }
+  },
+  {
+    "type": "notice",
+    "name": "azure-sign-in",
+    "level": "info",
+    "title": "Sign in to Azure",
+    "message": "Run `az login`. Pulumi's Azure provider uses the subscription az is set to.",
+    "when": { "cloud": "Azure" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]
