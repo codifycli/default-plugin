@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "pulumi",
+  "displayName": "Infrastructure as code with Pulumi",
+  "description": "Describe your AWS, Google Cloud or Azure infrastructure in TypeScript, Python or Go and create it with one command, ready to start a first project.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "pulumi",
+    "infrastructure-as-code",
+    "aws",
+    "typescript",
+    "cloud"
+  ],
+  "changelog": "First release.",
+  "documentId": "6994e16d-c720-4861-87ea-c3a6359f58dc"
+}
