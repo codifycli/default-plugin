@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "fly-io",
+  "displayName": "Deploy an app to Fly.io",
+  "description": "Get ready to put a web app, API or backend online on Fly.io servers close to your users, with one command to launch it.",
+  "version": "1.0.0",
+  "category": "devops",
+  "tags": [
+    "fly-io",
+    "deploy",
+    "hosting",
+    "docker",
+    "backend"
+  ],
+  "changelog": "First release.",
+  "documentId": "7ecb54e3-42ad-4cd2-b685-6024d19e92ad"
+}

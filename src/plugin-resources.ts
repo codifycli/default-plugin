@@ -189,6 +189,8 @@ import { NixResource } from './resources/nix/nix.js';
 import { PreCommitResource } from './resources/pre-commit/pre-commit.js';
 import { PodmanResource } from './resources/podman/podman.js';
 import { PulumiResource } from './resources/pulumi/pulumi.js';
+import { SupabaseResource } from './resources/supabase/supabase.js';
+import { FlyctlResource } from './resources/flyctl/flyctl.js';
 import { GcloudResource } from './resources/gcloud/gcloud.js';
 import { PhpResource } from './resources/php/php.js';
 import { NgrokResource } from './resources/ngrok/ngrok.js';
@@ -275,6 +277,8 @@ export function createResources(): Resource<any>[] {
     new PreCommitResource(),
     new PodmanResource(),
     new PulumiResource(),
+    new SupabaseResource(),
+    new FlyctlResource(),
     new GcloudResource(),
     new AzureCliResource(),
     new PhpResource(),
