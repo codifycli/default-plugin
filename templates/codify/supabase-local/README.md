@@ -25,7 +25,7 @@ The Supabase CLI runs the whole Supabase stack inside Docker, a tool for running
 Open a new terminal and make sure Docker is running (on a Mac, open Docker Desktop once). Then, in your project's folder:
 
 ```bash
-supabase init     # adds a supabase folder with config.toml
+supabase init     # adds a supabase folder with config.jsonc
 supabase start    # starts Postgres, auth, storage, realtime and Studio
 ```
 

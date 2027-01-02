@@ -31,7 +31,7 @@ Codify looks up the newest release first and passes it with `--version`. Open a 
 The CLI needs a container runtime for the local stack. Add [docker](https://codifycli.com/resources/docker) to the config and it's set up first. Then, in your project folder:
 
 ```bash
-supabase init     # writes supabase/config.toml
+supabase init     # writes supabase/config.jsonc (config.toml before CLI 3)
 supabase start    # pulls the images and starts Postgres, auth, storage and Studio
 ```
 
