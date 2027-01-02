@@ -1,0 +1,98 @@
+// ### Supabase on your computer
+//
+// Installs Docker and the Supabase CLI, so supabase start runs a full Supabase (Postgres, auth, storage, realtime,
+// edge functions and the Studio dashboard) on your computer for building and testing an app. Asks whether to install
+// Node.js, an editor and an AI coding agent.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "language",
+    "valueType": "enum",
+    "label": "Which language will your app use?",
+    "description": "Node.js runs Supabase's JavaScript client (supabase-js) and frameworks like Next.js, and lets you generate TypeScript types from your tables. Pick None if you already have a language set up, or write your app in something else.",
+    "options": ["Node.js (recommended)", "None"],
+    "default": "Node.js (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free; Codify adds the Deno extension, which understands Supabase's edge functions. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "An agent can write migrations and row level security policies for you, and explain why a query is slow.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Before you apply
+  {
+    "type": "notice",
+    "name": "docker-download",
+    "stage": "plan",
+    "level": "info",
+    "title": "Docker comes first",
+    "message": "Supabase runs in Docker containers. On a Mac, Codify installs Docker Desktop, which is free for personal use and small companies. On Linux it installs Docker Engine and adds you to the docker group, which is as good as admin rights on the machine: log out and back in afterwards so docker works without sudo."
+  },
+
+  // ### Docker
+  // Docker Desktop on macOS, Docker Engine on Linux.
+  { "type": "docker" },
+
+  // ### Supabase CLI
+  // Homebrew's supabase/tap/supabase formula on macOS, Supabase's install script into ~/.supabase/bin on Linux.
+  { "type": "supabase", "dependsOn": ["docker"] },
+
+  // ### Language (optional)
+  // Uses the Node.js you already have. If there is none, Codify installs the LTS release with nvm.
+  { "type": "node", "version": "lts", "when": { "language": "Node.js (recommended)" } },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["denoland.vscode-deno"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["denoland.vscode-deno"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ready",
+    "level": "success",
+    "title": "Supabase is ready to start",
+    "message": "Open a new terminal, make sure Docker is running (open Docker Desktop on a Mac), then in your project folder run `supabase init` and `supabase start`. The first start downloads a few gigabytes of images; after that it prints your API URL and keys, and Studio opens at http://localhost:54323. `supabase stop` puts it all back to sleep."
+  },
+  {
+    "type": "notice",
+    "name": "types",
+    "level": "info",
+    "title": "Types from your tables",
+    "message": "Run `supabase gen types typescript --local > database.types.ts` after changing your tables, and supabase-js will autocomplete every column.",
+    "when": { "language": "Node.js (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

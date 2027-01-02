@@ -1,0 +1,85 @@
+// ### Deploy an app to Fly.io
+//
+// Installs flyctl, Fly.io's command line tool, with the language your app is written in, so fly launch can put it
+// online. Asks for the language, an editor and an AI coding agent.
+[
+  // ### Questions
+  {
+    "type": "variable",
+    "name": "language",
+    "valueType": "enum",
+    "label": "Which language is your app written in?",
+    "description": "Fly.io runs almost anything in a container. Node.js covers Express, Next.js, Remix and most JavaScript servers. Python covers Django, Flask and FastAPI, Go any Go server. Pick None if the language is already installed, or your app already has a Dockerfile.",
+    "options": ["Node.js (recommended)", "Python", "Go", "None"],
+    "default": "Node.js (recommended)"
+  },
+  {
+    "type": "variable",
+    "name": "editor",
+    "valueType": "enum",
+    "label": "Which code editor do you want?",
+    "description": "Pick one if you don't have an editor yet. VS Code is free; Codify adds the TOML extension so fly.toml gets highlighting and checks. Cursor is VS Code with AI built in.",
+    "options": ["VS Code", "Cursor", "None"],
+    "default": "None"
+  },
+  {
+    "type": "variable",
+    "name": "aiAgent",
+    "valueType": "enum",
+    "label": "Which AI coding agent do you want?",
+    "description": "An agent can write the Dockerfile and fly.toml for an app fly launch doesn't recognize, and read your logs when a deploy fails.",
+    "options": ["Claude Code (recommended)", "Codex", "None"],
+    "default": "Claude Code (recommended)"
+  },
+
+  // ### Language
+  // The node, python and go resources use the version you already have. If there is none, Codify installs Node.js LTS
+  // with nvm, Python with uv and Go with goenv.
+  { "type": "node", "version": "lts", "when": { "language": "Node.js (recommended)" } },
+  { "type": "python", "when": { "language": "Python" } },
+  { "type": "go", "when": { "language": "Go" } },
+
+  // ### flyctl
+  // Homebrew's flyctl formula on macOS, Fly.io's install script into ~/.fly/bin on Linux.
+  { "type": "flyctl" },
+
+  // ### Code editor (optional)
+  { "type": "vscode", "extensions": ["tamasfe.even-better-toml"], "when": { "editor": "VS Code" } },
+  { "type": "cursor", "extensions": ["tamasfe.even-better-toml"], "when": { "editor": "Cursor" } },
+
+  // ### AI coding agent (optional)
+  { "type": "claude-code", "when": { "aiAgent": "Claude Code (recommended)" } },
+  { "type": "codex", "when": { "aiAgent": "Codex" } },
+
+  // ### Next steps
+  {
+    "type": "notice",
+    "name": "ready",
+    "level": "success",
+    "title": "Ready for takeoff",
+    "message": "Open a new terminal and run `fly auth signup` (or `fly auth login` if you have an account). Then, in your app's folder, `fly launch` works out how to build it, writes fly.toml and deploys it to a https://<your-app>.fly.dev address. After a change, `fly deploy` ships it again."
+  },
+  {
+    "type": "notice",
+    "name": "costs",
+    "level": "info",
+    "title": "Machines cost money while they run",
+    "message": "Fly.io bills for the machines, volumes and databases your apps use (fly.io/pricing). `fly launch` can set machines to stop when nobody is visiting, and `fly apps destroy <name>` removes an app you're done with."
+  },
+  {
+    "type": "notice",
+    "name": "claude-code",
+    "level": "info",
+    "title": "Start Claude Code",
+    "message": "Run `claude` inside your project folder and sign in with your Claude account the first time.",
+    "when": { "aiAgent": "Claude Code (recommended)" }
+  },
+  {
+    "type": "notice",
+    "name": "codex",
+    "level": "info",
+    "title": "Start Codex",
+    "message": "Run `codex` inside your project folder and sign in with your ChatGPT account the first time.",
+    "when": { "aiAgent": "Codex" }
+  }
+]

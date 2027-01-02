@@ -1,0 +1,17 @@
+{
+  "$schema": "../../template-metadata.schema.json",
+  "name": "supabase-local",
+  "displayName": "Supabase on your computer",
+  "description": "Run a full Supabase with Postgres, auth, storage and Studio on your own computer, to build and test your app before it goes live.",
+  "version": "1.0.0",
+  "category": "backend",
+  "tags": [
+    "supabase",
+    "postgres",
+    "docker",
+    "backend",
+    "local-development"
+  ],
+  "changelog": "First release.",
+  "documentId": "32ca77d9-dade-4383-8282-f7e1f2af5e15"
+}
